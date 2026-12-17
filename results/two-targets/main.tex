@@ -1,0 +1,112 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=1.12in,right=1.12in,top=1.04in,bottom=1.05in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{163E51}
+\definecolor{teal}{HTML}{006353}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={Two targets in graphs of diameter at most two},pdfauthor={Sulaiman Appozai},pdfsubject={Graph pebbling}}
+\newcommand{\running}{Two targets}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\sffamily GRAPH PEBBLING}
+\fancyhead[R]{\small\itshape\running}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newcommand{\heading}[1]{\par\medskip\noindent{\color{ink}\sffamily\large\bfseries #1}\par\nobreak\smallskip\noindent\ignorespaces}
+\newcommand{\verification}[1]{\par\bigskip\noindent\hrulefill\par\noindent{\small\textbf{Formal verification and disclosure.} #1 AI tools assisted in proof development, Lean formalization, drafting and checks. This preprint has not undergone external peer review.\par}}
+\begin{document}
+{\noindent\color{ink}\sffamily\LARGE\bfseries Two targets in graphs of diameter at most two\par}
+{\noindent\sffamily Sulaiman Appozai\par}
+\medskip
+\noindent\textbf{Abstract.} On a graph of diameter at most two, the two-pebbling number suffices to meet any demand of total size two. We use a bound on what remains after a cheap delivery, followed by a separation argument for the two exceptional configurations.
+
+\heading{The target and the residual configuration}
+A move removes two pebbles from a vertex and adds one at a neighbor. For a finite connected simple graph $G$, let $\pi(G,D)$ be the least mass guaranteeing that every initial configuration can reach a configuration dominating $D$ pointwise. Write $e_a$ for a single pebble at $a$ and $\pi_2(G)=\max_r\pi(G,2e_r)$. The target pebbling conjecture compares a distributed demand with a stack of the same size \cite{hs}.
+
+\begin{theorem}
+If $G$ has diameter at most two, then for any vertices $a,b$,
+\[
+ \pi(G,e_a+e_b)\le\pi_2(G).
+\]
+\end{theorem}
+The case $a=b$ follows from the definition. Fix distinct $a,b$. Write $n=|V(G)|$ and $M=\pi_2(G)$. Then $M\ge n+2$. Indeed, place three pebbles at one nonroot vertex and one at every other nonroot vertex. The stock at the root plus the sum of the integer halves of all other piles starts at one and cannot increase under any move.
+
+Suppose a configuration $C$ of mass $M$ fails the joint demand. It can deliver two to $a$ and, in a different play, two to $b$. Tracing the two final tokens of either play back through their moves gives two binary trees with disjoint sets of initial tokens. Each move consumes both inputs. Thus each tree can run on its own leaves. Conversely, deliveries using disjoint initial tokens can be combined even when their paths intersect.
+
+Suppose $c$ initial tokens suffice to deliver to $a$, and remove them to form $B$. Then $B$ fails $b$. For any vertex $w$ set $j=B(w)$. The board $B+(j+1)e_w$ fails to deliver two to $b$. Otherwise one of its two delivery trees uses at most $j$ of the $2j+1$ initial tokens at $w$ and can run on $B$. Hence
+\begin{equation}
+ M-c+j+1<M,\qquad B(w)\le c-2 .
+\end{equation}
+The same argument applies with $a,b$ interchanged. Both targets start empty by (1) with $c=1$. No delivery can use $c\le3$, since $B$ would then have at most one pebble per vertex, both targets empty, yet $|B|\ge n-1$.
+
+Call a site holding at least two pebbles a \emph{pile}. Each pile is at distance two from each target. Any common neighbor of a pile and a target is empty, or three tokens would suffice. Call these empty common neighbors \emph{gates}.
+
+In two delivery trees to $a$, neither can use a move out of a vertex adjacent to both targets. Redirecting that move to $b$ and keeping the other tree would meet both demands. Neither tree can pass through $b$, and each can stop upon reaching $a$. The same restrictions apply symmetrically.
+
+\newpage
+\heading{Excluding four-token deliveries}
+Suppose four initial tokens deliver to $a$. Removing them leaves $B$ with at most two per site by (1). Each double in $B$ has a common neighbor with $b$. Every such neighbor is empty and private to that double, since otherwise $B$ solves $b$. None is $a$ or $b$, as doubles were original piles. Charging each double's excess to a private hole gives $|B|\le n-2$. Since $|B|=M-4\ge n-2$, equality holds. Each double has exactly one such neighbor and every hole apart from $a,b$ is assigned. In particular no four-token delivery can empty an original pile, since that site is nonadjacent to the other target.
+
+The two inputs of the last move cannot use one and three leaves. The original singleton at the last neighbor would become a hole in $B$ touching a double, allowing a three-token delivery from $C$. Hence the split is two and two, using two pairs sent to the same gate.
+
+If the pairs come from different piles, each source has at least three tokens and at most four by (1). A pile of four could be emptied by another delivery, so both are triples. If both pairs come from one pile, it has five or six. Whenever a used pile retains just one token, the delivery gate is assigned to an untouched double in $B$. A pair from this double and a pair from the used pile could deliver through the gate, emptying that double. This is impossible.
+
+Only a pile of six at $w$ remains possible. Now $B=C-4e_w$ fails both targets since the four removed tokens could reach either. All piles are doubles in $B$. Equality for both targets makes every other hole adjacent to both. No occupied component containing a pile can meet a target neighbor, or a double in $B$ could deliver along an occupied path. Occupied sites and pile locations agree in $B,C$. In a two-to-$a$ solution the other holes cannot emit moves, by the delivery-tree observation. Occupied components meeting a neighbor of $a$ start entirely with singletons and cannot deliver, a contradiction.
+
+\heading{Counting triples}
+Every pile now has size two or three, and two piles cannot share a gate. Write $p$ for the number of piles, $k$ for the number of triples, $g$ for the number of gates and $m$ for the remaining holes apart from the two targets. Thus $g\ge p$ and
+\begin{equation}
+ n+2\le M=n-2-g-m+p+k,\qquad k\ge m+4.
+\end{equation}
+Raising a triple to four lets it deliver to either target through its own gate. We seek two raises using disjoint initial tokens. Any two nonadjacent triples have a common neighbor, which cannot be a gate or a target.
+
+If a triple has three triple neighbors, send to the first, leaving one at the center. Send from the second through the center to the third. This gives both raises. Otherwise each triple has at most two triple neighbors.
+
+\newpage
+\heading{When a second raise is impossible}
+Suppose two triples are adjacent. Send along their edge and deliver to $a$, leaving one at the source and zero at the receiver. Among the remaining $k-2$ triples, adjacency or a shared occupied neighbor gives another raise. The newly empty receiver has at most one remaining triple neighbor. Each original extra hole can account for at most one pair, since three triple neighbors allow two donors to raise the third through that hole. This cannot cover all pairs, as
+$\binom{k-2}{2}\ge\binom{m+2}{2}>m$.
+
+Now suppose no triples are adjacent but a double touches a triple. Use it to raise the triple and deliver. The spent triple has no triple neighbors. The spent double and the $m$ extra holes can cover at most $m+1$ pairs without allowing a second raise. Yet $\binom{k-1}{2}\ge\binom{m+3}{2}>m+1$.
+
+Thus no pile touches a triple. Each pair of triples shares a singleton or an extra hole.
+\begin{itemize}
+\item If a singleton $z$ touches two triples, raise one from the other via $z$ and deliver. The remaining pairs must be covered by the $m$ extra holes and the spent $z$, each covering at most one pair. Thus $\binom{k-2}{2}\le m+1$. By (2) this forces $m=0,k=4$. The remaining pair also touches $z$.
+\item Otherwise some extra hole $z$ touches at least three triples, since $\binom{k}{2}>m$. Use two donors to raise the third through $z$ and deliver. All $m$ extra holes remain empty. Now $\binom{k-3}{2}\le m$, and $m\ge1$ forces $m=1,k=5$. All five triples touch $z$.
+\end{itemize}
+Return to the original configuration. Writing $h=C(z)$, the alternatives are $(h,k)=(1,4)$ or $(0,5)$. In both cases $z$ touches every triple and neither target. It cannot be a gate shared by piles. Equality holds in (2), so each pile has a single gate adjacent to both targets. The only possible empty sites are the targets, the gates and $z$.
+
+\heading{Excluding doubles}
+Suppose a double exists. It has a common neighbor with a chosen triple, and that neighbor cannot be a target, gate or pile. If the neighbor differs from $z$, it is occupied. Use the double to raise the chosen triple through it. There remain $k-1$ triples, enough for a second raise via $z$ using $2-h$ donors and one receiver.
+
+If the common neighbor is $z$, reserve two triples as receivers. The other $k-2$ triples and the double supply $k-1=4-h$ pebbles to $z$. Together with the initial $h$, these allow one move to each receiver. Both outcomes contradict failure of the joint demand.
+
+\newpage
+\heading{Two paths through the occupied region}
+Delete the targets, gates and $z$. Every remaining site is occupied. No component contains two triples. Otherwise a shortest path between two triples chosen at minimum distance has singleton interiors. Raise one from the other along it, then use the remaining $k-2=3-h$ triples via $z$ for the second raise. No component containing a triple meets a neighbor of a target either. A delivery along an occupied path to that target would leave enough triples to deliver via $z$ to the other.
+
+Let $P$ be the union of the components containing triples and $Q$ the union of the rest. There are no edges between $P$ and $Q$. All sites in $Q$ start with one. For either target $r$, a two-to-$r$ solution may discard moves entering unused gates and avoid the other target. Its final moves must enter $r$ from $Q$.
+
+In the subgraph induced by $Q\cup\{z,r\}$ there is a $z$--$r$ path, since otherwise the component of $r$ has no pair and no way to receive one. Suppose deleting $v\in Q$ separates $z$ from $r$. Partition $Q\setminus\{v\}$ into the sites $U$ reachable from $z$ after deletion and the remaining sites $W$. There are no edges between $U$ and $W$, from $U$ to $r$, from $z$ to $W$, or from $z$ to $r$.
+
+For a current stock $X$ put $p_X(S)=\sum_{u\in S}\lfloor X(u)/2\rfloor$. The quantity
+\[
+ p_X(P)+ X(z)+2p_X(U)+2X(v)+4p_X(W)+4X(r)
+\]
+cannot increase on the allowed moves. Within a pair-counted region a move cannot increase the number of pairs. From $P$ to $z$ one pair buys one unit. From $z$ to $U$ or $v$, two units buy at most two. From $U$ to $v$ two units buy two. From $v$ to $W$ or $r$ four buy at most four. The reverse moves lose at least as much as they gain. A move from $W$ to $r$ costs four and gains four, and $r$ is terminal. Initially the value is $k+h+2=7$, whereas two at $r$ require eight.
+
+Thus there is no separating vertex. By the vertex form of Menger's theorem there are two internally disjoint $z$--$r$ paths. Take two such paths to $a$ and one to $b$. Traverse the $b$ path backwards to its first contact with either $a$ path. Concatenate the prefix of that $a$ path from $z$ with the segment to $b$. The other $a$ path stays internally disjoint. If contact is at $z$, use the original $b$ path.
+
+Each triple sends one pebble to $z$, giving five there. Start one move along each of the two paths. All interior sites are distinct singletons, so forward moves deliver one to each target. This contradiction proves the theorem.\hfill$\square$
+
+\verification{Lean 4.34.1 checks \texttt{thm\_diam2\_two\_target}, including the two-path lemma.}
+\begin{thebibliography}{1}\small
+\bibitem{hs} G.~Hurlbert and E.~Seddiq.
+\href{https://arxiv.org/abs/2011.10623}{\emph{On the Target Pebbling Conjecture}}, arXiv:2011.10623.
+\end{thebibliography}
+\end{document}

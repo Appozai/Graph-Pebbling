@@ -1,0 +1,736 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\_\do\.}
+
+\newcommand{\leanid}[1]{\nolinkurl{#1}}
+
+\hypersetup{
+  pdftitle={Cartesian squares violating Graham's pebbling inequality},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling, Graham's pebbling conjecture, Cartesian squares}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\lvl}{\operatorname{lvl}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cM}{\mathcal{M}}
+
+\title{Cartesian squares violating Graham's pebbling inequality}
+\author{Sulaiman Appozai}
+\date{Preprint \textbullet\ December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In ordinary graph pebbling on a finite simple connected undirected graph $G$, a pebbling move removes two pebbles from a vertex and places one pebble on an adjacent vertex. The pebbling number $\pi(G)$ is the least integer $m \ge 1$ such that every distribution of $m$ pebbles can move a pebble to any prescribed target vertex. Graham's pebbling conjecture asserts that $\pi(G \cart H) \le \pi(G)\,\pi(H)$ for all connected graphs $G$ and $H$.
+
+We disprove Graham's conjecture on \emph{Cartesian squares} $J \cart J$ of identical connected factors, and with arbitrarily large additive excess. Our combinatorial core uses a deterministic unweighted half-coverage lemma on the divisor hyperbola $\cM_n = \{(i,j) \in \{1,\dots,n\}^2 : ij \le n\}$ together with a general weighted-incidence square theorem. Instantiating $n = 48$ at junction level $L = 128$ yields an explicit connected graph $J$ of diameter $D = 255$ and order $N < 2^{54}$ satisfying $\pi(J) = 2^{255}$ and $\pi(J \cart J) \ge 2^{510} + 2 = \pi(J)^2 + 2$, with no enumeration of the upper mask family. For all integers $n \ge 48$, taking $L = 3n$ gives a uniform family $J_n$ with $\pi(J_n) = 2^{6n-1}$ and $\pi(J_n \cart J_n) - \pi(J_n)^2 \ge |\cM_n| - 4(n+1) \ge 1$, growing as $\Omega(n \log n)$ in the arm parameter $n$ (while the proved lower bound on the multiplicative ratio approaches $1$). An exact subset-sum count of the $n=48$ family reduces the diameter to $D = 199$ ($N = 583{,}573{,}301{,}090{,}804$). The main theorems are accompanied by a standalone, zero-dependency Lean~4 formalization checked from bare pebbling definitions.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Graph pebbling was introduced in print by Chung~\cite{Chung1989} following a suggestion of Lagarias and Saks connected to a zero-sum theorem of Lemke and Kleitman. Given a finite simple connected undirected graph $G = (V, E)$, a \emph{configuration} is a map $C \colon V \to \Z_{\ge 0}$ of total mass $|C| = \sum_{v \in V} C(v)$. A \emph{pebbling move} from $u$ to an adjacent vertex $w$ requires $C(u) \ge 2$ and replaces $C$ by $C - 2e_u + e_w$. A configuration $C$ \emph{solves} a target $t \in V$ if some finite (possibly empty) sequence of pebbling moves reaches a configuration with at least one pebble at $t$. The \emph{pebbling number} $\pi(G)$ is the least integer $m \ge 1$ such that every configuration of mass $m$ solves every target vertex of $G$.
+
+For connected graphs $G$ and $H$, the \emph{Cartesian product} $G \cart H$ has vertex set $V(G) \times V(H)$ and edges joining $(u_1, v_1)$ to $(u_2, v_2)$ whenever either $u_1 = u_2$ and $v_1 v_2 \in E(H)$, or $v_1 = v_2$ and $u_1 u_2 \in E(G)$. Graham's pebbling conjecture, recorded as Question~3 in~\cite{Chung1989}, asks whether
+\begin{equation}\label{eq:graham}
+  \pi(G \cart H) \le \pi(G)\,\pi(H)
+\end{equation}
+for all finite connected graphs $G$ and $H$. Positive results established~\eqref{eq:graham} for products of paths and complete graphs~\cite{Chung1989}, products of trees~\cite{Moews1992}, products of cycles~\cite{Herscovici2003}, and products where one factor enjoys Chung's $2$-pebbling property and the other belongs to structured classes such as complete graphs, trees, or complete multipartite graphs~\cite{Chung1989,Moews1992,SnevilyFoster2000,Wang2001}; see also Hurlbert's survey~\cite{Hurlbert1999}. In general, Asplund, Hurlbert, and Kenter~\cite{AsplundHurlbertKenter2018} proved that $\pi(G \cart H) \le 2\,\pi(G)\,\pi(H)$ for all connected $G$ and $H$. Meanwhile, Hurlbert's Weight Function Lemma~\cite{Hurlbert2017} and its extensions~\cite{CranstonPostleXueYerger2015} developed linear-optimization methods for proving \emph{upper} bounds on pebbling numbers, and computational integer-programming studies targeted Lemke graphs---graphs failing the $2$-pebbling property---and especially their Cartesian squares $L \cart L$ as candidate counterexamples~\cite{SnevilyFoster2000,Wang2001,GaoYin2017,KenterSkipperWilson2020}.
+
+\subsection{Overview of the construction and contributions}
+
+We establish a self-contained disproof of~\eqref{eq:graham} on Cartesian squares $J \cart J$ using the layered incidence graph $J(I, \cA, L)$ of Definition~\ref{def:J}. In Section~\ref{sec:product}, a live-token invariant on the square tracks all marked pairs that can ever become active and bounds their total contribution to the target $(s, s)$. In Section~\ref{sec:factor}, an all-target routing argument establishes the exact factor price $\pi(J) = 2^D$, combining direct path pushing for interior targets with a half-coverage selection step at the two endpoints.
+
+Our construction delivers four main contributions:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \textbf{Identical factors (Cartesian squares).} We construct explicit finite connected graphs $J$ violating $\pi(J \cart J) \le \pi(J)^2$.
+  \item \textbf{Deterministic weighted-incidence mechanism.} Using a single arm set $I$, full cliques on every level $1, \dots, D-1$, a symmetric hyperbolic incidence relation $\cM_n = \{(i,j) \in I^2 : ij \le n\}$, and a five-line deterministic unweighted half-coverage lemma (Lemma~\ref{lem:half-cover}), we package the entire argument into a general weighted-incidence square criterion (Theorem~\ref{thm:general}).
+  \item \textbf{Arbitrarily large additive excess on squares.} For every integer $n \ge 48$, our uniform family $J_n$ achieves $\pi(J_n \cart J_n) - \pi(J_n)^2 \ge |\cM_n| - 4(n+1) \ge 1$, growing as $\Omega(n \log n)$ in the arm parameter $n$ (and as $\Omega(\log N_n \log\log N_n)$ in the vertex count $N_n$). We emphasize that this is an \emph{additive} excess: the proved lower bound on the multiplicative ratio $\pi(J_n \cart J_n)/\pi(J_n)^2$ approaches $1$ as $n \to \infty$, leaving open the sharp universal constant $\beta \in [1, 2]$ of~\cite{AsplundHurlbertKenter2018}.
+  \item \textbf{Compact explicit parameters and machine-checked formalization.} Without enumerating the mask family, the $n=48$ instance at $L = 128$ achieves diameter $D = 255$ and order $N < 2^{54}$ (Theorem~\ref{thm:baseline}); exact subset-sum counting reduces this to $D = 199$ and $N = 583{,}573{,}301{,}090{,}804$ (Theorem~\ref{thm:compact}). All four main theorems are formally verified from bare pebbling definitions in standalone core Lean~4.34.1 without external libraries (Appendix~\ref{app:formal}).
+\end{enumerate}
+
+\subsection{Main results}
+
+\begin{theorem}[General Weighted-Incidence Square Theorem]\label{thm:general}
+Let $I$ be a finite nonempty set with a distinguished element $r_* \in I$, and let $\cA \subseteq 2^I$ be a family of subsets of $I$ satisfying:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item $r_* \in A$ for every $A \in \cA$;
+  \item \textup{(Unweighted half-coverage)} for every $S \subseteq I$, there exists $A \in \cA$ with $2|S \cap A| \ge |S|$.
+\end{enumerate}
+Let $L \ge 3$ be an integer, set $D = 2L - 1$, $Q = 2^D$, and $N = 2 + (L - 1)(|I| + |\cA|)$, and let $J = J(I, \cA, L)$ be the layered incidence graph of Definition~\ref{def:J}. Assume $N^2 < 2^{L-1}$. Then $J$ is a finite simple connected graph of order $N$ and diameter $D$ with exact pebbling number
+\[
+  \pi(J) = \pi(J, s) = Q = 2^D.
+\]
+Suppose in addition that $\cM \subseteq I \times I$ is a simple set of ordered pairs and $b \in \Z_{\ge 0}$ satisfies $4|\cM| \le 2^L$ and
+\[
+  \bigl|\{(i,j) \in \cM : i \in A\}\bigr| \le b
+  \qquad\text{and}\qquad
+  \bigl|\{(i,j) \in \cM : j \in A\}\bigr| \le b
+  \qquad\text{for all } A \in \cA.
+\]
+Then for every integer $P_0 \ge 0$ with $P_0 + 4b < Q^2$, the configuration
+\[
+  C_{\mathrm{init}}(P_0) = P_0\, e_{(x,x)} + \sum_{(i,j) \in \cM} e_{(v_{i,1}, v_{j,1})}
+\]
+of mass $P_0 + |\cM|$ fails to solve $(s,s)$ on $J \cart J$. Consequently, whenever $|\cM| > 4b$,
+\[
+  \pi(J \cart J) \ge \pi(J \cart J, (s,s)) \ge Q^2 + (|\cM| - 4b) = \pi(J)^2 + (|\cM| - 4b) > \pi(J)^2.
+\]
+\end{theorem}
+
+\begin{theorem}[Elementary Cartesian-Square Disproof at $D = 255$]\label{thm:baseline}
+Let $I = \{1,\dots,48\}$, $r_* = 48$, $\cM_{48} = \{(i,j) \in I^2 : ij \le 48\}$, $d_i = \lfloor 48/i \rfloor$, $\cA_{48} = \{A \subseteq I : 48 \in A,\; \sum_{i \in A} d_i \le 49\}$, and $L = 128$. Then $J = J_{48}^{(128)}$ is a finite simple connected graph of order $N < 2^{54}$ and diameter $D = 255$ with
+\[
+  \pi(J) = \pi(J, s) = 2^{255},
+\]
+while on $J \cart J$ both $C_{\mathrm{init}}(2^{510} - 198)$ \textup{(}of exact mass $2^{510}$\textup{)} and $C_{\mathrm{init}}(2^{510} - 197)$ \textup{(}of mass $2^{510} + 1$\textup{)} fail to solve $(s, s)$. Therefore
+\[
+  \pi(J \cart J) \ge \pi(J \cart J, (s, s)) \ge 2^{510} + 2 = \pi(J)^2 + 2 > \pi(J)^2.
+\]
+The proof uses only the trivial estimate $|\cA_{48}| \le 2^{47}$ and requires no enumeration of $\cA_{48}$.
+\end{theorem}
+
+\begin{theorem}[Uniform Infinite Family with Unbounded Additive Excess]\label{thm:family}
+For each integer $n \ge 48$, let $I_n = \{1,\dots,n\}$, $r_* = n$, $\cM_n = \{(i,j) \in I_n^2 : ij \le n\}$, $\cA_n = \{A \subseteq I_n : n \in A,\; \sum_{i \in A} \lfloor n/i \rfloor \le n + 1\}$, $L(n) = 3n$, $D(n) = 6n - 1$, and $J_n = J(I_n, \cA_n, 3n)$. Then for every $n \ge 48$:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item $J_n$ is a finite simple connected graph of diameter $6n - 1$ with $\pi(J_n) = \pi(J_n, s) = 2^{6n-1}$;
+  \item $\pi(J_n \cart J_n) \ge \pi(J_n \cart J_n, (s,s)) \ge \pi(J_n)^2 + \bigl(|\cM_n| - 4(n+1)\bigr)$ and $|\cM_n| - 4(n+1) \ge 1$ \textup{(}attaining its minimum value $1$ at $n = 49$\textup{)};
+  \item for every $G \in \N$, taking $n = \max(512, 2(G+1))$ yields $|\cM_n| - 4(n+1) \ge G + 2$; moreover, setting $k = \lfloor \log_2 n \rfloor$,
+  \[
+    |\cM_n| - 4(n+1) \ge \left\lceil \frac{(k - 8)n + k - 6}{2} \right\rceil,
+  \]
+  which satisfies $|\cM_n| - 4(n+1) \ge \frac{15}{64} n \log_2 n$ for all $n \ge 2^{16}$ and hence grows as $\Omega(n \log n)$ in $n$ \textup{(}and as $\Omega(\log N_n \log\log N_n)$ in the vertex count $N_n = |V(J_n)|$\textup{)}.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Compact $D = 199$ Witness via Exact Subset-Sum Counting]\label{thm:compact}
+With $I = \{1,\dots,48\}$ and $\cA_{48}$ as in Theorem~\ref{thm:baseline}, the exact cardinality of the mask family is $|\cA_{48}| = 5{,}894{,}679{,}808{,}950$. At $L = 100$, the graph $J_{48}^{(100)}$ has diameter $D = 199$, exact order $N_{100} = 583{,}573{,}301{,}090{,}804$, pebbling number $\pi(J_{48}^{(100)}) = 2^{199}$, and product lower bound
+\[
+  \pi\bigl(J_{48}^{(100)} \cart J_{48}^{(100)}\bigr) \ge 2^{398} + 2 = \pi\bigl(J_{48}^{(100)}\bigr)^2 + 2.
+\]
+Moreover, $L = 100$ is the exact minimum integer $L \ge 3$ for which the fixed full family $\cA_{48}$ satisfies the sufficient concentration condition $N_L^2 < 2^{L-1}$, where $N_L = 2 + (L - 1)(48 + |\cA_{48}|)$.
+\end{theorem}
+
+\paragraph{Organization.}
+Section~\ref{sec:defs} sets out the pebbling definitions, layered incidence graph $J(I, \cA, L)$, and its metric geometry (including the all-pairs diameter proof). Section~\ref{sec:product} proves the unrestricted product obstruction on $J \cart J$ via a forward live-token invariant. Section~\ref{sec:factor} proves the all-target factor bound $\pi(J) = 2^D$, completing Theorem~\ref{thm:general}. Section~\ref{sec:hyperbola} constructs the hyperbolic divisor incidence family and proves Theorems~\ref{thm:baseline} and~\ref{thm:family}. Section~\ref{sec:remarks} records open problems. Appendix~\ref{app:compact} proves Theorem~\ref{thm:compact} (including the full proof that every $3 \le L \le 99$ fails $N_L^2 < 2^{L-1}$), and Appendix~\ref{app:formal} summarizes the Lean~4 formalization scope.
+
+\section{Definitions and Layered Incidence Graphs}\label{sec:defs}
+
+Throughout this paper, all graphs are finite, simple, connected, and undirected. For a graph $G = (V, E)$, a \emph{configuration} is a function $C \colon V \to \Z_{\ge 0}$ with \emph{mass} $|C| = \sum_{v \in V} C(v)$. For $v \in V$, let $e_v$ denote the indicator configuration with $e_v(v) = 1$ and $e_v(w) = 0$ for $w \neq v$. Configurations are added and compared pointwise.
+
+A \emph{legal pebbling move} $C \to C'$ along an edge $uw \in E$ requires $C(u) \ge 2$ and sets $C' = C - 2e_u + e_w$. Moves are completely unrestricted in direction and order. We say that $C'$ is \emph{reachable} from $C$ if $C'$ is obtained from $C$ by a finite, possibly empty, sequence of legal pebbling moves. A configuration $C$ \emph{solves} a target $t \in V$ if some configuration $C'$ reachable from $C$ satisfies $C'(t) \ge 1$. For each $t \in V$, the \emph{rooted pebbling number} $\pi(G, t)$ is the least integer $m \ge 1$ such that every configuration of mass $m$ solves $t$, and the \emph{ordinary pebbling number} is $\pi(G) = \max_{t \in V} \pi(G, t)$. Notice upward monotonicity: if $C_1 \le C_2$ pointwise and $C_1$ solves $t$, then $C_2$ solves $t$ by executing the same move sequence and leaving the excess $C_2 - C_1$ untouched. Hence $\pi(G, t) \le m$ if and only if every configuration of mass \emph{exactly} $m$ solves $t$, and exhibiting a single configuration of mass $m$ that fails to solve $t$ establishes $\pi(G, t) \ge m + 1$.
+
+\begin{definition}[Layered Incidence Graph $J(I, \cA, L)$]\label{def:J}
+Let $I$ be a finite nonempty set, let $\cA \subseteq 2^I$ be a nonempty family of subsets of $I$, and let $L \ge 3$ be an integer. Set $D = 2L - 1$. The vertex set $V(J)$ is the disjoint union of $D + 1$ levels $V_0, V_1, \dots, V_D$:
+\begin{itemize}[nosep]
+  \item $V_0 = \{x\}$ (lower pole, level $0$);
+  \item $V_\ell = \{v_{i,\ell} : i \in I\}$ for $1 \le \ell \le L - 1$ (lower arm layers);
+  \item $V_\ell = \{a_{A,\ell} : A \in \cA\}$ for $L \le \ell \le D - 1$ (upper mask layers);
+  \item $V_D = \{s\}$ (upper pole, level $D$).
+\end{itemize}
+Write $\lvl(u) \in \{0, \dots, D\}$ for the level of $u \in V(J)$. The undirected edge set $E(J)$ consists solely of the following simple edges:
+\begin{enumerate}[label=\textup{(E\arabic*)},nosep]
+  \item \emph{Level cliques:} for each $1 \le \ell \le D - 1$, any two distinct vertices of $V_\ell$ are adjacent.
+  \item \emph{Pole attachments:} $x$ is adjacent to $v_{i,1}$ for all $i \in I$, and $s$ is adjacent to $a_{A,D-1}$ for all $A \in \cA$.
+  \item \emph{Arm and mask chains:} $v_{i,\ell} v_{i,\ell+1} \in E(J)$ for all $i \in I$ and $1 \le \ell \le L - 2$, and $a_{A,\ell} a_{A,\ell+1} \in E(J)$ for all $A \in \cA$ and $L \le \ell \le D - 2$.
+  \item \emph{Junction incidences:} $v_{i,L-1} a_{A,L} \in E(J)$ if and only if $i \in A$.
+\end{enumerate}
+\end{definition}
+
+Figure~\ref{fig:schematic} depicts a small illustrative schematic of $J(I, \cA, L)$ for $I = \{1, 2, 3\}$, $r_* = 3$, $\cA = \{\{3\}, \{1,3\}, \{2,3\}\}$, and $L = 4$ ($D = 7$); these small illustrative parameters violate $N^2 < 2^{L-1}$ and do \emph{not} themselves refute Graham's conjecture.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  x=1.05cm, y=0.82cm,
+  vtx/.style={circle, draw, fill=black, inner sep=1.5pt},
+  lev/.style={gray!45, very thin},
+  junc/.style={semithick, blue!70!black}
+]
+  \foreach \yy/\lab in {0/0, 1.1/1, 2.2/2, 3.3/{L-1=3}, 4.5/{L=4}, 5.6/5, 6.7/{D-1=6}, 7.8/{D=7}} {
+    \draw[lev] (-3.5,\yy) -- (3.5,\yy);
+    \node[right, font=\footnotesize] at (3.55,\yy) {level $\lab$};
+  }
+  \node[vtx, label=below:$x$] (x) at (0,0) {};
+  \node[vtx, label={[font=\footnotesize]left:$v_{1,1}$}] (v11) at (-2.0,1.1) {};
+  \node[vtx, label={[font=\footnotesize]left:$v_{2,1}$}] (v21) at (0.0,1.1) {};
+  \node[vtx, label={[font=\footnotesize]right:$v_{3,1}$}] (v31) at (2.0,1.1) {};
+  \node[vtx] (v12) at (-2.0,2.2) {};
+  \node[vtx] (v22) at (0.0,2.2) {};
+  \node[vtx] (v32) at (2.0,2.2) {};
+  \node[vtx, label={[font=\footnotesize]left:$v_{1,3}$}] (v13) at (-2.0,3.3) {};
+  \node[vtx, label={[font=\footnotesize]left:$v_{2,3}$}] (v23) at (0.0,3.3) {};
+  \node[vtx, label={[font=\footnotesize]right:$v_{3,3}$}] (v33) at (2.0,3.3) {};
+
+  \node[vtx, label={[font=\footnotesize]left:$a_{\{1,3\},4}$}] (a14) at (-2.0,4.5) {};
+  \node[vtx, label={[font=\footnotesize]above left:$a_{\{2,3\},4}$}] (a24) at (0.0,4.5) {};
+  \node[vtx, label={[font=\footnotesize]right:$a_{\{3\},4}$}] (a34) at (2.0,4.5) {};
+  \node[vtx] (a15) at (-2.0,5.6) {};
+  \node[vtx] (a25) at (0.0,5.6) {};
+  \node[vtx] (a35) at (2.0,5.6) {};
+  \node[vtx, label={[font=\footnotesize]left:$a_{\{1,3\},6}$}] (a16) at (-2.0,6.7) {};
+  \node[vtx] (a26) at (0.0,6.7) {};
+  \node[vtx, label={[font=\footnotesize]right:$a_{\{3\},6}$}] (a36) at (2.0,6.7) {};
+  \node[vtx, label=above:$s$] (s) at (0,7.8) {};
+
+  \foreach \u in {v11,v21,v31} \draw (x) -- (\u);
+  \foreach \i in {1,2,3} {
+    \draw (v\i 1) -- (v\i 2) -- (v\i 3);
+    \draw (a\i 4) -- (a\i 5) -- (a\i 6) -- (s);
+  }
+  % Junction edges (i in A)
+  \draw[junc] (v13) -- (a14);
+  \draw[junc] (v23) -- (a24);
+  \draw[junc] (v33) -- (a14);
+  \draw[junc] (v33) -- (a24);
+  \draw[junc] (v33) -- (a34);
+
+  % Level cliques
+  \draw[dashed, gray!70] (v11) to[bend right=12] (v31);
+  \draw[dashed, gray!70] (a14) to[bend left=12] (a34);
+\end{tikzpicture}
+\caption{Illustrative schematic of $J(I,\cA,L)$ for $I=\{1,2,3\}$, $r_*=3$, $\cA=\{\{1,3\},\{2,3\},\{3\}\}$, and $L=4$ ($D=7$). Solid blue lines indicate junction incidences $v_{i,L-1}a_{A,L}$ ($i \in A$); horizontal cliques on every interior level $1,\dots,D-1$ are omitted for clarity. These small illustrative parameters violate $N^2 < 2^{L-1}$ and do not themselves refute Graham's conjecture.}
+\label{fig:schematic}
+\end{figure}
+
+\begin{proposition}[Graph Geometry and Diameter]\label{prop:geom}
+Assume the factor hypotheses of Theorem~\ref{thm:general}: $r_* \in A$ for all $A \in \cA$, unweighted half-coverage holds, and $L \ge 3$. Then $J = J(I, \cA, L)$ satisfies:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item $J$ is finite, simple, undirected, and connected, of exact order $N = 2 + (L - 1)(|I| + |\cA|)$.
+  \item Every edge $uw \in E(J)$ satisfies $|\lvl(u) - \lvl(w)| \le 1$.
+  \item Every vertex $u \in V(J)$ lies on a strictly level-increasing $x$--$s$ path of length $D$:
+  \[
+    P_{i,A} = (x, v_{i,1}, \dots, v_{i,L-1}, a_{A,L}, \dots, a_{A,D-1}, s)
+  \]
+  for some pair $(i, A) \in I \times \cA$ with $i \in A$. Consequently, $\dist_J(x, u) = \lvl(u)$ and $\dist_J(u, s) = D - \lvl(u)$ for every $u \in V(J)$.
+  \item The diameter of $J$ is $\diam(J) = D = 2L - 1$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1)--(2) Simplicity and $|\lvl(u) - \lvl(w)| \le 1$ are immediate from~\textup{(E1)}--\textup{(E4)}. Applying unweighted half-coverage to $S = \{r_*\}$ yields $|\cA| \ge 1$. Summing $|V_0| = |V_D| = 1$, $|V_\ell| = |I|$ for $1 \le \ell \le L-1$, and $|V_\ell| = |\cA|$ for $L \le \ell \le D-1$ gives $N = 2 + (L - 1)(|I| + |\cA|)$.
+
+(3) For any $i \in I$, unweighted half-coverage on $S = \{i\}$ yields a mask $A_i \in \cA$ with $2|\{i\} \cap A_i| \ge 1$, so $i \in A_i$. Hence $P_{i, A_i}$ is a valid path of length $D$ containing every $v_{i,\ell}$ (and $x, s$). For any $A \in \cA$, we have $r_* \in A$, so $P_{r_*, A}$ is a valid path of length $D$ containing every $a_{A,\ell}$. Thus $J$ is connected, and since $|\lvl(u) - \lvl(w)| \le 1$ on every edge, $\dist_J(x, u) \ge \lvl(u)$ and $\dist_J(u, s) \ge D - \lvl(u)$, while the prefix and suffix of $P_{i,A}$ achieve equality.
+
+(4) By (3), $\dist_J(x, s) = D$, so $\diam(J) \ge D$. Conversely, let $u, w \in V(J)$ be arbitrary with $\lvl(u) \le \lvl(w)$. If $u = x$ or $w = s$, then $\dist_J(u, w) \le D$ by (3). Otherwise $1 \le \lvl(u) \le \lvl(w) \le D - 1$. If both $u, w$ lie in the lower half ($1 \le \lvl(u) \le \lvl(w) \le L - 1$), say $u = v_{i,\ell_1}$ and $w = v_{j,\ell_2}$, walking vertically along arm $i$ to $v_{i,\ell_2}$ and taking at most one clique edge at level $\ell_2$ gives $\dist_J(u, w) \le (\ell_2 - \ell_1) + 1 \le (L - 2) + 1 = L - 1 < D$. By the identical argument, if both lie in the upper half ($L \le \lvl(u) \le \lvl(w) \le D - 1$), then $\dist_J(u, w) \le L - 1 < D$. Finally, if $u = v_{i,\ell_1}$ ($1 \le \ell_1 \le L - 1$) and $w = a_{A,\ell_2}$ ($L \le \ell_2 \le D - 1$), walking from $v_{i,\ell_1}$ vertically to $v_{i,L-1}$ ($L - 1 - \ell_1$ steps), at most one level-$(L-1)$ clique step to $v_{r_*, L-1}$, the junction step $v_{r_*, L-1} a_{A,L}$ (valid since $r_* \in A$), and vertically to $a_{A,\ell_2}$ ($\ell_2 - L$ steps) yields
+\[
+  \dist_J(u, w) \le (L - 1 - \ell_1) + 1 + 1 + (\ell_2 - L) = \ell_2 - \ell_1 + 1 \le (D - 1) - 1 + 1 = D - 1 < D.
+\]
+Hence $\diam(J) = D$.
+\end{proof}
+
+\begin{lemma}[Size Consequences]\label{lem:size-conseq}
+Under the factor hypotheses of Theorem~\ref{thm:general} \textup{(}$L \ge 3$ and $N^2 < 2^{L-1}$\textup{)}, we have $N \ge 6$, $N \le 2^{L-1} - 1$, and $4N + 4 < Q = 2^{2L-1}$.
+\end{lemma}
+
+\begin{proof}
+Since $|I| \ge 1$, $|\cA| \ge 1$, and $L \ge 3$, we have $N = 2 + (L - 1)(|I| + |\cA|) \ge 6$. Because $N \ge 6$, $N^2 < 2^{L-1}$ forces $2^{L-1} > 36$ (so $L \ge 7$) and $N + 1 \le N^2 \le 2^{L-1} - 1$, giving $N \le 2^{L-1} - 1$. Finally, $4N + 4 < 4(N + 1) \le 4 \cdot 2^{L-1} = 2^{L+1} < 2^{2L-1} = Q$ since $L \ge 3$.
+\end{proof}
+
+\section{Unrestricted Product Obstruction on \texorpdfstring{$J \cart J$}{J square J}}\label{sec:product}
+
+Throughout this section we assume the full hypotheses of Theorem~\ref{thm:general} (in particular, $4|\cM| \le 2^L$ and the row/column mask bounds $\le b$). On $V(J)$ define the \emph{eligible arm set} $B(u) \subseteq I$ by
+\[
+  B(x) = \emptyset, \qquad
+  B(v_{i,\ell}) = \{i\}, \qquad
+  B(a_{A,\ell}) = A, \qquad
+  B(s) = I.
+\]
+On the product $J \cart J$, for $z = (u, v) \in V(J) \times V(J)$, define its \emph{total level}, \emph{dyadic weight}, and \emph{eligible helper set} by
+\[
+  \lambda(z) = \lvl(u) + \lvl(v), \qquad
+  W(z) = 2^{\lambda(z)}, \qquad
+  R(z) = \cM \cap \bigl(B(u) \times B(v)\bigr).
+\]
+Notice that $\lambda(x, x) = 0$, $W(x, x) = 1$, $W(v_{i,1}, v_{j,1}) = 4$, and $W(s, s) = 2^{2D} = Q^2$. Given an integer $P_0 \ge 0$, define the initial configuration on $J \cart J$ by
+\[
+  C_{\mathrm{init}}(P_0) = P_0\, e_{(x,x)} + \sum_{(i,j) \in \cM} e_{(v_{i,1}, v_{j,1})}.
+\]
+Because $\cM$ is a simple set of ordered pairs and all helper sites $(v_{i,1}, v_{j,1})$ have total level $2 \notin \{0, 2D\}$, the site $(x,x)$, all $|\cM|$ helper sites, and the target $(s,s)$ are pairwise distinct. Thus $|C_{\mathrm{init}}(P_0)| = P_0 + |\cM|$ and $C_{\mathrm{init}}(P_0)(s,s) = 0$.
+
+\begin{lemma}[Edge Monotonicity]\label{lem:edge-mono}
+Let $z z' \in E(J \cart J)$. Then $\lambda(z') \le \lambda(z) + 1$. Moreover, if $\lambda(z') = \lambda(z) + 1$ \textup{(}a \emph{rising} edge\textup{)}, then $W(z') = 2W(z)$ and $R(z) \subseteq R(z')$.
+\end{lemma}
+
+\begin{proof}
+An edge of $J \cart J$ changes exactly one coordinate along an edge of $J$. By Proposition~\ref{prop:geom}(2), $\lambda(z') \le \lambda(z) + 1$. On a rising edge, the changing coordinate moves from $u$ to $u'$ with $\lvl(u') = \lvl(u) + 1$, so $W(z') = 2W(z)$. Inspecting~\textup{(E2)}--\textup{(E4)}, every level-increasing edge $u u' \in E(J)$ satisfies $B(u) \subseteq B(u')$:
+\begin{itemize}[nosep]
+  \item $x \to v_{i,1}$: $\emptyset \subseteq \{i\}$;
+  \item $v_{i,\ell} \to v_{i,\ell+1}$: $\{i\} = \{i\}$;
+  \item $v_{i,L-1} \to a_{A,L}$: $i \in A$ by~\textup{(E4)}, so $\{i\} \subseteq A$;
+  \item $a_{A,\ell} \to a_{A,\ell+1}$: $A = A$;
+  \item $a_{A,D-1} \to s$: $A \subseteq I$.
+\end{itemize}
+Because the other coordinate is fixed, $B(u) \times B(v) \subseteq B(u') \times B(v')$, hence $R(z) \subseteq R(z')$.
+\end{proof}
+
+\begin{lemma}[Local Credit Bound]\label{lem:local-credit}
+For every vertex $z = (u, v) \in V(J \cart J)$, $4|R(z)| \le W(z)$.
+\end{lemma}
+
+\begin{proof}
+Split into three exhaustive cases on $z = (u, v)$:
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+  \item If $u = x$ or $v = x$, then $B(u) \times B(v) = \emptyset$, so $4|R(z)| = 0 \le W(z)$.
+  \item If $u = v_{i,\ell_1}$ and $v = v_{j,\ell_2}$ both lie in lower arm layers ($1 \le \ell_1, \ell_2 \le L-1$), then $B(u) \times B(v) = \{(i,j)\}$, so $|R(z)| \le 1$, whereas $\lambda(z) = \ell_1 + \ell_2 \ge 2$ implies $W(z) \ge 4 \ge 4|R(z)|$.
+  \item Otherwise, $\max(\lvl(u), \lvl(v)) \ge L$, so $\lambda(z) \ge L$. By hypothesis $4|\cM| \le 2^L$, hence $4|R(z)| \le 4|\cM| \le 2^L \le W(z)$. \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{lemma}[Target Predecessor Bound]\label{lem:target-nbhd}
+Every neighbor $z$ of $(s, s)$ in $J \cart J$ has the form $(a_{A, D-1}, s)$ or $(s, a_{A, D-1})$ for some $A \in \cA$, and satisfies $2W(z) = Q^2$ and $|R(z)| \le b$.
+\end{lemma}
+
+\begin{proof}
+Since $V_D = \{s\}$ is a singleton, $s$ has no level-clique edges in $J$; its only neighbors are the vertices $a_{A,D-1}$ ($A \in \cA$). Thus any neighbor $z$ of $(s,s)$ in $J \cart J$ has the stated form, with $\lambda(z) = (D - 1) + D = 2D - 1$ and $2W(z) = 2^{2D} = Q^2$. If $z = (a_{A,D-1}, s)$, then $R(z) = \{(i,j) \in \cM : i \in A\}$ has cardinality at most $b$ by the row-cap hypothesis; if $z = (s, a_{A,D-1})$, then $R(z) = \{(i,j) \in \cM : j \in A\}$ has cardinality at most $b$ by the column-cap hypothesis.
+\end{proof}
+
+\begin{theorem}[Forward Live-Token Invariant]\label{thm:invariant}
+For every configuration $C$ reachable from $C_{\mathrm{init}}(P_0)$ on $J \cart J$ by a finite sequence of unrestricted legal pebbling moves, there exists a finite multiset $\cL$ of labeled tokens $\tau = (z_\tau, p_\tau, T_\tau)$ with $z_\tau \in V(J \cart J)$, $p_\tau \in \Z_{\ge 0}$, and $T_\tau \subseteq \cM$ realizing $C$ \textup{(}meaning $|\{\tau \in \cL : z_\tau = z\}| = C(z)$ for all $z \in V(J \cart J)$\textup{)} and satisfying the four invariant clauses:
+\begin{enumerate}[label=\textup{(I\arabic*)},nosep]
+  \item \textup{(Global pile budget)} $\sum_{\tau \in \cL} p_\tau \le P_0$;
+  \item \textup{(Disjoint credits)} the sets $\{T_\tau : \tau \in \cL\}$ are pairwise disjoint \textup{(}distinct occurrences in $\cL$ carry disjoint credit subsets\textup{)};
+  \item \textup{(Eligibility)} $T_\tau \subseteq R(z_\tau)$ for every $\tau \in \cL$;
+  \item \textup{(Local potential)} $p_\tau + 4|T_\tau| \ge W(z_\tau)$ for every $\tau \in \cL$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We proceed by induction on the number of pebbling moves.
+
+\emph{Base case ($0$ moves).} Initialize $\cL_0$ with $P_0$ tokens $((x,x), 1, \emptyset)$ and, for each $(i,j) \in \cM$, one token $((v_{i,1}, v_{j,1}), 0, \{(i,j)\})$. This realizes $C_{\mathrm{init}}(P_0)$ because $(x,x)$ and all helper sites are distinct. Clearly $\sum p_\tau = P_0$ gives~\textup{(I1)}; the nonempty credit sets are distinct singletons $\{(i,j)\}$, giving~\textup{(I2)}; $(i,j) \in R(v_{i,1}, v_{j,1})$ gives~\textup{(I3)}; and $1 + 0 = 1 = W(x,x)$ together with $0 + 4 \cdot 1 = 4 = W(v_{i,1}, v_{j,1})$ gives~\textup{(I4)}.
+
+\emph{Inductive step.} Suppose $\cL$ realizes $C$ and satisfies~\textup{(I1)}--\textup{(I4)}, and let $C \to C'$ be a legal move along $z z' \in E(J \cart J)$ with $C(z) \ge 2$. Choose two distinct token occurrences $\tau_1 = (z, p_1, T_1)$ and $\tau_2 = (z, p_2, T_2)$ in $\cL$ located at $z$. Form $\cL'$ by deleting $\tau_1, \tau_2$ and inserting one token $\tau_{\mathrm{new}} = (z', p_1 + p_2, T_{\mathrm{new}})$, where $T_{\mathrm{new}}$ is defined in two cases:
+\begin{itemize}
+  \item \emph{Case 1: Rising move ($\lambda(z') = \lambda(z) + 1$).} Set $T_{\mathrm{new}} = T_1 \cup T_2$. Realization of $C'$ is immediate, and~\textup{(I1)} holds since the sum of $p_\tau$ is unchanged. Because $\tau_1, \tau_2$ were distinct occurrences in $\cL$, \textup{(I2)} gives $T_1 \cap T_2 = \emptyset$ and disjointness of $T_1 \cup T_2$ from every surviving token's credit set, preserving~\textup{(I2)}. By~\textup{(I3)} and Lemma~\ref{lem:edge-mono}, $T_{\mathrm{new}} = T_1 \cup T_2 \subseteq R(z) \subseteq R(z')$, preserving~\textup{(I3)}. Finally, using $T_1 \cap T_2 = \emptyset$, \textup{(I4)}, and Lemma~\ref{lem:edge-mono},
+  \[
+    (p_1 + p_2) + 4|T_{\mathrm{new}}| = (p_1 + 4|T_1|) + (p_2 + 4|T_2|) \ge 2W(z) = W(z'),
+  \]
+  preserving~\textup{(I4)}.
+
+  \item \emph{Case 2: Lateral or descending move ($\lambda(z') \le \lambda(z)$).} Erase the credits of the two consumed tokens by setting $T_{\mathrm{new}} = \emptyset$. Realization, \textup{(I1)}, \textup{(I2)}, and \textup{(I3)} hold trivially (dropped credits are never re-created). Since $T_1 \cap T_2 = \emptyset$ by~\textup{(I2)} and $T_1, T_2 \subseteq R(z)$ by~\textup{(I3)}, their disjoint union satisfies $T_1 \sqcup T_2 \subseteq R(z)$, whence $|T_1| + |T_2| \le |R(z)|$. Combining~\textup{(I4)} with Lemma~\ref{lem:local-credit} gives
+  \[
+    (p_1 + p_2) + 4|\emptyset|
+    = (p_1 + 4|T_1|) + (p_2 + 4|T_2|) - 4(|T_1| + |T_2|)
+    \ge 2W(z) - 4|R(z)|
+    \ge W(z) \ge W(z'),
+  \]
+  preserving~\textup{(I4)}. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{remark}\label{rem:erasure}
+Retaining surviving eligible credits $T_{\mathrm{new}} = (T_1 \cup T_2) \cap R(z')$ in Case~2 is equally valid; complete erasure $T_{\mathrm{new}} = \emptyset$ is simpler and matches the formal proof in Appendix~\ref{app:formal}.
+\end{remark}
+
+\begin{corollary}[Product Lower Bound]\label{cor:product-lb}
+If $P_0 \ge 0$ satisfies $P_0 + 4b < Q^2$, then $C_{\mathrm{init}}(P_0)$ fails to solve $(s, s)$ on $J \cart J$. In particular, when $|\cM| > 4b$, both the exact-budget board $C_{\mathrm{init}}(Q^2 - |\cM|)$ \textup{(}mass $Q^2$\textup{)} and the enlarged board $C_{\mathrm{init}}(Q^2 - 4b - 1)$ \textup{(}mass $Q^2 + |\cM| - 4b - 1$\textup{)} fail to solve $(s,s)$, yielding
+\[
+  \pi(J \cart J) \ge \pi(J \cart J, (s,s)) \ge Q^2 + (|\cM| - 4b).
+\]
+\end{corollary}
+
+\begin{proof}
+Suppose for contradiction that some finite legal move sequence from $C_{\mathrm{init}}(P_0)$ reaches a configuration with a pebble at $(s, s)$. Since $C_{\mathrm{init}}(P_0)(s, s) = 0$, there is a first move $C_{\mathrm{pre}} \to C_{\mathrm{post}}$ placing a pebble at $(s, s)$, moving along some edge $z (s,s) \in E(J \cart J)$ from a neighbor $z$ of $(s, s)$ with $C_{\mathrm{pre}}(z) \ge 2$. Let $\cL$ be the multiset realizing $C_{\mathrm{pre}}$ furnished by Theorem~\ref{thm:invariant}, and select two distinct token occurrences $\tau_1 = (z, p_1, T_1)$ and $\tau_2 = (z, p_2, T_2)$ at $z$. By~\textup{(I1)}, $p_1 + p_2 \le P_0$. By~\textup{(I2)} and~\textup{(I3)}, $T_1 \cap T_2 = \emptyset$ and $T_1 \cup T_2 \subseteq R(z)$, so $|T_1| + |T_2| \le |R(z)| \le b$ by Lemma~\ref{lem:target-nbhd}. Applying~\textup{(I4)} and Lemma~\ref{lem:target-nbhd} yields
+\[
+  Q^2 = 2W(z) \le (p_1 + 4|T_1|) + (p_2 + 4|T_2|) \le P_0 + 4b < Q^2,
+\]
+a contradiction. Finally, when $|\cM| > 4b$, Lemma~\ref{lem:local-credit} at $(s,s)$ gives $4|\cM| \le 2^L < Q^2$, so $Q^2 - |\cM| \ge 0$ and $Q^2 - 4b - 1 \ge Q^2 - |\cM| \ge 0$. Applying the result to $P_0 = Q^2 - |\cM|$ and $P_0 = Q^2 - 4b - 1$ gives the two stated losing boards and hence $\pi(J \cart J, (s, s)) \ge Q^2 + |\cM| - 4b$.
+\end{proof}
+
+\section{All-Target Factor Price \texorpdfstring{$\pi(J) = 2^D$}{pi(J) = 2\textasciicircum D}}\label{sec:factor}
+
+Throughout this section we assume only the factor hypotheses of Theorem~\ref{thm:general}: $r_* \in A$ for all $A \in \cA$, unweighted half-coverage, $L \ge 3$, and $N^2 < 2^{L-1}$ (so Lemma~\ref{lem:size-conseq} holds). We begin with two elementary pebbling primitives.
+
+\begin{lemma}[Path Pushing and Disjoint-Stock Superposition]\label{lem:primitives}
+Let $G$ be a graph.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item If $P = (u_0, u_1, \dots, u_d)$ is a simple path of length $d \ge 0$ in $G$ and $C$ is a configuration on $G$, then by greedily pushing all available pairs successively along $u_0 \to u_1 \to \dots \to u_d$, one reaches a configuration $C'$ with
+  \[
+    C'(u_d) = \left\lfloor \frac{\sum_{j=0}^{d} 2^j C(u_j)}{2^d} \right\rfloor.
+  \]
+  \item If $C_1, \dots, C_m$ are configurations on $G$ such that $C_r$ can reach $D_r$ for each $1 \le r \le m$, and $C \ge \sum_{r=1}^m C_r$ pointwise, then $C$ can reach $(C - \sum_{r=1}^m C_r) + \sum_{r=1}^m D_r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Induct on $d \ge 0$. The case $d = 0$ is immediate. For $d \ge 1$, perform $\lfloor C(u_0)/2 \rfloor$ moves $u_0 \to u_1$, leaving $C_1(u_1) = C(u_1) + \lfloor C(u_0)/2 \rfloor$ and $C_1(u_j) = C(u_j)$ for $j \ge 2$. Let $X = \sum_{j=0}^{d} 2^j C(u_j)$. Since $\sum_{j=1}^d 2^j C(u_j)$ is even,
+\[
+  \sum_{j=1}^{d} 2^{j-1} C_1(u_j) = \left\lfloor \frac{C(u_0)}{2} \right\rfloor + \sum_{j=1}^{d} 2^{j-1} C(u_j) = \left\lfloor \frac{X}{2} \right\rfloor.
+\]
+Applying the inductive hypothesis to $(u_1, \dots, u_d)$ of length $d - 1$ yields the final count $\lfloor \lfloor X/2 \rfloor / 2^{d-1} \rfloor = \lfloor X / 2^d \rfloor$ at $u_d$.
+
+(2) By induction on $m$, executing each move sequence of $C_r \leadsto D_r$ on its own disjoint pebble stock leaves all other stocks and the surplus $C - \sum_r C_r$ untouched; intermediate vertices may be shared arbitrarily because legal moves only require $C(u) \ge 2$ and never depend on upper bounds on occupancy.
+\end{proof}
+
+\begin{proposition}[Interior Targets]\label{prop:interior}
+Let $t \in V(J)$ be an interior vertex with $1 \le k = \lvl(t) \le D - 1$. Then every configuration $C$ of mass $Q = 2^D$ on $J$ solves $t$.
+\end{proposition}
+
+\begin{proof}
+Assume $C(t) = 0$. By Proposition~\ref{prop:geom}(3), pick a monotone $x$--$s$ geodesic $P = (u_0, u_1, \dots, u_D)$ passing through $u_k = t$, so $\lvl(u_\ell) = \ell$. For every off-path vertex $u \notin P$, we have $1 \le \lvl(u) \le D - 1$ (since $V_0 = \{x\}$ and $V_D = \{s\}$ lie on $P$), so $u$ is adjacent to $u_{\lvl(u)}$ by~\textup{(E1)}. Perform $\lfloor C(u)/2 \rfloor$ lateral moves $u \to u_{\lvl(u)}$ for every $u \notin P$, reaching a configuration $C'$. Write $b_\ell = C'(u_\ell)$ and $r(u) = C(u) \bmod 2 \in \{0, 1\}$ for $u \notin P$, and let $U = \sum_{u \notin P} r(u) \le N - (D + 1) < N$. If $b_k \ge 1$, then $C'$ solves $t$.
+
+Assume $b_k = 0$. Then every off-path vertex $u$ at level $k$ satisfies $C(u) = r(u) \le 1$, so all mass moved onto $P$ lands at levels $\ell \neq k$. Define the independent left and right path weights
+\[
+  W_L = \sum_{\ell=0}^{k-1} 2^\ell b_\ell, \qquad
+  W_R = \sum_{\ell=k+1}^{D} 2^{D-\ell} b_\ell.
+\]
+The subpaths $(u_0, \dots, u_k)$ and $(u_D, \dots, u_k)$ share only $u_k$. By Lemma~\ref{lem:primitives}(1), pushing along $(u_0, \dots, u_k)$ alone solves $t$ if $W_L \ge 2^k$, and pushing along $(u_D, \dots, u_k)$ alone solves $t$ if $W_R \ge 2^{D-k}$. We never pool fractional weights across the two sides.
+
+Suppose for contradiction that $W_L \le 2^k - 1$ and $W_R \le 2^{D-k} - 1$. Every pebble initially on $u_\ell$ ($\ell \neq k$) contributes at least $1$ to $W_L + W_R$. Every pair of pebbles initially on an off-path vertex $u \notin P$ at level $\ell \neq k$ produces $1$ pebble at $u_\ell$ with weight $2^\ell \ge 2$ (if $1 \le \ell < k$) or $2^{D-\ell} \ge 2$ (if $k < \ell \le D - 1$), compensating the $2{:}1$ lateral toll with zero net weight loss! Hence
+\[
+  W_L + W_R \ge Q - U > Q - N.
+\]
+On the other hand, since $1 \le k \le D - 1$, convexity of $2^k + 2^{D-k}$ gives
+\[
+  W_L + W_R \le (2^k - 1) + (2^{D-k} - 1) = 2^k + 2^{D-k} - 2 \le 2^1 + 2^{D-1} - 2 = \frac{Q}{2}.
+\]
+(In particular, for the four end-adjacent positions $k \in \{1, 2, D-2, D-1\}$, the right-hand side is $Q/2$ at $k \in \{1, D-1\}$ and $Q/4 + 2 \le Q/2$ at $k \in \{2, D-2\}$.) Thus $Q - N < Q/2$, forcing $Q < 2N$, which contradicts $4N + 4 < Q$ from Lemma~\ref{lem:size-conseq}.
+\end{proof}
+
+\begin{proposition}[Pole Concentration]\label{prop:conc}
+Let $\{o, t\} = \{x, s\}$, and let $C$ be a configuration of mass $Q = 2^D$ on $J$ that fails to solve $t$. Then:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item For every vertex $v \neq o$, writing $d(v) = \dist_J(o, v)$,
+  \[
+    \bigl(2^{d(v)} - 1\bigr)\, C(v) < N.
+  \]
+  \item Every vertex $v \neq o$ with $C(v) \ge 1$ satisfies $1 \le d(v) \le L - 2$. Explicitly, if $t = s$ ($o = x$), all off-$x$ pebbles lie in lower arm layers $1 \le \lvl(v) \le L - 2$; if $t = x$ ($o = s$), all off-$s$ pebbles lie in upper mask layers $L + 1 \le \lvl(v) \le D - 1$.
+  \item The total off-pole mass $M = \sum_{v \neq o} C(v)$ satisfies $M < N^2 < 2^{L-1}$, and $C(o) = Q - M$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Fix any vertex $v \neq o$ with $C(v) \ge 1$ (clearly $v \neq t$, so $1 \le d(v) \le D - 1$). By Proposition~\ref{prop:geom}(3), choose a monotone $x$--$s$ geodesic $P$ passing through $v$, indexed as $(u_0, u_1, \dots, u_D)$ starting from $u_0 = o$ and ending at $u_D = t$, so $\dist_J(o, u_j) = j$ and $u_{d(v)} = v$. Note that reversing direction for $t = x$ uses only Proposition~\ref{prop:geom}(3) and the level cliques~\textup{(E1)}, not any graph automorphism swapping $x$ and $s$. Project all off-path pairs laterally to $P$ along the level cliques, yielding $C'$ with parity loss $U = \sum_{u \notin P} (C(u) \bmod 2) \le N - (D + 1) < N$. Every pair moved laterally from $u \notin P$ lands at some $u_j$ with $1 \le j \le D - 1$, where $2^j \ge 2$, while every pebble initially on $v$ receives weight $2^{d(v)}$. Since $C'$ fails to solve $t$, Lemma~\ref{lem:primitives}(1) gives
+\[
+  Q > \sum_{j=0}^{D} 2^j C'(u_j) \ge Q - U + \bigl(2^{d(v)} - 1\bigr)\, C(v),
+\]
+so $(2^{d(v)} - 1) C(v) < U < N$. (Each vertex $v$ is tested independently along its own path, not simultaneously.)
+
+(2) If $C(v) \ge 1$ and $d(v) \ge L - 1$, then $(2^{d(v)} - 1) C(v) \ge 2^{L-1} - 1 \ge N$ by Lemma~\ref{lem:size-conseq}, contradicting (1). Since $D - (L - 2) = L + 1$, the stated level ranges follow from Proposition~\ref{prop:geom}(3).
+
+(3) For every $v \neq o$, $d(v) \ge 1$ gives $2^{d(v)} - 1 \ge 1$, so $C(v) \le N - 1$ by (1). Summing over at most $N - 1$ vertices $v \neq o$ gives $M \le (N - 1)^2 < N^2 < 2^{L-1}$.
+\end{proof}
+
+\begin{lemma}[Delivery Budget Criterion]\label{lem:delivery}
+Let $\{o, t\} = \{x, s\}$, and let $C$ be a configuration of mass $Q = 2^{2L-1}$ on $J$ with off-pole mass $M = Q - C(o) < 2^{L-1}$. Suppose there exist a hub vertex $w \in V(J)$ with $\dist_J(o, w) = L$ and $\dist_J(w, t) = L - 1$, an integer $0 \le q \le 2^{L-1}$, configurations $H_1, \dots, H_q$ with $\sum_{r=1}^q H_r \le C - C(o)e_o$ pointwise, and integers $0 \le c_r \le 2^L$ ($1 \le r \le q$) such that:
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item for each $1 \le r \le q$, the stock $H_r + c_r e_o$ can move one pebble to $w$;
+  \item the total pile savings satisfy $\sum_{r=1}^{q} (2^L - c_r) \ge M$.
+\end{enumerate}
+Then $C$ solves $t$.
+\end{lemma}
+
+\begin{proof}
+Since $\dist_J(o, w) = L$, Lemma~\ref{lem:primitives}(1) shows that $2^L e_o$ moves one pebble to $w$. Using $q$ assisted deliveries $H_r + c_r e_o$ and $2^{L-1} - q \ge 0$ pure-pile deliveries $2^L e_o$, the total pile demand at $o$ is
+\[
+  \sum_{r=1}^{q} c_r + (2^{L-1} - q) 2^L
+  = 2^{2L-1} - \sum_{r=1}^{q} (2^L - c_r)
+  \le Q - M = C(o).
+\]
+Since $\sum_{r=1}^q H_r \le C - C(o) e_o$, the combined stock $\sum_{r=1}^q (H_r + c_r e_o) + (2^{L-1} - q) 2^L e_o$ lies pointwise below $C$. By Lemma~\ref{lem:primitives}(2), $C$ can move $2^{L-1}$ pebbles to $w$. Finally, since $\dist_J(w, t) = L - 1$, Lemma~\ref{lem:primitives}(1) pushes $2^{L-1}$ pebbles along a shortest $w$--$t$ path to deliver $\lfloor 2^{L-1}/2^{L-1} \rfloor = 1$ pebble to $t$.
+\end{proof}
+
+\begin{proposition}[Lower Pole Target $x$]\label{prop:target-x}
+Every configuration $C$ of mass $Q$ on $J$ solves $x$.
+\end{proposition}
+
+\begin{proof}
+Suppose $C$ fails to solve $x$. By Proposition~\ref{prop:conc} with $o = s$ and $t = x$, the off-$s$ mass satisfies $M < 2^{L-1}$, and every off-$s$ pebble lies at some upper-mask vertex $a_{A,\ell}$ with $L + 1 \le \ell \le D - 1$ (distance $d = D - \ell \in \{1, \dots, L - 2\}$ from $s$). Fix the hub $w = v_{r_*, L-1}$. By Proposition~\ref{prop:geom}(3), $\dist_J(s, w) = D - (L - 1) = L$ and $\dist_J(w, x) = L - 1$.
+
+List all $M$ off-$s$ pebbles individually with multiplicity as $u_1, \dots, u_M$ (so $\sum_{r=1}^M e_{u_r} = C - C(s)e_s$). For each $r$, write $u_r = a_{A_r, \ell_r}$ and $d_r = D - \ell_r \ge 1$. Because $r_* \in A_r$ by Theorem~\ref{thm:general}(i), the edge $a_{A_r, L} v_{r_*, L-1}$ belongs to $E(J)$, so $(s, a_{A_r, D-1}, \dots, a_{A_r, L}, w)$ is a simple path of length $L$ containing $u_r$ at distance $d_r$ from $s$. Setting $H_r = e_{u_r}$ and $c_r = 2^L - 2^{d_r} \in [0, 2^L]$, Lemma~\ref{lem:primitives}(1) delivers $\lfloor (c_r + 2^{d_r})/2^L \rfloor = 1$ pebble to $w$. Since $q = M < 2^{L-1}$ and each delivery saves $2^L - c_r = 2^{d_r} \ge 2$, the total saving is at least $2M \ge M$. Lemma~\ref{lem:delivery} yields a win at $x$, contradiction.
+\end{proof}
+
+\begin{proposition}[Upper Pole Target $s$]\label{prop:target-s}
+Every configuration $C$ of mass $Q$ on $J$ solves $s$.
+\end{proposition}
+
+\begin{proof}
+Suppose $C$ fails to solve $s$. By Proposition~\ref{prop:conc} with $o = x$ and $t = s$, the off-$x$ mass satisfies $M < 2^{L-1}$, and every off-$x$ pebble lies at some lower-arm vertex $v_{i,\ell}$ with $i \in I$ and $1 \le \ell \le L - 2$.
+
+\emph{Step 1: Single-arm pairing prior to mask choice.} For each arm $i \in I$, let $m_i = \sum_{\ell=1}^{L-2} C(v_{i,\ell})$ be the number of pebbles on arm $i$, and list their levels with multiplicity in nondecreasing order $\ell_{i,1} \le \ell_{i,2} \le \dots \le \ell_{i,m_i}$. Partition this list into $p_i = \lfloor m_i / 2 \rfloor$ disjoint pairs $(\ell_{i,2u-1}, \ell_{i,2u})$ ($1 \le u \le p_i$), leaving one singleton level $\ell_{i,m_i}$ if $m_i$ is odd and none if $m_i$ is even. Let $P_{\mathrm{tot}} = \sum_{i \in I} p_i$ and let $S = \{i \in I : m_i \text{ is odd}\}$. Then
+\begin{equation}\label{eq:mass-decomp}
+  M = 2 P_{\mathrm{tot}} + |S|.
+\end{equation}
+
+\emph{Step 2: Unweighted mask selection.} Apply unweighted half-coverage (Theorem~\ref{thm:general}(ii)) to the set $S \subseteq I$ to obtain a single mask $A \in \cA$ with $2|S \cap A| \ge |S|$ (and $r_* \in A$ by Theorem~\ref{thm:general}(i)). Fix the hub $w = a_{A,L}$, which satisfies $\dist_J(x, w) = L$ and $\dist_J(w, s) = L - 1$.
+
+\emph{Step 3: Disjoint deliveries to $w = a_{A,L}$.}
+\begin{itemize}
+  \item \emph{Single-arm pairs ($P_{\mathrm{tot}}$ deliveries).} Take any pair $(\ell_1, \ell_2)$ with $1 \le \ell_1 \le \ell_2 \le L - 2$ on arm $i \in I$, with helper stock $H = e_{v_{i,\ell_1}} + e_{v_{i,\ell_2}}$.
+  \begin{itemize}[nosep]
+    \item \emph{Subcase $i \neq r_*$:} Allocate $c^{(1)} = 2^{\ell_2} - 2^{\ell_1} \ge 0$ pile pebbles at $x$. By Lemma~\ref{lem:primitives}(1) on $(x, v_{i,1}, \dots, v_{i,\ell_2})$, the stock $H + c^{(1)} e_x$ places $\lfloor ((2^{\ell_2} - 2^{\ell_1}) + 2^{\ell_1} + 2^{\ell_2})/2^{\ell_2} \rfloor = 2$ pebbles at $v_{i,\ell_2}$ (including when $\ell_1 = \ell_2$, where $c^{(1)} = 0$ and two pebbles already occupy $v_{i,\ell_2}$). Perform one lateral clique move $v_{i,\ell_2} \to v_{r_*,\ell_2}$ (valid since $i \neq r_*$ and $1 \le \ell_2 \le L - 2$). Next allocate $c^{(2)} = 2^L - 2^{\ell_2}$ pile pebbles at $x$ and push along the length-$L$ path $(x, v_{r_*,1}, \dots, v_{r_*,L-1}, w)$ (valid since $r_* \in A$) to deliver $\lfloor (c^{(2)} + 2^{\ell_2})/2^L \rfloor = 1$ pebble to $w$. The total pile budget is $c = c^{(1)} + c^{(2)} = 2^L - 2^{\ell_1} \in [0, 2^L]$, saving $2^L - c = 2^{\ell_1} \ge 2$.
+    \item \emph{Subcase $i = r_*$:} Do \emph{not} perform a lateral move (avoiding a self-loop). Both pebbles already lie on $(x, v_{r_*,1}, \dots, v_{r_*,L-1}, w)$, so setting $c = 2^L - 2^{\ell_1} \in [0, 2^L]$ directly yields $\lfloor ((2^L - 2^{\ell_1}) + 2^{\ell_1} + 2^{\ell_2})/2^L \rfloor = \lfloor (2^L + 2^{\ell_2})/2^L \rfloor \ge 1$ pebble at $w$, saving $2^{\ell_1} \ge 2$.
+  \end{itemize}
+  \item \emph{Selected odd singletons ($|S \cap A|$ deliveries).} For each $i \in S \cap A$, its remaining singleton at $v_{i,\ell}$ ($1 \le \ell \le L - 2$) lies on the length-$L$ path $(x, v_{i,1}, \dots, v_{i,L-1}, w)$ (valid since $i \in A$). Setting $H = e_{v_{i,\ell}}$ and $c = 2^L - 2^\ell \in [0, 2^L]$ delivers $1$ pebble to $w$ and saves $2^\ell \ge 2$. Singletons on unselected arms $i \in S \setminus A$ are left unused.
+\end{itemize}
+
+\emph{Step 4: Budget check.} The selected helper stocks are pairwise disjoint subsets of the pebble multiset of $C - C(x)e_x$, so their pointwise sum is at most $C - C(x)e_x$. The total number of deliveries is
+\[
+  q = P_{\mathrm{tot}} + |S \cap A| \le 2 P_{\mathrm{tot}} + |S| = M < 2^{L-1},
+\]
+and the total pile saving is at least
+\[
+  2 P_{\mathrm{tot}} + 2|S \cap A| \ge 2 P_{\mathrm{tot}} + |S| = M
+\]
+by~\eqref{eq:mass-decomp} and $2|S \cap A| \ge |S|$. Lemma~\ref{lem:delivery} implies that $C$ solves $s$, contradiction.
+\end{proof}
+
+\begin{remark}\label{rem:weighted-trap}
+Pairing within each arm \emph{before} selecting the mask $A$ is essential: unweighted half-coverage does not imply weighted half-coverage. For instance, in $\cA_{48}$, assigning weight $w(i) = d_i = \lfloor 48/i \rfloor$ to each arm $i \in \{1, \dots, 48\}$ gives total weight $\sum_{i=1}^{48} d_i = |\cM_{48}| = 198$, whereas every admissible mask $A \in \cA_{48}$ satisfies $\sum_{i \in A} w(i) = w(A) \le 49$, so $2 \sum_{i \in A} w(i) \le 98 < 198$. Single-arm pairing compresses arbitrary arm multiplicities into an unweighted subset $S \subseteq I$ before Lemma~\ref{lem:half-cover} is invoked.
+\end{remark}
+
+\begin{proposition}[Factor Lower Bound]\label{prop:factor-lb}
+The configuration $(Q - 1)e_x$ fails to solve $s$ on $J$, so $\pi(J) \ge \pi(J, s) \ge Q$.
+\end{proposition}
+
+\begin{proof}
+Define $\Phi(C) = \sum_{u \in V(J)} C(u)\, 2^{\lvl(u)}$. By Proposition~\ref{prop:geom}(2), every edge $uw \in E(J)$ satisfies $\lvl(w) \le \lvl(u) + 1$, hence $2^{\lvl(w)} \le 2 \cdot 2^{\lvl(u)}$. Therefore every legal pebbling move is nonincreasing in $\Phi$. Initially $\Phi((Q-1)e_x) = Q - 1 < Q = 2^D = \Phi(e_s)$, so no reachable configuration can place a pebble on $s$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:general}]
+Proposition~\ref{prop:geom} establishes finiteness, simplicity, connectedness, order $N$, and diameter $D$. Propositions~\ref{prop:interior}, \ref{prop:target-x}, and~\ref{prop:target-s} show that every mass-$Q$ configuration solves every vertex of $J$ (hence, by upward monotonicity, $\pi(J) \le Q$), while Proposition~\ref{prop:factor-lb} gives $\pi(J) \ge \pi(J, s) \ge Q$. Thus $\pi(J) = \pi(J, s) = Q$. Under the additional incidence hypotheses, Corollary~\ref{cor:product-lb} delivers the losing configurations on $J \cart J$ and the lower bound $\pi(J \cart J) \ge Q^2 + (|\cM| - 4b)$.
+\end{proof}
+
+\section{Hyperbolic Divisor Incidence, Baseline, and Unbounded Excess}\label{sec:hyperbola}
+
+For any integer $n \ge 1$, set $I_n = \{1, \dots, n\}$, $r_* = n$, and define the symmetric hyperbolic divisor relation
+\[
+  \cM_n = \{(i, j) \in I_n^2 : ij \le n\}.
+\]
+The row and column degrees are both $d_i^{(n)} = \lfloor n/i \rfloor$, and $|\cM_n| = \sum_{i=1}^n \lfloor n/i \rfloor$. Define the degree weight $w_n(A) = \sum_{i \in A} \lfloor n/i \rfloor$ for $A \subseteq I_n$, and set
+\[
+  \cA_n = \bigl\{A \subseteq I_n : n \in A \text{ and } w_n(A) \le n + 1\bigr\}.
+\]
+By symmetry of $ij \le n$, every $A \in \cA_n$ satisfies both row and column caps $\le b_n := n + 1$:
+\[
+  \bigl|\{(i,j) \in \cM_n : i \in A\}\bigr|
+  = \bigl|\{(i,j) \in \cM_n : j \in A\}\bigr|
+  = w_n(A) \le n + 1.
+\]
+
+\begin{lemma}[Unweighted Half-Coverage Lemma]\label{lem:half-cover}
+For every integer $n \ge 1$ and every subset $S \subseteq \{1, \dots, n\}$, there exists $A \in \cA_n$ such that $2|S \cap A| \ge |S|$.
+\end{lemma}
+
+\begin{proof}
+If $S = \emptyset$, take $A = \{n\} \in \cA_n$ (since $w_n(\{n\}) = 1 \le n + 1$). Otherwise, list the elements of $S$ in increasing order $1 \le s_1 < s_2 < \dots < s_r \le n$ with $r = |S| \ge 1$. Put $m = \lfloor r/2 \rfloor$ and take the upper half $A_0 = \{s_{m+1}, s_{m+2}, \dots, s_r\}$. Then $|A_0| = r - m = \lceil r/2 \rceil \le m + 1$, and every $a \in A_0$ satisfies $a \ge s_{m+1} \ge m + 1$, hence $(m + 1)\lfloor n/a \rfloor \le a \lfloor n/a \rfloor \le n$. Summing over $a \in A_0$ yields
+\[
+  (m + 1)\, w_n(A_0) \le |A_0|\, n \le (m + 1)\, n,
+\]
+so $w_n(A_0) \le n$. Finally set $A = A_0 \cup \{n\}$. Since $\lfloor n/n \rfloor = 1$, we have $w_n(A) \le w_n(A_0) + 1 \le n + 1$, so $A \in \cA_n$, while $2|S \cap A| \ge 2|A_0| = 2\lceil r/2 \rceil \ge r = |S|$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:baseline}]
+Take $n = 48$ and $L = 128$ ($D = 255$, $Q = 2^{255}$). By Dirichlet's hyperbola identity with $s = \lfloor \sqrt{48} \rfloor = 6$,
+\[
+  |\cM_{48}| = \sum_{i=1}^{48} \left\lfloor \frac{48}{i} \right\rfloor
+  = 2 \sum_{i=1}^{6} \left\lfloor \frac{48}{i} \right\rfloor - 6^2
+  = 2(48 + 24 + 16 + 12 + 9 + 8) - 36
+  = 2 \cdot 117 - 36 = 198.
+\]
+Hence $|\cM_{48}| - 4b_{48} = 198 - 4 \cdot 49 = 2 > 0$. Since every mask $A \in \cA_{48}$ contains $48$, we have the trivial bound $F = |\cA_{48}| \le 2^{47}$ without any enumeration. Therefore
+\[
+  N = 2 + 127(48 + F) \le 6098 + 127 \cdot 2^{47} < 128 \cdot 2^{47} = 2^{54},
+\]
+so $N^2 < 2^{108} < 2^{127} = 2^{L-1}$, and $4|\cM_{48}| = 792 \le 2^{128} = 2^L$. Lemma~\ref{lem:half-cover} verifies unweighted half-coverage, so Theorem~\ref{thm:general} yields Theorem~\ref{thm:baseline} immediately.
+\end{proof}
+
+To prove Theorem~\ref{thm:family}, we need two short pure-integer estimates.
+
+\begin{lemma}[Uniform Size Bounds]\label{lem:unif-size}
+For every integer $n \ge 10$, we have $3n^2 - n + 2 < 2^{n-1}$ and $9n^2 < 2^{n+1}$. Consequently, with $L(n) = 3n$ and $N_n = 2 + (3n - 1)(n + |\cA_n|)$, we have $N_n^2 < 2^{3n-1}$ and $4|\cM_n| \le 2^{3n}$.
+\end{lemma}
+
+\begin{proof}
+At $n = 10$, $3n^2 - n + 2 = 292 < 512 = 2^9$ and $9n^2 = 900 < 2048 = 2^{11}$. For $n \ge 10$, $3(n+1)^2 - (n+1) + 2 = (3n^2 - n + 2) + (6n + 2) < 2(3n^2 - n + 2)$ (as $6n + 2 < 3n^2 - n + 2$) and $9(n+1)^2 = 9n^2 + 18n + 9 < 18n^2$, completing both inductions. Since $|\cA_n| \le 2^{n-1}$,
+\[
+  N_n \le 2 + (3n - 1)(n + 2^{n-1}) = (3n^2 - n + 2) + (3n - 1) 2^{n-1} < 3n \cdot 2^{n-1},
+\]
+so $N_n^2 < 9n^2 \cdot 2^{2n-2} < 2^{n+1} \cdot 2^{2n-2} = 2^{3n-1}$. Moreover, $4|\cM_n| \le 4n^2 < 9n^2 < 2^{n+1} < 2^{3n}$.
+\end{proof}
+
+\begin{lemma}[Dyadic Divisor Sum Bound]\label{lem:dyadic}
+For all integers $n \ge 1$ and $k \ge 0$ with $2^k \le n$,
+\[
+  2|\cM_n| = 2 \sum_{i=1}^{n} \left\lfloor \frac{n}{i} \right\rfloor \ge k n + k + 2.
+\]
+\end{lemma}
+
+\begin{proof}
+Partition $\{1, \dots, 2^k\} = \{1\} \sqcup \bigsqcup_{r=0}^{k-1} \{2^r + 1, \dots, 2^{r+1}\}$. For every $i \in \{2^r + 1, \dots, 2^{r+1}\}$, we have $i \le 2^{r+1}$, so $\lfloor n/i \rfloor \ge \lfloor n / 2^{r+1} \rfloor$. Since there are $2^r$ integers in this dyadic block and $2^{r+1} \lfloor n / 2^{r+1} \rfloor = n - (n \bmod 2^{r+1}) \ge n + 1 - 2^{r+1}$, we obtain
+\[
+  2 \sum_{i = 2^r + 1}^{2^{r+1}} \left\lfloor \frac{n}{i} \right\rfloor
+  \ge 2^{r+1} \left\lfloor \frac{n}{2^{r+1}} \right\rfloor
+  \ge n + 1 - 2^{r+1}.
+\]
+Adding the $i = 1$ term $2n$ and summing over $r = 0, \dots, k - 1$ gives
+\[
+  2|\cM_n|
+  \ge 2n + \sum_{r=0}^{k-1} (n + 1 - 2^{r+1})
+  = 2n + k(n + 1) - (2^{k+1} - 2)
+  = k n + k + 2 + 2(n - 2^k)
+  \ge k n + k + 2. \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:family}]
+For every $n \ge 48$, Lemmas~\ref{lem:half-cover} and~\ref{lem:unif-size} verify all hypotheses of Theorem~\ref{thm:general} for $J_n = J(I_n, \cA_n, 3n)$, giving (i) and the product lower bound $\pi(J_n \cart J_n, (s,s)) \ge \pi(J_n)^2 + (|\cM_n| - 4(n+1))$ whenever $|\cM_n| > 4(n+1)$.
+
+For $n \ge 256$, applying Lemma~\ref{lem:dyadic} with $k = 8$ ($2^8 = 256 \le n$) yields
+\[
+  2|\cM_n| \ge 8n + 10 > 8(n + 1) \implies |\cM_n| - 4(n + 1) \ge 1.
+\]
+For the finite interval $48 \le n \le 255$, direct integer evaluation of $\sum_{i=1}^n \lfloor n/i \rfloor - 4(n+1)$ (machine-checked in Lean~4; see Appendix~\ref{app:formal}) shows $|\cM_n| - 4(n+1) \ge 1$ throughout, with minimum value $1$ attained uniquely at $n = 49$ (where $|\cM_{49}| = 201$ and $4(49+1) = 200$). Selected values of the proved lower bound $|\cM_n| - 4(n+1)$ are shown in Table~\ref{tab:gaps} (these are lower bounds on $\pi(J_n \cart J_n) - \pi(J_n)^2$, not exact values of the gap).
+
+For (iii), let $k = \lfloor \log_2 n \rfloor$ (so $2^k \le n < 2^{k+1}$). Lemma~\ref{lem:dyadic} gives
+\[
+  2\bigl(|\cM_n| - 4(n+1)\bigr) \ge (k - 8)n + k - 6,
+\]
+and since $|\cM_n| - 4(n+1)$ is an integer, $|\cM_n| - 4(n+1) \ge \lceil ((k-8)n + k - 6)/2 \rceil$. In particular, for any $G \in \N$, setting $n = \max(512, 2(G+1))$ gives $k \ge 9$, so $2(|\cM_n| - 4(n+1)) \ge n + 3 \ge 2G + 5$, hence $|\cM_n| - 4(n+1) \ge G + 3 > G + 2$. For $n \ge 2^{16}$, we have $k \ge 16$, so $k - 8 \ge \frac{1}{2} k$ and $k \ge \frac{16}{17} \log_2 n$, yielding
+\[
+  |\cM_n| - 4(n+1) \ge \frac{(k - 8)n}{2} \ge \frac{k n}{4} \ge \frac{4}{17} n \log_2 n > \frac{15}{64} n \log_2 n.
+\]
+Finally, $N_n \le 3n \cdot 2^{n-1}$ gives $\log_2 N_n \le n - 1 + \log_2(3n) = O(n)$. Thus $\log_2\log_2 N_n = O(\log_2 n)$, so the preceding bound gives an additive lower bound of $\Omega(\log N_n \cdot \log\log N_n)$ in terms of the vertex count $N_n$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Values of the proved additive lower bound $|\cM_n| - 4(n+1) \le \pi(J_n \cart J_n) - \pi(J_n)^2$ for representative $n \ge 48$ (with $n = 47$ shown for contrast; the minimum over all $n \ge 48$ is $+1$ at $n = 49$).}
+\label{tab:gaps}
+\begin{tabular}{rrrr@{\qquad}rrrr}
+\toprule
+$n$ & $|\cM_n|$ & $4(n+1)$ & Lower bound & $n$ & $|\cM_n|$ & $4(n+1)$ & Lower bound \\
+\midrule
+47 & 188 & 192 & $-4$ & 100 & 482 & 404 & $+78$ \\
+48 & 198 & 196 & $+2$ & 200 & 1098 & 804 & $+294$ \\
+49 & 201 & 200 & $+1$ & 256 & 1466 & 1028 & $+438$ \\
+50 & 207 & 204 & $+3$ & 512 & 3280 & 2052 & $+1228$ \\
+53 & 219 & 216 & $+3$ & 1000 & 7069 & 4004 & $+3065$ \\
+60 & 261 & 244 & $+17$ & 1200 & 8712 & 4804 & $+3908$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Open Problems}\label{sec:remarks}
+
+Several natural questions remain open beyond our results:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \textbf{Multiplicative constant.} Together with~\cite{AsplundHurlbertKenter2018}, the disproof of Graham's conjecture leaves open the infimum $\beta \in [1, 2]$ such that $\pi(G \cart H) \le \beta\,\pi(G)\,\pi(H)$ for all connected $G, H$ (and the analogous constant $\beta_{\mathrm{sq}}$ for Cartesian squares $G \cart G$). Does there exist a family of connected graphs with $\pi(G \cart G) \ge (1 + c)\pi(G)^2$ for a fixed constant $c > 0$, or even $\pi(G \cart G)/\pi(G)^2 > 1$ bounded away from $1$?
+  \item \textbf{Smaller counterexamples and Lemke squares.} Our compact witness $J_{48}^{(100)}$ has diameter $199$ and order $5.84 \times 10^{14}$. Pruning $\cA_{48}$ to a much smaller unweighted half-covering subfamily, or instantiating Theorem~\ref{thm:general} with a sparser weighted incidence matrix $\cM$, could reduce both $N$ and $D$ substantially. Determining the minimum order of a counterexample---and whether the square $L \cart L$ of the $8$-vertex Lemke graph satisfies $\pi(L \cart L) \le 64$~\cite{KenterSkipperWilson2020}---remains open.
+  \item \textbf{Bounded-degree constructions.} The graphs $J(I, \cA, L)$ contain complete cliques on every interior level. Constructing Cartesian-square counterexamples of bounded maximum degree would be of independent interest.
+\end{enumerate}
+
+\paragraph{Assistance Disclosure.}
+Large language model tools and the Lean~4 proof assistant assisted with proof development, formalization, manuscript drafting, and technical auditing. 
+
+\appendix
+
+\section{Exact Subset-Sum Count and the Compact \texorpdfstring{$D = 199$}{D = 199} Witness}\label{app:compact}
+
+\begin{proof}[Proof of Theorem~\ref{thm:compact}]
+Since every $A \in \cA_{48}$ contains $48$ and $d_{48} = \lfloor 48/48 \rfloor = 1$, removing $48$ gives a bijection between $\cA_{48}$ and subsets $B \subseteq \{1, \dots, 47\}$ satisfying $\sum_{i \in B} d_i \le 48$, where $d_i = \lfloor 48/i \rfloor$. Grouping the $47$ indices by their common degree $d_i$ yields the multiplicity table:
+\begin{center}
+\begin{tabular}{lrrrrrrrrrrrr}
+\toprule
+Weight $w$ & 48 & 24 & 16 & 12 & 9 & 8 & 6 & 5 & 4 & 3 & 2 & 1 \\
+\midrule
+Multiplicity $m_w$ & 1 & 1 & 1 & 1 & 1 & 1 & 2 & 1 & 3 & 4 & 8 & 23 \\
+\bottomrule
+\end{tabular}
+\end{center}
+(Check: $1 + 1 + 1 + 1 + 1 + 1 + 2 + 1 + 3 + 4 + 8 + 23 = 47$.) The generating polynomial for weights $w(A) = 1 + \sum_{i \in B} d_i$ is
+\[
+  P(t) = t \prod_{i=1}^{47} \bigl(1 + t^{d_i}\bigr) = \sum_{k \ge 1} z_k t^k,
+\]
+and $|\cA_{48}| = \sum_{k=1}^{49} z_k$. Computing the coefficients through degree $49$ (verified independently via cumulative dynamic programming in Lean~4, grouped binomial convolution, and an exhaustive three-chunk meet-in-the-middle check; see Appendix~\ref{app:formal}) gives
+\[
+  F = |\cA_{48}| = 5{,}894{,}679{,}808{,}950
+  \qquad\text{(with } z_{49} = 623{,}214{,}762{,}660\text{)}.
+\]
+For any integer $L \ge 3$, set $N_L = 2 + (L - 1)(48 + F) = 2 + (L - 1) \cdot 5{,}894{,}679{,}808{,}998$. At $L = 100$ ($D = 199$),
+\[
+  N_{100} = 2 + 99 \cdot 5{,}894{,}679{,}808{,}998 = 583{,}573{,}301{,}090{,}804,
+\]
+and exact integer arithmetic yields
+\begin{align*}
+  N_{100}^2 &= 340{,}557{,}797{,}746{,}018{,}181{,}056{,}253{,}366{,}416 \\
+            &< 633{,}825{,}300{,}114{,}114{,}700{,}748{,}351{,}602{,}688 = 2^{99} = 2^{100-1},
+\end{align*}
+while $4|\cM_{48}| = 792 \le 2^{100}$. Applying Theorem~\ref{thm:general} yields $\pi(J_{48}^{(100)}) = 2^{199}$ and $\pi(J_{48}^{(100)} \cart J_{48}^{(100)}) \ge 2^{398} + 2$.
+
+To prove that $L = 100$ is the exact minimum integer $L \ge 3$ satisfying $N_L^2 < 2^{L-1}$ for the fixed full family $\cA_{48}$, observe first that at $L = 99$,
+\begin{align*}
+  N_{99}   &= 2 + 98 \cdot 5{,}894{,}679{,}808{,}998 = 577{,}678{,}621{,}281{,}806, \\
+  N_{99}^2 &= 333{,}712{,}589{,}486{,}048{,}244{,}018{,}466{,}621{,}636 \\
+           &\ge 316{,}912{,}650{,}057{,}057{,}350{,}374{,}175{,}801{,}344 = 2^{98} = 2^{99-1}.
+\end{align*}
+Next, for every integer $L \ge 4$, letting $S_0 = 48 + F > 0$ so $N_L = 2 + (L - 1)S_0$, we have
+\[
+  \frac{N_{L+1}}{N_L}
+  = \frac{2 + L S_0}{2 + (L - 1) S_0}
+  < \frac{L}{L - 1}
+  \le \frac{4}{3}
+  < \sqrt{2},
+\]
+so $N_{L+1}^2 / 2^L < N_L^2 / 2^{L-1}$. Therefore $N_L^2 / 2^{L-1}$ is strictly decreasing for all $L \ge 4$. Since $N_{99}^2 / 2^{98} > 1$, every integer $4 \le L \le 99$ satisfies $N_L^2 \ge 2^{L-1}$. Finally, at $L = 3$ we have $N_3 > 2$, so $N_3^2 > 4 = 2^{3-1}$. Hence no integer $3 \le L \le 99$ satisfies $N_L^2 < 2^{L-1}$.
+\end{proof}
+
+\begin{remark}\label{rem:base-exact-N}
+Substituting the exact value $F = 5{,}894{,}679{,}808{,}950$ from Appendix~\ref{app:compact} into $N_{128} = 2 + 127(48 + F)$ gives the exact vertex count $N_{128} = 748{,}624{,}335{,}742{,}748$ for the baseline graph $J_{48}^{(128)}$ of Theorem~\ref{thm:baseline}, though Theorem~\ref{thm:baseline} itself uses only $F \le 2^{47}$.
+\end{remark}
+
+\section{Formal Verification Scope in Lean~4}\label{app:formal}
+\begingroup\emergencystretch=3em\sloppy
+The companion package includes a standalone Lean~4.34.1 formalization (\leanid{IncidenceSquare.lean}, $6{,}325$ lines, zero \texttt{import} statements---core Lean~4 \texttt{Init} prelude only, zero \texttt{sorry}, zero external dependencies) together with an auxiliary semantic-bridge module (\leanid{SemanticBridge.lean}) and an axiom-check harness (\leanid{CheckAxioms.lean}).
+
+\paragraph{What the machine checks.}
+\begin{itemize}[nosep]
+  \item \emph{Trusted definitions:} finite complete duplicate-free vertex enumerations of $J$ and $J \cart J$ (\leanid{allVerts_nodup}, \leanid{allVerts_complete}, \leanid{allVerts_length}, \leanid{allSqVerts_nodup}, \leanid{allSqVerts_complete}), simple undirected adjacency (\leanid{jEdge_ne}, \leanid{jEdge_symm}, \leanid{sqEdge_ne}), connectedness (\leanid{j_connected}), unrestricted ordinary pebbling steps (\leanid{FPebbleStep}, \leanid{PebbleStep}), arbitrary finite (possibly empty) move sequences (\leanid{FReachable}, \leanid{Reachable}), and target solvability (\leanid{FSolvable}, \leanid{Solvable}).
+  \item \emph{Main theorems in \leanid{IncidenceSquare.lean}:}
+  \begin{itemize}[nosep]
+    \item Theorem~\ref{thm:general}: \leanid{FactorSystem.general_weighted_incidence_square_disproof};
+    \item Theorem~\ref{thm:baseline}: \leanid{graham_disproved_on_J48_square};
+    \item Theorem~\ref{thm:family}: \leanid{uniform_family_disproof_all_ge_48}, \leanid{unbounded_additive_gap_square_disproof}, and \leanid{dyadic_gridCount_bound};
+    \item Theorem~\ref{thm:compact}: \leanid{allMasks48_exact_length}, \leanid{graham_disproved_on_J48_compact}, and \leanid{compact_99_fails}.
+  \end{itemize}
+  In total, \leanid{IncidenceSquare.lean} contains $194$ \texttt{theorem} declarations, of which $48$ key declarations are audited directly by \texttt{\#print axioms} inside the file and $62$ declarations are audited in \leanid{CheckAxioms.lean}.
+  \item \emph{Auxiliary bridge module (\leanid{SemanticBridge.lean}):} machine-checks symmetry and connectedness of $J \cart J$ (\leanid{sqEdge_symm}, \leanid{sq_connected}), exact product order $N^2$ (\leanid{allSqVerts_length}), upward monotonicity from exact mass $2^D$ to all masses $\ge 2^D$ (\leanid{factor_ge_mass_solvable}), and failure of $N_L^2 < 2^{L-1}$ for \emph{all} $3 \le L < 100$ (\leanid{compact_all_lt_100_fail}).
+  \item \emph{Kernel replay and axiom boundary:} Fresh single-threaded elaboration (\texttt{lean -j1 -M1536}) followed by fresh kernel replay (\texttt{leanchecker --fresh -v}) exits with zero warnings and zero errors, and a strict multiline allowlist check verifies that every checked theorem depends only on standard Lean axioms $\subseteq \{\texttt{propext},\, \texttt{Classical.choice},\, \texttt{Quot.sound}\}$.
+\end{itemize}
+
+\paragraph{Completeness module (\leanid{PaperB_Complete.lean}) and exact-type checks.}
+To close every residual prose item transparently, the completeness module \leanid{PaperB_Complete.lean} machine-checks standalone Proposition~\ref{prop:geom} without incidence or size hypotheses (\leanid{prop_geom_standalone}), all-pairs diameter equalities $\diam(J) = D$ including $D = 255$, $D = 199$, and $D = 6n - 1$ (\leanid{diam_baseline_255}, \leanid{diam_compact_199}, \leanid{diam_uniform_6n_sub_1}), exact vertex connectivity $\kappa(J_n) = n$ for all $n \ge 48$ (\leanid{uniform_connectivity_exact}), the signed ceiling lower bound, the explicit asymptotic bound $\frac{15}{64} n \log_2 n$ and $\Omega(\log N_n \log\log N_n)$ growth in vertex count $N_n$, the limit~$1$ of the proved ratio lower bound, the exact coefficient $z_{49} = 623{,}214{,}762{,}660$ (\leanid{z49_exact_count}), the exact baseline order $N_{128} = 748{,}624{,}335{,}742{,}748$ (\leanid{N128_exact}), all $12$ rows of Table~\ref{tab:gaps} (\leanid{table1_all_12_entries}), unique minimum $+1$ at $n = 49$ (\leanid{gap_unique_minimum_at_49}), all Appendix~\ref{app:compact} sizing identities (\leanid{compact_sizing_exact_numbers}), Remark~\ref{rem:erasure} (\leanid{remark_erasure_alternative_step}), and Remark~\ref{rem:weighted-trap} (\leanid{remark_weighted_trap_counterexample}). The harness \leanid{CheckAllB.lean} verifies exact expected types via \texttt{example : <type> := @<theorem>} alongside strict \texttt{\#print axioms} checks. Separately, \leanid{PaperB_Complete.GeometrySystem} isolates Proposition~\ref{prop:geom} without incidence or size fields.
+\endgroup
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

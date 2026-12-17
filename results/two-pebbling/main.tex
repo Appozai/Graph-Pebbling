@@ -1,0 +1,132 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=1.12in,right=1.12in,top=1.04in,bottom=1.05in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{163E51}
+\definecolor{teal}{HTML}{006353}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={Two-pebbling failures in a 3-connected Class 0 graph},pdfauthor={Sulaiman Appozai},pdfsubject={Graph pebbling}}
+\newcommand{\running}{Two-pebbling and connectivity}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\sffamily GRAPH PEBBLING}
+\fancyhead[R]{\small\itshape\running}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newcommand{\heading}[1]{\par\medskip\noindent{\color{ink}\sffamily\large\bfseries #1}\par\nobreak\smallskip\noindent\ignorespaces}
+\newcommand{\verification}[1]{\par\bigskip\noindent\hrulefill\par\noindent{\small\textbf{Formal verification and disclosure.} #1 AI tools assisted in proof development, Lean formalization, drafting and checks. This preprint has not undergone external peer review.\par}}
+\begin{document}
+{\noindent\color{ink}\sffamily\LARGE\bfseries Two-pebbling failures in a 3-connected Class 0 graph\par}
+{\noindent\sffamily Sulaiman Appozai\par}
+\medskip
+
+\noindent\textbf{Abstract.} We exhibit a graph on 16 vertices with pebbling number 16 in which 26 pebbles on eight odd piles cannot deliver two pebbles to a specified target. The graph has diameter four, vertex connectivity three and no pair of vertices with the same closed neighborhood. A parity argument proves the obstruction. The proof of the one-pebble upper bound uses seven formal root calculations. We also give a rooted extension with unbounded connectivity.
+
+\heading{1. A graph with seven target types}
+A move removes two pebbles at a vertex and places one on a neighbor. For a nonnegative integral configuration $C$, write $|C|$ for its mass, $s(C)$ for the number of occupied vertices and $o(C)$ for the number of odd piles. The rooted price $\pi(G,r)$ is the least mass guaranteeing a pebble at $r$. Put $\pi(G)=\max_r\pi(G,r)$. A graph of order $\pi(G)$ is Class 0. The two-pebbling property requires two pebbles at any chosen vertex whenever $|C|+s(C)>2\pi(G)$. Odd two-pebbling uses $o(C)$ in place of $s(C)$. For background on the distinction see~\cite{CBP}.
+
+\begin{theorem}
+There exists a 3-connected, true-twin-free Class 0 graph of diameter four and order 16 failing both properties.
+\end{theorem}
+
+\noindent Construct $G$ in five layers. In the table, labels refer to the numbering in the accompanying proof. Put $X=X_1\cup X_2\cup X_3$.
+\begin{center}\small
+\begin{tabular}{cll}
+\toprule
+Layer & Vertices & Edges within the layer\\
+\midrule
+0 & $r=0$ & none\\
+1 & $U=\{1,2,3,4\}$ & none\\
+2 & $(v_1,v_2,v_3)=(5,6,7)$ & triangle\\
+3 & $X_1=\{8,9,10\},\, X_2=\{11,12,13\},\, X_3=\{14\}$ & complete tripartite\\
+4 & $x=15$ & none\\
+\bottomrule
+\end{tabular}
+\end{center}
+Join $r$ to all of $U$, join $U$ completely to the triangle, join each $v_i$ to precisely $X_i$ in layer 3, and join $x$ to all of $X$. These are the only edges between layers. The edge count is $4+12+3+7+15+7=48$.
+
+\newpage
+\heading{2. The obstruction}
+Every vertex lies on a four-edge $r$--$x$ path. A pair in layers $i,j$ can meet via either endpoint in at most $\min(i+j,8-i-j)\le4$ steps. The two endpoints are four steps apart. After deleting at most two vertices, the surviving parts of the first three layers are connected, as are those of the last two. At least one of $5$--$8$, $6$--$11$, $7$--$14$ survives. Deleting the triangle disconnects the graph. Finally, adjacent vertices in consecutive layers differ in their neighbors in an outer layer. Adjacent vertices within the same layer differ in the incident group $X_i$ or gate $v_i$. Thus there are no true twins.
+
+Place nineteen pebbles on $x$, one on each vertex of $X$, and none elsewhere. Give each pebble in layer $i$ weight $2^{4-i}$. A move toward $r$ preserves total weight. A move within a layer costs at least two units, and a move away costs at least three. The initial weight is
+\[
+  19+7\cdot 2=33,\qquad 2\cdot 2^4=32.
+\]
+A successful sequence could lose at most one unit. It would therefore use only moves toward $r$, ending with two pebbles at $r$, one at $x$ and none in the intermediate layers.
+
+Exactly nine moves would leave $x$. Write $q_i$ for the number of moves from $X_i$ to $v_i$. Conservation at $X$ gives
+\[
+  2(q_1+q_2+q_3)=7+9=16.
+\]
+Every site of $X$ starts occupied and must end empty, so every site must send at least once. Also $v_i$ begins and ends empty and sends only in pairs. Each $q_i$ is therefore even and at least $|X_i|$. This forces
+\[
+  q_1+q_2+q_3\ \ge\ 4+4+2=10,
+\]
+contradicting the required eight. Since $s(C)=o(C)=8$, both test scores are $26+8=34$. It remains to verify that $\pi(G)=16$.
+
+\heading{3. The one-pebble price}
+For every target, putting one pebble on each of the other fifteen vertices proves the lower bound. Permute $U$ freely and permute each $X_i$ internally. Interchanging the two three-element groups along with their gates is also an automorphism. Consequently it suffices to check targets $0,1,5,7,8,14,15$.
+
+\newpage
+\heading{The seven upper bounds}
+We use a computer-assisted proof. The following is the precise family of lemmas used from \texttt{PaperD\_G16.lean}. For each listed target $a$ the corresponding declaration proves the rooted price, including the implication
+\[
+ \forall C:\{0,\ldots,15\}\longrightarrow\mathbb N,\quad
+ |C|\ge16\ \Longrightarrow\ C\text{ can deliver one pebble to }a.
+\]
+\begin{center}\small
+\begin{tabular}{ll}
+\toprule
+Target type & Formal declaration\\
+\midrule
+$r$ & \texttt{g16\_root0\_class0}\\
+Member of $U$ & \texttt{g16\_root1\_class0}\\
+Gate of a triple & \texttt{g16\_root5\_class0}\\
+Gate of the singleton & \texttt{g16\_root7\_class0}\\
+Member of a triple & \texttt{g16\_root8\_class0}\\
+Member of the singleton & \texttt{g16\_root14\_class0}\\
+$x$ & \texttt{g16\_root15\_class0}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Here is one of the counting rules used in the proof. Suppose a site has $b$ pebbles. A nonempty set of neighbors holds $p$ disjoint pairs and has $o$ odd piles after pairing. Suppose $q$ further pairs, outside these sites, can each send to any of those neighbors. Put $z=\min(q,o)$. The site can collect at least
+\[
+ b+p+z+\left\lfloor(q-z)/2\right\rfloor.
+\]
+Spend $z$ pairs to complete odd piles, then send the remaining pairs to a single neighbor. Each newly formed pair can send to the site. For example, if $r$ is unreachable and some $u\in U$ is occupied, each gate has at most one pebble and no play avoiding $u$ can form a pair at a gate. Such a pair would fill $u$ and then reach $r$.
+
+The seven formal calculations supply the case analyses for arbitrary initial piles. The lemma \texttt{g16\_orbit\_rep} transports a target to one of the seven representatives. Automorphisms preserve mass and every move, so \texttt{g16\_global\_class0} gives $\pi(G)=16$. Now $34>2\pi(G)$, which completes the proof of Theorem 1. \hfill$\square$
+
+\newpage
+\heading{4. An extension at a specified root}
+Let $D\ge4$, $m=2^{D-3}$, and choose an integer $k$ with
+\[
+ 2\le k\le 2m,\qquad 2m-2\le (D-3)k\le 3m-3 .
+\]
+Start at $r$ and take $D-3$ successive independent layers of size $k$, followed by a clique of $2m$ gates. Join every consecutive pair of these layers completely, beginning with the edges from $r$. Give $m$ gates three private vertices apiece and give the remaining $m$ gates one each. As before, these groups form a complete multipartite graph. Join each group to its own gate and join all $4m$ group vertices to a final vertex $x$.
+
+\begin{theorem}
+This graph is true-twin-free and $k$-connected. Its price at $r$ is its order $n=2+(D-3)k+6m$. There is a configuration $C$ with $|C|+o(C)>2n$ that cannot deliver two pebbles to $r$.
+\end{theorem}
+
+\noindent\emph{Computer-assisted proof.}
+This is the constant-width case of the formal family \texttt{LambdaCanon}. In \texttt{PaperD\_LambdaFamily.lean} use \texttt{thm\_lambda\_high\_conn\_odd2pp\_failure} with width $k$. The underlying delivery bound \texttt{thm\_lambda\_single\_delivery\_bound} applies with no doubled group sites and $q=5m-1$. Thus $2q+1=10m-1$ pebbles on $x$ and one on each group site deliver exactly one to $r$. Both hypotheses $q\ge2m$ and $q\le5m-1$ hold. The score is
+\[
+  (14m-1)+(4m+1)=18m>2n,
+\]
+since $n\le9m-1$. The formal connectivity and price conclusions use the displayed width hypotheses. \hfill$\square$
+
+Taking $k=\lceil(2m-2)/(D-3)\rceil$ works for all sufficiently large $D$, since the rounding adds less than $D-3$ to the product. These widths tend to infinity. The extension asserts the price at $r$ only.
+
+\verification{Lean 4.34.1 checks the declarations used above. The complete case proofs accompany this article. Run the D check described in the collection index.}
+
+\begin{thebibliography}{9}\small
+\bibitem{CBP} C. A. Cusack, A. Bekmetjev and M. Powers. Two-pebbling and odd-two-pebbling are not equivalent. \emph{Discrete Mathematics} 342 (2019), 777--783.
+\end{thebibliography}
+\end{document}

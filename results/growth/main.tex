@@ -1,0 +1,94 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=1.12in,right=1.12in,top=1.04in,bottom=1.05in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{163E51}
+\definecolor{teal}{HTML}{006353}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={Large increments in the t-pebbling number},pdfauthor={Sulaiman Appozai},pdfsubject={Graph pebbling}}
+\newcommand{\running}{Growth of pebbling numbers}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\sffamily GRAPH PEBBLING}
+\fancyhead[R]{\small\itshape\running}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newcommand{\heading}[1]{\par\medskip\noindent{\color{ink}\sffamily\large\bfseries #1}\par\nobreak\smallskip\noindent\ignorespaces}
+\newcommand{\verification}[1]{\par\bigskip\noindent\hrulefill\par\noindent{\small\textbf{Formal verification and disclosure.} #1 AI tools assisted in proof development, Lean formalization, drafting and checks. This preprint has not undergone external peer review.\par}}
+\begin{document}
+{\noindent\color{ink}\sffamily\LARGE\bfseries Large increments in the $t$-pebbling number\par}
+{\noindent\sffamily Sulaiman Appozai\par}
+\medskip
+\noindent\textbf{Abstract.} A graph of diameter four can have a consecutive increase in its $t$-pebbling number greater than $16$. We give an example on $1{,}602$ vertices. Along the family containing it, the excess over the proposed affine bound is unbounded.
+
+\heading{Two growth bounds}
+A move on a finite connected simple graph removes two pebbles at one vertex and puts one at a neighbor. Write $\pi_t(G)$ for the least mass from which every starting configuration can deliver $t$ pebbles simultaneously to any prescribed vertex. Put $\pi=\pi_1$. For a graph of diameter $d$, Herscovici, Hester and Hurlbert \cite{hhh} proposed
+\[
+ \pi_{t+1}(G)-\pi_t(G)\le 2^d,\qquad
+ \pi_t(G)\le\pi(G)+(t-1)2^d
+\]
+for every $t\ge1$. Summing the first inequality implies the second.
+
+\heading{The construction}
+For $k\ge2$ take $k$ paths $a,g_i,u_i,w_i,x_i$ of length four with only $a$ shared. Add a vertex $z$ adjacent to every $w_i$. Make the $g_i$ a clique and the $u_i$ a second clique. These are all the edges of $T_k$.
+\begin{theorem}
+The graph $T_k$ has $4k+2$ vertices and diameter four. For $t=\lfloor 3k/5\rfloor+1$,
+\[
+ \pi(T_k)\le5k+151,\qquad \pi_t(T_k)\ge15k+1 .
+\]
+\end{theorem}
+\noindent At $k=400$ the second bound gives $\pi_{241}\ge6001$, whereas
+$\pi+240\cdot16\le2151+3840=5991$. At least one of the first $240$ consecutive increases is therefore at least $17$. For $5\mid k$, the affine bound is exceeded by at least $2k/5-150$. Here the graph varies with $k$.
+
+\heading{An upper bound valid at every target}
+The levels $\{a\},\{g_i\},\{u_i\},\{w_i\},\{x_i\}\cup\{z\}$ change by at most one per edge, so $d(a,x_i)=4$. Every vertex is within four of $a$ and within four of $z$. Two distinct arms connect via the $u$ clique in at most four steps except for $x_i,x_j$, which connect in four steps via $z$.
+
+Suppose a configuration $C$ cannot reach its target. Collecting $16$ at any one site would suffice. In particular, $C(a),C(z)\le15$. Send all pairs at each $x_i$ to $w_i$, then all available pairs there to $z$. Thus
+\[
+ \sum_i\left\lfloor\frac{C(x_i)+2C(w_i)}4\right\rfloor\le15.
+\]
+The $x$ and $w$ vertices together hold at most $3k+60$ initially. In each clique, gathering pairs at any one member yields at least the sum of the integer halves of the initial piles. Each clique therefore holds at most $k+30$. These tests all concern the same initial configuration. Its mass is at most $5k+150$.
+
+\newpage
+\heading{A lower bound for simultaneous delivery}
+Start with $15$ pebbles at each $x_i$ and none elsewhere. Count every move in an arbitrary finite legal play, including moves leaving the target $a$. For each arm $i$, use the following counts.
+\begin{center}
+\begin{tabular}{@{}cl@{}}
+\toprule
+Count & Moves counted\\ \midrule
+$d_i$ & From $g_i$ to $a$ or to another $g$ vertex\\
+$c_i$ & Into $g_i$ from $a$ or from another $g$ vertex\\
+$p_i,q_i$ & Outgoing and incoming moves at $u_i$ within its clique\\
+$s_i,r_i$ & From $w_i$ to $z$ and from $z$ to $w_i$, respectively\\
+\bottomrule
+\end{tabular}
+\end{center}
+Give $x_i,w_i,u_i,g_i$ respective weights $1/2,1,2,4$. Internal moves cannot increase the weighted stock on this arm. Its initial weight is $15/2$. Each departure removes twice its source weight, and an arrival adds its destination weight. The final weight is nonnegative. Suppressing the arm index and rounding down the initial half unit after accounting for internal moves gives
+\begin{equation}
+ 8d+2o\le7+B,\qquad o=s+2p,\quad B=r+2q+4c.
+\end{equation}
+
+\noindent\textbf{An integer refinement.} We claim
+\begin{equation}
+ 5d+o\le3+B+r .
+\end{equation}
+In fact $2d\le B+2r$. This is clear when $d=0$. When $d=1$, (1) gives $B\ge1$, and $B=1$ forces $r=1$. When $d\ge2$, we have $B\ge8d-7\ge2d$. Add $2d\le B+2r$ to (1). The resulting left side is even, so the right side $7+2B+2r$ can be decreased by one. Division by two proves (2).
+
+\heading{Summing over the arms}
+Each move within the $u$ clique contributes once to each of $\sum p_i$ and $\sum q_i$. Also $\sum s_i\ge2\sum r_i$ since $z$ starts empty. Let $A$ count arrivals at $a$, let $E$ count departures from $a$, and let $M$ count moves within the $g$ clique. Then $\sum d_i=A+M$ and $\sum c_i=E+M$. Summing (2) gives
+\[
+ 5(A+M)\le3k+4(E+M),\qquad
+ 5(A-2E)\le3k-M-6E\le3k.
+\]
+The final stock at $a$ is exactly $A-2E$. The initial mass $15k$ therefore fails to deliver $\lfloor3k/5\rfloor+1$ to $a$, completing the proof.\hfill$\square$
+
+\verification{The file \texttt{CheckAllC.lean} checks the two refutations in \texttt{PaperC\_Tk.lean} with Lean 4.34.1.}
+\begin{thebibliography}{1}\small
+\bibitem{hhh} D.~S. Herscovici, B.~D. Hester and G.~H. Hurlbert.
+\href{https://arxiv.org/abs/0905.3949}{\emph{$t$-Pebbling and Extensions}}, \S3.2, Conjectures 3.6 and 3.7, p.~20.
+\end{thebibliography}
+\end{document}

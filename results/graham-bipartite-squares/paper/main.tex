@@ -1,0 +1,819 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\hypersetup{pdftitle={Counterexamples to Graham's pebbling conjecture},pdfauthor={Sulaiman Appozai}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\1}{\mathbf{1}}
+
+\title{\bfseries Counterexamples to Graham's pebbling conjecture}
+\author{Sulaiman Appozai}
+\date{Preprint \textbullet\ December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\pi(G)$ denote the ordinary all-target pebbling number of a finite connected simple undirected graph $G$, and more generally let $\pi_k(G, x)$ and $\pi_k(G) = \max_x \pi_k(G, x)$ denote the rooted and ordinary $k$-pebbling numbers requiring $k$ pebbles simultaneously at a target. Graham's pebbling conjecture, posed in Chung~(1989), asks whether $\pi(G \cart H) \le \pi(G)\pi(H)$ holds for all finite connected graphs $G$ and $H$.
+
+We disprove Graham's conjecture in a strong simultaneous form: for every integer $L \ge 2^{21}$, we construct a finite connected \emph{bipartite} graph $J = J(L)$ and an explicit integer $D = D(L)$ such that
+\[
+  \pi(J) = 2^D
+  \qquad\text{and}\qquad
+  \pi(J \cart J) \ge 2^{2D} + \bigl(3L - 24\cdot 2^{16}\bigr)2^{L-1}.
+\]
+Thus Graham's inequality fails on Cartesian squares of identical connected bipartite graphs, with unbounded additive excess as $L \to \infty$, via an explicit losing board supported solely on piles of size $3$ together with one large pile (no $1$- or $2$-pebble piles). Moreover, using the same bipartite graph family with unscaled $3$-pebble centers, we show that for every finite demand cap $N$ and additive margin $R$ there exist a single finite connected bipartite graph $J$ and root $r$ satisfying $\pi_k(J, r) = \pi_k(J) = k\pi(J)$ for all $k \ge 1$ and
+\[
+  \pi_{st}(J \cart J, (r, r)) > \pi_s(J)\pi_t(J) + R = \pi_s(J, r)\pi_t(J, r) + R
+\]
+for all positive integers $s, t$ with $st \le N$, witnessed by losing boards with no $1$- or $2$-pebble piles. In particular, no fixed positive pair of demands rescues either the rooted or the ordinary $(s, t)$-pebbling product conjectures of Herscovici, Hester, and Hurlbert~(2012).
+
+Our proof is completely self-contained from the bare pebbling rules. To construct a bipartite square directly, we introduce a bipartite spine omitted specifically at rank~$8$, pair it with upfront word reduction and dominant-rank selection for the factor bound, and analyze the product via an integral high-rank crossing cut, conditional single-arc deletion at unretained $3$-pebble centers, and a dual vertex-weight certificate. The main bipartite-square theorem, the $(s, t)$-pebbling theorem, and both appendices---an asymmetric bipartite family distributing the large reserve across arbitrarily many distinct-degree vertices, and a universal product inequality for a parity-constrained real-move relaxation---are machine-checked end-to-end in zero-dependency core Lean~4.34.1.
+\end{abstract}
+
+% ============================================================================
+\section{Introduction and Main Results}\label{sec:intro}
+% ============================================================================
+
+\subsection{Definitions and Main Results}\label{subsec:results}
+
+Let $G = (V, E)$ be a finite, simple, connected, undirected graph. A \emph{configuration} (or \emph{board}) on $G$ is a function $C : V \to \mathbb{Z}_{\ge 0}$, and its \emph{mass} is $|C| = \sum_{v \in V} C(v)$. A \emph{pebbling move} along an undirected edge $uv \in E$ is legal when $C(u) \ge 2$: it replaces $C(u)$ by $C(u) - 2$, replaces $C(v)$ by $C(v) + 1$, and leaves $C(w)$ unchanged for all $w \notin \{u, v\}$. For a positive integer $k$, a configuration $C$ \emph{$k$-solves} (or \emph{delivers $k$ pebbles simultaneously to}) a target vertex $x \in V$ if some finite (possibly empty) sequence of legal pebbling moves transforms $C$ into a configuration $C'$ with $C'(x) \ge k$; when $k = 1$, we simply say $C$ \emph{solves} $x$. No direction, shortest-path, or acyclicity restriction is placed on legal move sequences.
+
+The \emph{rooted $k$-pebbling number} $\pi_k(G, x)$ is the least positive integer $m$ such that every configuration of mass $m$ delivers $k$ pebbles simultaneously to $x$; the \emph{ordinary (all-target) $k$-pebbling number} is $\pi_k(G) = \max_{x \in V} \pi_k(G, x)$. When $k = 1$, we write $\pi(G, x) = \pi_1(G, x)$ and $\pi(G) = \pi_1(G)$. Since surplus pebbles may always be ignored, solvability is monotone under pointwise increases of $C$, and every configuration of mass at least $\pi_k(G)$ delivers $k$ pebbles simultaneously to every target. Given graphs $G = (V_G, E_G)$ and $H = (V_H, E_H)$, their \emph{Cartesian product} $G \cart H$ has vertex set $V_G \times V_H$, with $(u_1, v_1)$ adjacent to $(u_2, v_2)$ if and only if either $u_1 = u_2$ and $v_1 v_2 \in E_H$, or $v_1 = v_2$ and $u_1 u_2 \in E_G$.
+
+In 1989, Chung~\cite{Chung1989} published Ronald Graham's conjecture that
+\[
+  \pi(G \cart H) \le \pi(G)\pi(H)
+\]
+for all finite connected graphs $G$ and $H$. More generally, Herscovici, Hester, and Hurlbert~\cite{HerscoviciHesterHurlbert2012} formulated rooted and ordinary $(s, t)$-pebbling generalizations asserting that $\pi_{st}(G \cart H, (x, y)) \le \pi_s(G, x)\pi_t(H, y)$ and $\pi_{st}(G \cart H) \le \pi_s(G)\pi_t(H)$ for all connected graphs $G, H$, targets $x, y$, and positive integers $s, t$. We resolve Graham's conjecture and these $(s, t)$-pebbling generalizations in the negative under strong simultaneous structural restrictions: identical factors, bipartiteness, unbounded additive defect, losing boards free of small ($1$- or $2$-pebble) piles, and arbitrary prescribed higher demands $(s, t)$.
+
+\begin{theorem}[Main Theorem]\label{thm:main}
+For every integer $L \ge 2^{21}$, let $m = 2^L - 1$, $h = 4m^2$, and $D = (m+3)h$. There exists a finite, simple, connected, bipartite graph $J = J(L)$ such that
+\begin{equation}\label{eq:headline}
+  \pi(J) = 2^D
+  \qquad\text{and}\qquad
+  \pi(J \cart J) \ge 2^{2D} + \bigl(3L - 24\cdot 2^{16}\bigr)2^{L-1}.
+\end{equation}
+Moreover, an explicit configuration $X_0$ on $J \cart J$ of mass $2^{2D} + (3L - 24\cdot 2^{16})2^{L-1} - 1$ fails to solve a prescribed target $t = (p_D, p_D)$ and satisfies $X_0(v) \in \{0\} \cup \mathbb{Z}_{\ge 3}$ for every vertex $v \in V(J \cart J)$ (in particular, $X_0$ has no $1$- or $2$-pebble piles).
+\end{theorem}
+
+\begin{corollary}[Exact-budget failure and unbounded additive excess]\label{cor:unbounded}
+\leavevmode
+\begin{enumerate}
+  \item For every integer $L \ge 2^{21}$, trimming the excess from the origin pile of $X_0$ produces a configuration on $J(L) \cart J(L)$ of exact mass $\pi(J(L))^2 = 2^{2D}$ (still with no $1$- or $2$-pebble piles) that fails to solve $(p_D, p_D)$.
+  \item For every prescribed integer $G \ge 1$, there exists a finite connected bipartite graph $J$ such that $\pi(J \cart J) \ge \pi(J)^2 + G$, witnessed by a losing configuration with no $1$- or $2$-pebble piles.
+\end{enumerate}
+\end{corollary}
+
+In Section~\ref{sec:fixed-demands} (Theorem~\ref{thm:fixed-demands} and Corollary~\ref{cor:concrete-22}), we extend the same construction and integer balance proof to arbitrary prescribed demand pairs $(s, t)$: for every positive cap $N$ and additive margin $R$, a single bipartite graph $J = J(L)$ and root $r = p_D$ satisfy $\pi_k(J, r) = \pi_k(J) = k\pi(J)$ for all $k \ge 1$ and simultaneously violate both the rooted and ordinary $(s, t)$-pebbling product inequalities by strictly more than $R$ for every positive pair $(s, t)$ with $st \le N$.
+
+The proofs of Theorem~\ref{thm:main}, Corollary~\ref{cor:unbounded}, and Theorem~\ref{thm:fixed-demands} occupy Sections~\ref{sec:graph}--\ref{sec:fixed-demands} and are completely self-contained, relying on neither Appendix~\ref{app:many-origin} nor Appendix~\ref{app:parity}. Table~\ref{tab:notation} collects the principal parameters used throughout Sections~\ref{sec:graph}--\ref{sec:fixed-demands}.
+
+\begin{table}[ht]
+\centering
+\caption{Parameters and notation for the main construction $J(L)$ and square $J(L) \cart J(L)$ ($L \ge 2^{21}$).}\label{tab:notation}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Definition & Role \\
+\midrule
+$L$ & Integer $\ge 2^{21}$ & Number of letter classes ($0 \le i < L$) \\
+$m$ & $2^L - 1$ & Alphabet size ($\sum_{i=0}^{L-1} 2^i$) \\
+$h$ & $4m^2$ & Rank block scale; satisfies $6Dm^{m+1} < 2^h$ \\
+$D$, $F$ & $D = (m+3)h$,\quad $F = 2^D$ & Spine length and factor price $\pi(J)$ \\
+$d$ & $2D$ & Product target rank ($2^d = F^2$) \\
+$B$, $M$ & $B = 2^{L-1}$,\quad $M = LB$ & Complementary pairs per first class / total \\
+$U$ & $2^{16}$ & Rank weight $2^{8+8}$ of each product center \\
+$P_0$, $P_K$ & $P_K = K2^d - 24KUB - 1$ ($P_0 = P_1$) & Origin pile size at $(p_0, p_0)$ for demand $K$ \\
+$p_0, \dots, p_D$ & Spine vertices ($\rk(p_j) = j$) & Bipartite backbone of $J(L)$ \\
+$[j, w]$ & Word vertex ($7 \le j \le D-1$) & Nonempty distinct-letter word of duration $\le 1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Background and Structural Overview}
+
+\paragraph{Background.}
+Graham's pebbling conjecture~\cite{Chung1989} was established over three decades for many structured families, including products of paths, complete graphs, hypercubes, trees, cycles, and graphs satisfying the $2$-pebbling property (2PP); see Chung~\cite{Chung1989}, Moews~\cite{Moews1992}, Hurlbert~\cite{Hurlbert1999}, Snevily and Foster~\cite{SnevilyFoster2000}, Wang~\cite{Wang2001}, Herscovici~\cite{Herscovici2003}, and Gao and Yin~\cite{GaoYin2017}. Herscovici, Hester, and Hurlbert~\cite{HerscoviciHesterHurlbert2012} systematically studied generalized product inequalities for $t$-pebbling numbers, target distributions, and weighted pebbling. Because the smallest known non-2PP graphs are Lemke graphs, considerable computational and theoretical work studied Lemke products and integer-programming bounds, notably Cusack, Green, Bekmetjev, and Powers~\cite{CusackGreenBekmetjevPowers2019} and Kenter, Skipper, and Wilson~\cite{KenterSkipperWilson2020}. On the general upper-bound side, Asplund, Hurlbert, and Kenter~\cite{AsplundHurlbertKenter2018} proved $\pi(G \cart H) \le 2\pi(G)\pi(H)$ for all connected graphs $G, H$.
+
+\paragraph{Structural features of the construction and proof.}
+Our proof is completely self-contained from the ordinary pebbling definitions, built around five core mechanisms:
+\begin{enumerate}
+  \item \emph{Simultaneously identical and bipartite factors.} Every edge of the factor graph $J(L)$ changes rank by $\pm 1$, so $J(L)$ is bipartite. Elementary graph transformations (such as $1$-subdividing edges or taking bipartite double covers) do not automatically preserve exact diameter prices $\pi = 2^D$ or product adjacency. Here we build a single bipartite spine $p_0, \dots, p_D$ with edges to rank~$8$ omitted, combine upfront word reduction with dominant-rank selection ($\max_j 2^j r_j \ge 64r$) to avoid cross-level pairing altogether, and use identical factors $J \cart J$.
+  \item \emph{Product obstruction via integral cut, conditional single-arc deletion, and dual weights.} In the product $J \cart J$, we leave non-rising moves below rank $d-3$ intact in the aggregate integer arc counts, bound crossings into ranks $\ge d-3$ via rank-weight dissipation, split unretained $3$-pebble centers by whether $a_c \ge 1$ or $a_c = 0$ (deleting the single outgoing arc when $a_c = 0$ and transferring the exceptional role to its receiver via closed-neighborhood disjointness), and derive a contradiction in one dual-weight summation.
+  \item \emph{Unbounded additive excess and support free of $1$- or $2$-pebble piles.} Every occupied site of $X_0$ has mass $3$ or $P_0 > 2$, and the additive gap $(3L - 24\cdot 2^{16})2^{L-1}$ diverges with $L$. Appendix~\ref{app:many-origin} additionally constructs asymmetric bipartite products distributing the large reserve nearly evenly across $T$ vertices of pairwise distinct degrees for arbitrary $T \ge 1$.
+  \item \emph{Simultaneous counterexamples for every prescribed positive demand pair $(s, t)$.} Keeping the $3$-pebble centers unscaled and scaling only the origin pile $P_K = K2^d - 24KUB - 1$ yields Section~\ref{sec:fixed-demands}: for any finite cap $N$ and margin $R$, one bipartite graph $J$ and root $r$ refute both the rooted and ordinary $(s, t)$-pebbling conjectures of~\cite{HerscoviciHesterHurlbert2012} simultaneously for all $s, t \ge 1$ with $st \le N$.
+  \item \emph{Relaxation barrier.} Appendix~\ref{app:parity} proves that a natural two-constraint real-move relaxation $\rho(G, t)$ (incorporating integer-supply parity, distinct from the Weight Function Lemma upper-bound linear programs of Hurlbert~\cite{Hurlbert2017} and Cranston, Postle, Xue, and Yerger~\cite{CranstonPostleXueYerger2015}) satisfies $\rho(G \cart H, (a,b)) \le \rho(G,a)\rho(H,b) \le \pi(G,a)\pi(H,b)$ for all connected graphs $G, H$. Thus integrality of the move counts (used both at the high-rank cut and in conditional arrival splitting) is genuinely essential.
+\end{enumerate}
+
+\begin{remark}[Role of word order]\label{rem:word-order}
+Although we define words as ordered sequences of distinct letters to keep the insertion rule concrete, every proof step in Sections~\ref{sec:graph}--\ref{sec:fixed-demands} remains valid if ordered words are replaced by unordered nonempty subsets of letters of total duration at most~$1$ (which also reduces the vertex count bound from $m^{m+1}$ to $2^m$). The essential combinatorial features of $J(L)$ are the bipartite spine, the selective omission of spine edges at rank~$8$, letter persistence along upward word edges, and dominant-rank selection.
+\end{remark}
+
+% ============================================================================
+\section{The Bipartite Word Graph and Size Estimates}\label{sec:graph}
+% ============================================================================
+
+Throughout Sections~\ref{sec:graph}--\ref{sec:factor} we assume only $L \ge 4$ (so $m \ge 15 > 8$); in Sections~\ref{sec:product-cut}--\ref{sec:fixed-demands} we impose $L \ge 2^{21}$.
+
+\begin{definition}[Alphabet, words, and graph $J(L)$]\label{def:J}
+For an integer $L \ge 4$, form a finite alphabet $\Sigma$ partitioned into $L$ disjoint classes $\Sigma_0, \dots, \Sigma_{L-1}$, where $|\Sigma_i| = 2^i$. Define the \emph{duration} of each letter $a \in \Sigma_i$ to be $\delta(a) = 2^{-i}$. A \emph{word} is a nonempty finite sequence $w = (a_1, \dots, a_\ell)$ of pairwise distinct letters in $\Sigma$ whose total duration satisfies $\sum_{q=1}^\ell \delta(a_q) \le 1$. Set
+\[
+  m = |\Sigma| = 2^L - 1, \qquad h = 4m^2, \qquad D = (m+3)h, \qquad F = 2^D.
+\]
+Define the undirected graph $J = J(L)$ with vertex set partitioned by a \emph{rank} function $\rk : V(J) \to \{0, 1, \dots, D\}$ as follows:
+\begin{itemize}
+  \item \emph{Spine vertices:} $p_0, p_1, \dots, p_D$, with $\rk(p_j) = j$.
+  \item \emph{Word vertices:} for each $7 \le j \le D - 1$ and each word $w$ of length $|w| \le \max(1, \lfloor j/h \rfloor)$, a vertex $[j, w]$ of rank $\rk([j, w]) = j$.
+\end{itemize}
+The undirected edges of $J$ are precisely:
+\begin{enumerate}
+  \item $p_{j-1} \sim p_j$ for all $1 \le j \le D$;
+  \item $p_{j-1} \sim [j, w]$ for all $7 \le j \le D - 1$ with $j \neq 8$ and every word vertex $[j, w]$ at rank $j$;
+  \item $[j, w] \sim [j+1, w']$ for all $7 \le j \le D - 2$ whenever either $w' = w$ (repetition) or $w'$ is obtained from $w$ by inserting one new letter anywhere in $w$ (insertion);
+  \item $[D-1, w] \sim p_D$ for every word vertex $[D-1, w]$ at rank $D - 1$.
+\end{enumerate}
+\end{definition}
+
+Note that for $7 \le j < 2h$ we have $\max(1, \lfloor j/h \rfloor) = 1$, so every word vertex at ranks $7 \le j < 2h$ (in particular at ranks $7, 8, 9$, and at all $j < h$) carries a single-letter word. Moreover, every word has length at most $m$ because its letters are distinct.
+
+\begin{lemma}[Structure of $J(L)$]\label{lem:J-basic}
+For every integer $L \ge 4$:
+\begin{enumerate}
+  \item $J(L)$ is finite, simple, connected, and bipartite (with bipartition given by $\rk(v) \bmod 2$).
+  \item Every vertex $v \in V(J)$ lies on a strictly rank-increasing path from $p_0$ to $p_D$.
+  \item Every word vertex $[8, a]$ at rank $8$ has degree exactly $2$, with unique neighbors $[7, a]$ and $[9, a]$.
+  \item Along any strictly rank-increasing path in $J(L)$ starting at a word vertex $[j, w]$ and ending at a vertex $u$ with $\rk(u) < D$, the endpoint $u$ is a word vertex $[j', w']$ whose word $w'$ contains every letter of $w$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Every edge in Definition~\ref{def:J} connects a vertex of rank $j$ to a vertex of rank $j+1$, so $J$ has no self-loops and $\rk(\cdot) \bmod 2$ is a proper $2$-coloring; finiteness is immediate because $\Sigma$ is finite. For~(2), any spine vertex $p_j$ lies on the spine $p_0, \dots, p_D$. Any word vertex $[j, w]$ with $j \neq 8$ is adjacent to $p_{j-1}$ and reaches $p_D$ by repeating $w$ through ranks $j, j+1, \dots, D-1$ and stepping to $p_D$ (since $\max(1, \lfloor j'/h \rfloor)$ is nondecreasing in $j'$). For $[8, a]$ (which necessarily has length~$1$ since $8 < 2h$), the path $p_0, \dots, p_6, [7, a], [8, a], [9, a], \dots, [D-1, a], p_D$ is strictly increasing. Connectivity follows immediately from~(2).
+
+For~(3), the spine edge $p_7 \sim [8, a]$ is omitted in Definition~\ref{def:J}(2), and both ranks $7$ and $9$ lie below $2h$ (as $h = 4m^2 \ge 900$), so all word vertices at ranks $7, 8, 9$ have length~$1$. Thus no insertion can enter or leave $[8, a]$, leaving only the repetitions $[7, a]$ and $[9, a]$.
+
+For~(4), there are no upward edges from any word vertex to a spine vertex $p_{j'}$ with $j' < D$, and every upward word-to-word edge either repeats the word or inserts a letter, preserving all existing letters by induction on $j' - j$.
+\end{proof}
+
+\begin{lemma}[Word count and size bound]\label{lem:size}
+For every $L \ge 4$, the total number of words over $\Sigma$ is at most $m^{m+1}$, the number of word vertices in $J(L)$ is at most $D m^{m+1}$, and
+\begin{equation}\label{eq:size}
+  6 D m^{m+1} < 2^h.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Each word has length $\ell \in \{1, \dots, m\}$, and there are at most $m^\ell$ sequences of length $\ell$ from $\Sigma$. Summing over $1 \le \ell \le m$ gives at most $\sum_{\ell=1}^m m^\ell \le m \cdot m^m = m^{m+1}$ words (indeed for $m \ge 2$, $\sum_{\ell=1}^m m^\ell < m^{m+1}$). Since word vertices exist only at ranks $7 \le j \le D-1$ (fewer than $D$ ranks), there are fewer than $D m^{m+1}$ word vertices. Because $m = 2^L - 1 \ge 15 \ge 8$, we have $D = 4m^2(m+3) \le 8m^3$, so $6D \le 48m^3 < 2^{6 + 3m}$ (using $m < 2^m$ and $48 < 2^6$). Also $m^{m+1} < (2^m)^{m+1} = 2^{m^2 + m}$. Therefore
+\[
+  6 D m^{m+1} < 2^{m^2 + 4m + 6} < 2^{4m^2} = 2^h,
+\]
+since $3m^2 > 4m + 6$ for all $m \ge 3$.
+\end{proof}
+
+\begin{lemma}[Selection Lemma]\label{lem:selection}
+From any nonempty set $A \subseteq \Sigma$ of $a = |A|$ distinct letters, there exists a word $w$ formed from at least $\lceil a/4 \rceil$ letters of $A$ (in particular, $|w| \ge a/4$).
+\end{lemma}
+
+\begin{proof}
+If $1 \le a \le 4$, then $\lceil a/4 \rceil = 1$, and any single letter $x \in A$ forms a valid word of duration $\delta(x) \le 1$. Assume $a \ge 5$, and list the elements of $A$ in order of nonincreasing duration as $x_1, x_2, \dots, x_a$. For each index $b \in \{1, \dots, a\}$, suppose $x_b \in \Sigma_i$; then all $b$ letters $x_1, \dots, x_b$ lie in $\bigcup_{q=0}^i \Sigma_q$, which has cardinality $\sum_{q=0}^i 2^q = 2^{i+1} - 1 < 2^{i+1}$. Hence $b < 2^{i+1}$, so $\delta(x_b) = 2^{-i} < 2/b$.
+
+Set $k = \lceil a/4 \rceil$ and form a word $w$ from the last $k$ letters $x_{a-k+1}, \dots, x_a$ (in any order). Each of these $k$ letters has duration at most $\delta(x_{a-k+1}) < 2/(a - k + 1)$, so their total duration is at most
+\[
+  \frac{2k}{a - k + 1}.
+\]
+Because $a \ge 5$, writing $a = 4q + r$ with $q \ge 1$ and $r \in \{0, 1, 2, 3\}$ gives $k = q$ when $r = 0$ and $k = q + 1$ when $r \in \{1, 2, 3\}$. In every case $3k \le a + 1$ (checking $r = 0$: $3q \le 4q + 1$; $r = 1$: $3q + 3 \le 4q + 2$ since $q \ge 1$; $r = 2$: $3q + 3 \le 4q + 3$; $r = 3$: $3q + 3 \le 4q + 4$). Thus $2k \le a - k + 1$, so the total duration of $w$ is at most~$1$.
+\end{proof}
+
+% ============================================================================
+\section{Exact Factor Pebbling Number \texorpdfstring{$\pi(J) = 2^D$}{pi(J) = 2\textasciicircum D}}\label{sec:factor}
+% ============================================================================
+
+We now prove $\pi(J(L)) = F = 2^D$ for every $L \ge 4$. Along the bipartite spine $p_0, \dots, p_D$, we first establish the matching lower bound at $p_D$ by a rank-weight invariant, then prove solvability of interior targets by two-sided path pushing, and finally resolve the two spine endpoints using upfront word reduction, a dominant-rank selection bound, and combined routing through a shared spine vertex.
+
+\begin{proposition}[Factor lower bound]\label{prop:factor-lower}
+For every $L \ge 4$, $\pi(J(L)) \ge \pi(J(L), p_D) \ge F = 2^D$.
+\end{proposition}
+
+\begin{proof}
+Assign each pebble at a vertex $v$ the weight $2^{\rk(v)}$. Because every edge changes rank by $\pm 1$, an upward move removes $2 \cdot 2^j$ and adds $2^{j+1}$ (net change $0$), while a downward move removes $2 \cdot 2^j$ and adds $2^{j-1}$ (net change $-3 \cdot 2^{j-1} < 0$). Thus total weight never increases under legal moves. Placing $F - 1 = 2^D - 1$ pebbles on $p_0$ gives initial weight $2^D - 1 < 2^D = 2^{\rk(p_D)}$, so $p_D$ cannot be reached.
+\end{proof}
+
+\begin{lemma}[Path calculation]\label{lem:path-push}
+Let $v_0, v_1, \dots, v_s$ be a simple path of length $s \ge 0$ in a graph $G$, and let $C$ be a configuration on $G$. Iteratively pushing all available pairs from $v_0$ to $v_1$, then from $v_1$ to $v_2$, and so on up to $v_s$ yields a reachable configuration $C'$ that leaves all vertices outside $\{v_0, \dots, v_s\}$ unchanged and satisfies
+\[
+  C'(v_s) \ge \left\lfloor \frac{\sum_{i=0}^s 2^i C(v_i)}{2^s} \right\rfloor.
+\]
+\end{lemma}
+
+\begin{proof}
+Moving a pair from $v_i$ to $v_{i+1}$ preserves the path weight $W = \sum_{i=0}^s 2^i C(v_i)$. After sweeping $i = 0, 1, \dots, s - 1$ in order, each $v_i$ ($i < s$) retains at most $1$ pebble, so the remaining weight on $\{v_0, \dots, v_{s-1}\}$ is at most $\sum_{i=0}^{s-1} 2^i = 2^s - 1$. Hence $2^s C'(v_s) \ge W - (2^s - 1)$, which gives $C'(v_s) \ge \lfloor W / 2^s \rfloor$ by integrality.
+\end{proof}
+
+\begin{lemma}[Combining paths through a common hub]\label{lem:hub}
+Let $G$ be a graph, let $o, b, z \in V(G)$, and let $0 \le f \le D$. Suppose there is a simple path of length $f$ from $o$ to $z$ and a simple path of length $D - f$ from $z$ to $b$. Let $(v_1, r_1), \dots, (v_k, r_k)$ represent $k$ chosen pebble tokens (counted with multiplicity, all located at vertices $v_i \neq o$, so their stock is disjoint from $C(o)$), such that $1 \le r_i \le f$ and for each $i \in \{1, \dots, k\}$ there exists a simple path $P_i$ of length $f$ from $o$ to $z$ passing through $v_i$ at distance $r_i$ from $o$. If $k \le 2^{D-f}$ and
+\begin{equation}\label{eq:hub}
+  C(o) + \sum_{i=1}^k 2^{r_i} \ge 2^D,
+\end{equation}
+then $C$ solves $b$.
+\end{lemma}
+
+\begin{proof}
+Because $r_i \le f$ and $k \le 2^{D-f}$, we have $\sum_{i=1}^k 2^{r_i} \le k \cdot 2^f \le 2^D$, so $2^D - \sum_{i=1}^k 2^{r_i} \ge 0$. We deliver $2^{D-f}$ pebbles to $z$ using disjoint portions of the initial stock, and then push them along the length-$(D-f)$ path from $z$ to $b$ by Lemma~\ref{lem:path-push} to place at least $1$ pebble on $b$.
+
+Specifically, for each $i \in \{1, \dots, k\}$, take $1$ chosen pebble at $v_i$ together with $2^f - 2^{r_i}$ pebbles at $o$: pushing those $2^f - 2^{r_i}$ pebbles along the first $r_i$ edges of $P_i$ places $2^{f-r_i} - 1$ pebbles at $v_i$, combining with the chosen pebble to give $2^{f-r_i}$ pebbles at $v_i$, which then push along the remaining $f - r_i$ edges of $P_i$ to deliver $1$ pebble at $z$. Independently, for each of the remaining $q = 2^{D-f} - k \ge 0$ slots, push $2^f$ pebbles from $o$ along the fixed simple length-$f$ path from $o$ to $z$ (available even when $k = 0$) to deliver $1$ pebble at $z$. The total stock consumed at $o$ is
+\[
+  \sum_{i=1}^k (2^f - 2^{r_i}) + (2^{D-f} - k)2^f = 2^D - \sum_{i=1}^k 2^{r_i} \le C(o)
+\]
+by~\eqref{eq:hub}, and the $k$ helper tokens are disjoint from $C(o)$ and have total multiplicity at most $C(v)$ at each vertex $v \neq o$. Executing these $2^{D-f}$ move sequences sequentially on their disjoint reserved pebble stocks (superposition of legal schedules) leaves at least $2^{D-f}$ pebbles at $z$, after which Lemma~\ref{lem:path-push} delivers at least $1$ pebble to $b$.
+\end{proof}
+
+\begin{lemma}[Initial word reduction]\label{lem:reduction}
+Let $C$ be any configuration of mass $F$ on $J(L)$. There exists a configuration $C'$ reachable from $C$ such that:
+\begin{enumerate}
+  \item $C'(p_0) = C(p_0)$, $C'(p_D) = C(p_D)$, $C'([8, a]) \le 3$ for every rank-$8$ word vertex $[8, a]$, and $C'([j, w]) \le 1$ for every word vertex $[j, w]$ with $j \neq 8$.
+  \item Writing $r = \sum_{v \text{ word}} C'(v)$ for the residual word mass, we have $2r < 2^h$.
+  \item Writing $b_i = C'(p_i)$ for the resulting spine stock:
+  \begin{enumerate}
+    \item for every $0 < c < D$,
+    \begin{equation}\label{eq:cut}
+      F - r \le \sum_{i=0}^c 2^i b_i + \sum_{i=c+1}^D 2^{D-i} b_i;
+    \end{equation}
+    \item in both orientations of the spine,
+    \begin{equation}\label{eq:orient}
+      \sum_{i=0}^D 2^i b_i \ge b_0 + 2(F - b_0 - r)
+      \quad\text{and}\quad
+      \sum_{i=0}^D 2^{D-i} b_i \ge b_D + 2(F - b_D - r).
+    \end{equation}
+  \end{enumerate}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Process the word vertices of $J(L)$ one by one using disjoint groups of pebbles from each site's initial stock: from each word vertex $[j, w]$ with $j \neq 8$, move $\lfloor C([j,w])/2 \rfloor$ pairs directly to $p_{j-1}$ (leaving at most $1$ pebble); from each rank-$8$ word vertex $[8, a]$, move $\lfloor C([8,a])/4 \rfloor$ groups of four via $[7, a]$ to $p_6$ (leaving at most $3$ pebbles). Because every destination $p_s$ satisfies $6 \le s \le D - 2$, both $p_0$ and $p_D$ are untouched. By Lemma~\ref{lem:size}, the residual word mass satisfies $r \le 3 D m^{m+1}$, hence $2r \le 6 D m^{m+1} < 2^h$ by~\eqref{eq:size}.
+
+For~(3a), fix $0 < c < D$ and define the spine weight $\omega(p_s) = 2^s$ if $s \le c$ and $\omega(p_s) = 2^{D-s}$ if $s > c$. Every spine vertex has $\omega(p_s) \ge 1$. Moreover, for $6 \le s \le D - 2$ we have $\omega(p_s) \ge 2^2 = 4$ (if $s \le c$ then $2^s \ge 2^6 = 64$; if $s > c$ then $D - s \ge 2$ so $2^{D-s} \ge 4$), and at $s = 6$ we have $\omega(p_6) \ge \min(2^6, 2^{D-6}) = 64$. Thus each reduced pair ($2$ pebbles moved to $p_{j-1}$) adds at least $4 > 2$ to the spine weight, and each reduced group of four ($4$ pebbles moved to $p_6$) adds at least $64 > 4$. Hence the spine weight plus residual word mass $r$ is at least the initial total mass $F$, proving~\eqref{eq:cut}.
+
+For~(3b), in the forward orientation every spine vertex $p_s$ with $s \ge 1$ has weight $2^s \ge 2$; at $s \ge 6$ each reduced pair adds $2^s \ge 64 > 2 \cdot 2$ and each reduced quad at $s = 6$ adds $64 > 2 \cdot 4$. Counting $p_0$ with weight $1$ and all other original spine pebbles and reduced word pebbles with weight at least $2$ gives $\sum_{i=0}^D 2^i b_i \ge b_0 + 2(F - b_0 - r)$. The reverse orientation is identical because $D - s \ge 2$ for $s \le D - 2$ (so $2^{D-s} \ge 4 = 2 \cdot 2$) and $D - 6 \ge 3$ (so $2^{D-6} \ge 8 = 2 \cdot 4$).
+\end{proof}
+
+\begin{proposition}[All-target upper bound]\label{prop:factor-upper}
+For every $L \ge 4$, every configuration $C$ of mass $F = 2^D$ on $J(L)$ solves every target $t \in V(J(L))$. Consequently, $\pi(J(L)) = \pi(J(L), p_D) = 2^D$.
+\end{proposition}
+
+\begin{proof}
+Apply Lemma~\ref{lem:reduction} to reach $C'$ with spine stock $b_i = C'(p_i)$ and residual word mass $r$ satisfying $2r < 2^h$. Since $D = (m+3)h \ge 18h$ and $h \ge 900$, we have $r < 2^{h-1} < 2^{D-4}$, and therefore $2^{D-1} + 2^{D-4} + r \le F$.
+
+\medskip
+\noindent\textbf{Case 1: Internal targets ($t \notin \{p_0, p_D\}$).}
+Set $(c, e) = (a, 0)$ if $t = p_a$ ($0 < a < D$), set $(c, e) = (j-1, 1)$ if $t = [j, w]$ with $j \neq 8$, and set $(c, e) = (6, 2)$ if $t = [8, a]$. In every case $0 < c < D$ and there is a simple path of length $e$ from $p_c$ to $t$ (namely $p_6, [7, a], [8, a]$ when $t = [8, a]$), so accumulating $2^e$ pebbles at $p_c$ solves $t$ by Lemma~\ref{lem:path-push}.
+
+Write $U = \sum_{i=0}^c 2^i b_i$ and $V = \sum_{i=c+1}^D 2^{D-i} b_i$. By Lemma~\ref{lem:path-push} applied to the forward spine segment $p_0, \dots, p_c$, $U \ge 2^{c+e}$ delivers at least $2^e$ pebbles to $p_c$; similarly, applying Lemma~\ref{lem:path-push} to the reversed spine segment $p_D, \dots, p_c$ delivers at least $\lfloor (2^{D-c} b_c + V)/2^{D-c} \rfloor \ge \lfloor V / 2^{D-c} \rfloor$, so $V \ge 2^{D-c+e}$ also delivers at least $2^e$ pebbles to $p_c$. If neither side suffices, then~\eqref{eq:cut} forces
+\[
+  F - r \le U + V < 2^{c+e} + 2^{D-c+e}.
+\]
+We check that $2^{c+e} + 2^{D-c+e} \le 2^{D-1} + 2^{D-4} \le F - r$ in all three subcases, a contradiction:
+\begin{itemize}
+  \item $t = p_a$ ($e = 0$, $1 \le c \le D-1$): by convexity, $2^c + 2^{D-c} \le 2^{D-1} + 2 < 2^{D-1} + 2^{D-4}$.
+  \item $t = [j, w]$, $j \neq 8$ ($e = 1$, $6 \le c = j-1 \le D-2$): $c + 1 \le D - 1$ and $D - c + 1 \le D - 5$, so $2^{c+1} + 2^{D-c+1} \le 2^{D-1} + 2^{D-5} < 2^{D-1} + 2^{D-4}$.
+  \item $t = [8, a]$ ($e = 2$, $c = 6$): $2^8 + 2^{D-4} < 2^{D-1} + 2^{D-4}$.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Case 2: Endpoint targets ($t \in \{p_0, p_D\}$).}
+Orient the spine from the opposite pole $o$ to the target $b = t$ (so oriented rank is $r_{\mathrm{or}}(v) = \rk(v)$ when $b = p_D$, and $r_{\mathrm{or}}(v) = D - \rk(v)$ when $b = p_0$). If the oriented spine weight reaches $F$, Lemma~\ref{lem:path-push} solves $b$ directly. Otherwise,~\eqref{eq:orient} gives $b_{\mathrm{or}}(0) + 2(F - b_{\mathrm{or}}(0) - r) < F$, i.e.,
+\begin{equation}\label{eq:pole-bound}
+  C'(o) > F - 2r.
+\end{equation}
+Since $C'(o)$ is bounded above by the oriented spine weight, which is $< F$, equation~\eqref{eq:pole-bound} forces $r \ge 1$.
+
+If some word vertex $v$ with $C'(v) \ge 1$ satisfies $r_{\mathrm{or}}(v) \ge h$, take $z = v$ (at oriented rank $f = r_{\mathrm{or}}(v) \le D - 1$, so $1 \le 2^{D-f}$) and select a single pebble at $v$. By Lemma~\ref{lem:J-basic}(2), $v$ lies on a strictly rank-increasing path from $o$ to $b$, which supplies both the simple length-$f$ path from $o$ to $z$ (passing through $v = z$ at distance $f$) and the simple length-$(D-f)$ path from $z$ to $b$. Since $C'(o) + 2^f > F - 2r + 2^h > F$ by Lemma~\ref{lem:reduction}(2) and~\eqref{eq:pole-bound}, Lemma~\ref{lem:hub} solves $b$.
+
+Hence we may assume every occupied word vertex $v$ has $r_{\mathrm{or}}(v) < h$.
+
+\smallskip
+\emph{Subcase 2a: $b = p_0$ (and $o = p_D$).}
+Every occupied word vertex $[j, w]$ has reversed rank $D - j < h$, so $j > D - h > 9$ (in particular $j \neq 8$). Take the common hub $z = p_h$ at reversed rank $f = D - h$, and select all $r$ residual word pebbles (each at a vertex $[j, w] \neq p_D$ with reversed rank $D - j \ge 1$). The spine itself supplies simple paths $p_D, \dots, p_h$ of length $f$ from $o$ to $z$ and $p_h, \dots, p_0$ of length $D - f = h$ from $z$ to $b$. For each occupied $[j, w]$, repeating $w$ downward from $p_D$ through $[j, w]$, stepping via the spine edge $[j, w] \sim p_{j-1}$, and descending the spine to $p_h$ forms a simple path of length $f$ from $p_D$ to $z = p_h$ passing through $[j, w]$ at distance $D - j$ from $p_D$. The number of chosen pebbles is $r < 2^{h-1} < 2^{D-f} = 2^h$, and their reversed weight sum is at least $\sum 2^1 = 2r$. Thus $C'(p_D) + \sum 2^{D-j} > (F - 2r) + 2r = F$, so Lemma~\ref{lem:hub} solves $p_0$.
+
+\smallskip
+\emph{Subcase 2b: $b = p_D$ (and $o = p_0$).}
+Every occupied word vertex $[j, w]$ satisfies $7 \le j < h < 2h$, and therefore carries a single-letter word. Let $r_j$ be the residual word mass at rank $j$, so $r = \sum_{7 \le j < h} r_j$. Choose $j_0 \in \{7, \dots, h - 1\}$ maximizing $2^j r_j$. Then
+\[
+  r = \sum_{j=7}^{h-1} 2^{-j} (2^j r_j)
+    \le \left(\sum_{j=7}^{\infty} 2^{-j}\right) 2^{j_0} r_{j_0}
+    = \frac{1}{64}\, 2^{j_0} r_{j_0},
+\]
+so $2^{j_0} r_{j_0} \ge 64 r$. Because each site at rank $j_0$ holds at most $3$ pebbles (Lemma~\ref{lem:reduction}(1)), the set $A$ of letters $a \in \Sigma$ with $C'([j_0, a]) \ge 1$ has cardinality $|A| \ge r_{j_0}/3 > 0$. By Lemma~\ref{lem:selection}, there exists a word $w$ formed from at least $|A|/4 \ge r_{j_0}/12$ distinct letters of $A$.
+
+Select one pebble at $[j_0, a]$ for each letter $a$ of $w$ (so the chosen count is $|w| \le r < 2^h$), and take the common hub $z = [D - h, w]$ at forward rank $f = D - h$. Because $D - h = (m + 2)h \neq 8$, $p_0, \dots, p_{D-h-1}, z$ is a simple path of length $f$ from $o$ to $z$, and repeating $w$ from $z$ through $[D-1, w]$ to $p_D$ gives a simple path of length $D - f = h$ from $z$ to $b$. For each letter $a$ appearing in $w$, build a strictly increasing path of length $f$ from $p_0$ through $[j_0, a]$ to $z$ as follows: enter $[j_0, a]$ from $p_0$ (via $p_0, \dots, p_6, [7, a], [8, a]$ if $j_0 = 8$, or via $p_0, \dots, p_{j_0-1}, [j_0, a]$ otherwise); repeat the single letter $a$ up to rank $mh$; then insert the remaining $|w| - 1$ letters of $w$ one per step, placing each newly inserted letter directly into its relative position in $w$, reaching $[mh + |w| - 1, w]$; and finally repeat $w$ up to $z = [D - h, w]$. This is legal because every subword of $w$ has total duration at most $\sum_{x \in w} \delta(x) \le 1$, at ranks $\ge mh$ all word lengths up to $m$ are permitted, and
+\[
+  mh + |w| - 1 \le mh + m - 1 < (m + 1)h < (m + 2)h = D - h.
+\]
+The number of chosen pebbles is $|w| \le r < 2^h = 2^{D-f}$, and their forward weight sum is
+\[
+  |w| \cdot 2^{j_0} \ge \frac{r_{j_0}}{12} \cdot 2^{j_0} \ge \frac{64r}{12} > 2r.
+\]
+Combining with~\eqref{eq:pole-bound} gives $C'(p_0) + |w| \cdot 2^{j_0} > (F - 2r) + 2r = F$, so Lemma~\ref{lem:hub} solves $p_D$. Together with Proposition~\ref{prop:factor-lower}, this proves $\pi(J(L)) = \pi(J(L), p_D) = F$.
+\end{proof}
+
+% ============================================================================
+\section{Product Board, Crossing Cut, and Separation}\label{sec:product-cut}
+% ============================================================================
+
+Fix now any integer $L \ge 2^{21}$, let $J = J(L)$, and consider the Cartesian square $J \cart J$ with target $t = (p_D, p_D)$. Define the \emph{product rank} $\lambda(u, v) = \rk(u) + \rk(v)$ and \emph{ordinary weight} $W_{(u, v)} = 2^{\lambda(u, v)}$. Set
+\[
+  d = 2D, \qquad B = 2^{L-1}, \qquad M = LB, \qquad U = 2^{16}.
+\]
+
+Call an ordered pair $(a, b) \in \Sigma \times \Sigma$ \emph{complementary} if $a \in \Sigma_i$ and $b \in \Sigma_{L-1-i}$ for some $0 \le i < L$. For each $i$, there are $|\Sigma_i|\cdot|\Sigma_{L-1-i}| = 2^i \cdot 2^{L-1-i} = B$ complementary pairs, so there are exactly $M = LB$ complementary pairs in total.
+
+\begin{lemma}[Per-word complementarity bound]\label{lem:per-word}
+For any word $w$ over $\Sigma$, the number of complementary pairs $(a, b)$ with $a$ occurring in $w$ is at most $B$, and likewise the number of complementary pairs $(a, b)$ with $b$ occurring in $w$ is at most $B$.
+\end{lemma}
+
+\begin{proof}
+A letter $a \in \Sigma_i$ has duration $\delta(a) = 2^{-i}$ and forms complementary pairs with precisely the $2^{L-1-i} = B \cdot \delta(a)$ letters of $\Sigma_{L-1-i}$. Summing over the distinct letters of $w$ yields $\sum_{a \in w} B \cdot \delta(a) = B \sum_{a \in w} \delta(a) \le B$. Symmetry between the two coordinates gives the second statement.
+\end{proof}
+
+\begin{definition}[Losing configuration $X_0$]\label{def:X0}
+For every complementary pair $(a, b)$, we call $c_{a,b} = ([8, a], [8, b])$ a \emph{center} of $J \cart J$ (note that $\lambda(c_{a,b}) = 16$ and $W_{c_{a,b}} = U = 2^{16}$). Set
+\[
+  P_0 = 2^d - 24 U B - 1,
+\]
+and define the configuration $X_0$ on $J \cart J$ by
+\[
+  X_0(v) = \begin{cases}
+    P_0 & \text{if } v = (p_0, p_0), \\
+    3   & \text{if } v = c_{a,b} \text{ for some complementary pair } (a, b), \\
+    0   & \text{otherwise.}
+  \end{cases}
+\]
+\end{definition}
+
+\begin{lemma}[Mass, positivity, and initial weight of $X_0$]\label{lem:X0-props}
+For every $L \ge 2^{21}$:
+\begin{enumerate}
+  \item $24UB < 3MU < 2^{d-3}$ and $P_0 \ge 3$ (so $X_0(v) \in \{0\} \cup \mathbb{Z}_{\ge 3}$ for all $v$).
+  \item The total mass of $X_0$ is $|X_0| = P_0 + 3M = 2^{2D} + (3L - 24U)B - 1$.
+  \item The total ordinary weight of $X_0$ satisfies $\Phi(X_0) = \sum_v X_0(v) W_v < 2^d + 2^{d-3}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $L \ge 2^{21} > 8 \cdot 2^{16} = 8U$, we have $24U < 3L$ and hence $24UB < 3LB = 3M < 3MU$. Also $M = L \cdot 2^{L-1} < 2^{2L}$, $3U = 3 \cdot 2^{16} < 2^{18}$, and $2D = 8m^2(m+3) > 8m^2 > 18 + 2L + 3$, whence $3MU < 2^{18+2L} < 2^{d-3}$. Since $2^d = 8 \cdot 2^{d-3}$, it follows that $P_0 = 2^d - 24UB - 1 > 7 \cdot 2^{d-3} - 1 \ge 3$. The mass identity is immediate from the count of $M$ centers, and the initial weight is $\Phi(X_0) = P_0 + 3MU < 2^d + 2^{d-3}$.
+\end{proof}
+
+Now suppose for contradiction that some finite legal pebbling play on $J \cart J$ starting from $X_0$ solves $t = (p_D, p_D)$. Truncate the play at the first configuration $X_{\mathrm{end}}$ with $X_{\mathrm{end}}(t) \ge 1$.
+
+\begin{lemma}[High-region crossing cut]\label{lem:cut}
+In the truncated winning play from $X_0$ to $X_{\mathrm{end}}$:
+\begin{enumerate}
+  \item No downward move departs from any vertex of product rank $\lambda(v) \ge d - 3$.
+  \item At most $8$ moves (counted with multiplicity) traverse an edge from rank $d - 4$ to rank $d - 3$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Every edge of $J \cart J$ changes $\lambda$ by $\pm 1$. An upward move preserves $\Phi$, while a downward move departing from rank $\ell$ decreases $\Phi$ by $3 \cdot 2^{\ell - 1}$. Since $X_{\mathrm{end}}(t) \ge 1$, we have $\Phi(X_{\mathrm{end}}) \ge 2^d$, so the total weight dissipated over the entire play is strictly less than $\Phi(X_0) - 2^d < 2^{d-3}$ by Lemma~\ref{lem:X0-props}(3). Any downward move from rank $\ell \ge d - 3$ dissipates at least $3 \cdot 2^{d-4} > 2^{d-3}$, proving~(1).
+
+Consider the high region $H_{\mathrm{hi}} = \{v \in V(J \cart J) : \lambda(v) \ge d - 3\}$. Since $d - 3 > 16$, $H_{\mathrm{hi}}$ starts empty under $X_0$. By~(1), every move with source inside $H_{\mathrm{hi}}$ is upward and therefore preserves the weight inside $H_{\mathrm{hi}}$. Every move entering $H_{\mathrm{hi}}$ from rank $d - 4$ adds exactly $2^{d-3}$ to the weight of $H_{\mathrm{hi}}$. Letting $\kappa$ be the number of entering moves (with multiplicity), the final weight inside $H_{\mathrm{hi}}$ is $\kappa \cdot 2^{d-3} \le \Phi(X_{\mathrm{end}}) \le \Phi(X_0) < 9 \cdot 2^{d-3}$, so $\kappa \le 8$ by integrality.
+\end{proof}
+
+\begin{definition}[Retained versus unretained centers]\label{def:retained}
+For each entering move $s \to s'$ across the cut from rank $d - 4$ to rank $d - 3$, the source $s = (u, v)$ satisfies $(D - \rk(u)) + (D - \rk(v)) = 2D - (d - 4) = 4$. Choose one coordinate of $s$ whose rank deficit from $D$ is at least~$2$ (hence strictly below $D$). If that chosen coordinate is a word vertex $[j, w]$, \emph{retain} every center $c_{a,b}$ whose letter in that coordinate occurs in $w$; if that coordinate is a spine vertex, retain no centers for this source. Call a center \emph{unretained} if it is not retained by any used entering source $s$.
+\end{definition}
+
+\begin{lemma}[Retention count, disjointness, and separation]\label{lem:separation}
+\leavevmode
+\begin{enumerate}
+  \item At most $8B$ centers are retained.
+  \item The closed neighborhoods $N[c_{a,b}]$ of distinct centers in $J \cart J$ are pairwise disjoint; every neighbor of $c_{a,b}$ starts empty under $X_0$ and has product rank $15$ or~$17$.
+  \item No vertex in the closed neighborhood $N[c]$ of an unretained center $c$ can reach the source $s$ of any used entering move by a strictly rank-increasing path in $J \cart J$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:cut}(2), there are at most $8$ entering moves (hence at most $8$ distinct entering sources), and by Lemma~\ref{lem:per-word} each retains at most $B$ centers, giving~(1).
+
+For~(2), by Lemma~\ref{lem:J-basic}(3), the only neighbors of $[8, a]$ in $J$ are $[7, a]$ and $[9, a]$, and similarly for $[8, b]$. Hence the four neighbors of $c_{a,b} = ([8, a], [8, b])$ in $J \cart J$ are
+\[
+  ([7, a], [8, b]), \quad ([9, a], [8, b]), \quad ([8, a], [7, b]), \quad ([8, a], [9, b]),
+\]
+each of which carries the exact same pair of single-letter words $(a, b)$ and has product rank $15$ or $17$. Consequently $(a, b)$ is uniquely recoverable from any vertex of $N[c_{a,b}]$, so distinct centers have disjoint closed neighborhoods; none of the four neighbors is a center or $(p_0, p_0)$, so each starts empty under $X_0$.
+
+For~(3), suppose a vertex $v \in N[c_{a,b}]$ reaches the source $s = (u_1, u_2)$ of an entering move via a strictly rank-increasing path in $J \cart J$. In the coordinate chosen at $s$ by Definition~\ref{def:retained}, the projection of the path is a weakly rank-increasing path from a single-letter word vertex (carrying $a$ in coordinate~$1$ or $b$ in coordinate~$2$) to a vertex of rank strictly below $D$. By Lemma~\ref{lem:J-basic}(4), that coordinate of $s$ must be a word vertex whose word contains $a$ (respectively $b$), forcing $c_{a,b}$ to be retained.
+\end{proof}
+
+% ============================================================================
+\section{Integer Balance Certificate and Proof of \texorpdfstring{Theorem~\ref{thm:main}}{Main Theorem}}\label{sec:product}
+% ============================================================================
+
+For every ordered adjacent pair $(u, w)$ in $J \cart J$, let $y_{u, w} \in \mathbb{Z}_{\ge 0}$ be the exact number of pebbling moves from $u$ to $w$ executed during the truncated winning play from $X_0$ to $X_{\mathrm{end}}$ (and set $y_{u, w} = 0$ if $u \not\sim w$). Define total departures $m_v = \sum_w y_{v, w}$ and total arrivals $a_v = \sum_u y_{u, v}$. Since $X_{\mathrm{end}}(v) = X_0(v) + a_v - 2m_v \ge 0$ at every vertex $v$ and $X_{\mathrm{end}}(t) \ge 1$, the original integer counts satisfy
+\begin{equation}\label{eq:orig-bal}
+  2m_v + \1_{v = t} \le X_0(v) + a_v \qquad \text{for every } v \in V(J \cart J).
+\end{equation}
+
+We now classify the vertices and form modified (not necessarily executable) arc counts $y'_{u,w}$ and initial stocks $X'_v$ by acting simultaneously on all unretained centers $c$:
+\begin{itemize}
+  \item \textbf{Active unretained center ($a_c \ge 1$):} leave all arcs incident to $c$ unchanged, set $X'_c = 0$, and place $c$ in the \emph{exceptional set} $E$. Because $X_0(c) = 3$, $c \neq t$, and $a_c \ge 1$, equation~\eqref{eq:orig-bal} yields $2m_c \le 3 + a_c \le 4a_c$, hence $m_c \le 2a_c$.
+  \item \textbf{Dormant unretained center ($a_c = 0$):} since $X_0(c) = 3$ and $c \neq t$, equation~\eqref{eq:orig-bal} gives $2m_c \le 3$, so by integrality $m_c \le 1$. Set $X'_c = 0$.
+  \begin{itemize}
+    \item If $m_c = 1$, there is a unique neighbor $v$ of $c$ with $y_{c, v} = 1$. Delete this single arc by setting $y'_{c, v} = 0$ (so $c$ now has $m'_c = 0$ and $a'_c = 0$), and place $v$ in the exceptional set $E$ (calling $v$ a \emph{receiver}). By Lemma~\ref{lem:separation}(2), $v$ belongs to no other center's closed neighborhood, $X_0(v) = 0$, and $\lambda(v) \in \{15, 17\} < d$ so $v \neq t$. Therefore deleting the single arc $c \to v$ leaves $m'_v = m_v$ unchanged and lowers $a_v$ by exactly $1$ ($a'_v = a_v - 1$). Substituting into~\eqref{eq:orig-bal} yields $2m'_v \le 1 + a'_v$, which implies $m'_v \le a'_v \le 2a'_v$ by integrality (including when $a'_v = 0$, forcing $m'_v = 0$).
+    \item If $m_c = 0$, delete no arcs and add no vertex to $E$.
+  \end{itemize}
+\end{itemize}
+Every other vertex keeps $X'_v = X_0(v)$ and keeps all unchanged incident arcs. Thus $X'_v$ is nonzero only at $(p_0, p_0)$ (stock $P_0$) and at the at most $8B$ retained centers (stock $3$ each), and writing $m'_v = \sum_w y'_{v,w}$ and $a'_v = \sum_u y'_{u,v}$ we have
+\begin{equation}\label{eq:mod-bal}
+  \begin{aligned}
+    v \in E &\implies X'_v = 0 \text{ and } m'_v \le 2a'_v, \\
+    v \notin E &\implies 2m'_v + \1_{v = t} \le X'_v + a'_v.
+  \end{aligned}
+\end{equation}
+
+\begin{lemma}[Disjointness of $E$ and discounted descendants $S$]\label{lem:S}
+Let $S \subseteq V(J \cart J)$ be the set of vertices reachable from some vertex in $E$ by a nonempty strictly rank-increasing path consisting solely of arcs $(u, w)$ with positive remaining count $y'_{u, w} > 0$. Then:
+\begin{enumerate}
+  \item $S \cap E = \varnothing$;
+  \item $t \notin E$ and $t \notin S$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Every vertex of $E$ lies in $N[c_{a,b}]$ for a unique unretained center $c_{a,b}$, with at most one vertex of $E$ per $N[c_{a,b}]$ (either $c_{a,b}$ itself if active, or one neighbor if dormant with $m_c = 1$). Every vertex of $E$ has coordinate ranks in $\{7, 8, 9\}$, which all lie strictly below $2h$, so both coordinates carry single-letter words. If a nonempty strictly rank-increasing path connected $v_1 \in E \cap N[c_{a_1, b_1}]$ to $v_2 \in E \cap N[c_{a_2, b_2}]$, then by Lemma~\ref{lem:J-basic}(4) both single letters $a_1$ and $b_1$ would persist to $v_2$, forcing $(a_1, b_1) = (a_2, b_2)$ and hence $v_1 = v_2$, contradicting strict rank increase. This proves $S \cap E = \varnothing$.
+
+Next, every vertex of $E$ has rank at most $17 < d$, so $t \notin E$. If $t \in S$, then some vertex $v \in E \subseteq N[c]$ (with $c$ unretained) reaches $t$ via a strictly rank-increasing path of positive remaining arcs $y'_{u,w} > 0$ (hence original arcs $y_{u,w} > 0$). Because $\lambda(v) \le 17 < d - 4$ and $\lambda(t) = d > d - 3$, this path must traverse some entering arc $s \to s'$ from rank $d - 4$ to rank $d - 3$ with $y_{s, s'} > 0$. Thus $v \in N[c]$ reaches the source $s$ of a used entering move by a strictly rank-increasing path, contradicting Lemma~\ref{lem:separation}(3). Hence $t \notin S$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} and Corollary~\ref{cor:unbounded}]
+Define the dual vertex weights $Z : V(J \cart J) \to \frac{1}{4}\mathbb{Z}_{>0}$ by
+\[
+  Z_v = \begin{cases}
+    W_v / 4 & \text{if } v \in S, \\
+    W_v     & \text{if } v \notin S.
+  \end{cases}
+\]
+We claim that every arc $v \to w$ with positive remaining count $y'_{v, w} > 0$ satisfies
+\begin{equation}\label{eq:rates}
+  v \notin E \implies Z_w \le 2Z_v,
+  \qquad
+  v \in E \implies Z_w \le \tfrac{1}{2} Z_v.
+\end{equation}
+Indeed, check the two step directions (recalling $S \cap E = \varnothing$ by Lemma~\ref{lem:S}(1)):
+\begin{itemize}
+  \item \emph{Upward arc ($\lambda(w) = \lambda(v) + 1$, so $W_w = 2W_v$):}
+    if $v \in E$ or $v \in S$, then since $y'_{v, w} > 0$ the definition of $S$ forces $w \in S$, so $Z_w = W_w/4 = W_v/2$, which equals $Z_v/2$ when $v \in E$ (as $v \notin S$) and equals $2Z_v$ when $v \in S$. If $v \notin E \cup S$, then $Z_w \le W_w = 2W_v = 2Z_v$.
+  \item \emph{Downward arc ($\lambda(w) = \lambda(v) - 1$, so $W_w = W_v/2$):}
+    for any $w$, $Z_w \le W_w = W_v/2$. When $v \in E$ (hence $v \notin S$), $W_v/2 = Z_v/2$. When $v \in S$, $W_v/2 = 2(W_v/4) = 2Z_v$. When $v \notin E \cup S$, $W_v/2 < 2W_v = 2Z_v$.
+\end{itemize}
+This verifies~\eqref{eq:rates}. Summing $Z_w y'_{v, w}$ over all arcs with $y'_{v, w} > 0$, applying~\eqref{eq:rates} and~\eqref{eq:mod-bal}, and noting that $Z_t = W_t = 2^d$ because $t \notin E \cup S$ (Lemma~\ref{lem:S}(2)), we obtain
+\begin{align*}
+  \sum_{w} Z_w a'_w
+  &= \sum_{v, w} Z_w y'_{v, w}
+   \le \sum_{v \notin E} 2Z_v m'_v + \sum_{v \in E} \tfrac{1}{2} Z_v m'_v \\
+  &\le \sum_{v \notin E} Z_v \bigl(X'_v + a'_v - \1_{v = t}\bigr) + \sum_{v \in E} Z_v a'_v \\
+  &= \sum_v Z_v a'_v + \sum_v Z_v X'_v - 2^d,
+\end{align*}
+where the last line uses $X'_v = 0$ for $v \in E$. Canceling the finite sum $\sum_v Z_v a'_v$ from both sides yields
+\[
+  2^d \le \sum_v Z_v X'_v \le \sum_v W_v X'_v \le P_0 + 3U \cdot (8B) = P_0 + 24UB = 2^d - 1,
+\]
+using Lemma~\ref{lem:separation}(1) (at most $8B$ retained centers carry nonzero $X'_v = 3$, each of weight $U$). This contradiction proves that $X_0$ does not solve $t = (p_D, p_D)$.
+
+By Proposition~\ref{prop:factor-upper}, $\pi(J) = 2^D$; by Lemma~\ref{lem:J-basic}(1), $J$ is finite, simple, connected, and bipartite; and by Lemma~\ref{lem:X0-props}, $|X_0| = 2^{2D} + (3L - 24U)B - 1$ with no $1$- or $2$-pebble piles. Hence $\pi(J \cart J) \ge |X_0| + 1 = 2^{2D} + (3L - 24U)B$, proving Theorem~\ref{thm:main}.
+
+For Corollary~\ref{cor:unbounded}(1), subtracting $(3L - 24U)B - 1$ pebbles from $(p_0, p_0)$ leaves $2^d - 3M \ge 3$ pebbles at $(p_0, p_0)$ and yields a board $X_0^{\mathrm{eq}} \le X_0$ of exact mass $2^{2D} = \pi(J)^2$ (with no $1$- or $2$-pebble piles), which still cannot solve $t$ by upward monotonicity. For Corollary~\ref{cor:unbounded}(2), given any $G \ge 1$, taking $L = G + 2^{21}$ yields $(3L - 24U)B - 1 \ge (3G + 4{,}718{,}592) \cdot 1 - 1 \ge G$.
+\end{proof}
+
+% ============================================================================
+\section{Counterexamples for Every Positive Pair of Demands}\label{sec:fixed-demands}
+% ============================================================================
+
+Recall from Section~\ref{subsec:results} that $\pi_k(G, x)$ denotes the least positive integer guaranteeing that $k$ pebbles can be placed simultaneously at $x$, and $\pi_k(G) = \max_x \pi_k(G, x)$. The rooted and ordinary $(s, t)$-pebbling product conjectures of Herscovici, Hester, and Hurlbert~\cite[Conjectures~2.4 and~2.6]{HerscoviciHesterHurlbert2012} ask whether $\pi_{st}(G \cart H, (x, y)) \le \pi_s(G, x)\pi_t(H, y)$ and $\pi_{st}(G \cart H) \le \pi_s(G)\pi_t(H)$ hold for all connected graphs $G, H$ and positive integers $s, t$. Although their universal quantifiers already include $s = t = 1$ (refuted in Theorem~\ref{thm:main}), we now show that no fixed positive pair $(s, t)$ rescues either inequality. Throughout this section we denote the product target vertex by $\tau = (r, r)$ to avoid confusion with the demand parameter $t$.
+
+\begin{theorem}[Simultaneous counterexamples for all bounded demand pairs]\label{thm:fixed-demands}
+For any positive integers $N$ and $R$, there exist a finite, simple, connected, bipartite graph $J$ and a vertex $r \in V(J)$ such that $\pi_k(J, r) = \pi_k(J) = k\pi(J)$ for every integer $k \ge 1$, and for all positive integers $s, t$ with $st \le N$,
+\begin{equation}\label{eq:fixed-demands}
+  \pi_{st}(J \cart J) \ge \pi_{st}(J \cart J, (r, r))
+  > \pi_s(J)\pi_t(J) + R
+  = \pi_s(J, r)\pi_t(J, r) + R.
+\end{equation}
+The graph $J$ and root $r$ depend on $N$ and $R$ (not on $s, t$); the witnessing losing configurations on $J \cart J$ may depend on $st$ and have no $1$- or $2$-pebble piles.
+\end{theorem}
+
+\begin{proof}
+Fix any integer $L \ge 2^{21}$, let $J = J(L)$ and $r = p_D$, and retain $d = 2D$, $F = 2^D$, $U = 2^{16}$, $B = 2^{L-1}$, and $M = LB$ from Sections~\ref{sec:graph}--\ref{sec:product-cut}.
+
+\paragraph{Exact $k$-pebbling numbers of the factor $J$.}
+We first prove that $\pi_k(J, r) = \pi_k(J) = kF$ for every integer $k \ge 1$. For the upper bound, let $C$ be any configuration on $J$ of mass $kF$ and let $x \in V(J)$ be any target. Decompose $C$ pointwise as $C = C_1 + \dots + C_k$, where each $C_i$ is a nonnegative configuration of exact mass $F$. By Proposition~\ref{prop:factor-upper}, each $C_i$ reaches some configuration $E_i$ with $E_i(x) \ge 1$; executing these $k$ move sequences sequentially on their disjoint pebble stocks (superposition) transforms $C$ into $E = E_1 + \dots + E_k$, which satisfies $E(x) \ge k$. Hence $\pi_k(J, r) \le \pi_k(J) \le kF$. Conversely, placing $kF - 1$ pebbles at $p_0$ produces initial rank weight $k \cdot 2^D - 1 < k \cdot 2^D$. Since legal moves never increase rank weight (Proposition~\ref{prop:factor-lower}), no reachable configuration can place $k$ pebbles simultaneously at $r = p_D$. Thus $\pi_k(J, r) \ge kF$, establishing $\pi_k(J, r) = \pi_k(J) = kF$.
+
+\paragraph{Losing board on $J \cart J$ for any demand $K \ge 1$.}
+Fix any integer $K \ge 1$ and define the board $X_K$ on $J \cart J$ by keeping $3$ pebbles at each of the $M$ complementary centers $c_{a,b} = ([8, a], [8, b])$ (crucially, the center piles are \emph{not} scaled by $K$, so the local integrality argument remains intact) and changing only the origin pile at $(p_0, p_0)$ to
+\[
+  P_K = K 2^d - 24 K U B - 1,
+\]
+with $0$ elsewhere. Note that $P_1 = P_0 = 2^d - 24UB - 1 \ge 3$ by Lemma~\ref{lem:X0-props}(1), whence
+\[
+  P_K = K P_0 + K - 1 \ge 3K + K - 1 \ge 3.
+\]
+Thus $X_K(v) \in \{0\} \cup \mathbb{Z}_{\ge 3}$ for every $v \in V(J \cart J)$ (no $1$- or $2$-pebble piles). Moreover, since $3MU < 2^{d-3}$ by Lemma~\ref{lem:X0-props}(1) and $24KUB + 1 > 0$, the initial ordinary rank weight of $X_K$ satisfies
+\[
+  \Phi(X_K) = P_K + 3MU = K 2^d + 3MU - 24 K U B - 1 < K 2^d + 3MU < K 2^d + 2^{d-3}.
+\]
+
+Suppose for contradiction that some finite legal pebbling play starting from $X_K$ reaches a configuration $X_{\mathrm{end}}$ placing at least $K$ pebbles simultaneously at $\tau = (r, r) = (p_D, p_D)$. Then $\Phi(X_{\mathrm{end}}) \ge K 2^d$, so the total weight dissipated over the play is strictly less than $\Phi(X_K) - K 2^d < 2^{d-3}$. Because any downward move departing from rank $\ell \ge d - 3$ dissipates at least $3 \cdot 2^{d-4} > 2^{d-3}$, no downward move departs from the high region $H_{\mathrm{hi}} = \{v : \lambda(v) \ge d - 3\}$. Since $d - 3 > 16$, $H_{\mathrm{hi}}$ starts empty under $X_K$, every move inside $H_{\mathrm{hi}}$ preserves its weight, and every move entering $H_{\mathrm{hi}}$ from rank $d - 4$ adds $2^{d-3}$. Letting $\kappa$ be the number of entering moves (counted with multiplicity), the final weight inside $H_{\mathrm{hi}}$ satisfies
+\[
+  \kappa \cdot 2^{d-3} \le \Phi(X_{\mathrm{end}}) \le \Phi(X_K) < K 2^d + 2^{d-3} = (8K + 1)2^{d-3},
+\]
+so $\kappa \le 8K$ by integrality.
+
+Apply Definition~\ref{def:retained} to the at most $\kappa \le 8K$ distinct sources $s$ of used entering moves (if multiple entering moves share the same source $s$, that source still retains at most $B$ centers and covers every entering move departing from $s$). By Lemma~\ref{lem:per-word}, at most $8KB$ centers are retained. Closed-neighborhood disjointness (Lemma~\ref{lem:separation}(2)) and upward separation of unretained centers from used entering sources (Lemma~\ref{lem:separation}(3)) depend only on the graph $J \cart J$ and the set of used entering sources, so both hold verbatim.
+
+Extract exact integer arc counts $y_{u, w}$, departures $m_v$, and arrivals $a_v$ from the play $X_K \to X_{\mathrm{end}}$. Because $X_{\mathrm{end}}(\tau) \ge K$, the original integer balance reads
+\[
+  2m_v + K \cdot \1_{v = \tau} \le X_K(v) + a_v \qquad \text{for every } v \in V(J \cart J).
+\]
+Form the modified counts $y'_{u, w}$, stocks $X'_v$, and exceptional set $E$ by the exact rule of Section~\ref{sec:product} on all unretained centers. Every local estimate at active centers, dormant centers, and receivers is identical because every center still starts with $X_K(c) = 3$, and $X'_v$ is supported only on $(p_0, p_0)$ (stock $P_K$) and the at most $8KB$ retained centers (stock $3$ each). Define $S$ as in Lemma~\ref{lem:S}; the identical proof gives $S \cap E = \varnothing$, $\tau \notin E$, and $\tau \notin S$, so $Z_\tau = W_\tau = 2^d$ under the dual weights $Z_v = W_v / 4$ ($v \in S$) and $Z_v = W_v$ ($v \notin S$). Summing $Z_w y'_{v, w}$ with the same arc rates~\eqref{eq:rates} gives
+\[
+  \sum_w Z_w a'_w
+  \le \sum_{v \notin E} Z_v \bigl(X'_v + a'_v - K \cdot \1_{v = \tau}\bigr) + \sum_{v \in E} Z_v a'_v
+  = \sum_v Z_v a'_v + \sum_v Z_v X'_v - K 2^d.
+\]
+Canceling $\sum_v Z_v a'_v$ yields
+\[
+  K 2^d \le \sum_v Z_v X'_v \le \sum_v W_v X'_v \le P_K + 3U(8KB) = K 2^d - 1,
+\]
+a contradiction. Hence $X_K$ cannot deliver $K$ pebbles simultaneously to $\tau = (r, r)$, and its total mass is
+\begin{equation}\label{eq:XK-mass}
+  |X_K| = P_K + 3M = K F^2 + (3L - 24KU)B - 1.
+\end{equation}
+
+\paragraph{Choosing $L$ for a prescribed cap $N$ and margin $R$.}
+Set $L = 2^{21} + 8UN + R \ge 2^{21}$. For any positive integers $s, t$ with $K = st \le N$, we have
+\[
+  3L - 24KU = 3 \cdot 2^{21} + 24U(N - K) + 3R \ge 3 \cdot 2^{21} + 3R,
+\]
+and since $B = 2^{L-1} \ge 1$, equation~\eqref{eq:XK-mass} gives $|X_K| \ge K F^2 + 3R + 3 \cdot 2^{21} - 1 > K F^2 + R$. Because $X_K$ fails to $K$-solve $(r, r)$, we conclude
+\[
+  \pi_{st}(J \cart J) \ge \pi_{st}(J \cart J, (r, r)) \ge |X_K| + 1 > K F^2 + R = \pi_s(J)\pi_t(J) + R = \pi_s(J, r)\pi_t(J, r) + R. \qedhere
+\]
+\end{proof}
+
+\begin{corollary}[Concrete non-unit demand case $s = t = 2$]\label{cor:concrete-22}
+For $L = 2^{21} + 1$, the bipartite graph $J = J(L)$ and root $r = p_D$ satisfy $\pi_2(J, r) = \pi_2(J) = 2F$ and
+\[
+  \pi_4(J \cart J) \ge \pi_4(J \cart J, (r, r)) \ge \pi_2(J)^2 + 3 \cdot 2^{2^{21}},
+\]
+witnessed by the losing board $X_4$ with no $1$- or $2$-pebble piles.
+\end{corollary}
+
+\begin{proof}
+At $K = st = 4$, we have $24KU = 96 \cdot 2^{16} = 3 \cdot 2^{21}$. Choosing $L = 2^{21} + 1$ gives $3L - 24KU = 3$ and $B = 2^{L-1} = 2^{2^{21}}$, so~\eqref{eq:XK-mass} yields $|X_4| + 1 = 4F^2 + 3 \cdot 2^{2^{21}} = \pi_2(J)^2 + 3 \cdot 2^{2^{21}}$. (Note that at $L = 2^{21}$ itself, $3L - 24KU = 0$, giving zero excess in this estimate for $K = 4$.)
+\end{proof}
+
+Note the quantifier order in Theorem~\ref{thm:fixed-demands}: a single finite graph $J = J(L)$ handles all positive pairs $(s, t)$ with $st \le N$, while $L$ grows with $N$ and $R$; Theorem~\ref{thm:fixed-demands} does not assert that one fixed graph fails across an unbounded range of demands.
+
+% ============================================================================
+\section{Quantitative Remarks, Open Problems, and Machine-Checked Verification}\label{sec:repro}
+% ============================================================================
+
+\paragraph{Numerical consequences and open problems.}
+At the smallest covered parameter $L = 2^{21} = 2{,}097{,}152$ of Theorem~\ref{thm:main}, we have $3L - 24 \cdot 2^{16} = 4{,}718{,}592$ and $B = 2^{2{,}097{,}151}$, yielding an additive excess
+\[
+  \pi(J \cart J) - \pi(J)^2 \ge 4{,}718{,}592 \cdot 2^{2{,}097{,}151}.
+\]
+Both $|V(J)|$ and $\pi(J) = 2^D$ are doubly exponential in $L$ ($m = 2^L - 1$, $D = 4m^2(m+3)$), so the proved lower bound on the multiplicative ratio $\pi(J \cart J)/\pi(J)^2$ approaches~$1$ as $L \to \infty$. Three natural questions remain open:
+\begin{enumerate}
+  \item \emph{Sharp multiplicative constant:} Determining the sharp universal constant $\beta \in [1, 2]$ in $\pi(G \cart H) \le \beta \pi(G)\pi(H)$~\cite{AsplundHurlbertKenter2018} (and its analogue for bipartite squares and $(s, t)$-pebbling).
+  \item \emph{Unbounded demands on a single fixed graph:} Whether there exists a single finite connected graph $J$ violating $\pi_{st}(J \cart J) \le \pi_s(J)\pi_t(J)$ for infinitely many pairs $(s, t)$ (or for all sufficiently large $s, t$).
+  \item \emph{Small counterexamples:} Determining the minimum order of a connected (or bipartite, or identical-factor) counterexample to Graham's inequality.
+\end{enumerate}
+
+\paragraph{Machine-checked Lean~4.34.1 verification.}
+The companion offline verification package ships a complete, zero-dependency core Lean~4.34.1 formalization covering Theorem~\ref{thm:main}, Corollary~\ref{cor:unbounded}, Theorem~\ref{thm:fixed-demands}, Corollary~\ref{cor:concrete-22}, the Remark~\ref{rem:word-order} unordered-word construction, Section~\ref{sec:repro} quantitative bounds, the Herscovici--Hester--Hurlbert~\cite{HerscoviciHesterHurlbert2012} and Lourdusamy~\cite{LourdusamyJeyaseelanTharani2009} product formulations, Appendix~\ref{app:many-origin} (Proposition~\ref{prop:many-origin-factor} and Theorem~\ref{thm:many-origin}), and Appendix~\ref{app:parity} (Proposition~\ref{prop:rho-cut}, Lemma~\ref{lem:packing}, Lemma~\ref{lem:rect}, and Theorem~\ref{thm:rho-product}), with no Mathlib or external packages, no \texttt{sorry}, no \texttt{admit}, and no custom axioms or compiler-trust axioms.
+
+\begin{table}[ht]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Core Lean~4.34.1 modules in the Paper~A verification package.}\label{tab:lean}
+\begin{tabular}{@{}ll@{}}
+\toprule
+File & Verified Scope \\
+\midrule
+\texttt{Balance.lean} & Six balance \& arithmetic lemmas (\texttt{[propext, Quot.sound]}) \\
+\texttt{Model.lean} & Ordinary pebbling, $\pi(G)$, Cartesian product, universal Graham \\
+\texttt{PlayBalance.lean} & Finite play to arc counts, rank-weight dissipation, $\le 8$ crossings \\
+\texttt{WordGraph.lean} & Symbolic $J(L)$ ($L \ge 4$), bipartiteness, connectivity, selection lemma \\
+\texttt{ProductLoss.lean} & $N[c]$-disjointness, separation, balance instantiation, $X_0$ loss \\
+\texttt{FactorPrice.lean} & Exact factor price $\pi(J(L)) = 2^D$ for all $L \ge 4$ \\
+\texttt{Main.lean} & Parametric, exact-budget, unbounded-gap \& Graham refutations \\
+\texttt{TrimmedSupport.lean} & No-$1$/$2$-pile support preservation for exact-budget board $X_0^{\mathrm{exact}}$ \\
+\texttt{FixedLoss.lean} & Simultaneous $K$-delivery, $\le 8K$ crossings, unscaled-center loss \\
+\texttt{FixedDemands.lean} & Exact $\pi_k(J, r) = \pi_k(J) = kF$ and capped $(s, t)$ theorem \\
+\texttt{PaperAComplete.lean} & Named lemmas, Remark~\ref{rem:word-order} unordered-word graph, \S\ref{sec:repro} asymptotics \\
+\texttt{PaperA\_Formulations.lean} & All HHH/Lourdusamy refutations, scattered demands, optimal rubbling \\
+\texttt{AppendixA\_ManyOrigin.lean} & $J(R, T)$, Proposition~\ref{prop:many-origin-factor}, and Theorem~\ref{thm:many-origin} \\
+\texttt{AppendixB\_Farkas.lean} & Ordered fields, Fourier--Motzkin Farkas, Proposition~\ref{prop:rho-cut} \\
+\texttt{AppendixB\_RealRelaxation.lean} & Min-cost circulation Lemma~\ref{lem:packing}, Lemma~\ref{lem:rect}, Theorem~\ref{thm:rho-product} \\
+\texttt{CheckAll.lean} & Core 22-declaration signature \& axiom check \\
+\texttt{CheckAllA.lean} & Exact elaborated signature assertions \& strict axiom gate \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{sloppypar}
+Specifically, the package exports and mechanically checks the exact elaborated types and axiom closures of the main Graham disproof ({\small\texttt{Main.lean}}, {\small\texttt{TrimmedSupport.lean}}), the Herscovici $(s, t)$-pebbling extension ({\small\texttt{FixedDemands.lean}}), all HHH and Lourdusamy specializations ({\small\texttt{PaperA\_Formulations.lean}}), the asymmetric many-origin theorem ({\small\texttt{AppendixA\_ManyOrigin.lean}}), and the parity-constrained real-relaxation product theorem ({\small\texttt{AppendixB\_Farkas.lean}}, {\small\texttt{AppendixB\_RealRelaxation.lean}}). Every module builds cleanly from scratch under Lean~4.34.1 without expanding $2^{2^{21}}$, passes fresh kernel replay via {\small\texttt{leanchecker -\/-fresh -v}}, passes exact elaborated-type checking in {\small\texttt{CheckAllA.lean}}, and uses only {\small\texttt{propext}}, {\small\texttt{Classical.choice}}, and {\small\texttt{Quot.sound}}.
+\end{sloppypar}
+
+For earlier work on formalizing graph pebbling in Coq, see~\cite{Bergwerf2023}.
+
+\noindent\emph{Disclosure.} AI tools assisted with proof development, Lean formalization, drafting and verification. This preprint has not undergone external peer review.
+
+\begin{sloppypar}
+\noindent\emph{Scope and review-status boundaries:} (i)~Theorem~\ref{thm:main}, Corollary~\ref{cor:unbounded}, Theorem~\ref{thm:fixed-demands}, Corollary~\ref{cor:concrete-22}, Appendix~\ref{app:many-origin} (Proposition~\ref{prop:many-origin-factor}, Theorem~\ref{thm:many-origin}), and Appendix~\ref{app:parity} (Proposition~\ref{prop:rho-cut}, Lemma~\ref{lem:packing}, Lemma~\ref{lem:rect}, Theorem~\ref{thm:rho-product}) are all \textbf{machine-checked} in zero-dependency core Lean~4.34.1. (ii)~The extension modules ({\small\texttt{PaperAComplete.lean}}, {\small\texttt{PaperA\_Formulations.lean}}, {\small\texttt{AppendixA\_ManyOrigin.lean}}, {\small\texttt{AppendixB\_Farkas.lean}}, {\small\texttt{AppendixB\_RealRelaxation.lean}}) have passed automated self-checks (clean elaboration, fresh kernel replay, exact signature assertions, and strict axiom audit), while independent audit and external human peer review---including human inspection of all trusted definitions---remain required prior to journal publication.
+\end{sloppypar}
+
+% ============================================================================
+\appendix
+\section{Asymmetric Bipartite Products with Arbitrarily Many Large Starting Sites}\label{app:many-origin}
+% ============================================================================
+
+\begin{sloppypar}
+This appendix records a self-contained generalization (machine-checked in {\small\texttt{AppendixA\_ManyOrigin.lean}}) showing that a bipartite counterexample to Graham's inequality need not concentrate its large reserve on a single vertex: for every integer $T \ge 1$, the reserve can be divided nearly evenly (and exactly evenly when $T$ is a power of~$2$) across $T$ vertices of pairwise distinct degrees.
+\end{sloppypar}
+
+\begin{definition}[Generalized bipartite word graph $J(R, T)$]\label{def:JRT}
+Fix any integer $L \ge 2^{21}$ (for concreteness one may fix $L = 2^{21}$) and integers $R, T \ge 1$. Form an alphabet $\Sigma^{(R)}$ with $L$ disjoint classes $\Sigma_0^{(R)}, \dots, \Sigma_{L-1}^{(R)}$, where $|\Sigma_i^{(R)}| = R \cdot 2^i$ and each letter in $\Sigma_i^{(R)}$ has duration $1/(R \cdot 2^i)$. Words are nonempty sequences of distinct letters of total duration at most~$1$. Set $m = R(2^L - 1)$, $h = 4m^2$, $D = (m+3)h$, and $F = 2^D$. Construct $J(R, T)$ by replacing $p_0, p_1$ in Definition~\ref{def:J} with rank-$0$ vertices $x_1, \dots, x_T$ and rank-$1$ vertices $u_1, \dots, u_T$, joining $x_a \sim u_b$ whenever $1 \le a \le b \le T$, joining $u_b \sim p_2$ for all $1 \le b \le T$, and keeping the spine $p_2, \dots, p_D$ and all word vertices $[j, w]$ ($7 \le j \le D-1$) and edges exactly as in Definition~\ref{def:J}.
+\end{definition}
+
+Note that $\deg(x_a) = T - a + 1$ for $1 \le a \le T$, so $x_1, \dots, x_T$ have pairwise distinct degrees $T, T-1, \dots, 1$. Every edge changes rank by~$\pm 1$, so $J(R, T)$ is simple, connected, and bipartite; Lemma~\ref{lem:size} ($6Dm^{m+1} < 2^h$) and Lemma~\ref{lem:selection} ($\lceil a/4 \rceil$ letters form a word, since the first $i+1$ classes have $R(2^{i+1}-1) < 2R \cdot 2^i$ letters, so the $b$-th letter in nonincreasing duration order has duration $< 2/b$) hold verbatim. For $T = 1$, $J(R, 1)$ is identical in structure to $J(L)$ with $p_0 = x_1$, $p_1 = u_1$, and Proposition~\ref{prop:factor-upper} gives $\pi(J(R, 1)) = 2^D$.
+
+\begin{proposition}[Many-origin factor upper bound]\label{prop:many-origin-factor}
+For all $L \ge 2^{21}$ and $R, T \ge 1$, $\pi(J(R, T)) \le 2^D + 4T$.
+\end{proposition}
+
+\begin{proof}
+Fix any target $t \in V(J(R, T))$ and any configuration $C$ of mass $F + 4T$. Retain one edge $x_a u_b$ (choosing $a$ or $b$ so that $t$ is included if $\rk(t) \in \{0, 1\}$), together with $u_b p_2$ and all vertices and edges at ranks $\ge 2$; this subgraph is isomorphic to $J(R, 1)$.
+
+If $\rk(t) \in \{0, 1\}$ and $C(t) \ge 1$, we have already solved $t$. Otherwise, project pebbles from ranks $0$ and $1$ to $p_2$: at each $x_i$, send $\lfloor C(x_i)/4 \rfloor$ groups of four via an adjacent $u_j$ to $p_2$ (if $t$ is a rank-$1$ vertex hit along the way, we have already won; otherwise discard at most $3$ leftover pebbles per $x_i$); at each $u_j$, send $\lfloor C(u_j)/2 \rfloor$ pairs directly to $p_2$ (discarding at most $1$ leftover pebble per $u_j$). Total discarded stock is at most $3T + T = 4T$. Assign a \emph{bookkeeping mass} of $4$ to each pebble arriving at $p_2$ from a rank-$0$ quad, $2$ to each pebble arriving at $p_2$ from a rank-$1$ pair, and $1$ to every other surviving pebble (so total bookkeeping mass satisfies $M_{\mathrm{bk}} \ge F$).
+
+Now perform the word reduction of Lemma~\ref{lem:reduction} inside the retained copy of $J(R, 1)$, yielding spine stock $b_i$ (with $b_0 = b_1 = 0$) and residual word mass $r$ with $2r < 2^h$. For every internal target $t \notin \{x_a, p_D\}$, each pebble at $p_2$ has spine weight $\min(2^2, 2^{D-2}) = 4$ on either side of any cut $0 < c < D$, which is at least its bookkeeping mass ($\le 4$), so $U + V \ge M_{\mathrm{bk}} - r \ge F - r$ and Case~1 of Proposition~\ref{prop:factor-upper} settles all internal targets (including $u_b$ at $c = 1, e = 0$). For the reverse endpoint $x_a$ (rank $0$), each pebble at $p_2$ has reversed weight $2^{D-2} \ge 2 \cdot 4$, at least twice its bookkeeping mass; if the reversed spine fails, $b_D + 2(M_{\mathrm{bk}} - b_D - r) < F$, giving $b_D > 2M_{\mathrm{bk}} - F - 2r \ge F - 2r$ (and hence $r \ge 1$ since $b_D < F$), and Case~2 of Proposition~\ref{prop:factor-upper} (the high-rank shortcut $D - \rk(v) \ge h$ followed by Subcase~2a) solves $x_a$.
+
+For the forward endpoint $p_D$, let $B_2 = b_2$ be the actual pebble count at $p_2$, whose forward weight is $4B_2$ and whose bookkeeping mass $M_{p_2}$ satisfies $M_{p_2} \le 4B_2$. Because $b_0 = b_1 = 0$, every other processed spine pebble has forward weight at least twice its bookkeeping mass. Thus failure of direct forward pushing implies $4B_2 < F$ and
+\[
+  F > 4B_2 + 2(M_{\mathrm{bk}} - M_{p_2} - r) \ge 4B_2 + 2(M_{\mathrm{bk}} - 4B_2 - r) \ge 4B_2 + 2(F - 4B_2 - r),
+\]
+where the middle inequality uses $M_{p_2} \le 4B_2$ unconditionally (regardless of the sign of $M_{\mathrm{bk}} - 4B_2 - r$). Rearranging gives $4B_2 > F - 2r$ (forcing $r \ge 1$). Now run Case~2 of Proposition~\ref{prop:factor-upper} (the high-rank shortcut $\rk(v) \ge h$ followed by Subcase~2b) with origin $o = p_2$ instead of $p_0$: every word vertex lies at rank $\ge 7 > 2$ on a strictly rank-increasing path from $p_2$ to $p_D$, and dividing the threshold and all weights in Lemma~\ref{lem:hub} by $4$ (equivalently shifting forward ranks down by~$2$ with $D' = D - 2$) preserves $2^{D-f} = 2^{D' - (f-2)}$ at the hub $z$ and requires $B_2 + \sum_{\text{chosen}} 2^{r_i - 2} \ge 2^{D-2}$, which is equivalent to $4B_2 + \sum_{\text{chosen}} 2^{r_i} \ge F$ and holds because $4B_2 > F - 2r$.
+\end{proof}
+
+\begin{theorem}[Asymmetric many-origin bipartite counterexample]\label{thm:many-origin}
+Fix any integers $L \ge 2^{21}$ and $T \ge 1$. Let $H = J(1, 1)$ (with last rank $E$ and exact price $Q = \pi(H) = 2^E$), set $R = (TQ)^2$, and let $G = J(R, T)$ (with last rank $D$, $F = 2^D$, and upper price $P = F + 4T \ge \pi(G)$). Then $G$ and $H$ are finite connected bipartite graphs satisfying
+\[
+  \pi(G \cart H) \ge PQ + 1 > \pi(G)\pi(H),
+\]
+witnessed by a losing configuration of mass $PQ$ placing $3$ pebbles at each complementary center $([8, a], [8, b])$ and dividing the remaining $P_0 = PQ - 3M$ pebbles as evenly as possible (all piles $\ge \lfloor P_0/T \rfloor > 2$) across the $T$ distinct-degree sites $(x_1, x_1), \dots, (x_T, x_1)$ of rank~$0$.
+\end{theorem}
+
+\begin{proof}
+Set $d = D + E$, $B_0 = R \cdot 2^{L-1}$, $M = LB_0$, and $U = 2^{16}$. Complementary pairs $(a, b) \in \Sigma^{(R)} \times \Sigma^{(1)}$ (with class indices summing to $L - 1$) number $B_0$ per first class and $M$ in total, and any word in either coordinate covers at most $B_0$ complementary pairs (a class-$i$ letter in $G$ has duration $1/(R \cdot 2^i)$ and $2^{L-1-i} = B_0 / (R \cdot 2^i)$ partners in $H$; a class-$i$ letter in $H$ has duration $1/2^i$ and $R \cdot 2^{L-1-i} = B_0 / 2^i$ partners in $G$). Since $R = (TQ)^2$ and $L \ge 2^{21}$, we have $4TQ < B_0$, $24U < L$, and $4TQ + 3MU < 2^{d-3}$, so $P_0 = 2^d + 4TQ - 3M > 2T$ and the initial ordinary weight is $P_0 + 3MU < 2^d + 2^{d-3}$. Running the exact proof of Sections~\ref{sec:product-cut}--\ref{sec:product} on $G \cart H$ with target $(p_D, p_E)$ yields
+\[
+  2^d \le P_0 + 24UB_0 = 2^d + 4TQ - (3L - 24U)B_0 < 2^d + B_0 - B_0 = 2^d,
+\]
+a contradiction.
+\end{proof}
+
+% ============================================================================
+\section{A Universal Product Theorem for the Two-Constraint Real Relaxation}\label{app:parity}
+% ============================================================================
+
+\begin{sloppypar}
+This appendix records a self-contained proof (machine-checked in {\small\texttt{AppendixB\_Farkas.lean}} and {\small\texttt{AppendixB\_RealRelaxation.lean}}) showing why a natural parity-aware linear-programming relaxation of graph pebbling always obeys Graham's product inequality. Unlike the Weight Function Lemma~\cite{Hurlbert2017} and modified linear programs~\cite{CranstonPostleXueYerger2015} that prove \emph{upper} bounds on $\pi(G)$, the relaxation $\rho(G, t)$ below is a \emph{lower} bound on $\pi(G, t)$ enforcing both ordinary mass balance and integer-supply parity at every non-target vertex.
+\end{sloppypar}
+
+Throughout this appendix, graphs are finite, simple, connected, and undirected; write $n = |V(G)|$. For $n = 1$, define $\rho(G, t) = \pi(G, t) = 1$.
+
+\begin{definition}[Two-constraint real-move relaxation $\rho(G, t)$]\label{def:rho}
+Given an integer configuration $X : V(G) \to \mathbb{Z}_{\ge 0}$ with $X(t) = 0$, a \emph{real-move flow} assigns a nonnegative real count $y_{u, v} \ge 0$ to each ordered adjacent pair $(u, v)$ with $u \neq t$ (forbidding departures from $t$), with departures $m_i = \sum_{j \sim i} y_{i, j}$ and arrivals $a_i = \sum_{j \sim i} y_{j, i}$, subject to the two constraints at every $i \neq t$:
+\begin{equation}\label{eq:two-const}
+  m_i - a_i \le \lfloor X(i)/2 \rfloor
+  \qquad\text{and}\qquad
+  2m_i - a_i \le X(i).
+\end{equation}
+Let $\rho(G, t)$ be the least integer mass such that every integer configuration $X$ of mass $\rho(G, t)$ either has $X(t) \ge 1$ or admits a feasible real-move flow with $a_t \ge 1$.
+\end{definition}
+
+Every legal integer pebbling play (truncated at the first visit to $t$, so no moves depart from $t$) satisfies both constraints of~\eqref{eq:two-const} (since $m_i \le \lfloor (X(i) + a_i)/2 \rfloor \le \lfloor X(i)/2 \rfloor + a_i$), so $\rho(G, t) \le \pi(G, t)$. Placing $1$ pebble at every vertex $i \neq t$ gives $\lfloor X(i)/2 \rfloor = 0$, forcing $m_i \le a_i$ everywhere and hence $a_t \le 0$ by summing $m_i - a_i$, so $\rho(G, t) \ge n$.
+
+For $s, t \in V(G)$ and $0 \le k \le \dist(s, t)$, let $\tau(G, s, t, k)$ be the minimum cardinality of a \emph{marked vertex set} $T \subseteq V(G)$ containing $\{s, t\}$ such that every simple $s$--$t$ path contains at least $k + 1$ vertices of $T$ (with $\tau(G, t, t, 0) = 1$).
+
+\begin{proposition}[Cut characterization of $\rho(G, t)$]\label{prop:rho-cut}
+For every connected graph $G$ of order $n$ and every $t \in V(G)$,
+\begin{equation}\label{eq:rho-formula}
+  \rho(G, t) = \max_{\substack{s \in V(G) \\ 0 \le k \le \dist(s, t)}} \bigl(2^k + n - \tau(G, s, t, k)\bigr).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+For $n = 1$ both sides equal $1$; assume $n \ge 2$.
+
+\emph{Lower bound.} For $k = 0$, the right-hand side is at most $1 + n - 1 = n \le \rho(G, t)$. Fix $s \neq t$, $1 \le k \le \dist(s, t)$, and a valid marked set $T$ of size $\tau(G, s, t, k)$. For each $i \in V(G)$, let $h(i)$ be the minimum number of internal marks from $T \setminus \{s, t\}$ met along a path from $t$ to $i$ (counting $i$ if $i \in T \setminus \{s, t\}$). Then $h(t) = 0$, $h(s) \ge k - 1$, adjacent heights differ by at most~$1$, and only vertices $i \in T \setminus \{s, t\}$ can have a neighbor $j$ with $h(j) = h(i) - 1$. Set $z_i = 2^{-h(i)}$ (so $z_t = 1$ and $z_s \le 2^{-(k-1)}$). Multiply the second inequality of~\eqref{eq:two-const} by $z_i$ whenever $i \in T \setminus \{s, t\}$ (so $2z_i \ge z_j$ for every neighbor $j$), and multiply the first inequality by $z_i$ at all other $i \neq t$ (where every neighbor $j$ satisfies $h(j) \ge h(i)$, hence $z_i \ge z_j$). Summing over $i \neq t$ gives
+\[
+  a_t \le \sum_{i \in T \setminus \{s, t\}} z_i X(i) + \sum_{i \notin T \setminus \{s, t\},\, i \neq t} z_i \lfloor X(i)/2 \rfloor.
+\]
+Now form the integer board $X$ placing $2^k - 1$ pebbles at $s$ (so $\lfloor X(s)/2 \rfloor = 2^{k-1} - 1$), $1$ pebble at every vertex $i \notin T$ (so $\lfloor X(i)/2 \rfloor = 0$), and $0$ elsewhere. Its mass is $2^k - 1 + (n - |T|)$, and the upper bound gives $a_t \le (2^{k-1} - 1) 2^{-(k-1)} < 1$. Hence $\rho(G, t) \ge 2^k + n - |T|$.
+
+\emph{Upper bound.} Suppose an integer configuration $X$ with $X(t) = 0$ has maximum feasible $a_t$ strictly below~$1$ (if $|X| = 0$, the bound $0 < 1 \le \text{RHS}$ is trivial). The LP is feasible at $y = 0$ and bounded above by $|X|$, so by LP strong duality there exist dual weights $z_t = 1$, $z_i \ge 0$, and multipliers $0 \le c_i \le z_i$ on the second inequality (and $z_i - c_i$ on the first) satisfying $z_i + c_i \ge z_j$ for every edge $ij$ with $i \neq t$, and dual objective
+\[
+  \sum_{i \neq t} \bigl(z_i \lfloor X(i)/2 \rfloor + c_i \lceil X(i)/2 \rceil\bigr) < 1.
+\]
+Replacing $c_i$ by $\max(0, \max_{j \sim i} z_j - z_i)$ preserves feasibility and cannot increase cost; capping every $z_i$ at~$1$ and recomputing $c_i$ likewise preserves feasibility and cannot increase cost. Connectivity forces $z_i > 0$ for all $i$ (since $2z_i \ge z_j$ along every edge and $z_t = 1$). Draw a single uniform $u \in (0, 1)$ and round each $z \in (0, 1]$ lying in the unique half-open dyadic interval $[2^{-j-1}, 2^{-j})$ ($j \ge 0$, with $1$ fixed to $1$) to $2^{-j}$ if $u < 2^{j+1} z - 1$ and to $2^{-j-1}$ otherwise. This random map $R_u$ fixes powers of~$2$, is nondecreasing in $z$, satisfies $\mathbb{E}[R_u(z)] = z$, and commutes with doubling ($R_u(\min(1, 2z)) = \min(1, 2R_u(z))$). Hence $R_u$ preserves $2z_i \ge z_j$ and order among neighbors, so the recomputed multipliers $c_i(u) = \max(0, \max_{j \sim i} R_u(z_j) - R_u(z_i))$ also preserve expectation. Thus some realization $u$ yields dyadic weights $z_i = 2^{-h(i)}$ ($h(t) = 0$, adjacent heights differing by at most~$1$) with dual cost strictly less than~$1$.
+
+Partition $V(G) \setminus \{t\}$ into $T_0$ (vertices with a lower-height neighbor, where $c_i = z_i$) and $U_0$ (all other non-target vertices, where $c_i = 0$). Set $k = \max_{i \neq t} (h(i) + \1_{i \in U_0}) \ge 1$. Multiplying the dual cost by $2^k$ produces an integer strictly less than $2^k$, and at every $i \in T_0$ we have $2^k z_i X(i) \ge X(i)$ while at every $i \in U_0$ we have $2^k z_i \lfloor X(i)/2 \rfloor \ge 2 \lfloor X(i)/2 \rfloor \ge X(i) - 1$; hence the scaled cost is at least $|X| - |U_0|$.
+\begin{itemize}
+  \item \emph{Case 1: Some maximizer $s$ lies in $T_0$.} Then $h(s) = k$, so every $t$--$s$ path has at least $k$ unit height increases, each occurring at a vertex of $T_0$; in particular $\dist(s, t) \ge k$. Marking $T = T_0 \cup \{t\}$ (which contains $s$) gives $\tau(G, s, t, k) \le |T_0| + 1 = n - |U_0|$ and $|X| - |U_0| \le 2^k - 1$, so $|X| < 2^k + n - \tau(G, s, t, k)$.
+  \item \emph{Case 2: Every maximizer $s$ lies in $U_0$.} Then $h(i) \le k - 1$ for all $i \neq t$, so every term $2^k z_i \lfloor X(i)/2 \rfloor$ and $2^k z_i X(i)$ is even (at $i \in U_0$, $2^k z_i \ge 2$; at $i \in T_0$, $h(i) \le k - 1$ implies $2^k z_i \ge 2$). Thus the scaled cost is an even integer strictly below $2^k$, hence at most $2^k - 2$, giving $|X| - |U_0| \le 2^k - 2$. Fix a maximizer $s \in U_0$ (so $h(s) = k - 1$). Every $t$--$s$ path has at least $k - 1$ height increases, each at a vertex of $T_0$ (distinct from $s$ and $t$). Moreover $\dist(s, t) \ge k$: if $\dist(s, t) = k - 1$, then $h$ would increase by~$1$ at every step along a shortest $t$--$s$ path, giving $s$ a neighbor of height $h(s) - 1$ and contradicting $s \in U_0$. Marking $T = T_0 \cup \{s, t\}$ gives $\tau(G, s, t, k) \le |T_0| + 2 = n - |U_0| + 1$, so $|X| \le 2^k - 2 + |U_0| < 2^k + n - \tau(G, s, t, k)$.
+\end{itemize}
+This proves~\eqref{eq:rho-formula}.
+\end{proof}
+
+\begin{lemma}[Path-packing dual of $\tau$]\label{lem:packing}
+For $s \neq t$ and $1 \le k \le \dist(s, t)$,
+\begin{equation}\label{eq:packing}
+  \tau(G, s, t, k) = \max_{(P_1, \dots, P_r)} \left( \left|\bigcup_{i=1}^r V(P_i)\right| - \sum_{i=1}^r \bigl(\mathrm{len}(P_i) - k\bigr) \right),
+\end{equation}
+where the maximum runs over all finite lists of simple $s$--$t$ paths (repetitions allowed) and $\mathrm{len}(P_i)$ is the edge length of $P_i$.
+\end{lemma}
+
+\begin{proof}
+For any valid marked set $T$ and any simple $s$--$t$ path $P_i$ (having $\mathrm{len}(P_i) + 1$ vertices, of which at least $k + 1$ lie in $T$), at most $\mathrm{len}(P_i) - k$ vertices of $P_i$ lie outside $T$. Summing over $i$ bounds $|\bigcup_i V(P_i) \setminus T| \le \sum_i (\mathrm{len}(P_i) - k)$, giving $\tau \ge \text{RHS}$.
+
+For the reverse inequality, pay the two endpoints $s, t$ separately (so we seek $\tau - 2$, the minimum internal marks meeting every $s$--$t$ path in at least $k - 1$ internal vertices). Build a directed circulation network by splitting each internal vertex $v \notin \{s, t\}$ into $v_{\mathrm{in}} \to v_{\mathrm{out}}$ with two parallel arcs: a \emph{free arc} of capacity~$1$ and cost~$0$, and a \emph{paid arc} of capacity~$\infty$ and cost~$1$. Replace each undirected edge $uv$ of $G$ by cost-$0$, capacity-$\infty$ arcs $u_{\mathrm{out}} \to v_{\mathrm{in}}$ and $v_{\mathrm{out}} \to u_{\mathrm{in}}$ (suppressing arcs into $s$ and out of $t$, with $s_{\mathrm{out}} = s$ and $t_{\mathrm{in}} = t$), and add a return arc $t \to s$ of capacity~$\infty$ and cost $-(k - 1)$.
+
+Every simple cycle using the return arc $t \to s$ corresponds to a simple $s$--$t$ path $P$ with $\mathrm{len}(P) - 1 \ge k - 1$ internal vertices (including when $s \sim t$ and $k = 1$, where the return cost is $0$ and no negative $2$-cycle exists). Hence the circulation cost of any feasible flow is bounded below by $-(n - 2)$ (at most $n - 2$ free arcs can be traversed, each saving cost $1$ relative to $\mathrm{len}(P) - 1 \ge k - 1$). Starting from zero flow, repeatedly augment integral flow along negative-cost residual cycles until none remain; each step has finite bottleneck and lowers the integral cost by at least~$1$, so termination gives an optimal integral circulation of cost $C^* \le 0$. Decomposing into directed cycles, deleting any zero-cost cycles not using $t \to s$, and saturating free arcs before paid arcs extracts a finite list of simple $s$--$t$ paths $(P_1, \dots, P_r)$ whose internal coverage minus $\sum_i (\mathrm{len}(P_i) - k)$ equals $-C^*$ (if $r = 0$, a single shortest $s$--$t$ path has score at least $k - 1 \ge 0$, so $-C^* \ge 0$).
+
+At optimality, there are no negative residual cycles, so shortest-path potentials $d(\cdot)$ from an auxiliary zero-cost source to all nodes exist and are integers satisfying $d(v) - d(u) \le c(u, v)$ on every residual arc $(u, v)$. Since $t \to s$ has unlimited capacity and cost $-(k - 1)$, $d(t) - d(s) \ge k - 1$; since every paid arc $v_{\mathrm{in}} \to v_{\mathrm{out}}$ has unlimited capacity and cost~$1$, $d(v_{\mathrm{out}}) - d(v_{\mathrm{in}}) \le 1$. Mark the set $M_{\mathrm{int}}$ of internal vertices with $d(v_{\mathrm{out}}) - d(v_{\mathrm{in}}) = 1$. Along any simple $s$--$t$ path $P$, graph-edge arcs have $d(v_{\mathrm{in}}) - d(u_{\mathrm{out}}) \le 0$ and unmarked split vertices have $d(v_{\mathrm{out}}) - d(v_{\mathrm{in}}) \le 0$ (negative differences only strengthen the inequality), so telescoping gives
+\[
+  k - 1 \le d(t) - d(s) \le \sum_{v \in P \setminus \{s, t\}} \bigl(d(v_{\mathrm{out}}) - d(v_{\mathrm{in}})\bigr) \le |P \cap M_{\mathrm{int}}|.
+\]
+Thus $M_{\mathrm{int}} \cup \{s, t\}$ is a valid marked set. Finally, the only original arcs with negative reduced cost $c(u, v) + d(u) - d(v)$ are precisely the free arcs of $M_{\mathrm{int}}$ (each having reduced cost $-1$, hence saturated with flow~$1$ because its reverse residual arc cannot exist in the optimal residual graph), while every other arc carrying positive flow has reduced cost~$0$. By flow conservation, total reduced cost equals $C^*$, so $-|M_{\mathrm{int}}| = C^*$. Adding the two endpoints $s, t$ yields $\tau(G, s, t, k) \le |M_{\mathrm{int}}| + 2 = 2 - C^* \le \text{RHS}$.
+\end{proof}
+
+\begin{lemma}[Rectangle Lemma]\label{lem:rect}
+Let $a, b, \delta, \varepsilon \in \mathbb{Z}_{\ge 0}$, and consider an $a \times b$ grid of cells with a subset of marked cells such that every weakly increasing chain of cells from $(1, 1)$ to $(a, b)$ contains at most $\delta + \varepsilon$ unmarked cells. Then the grid contains at least $(a - \delta)_+ (b - \varepsilon)_+$ marked cells, where $x_+ = \max(0, x)$.
+\end{lemma}
+
+\begin{proof}
+Induct on $\min(a, b)$. If $a \le \delta$ or $b \le \varepsilon$, the bound is $0$ and holds trivially. Otherwise $a > \delta \ge 0$ and $b > \varepsilon \ge 0$. Delete the first row and the last column; together they form a single weakly increasing chain of $a + b - 1$ cells, which therefore contains at least $(a + b - 1) - (\delta + \varepsilon)$ marked cells. In the remaining $(a - 1) \times (b - 1)$ subgrid, every weakly increasing chain extends to a weakly increasing chain of the full grid, so by induction it contains at least $(a - 1 - \delta)(b - 1 - \varepsilon)$ marked cells. Adding gives
+\[
+  (a + b - 1 - \delta - \varepsilon) + (a - 1 - \delta)(b - 1 - \varepsilon) = (a - \delta)(b - \varepsilon). \qedhere
+\]
+\end{proof}
+
+\begin{theorem}[Universal product inequality for $\rho$]\label{thm:rho-product}
+For all finite connected graphs $G, H$ and all targets $a \in V(G)$, $b \in V(H)$,
+\begin{equation}\label{eq:rho-prod}
+  \rho(G \cart H, (a, b)) \le \rho(G, a)\,\rho(H, b) \le \pi(G, a)\,\pi(H, b).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Write $g = |V(G)|$, $h = |V(H)|$, $p = \rho(G, a) = g + \alpha$, and $q = \rho(H, b) = h + \beta$, with $\alpha, \beta \ge 0$. Fix any starting pair $(v, w) \in V(G \cart H)$ and any integer $K$ with $0 \le K \le \dist_G(v, a) + \dist_H(w, b)$. Choose integers $0 \le k \le \dist_G(v, a)$ and $0 \le \ell \le \dist_H(w, b)$ with $k + \ell = K$.
+
+We claim that for $G$ (and symmetrically for $H$), there exists a finite list of simple $v$--$a$ paths $(P_1, \dots, P_r)$ with excess lengths $\delta_i = \mathrm{len}(P_i) - k \ge 0$ and pairwise disjoint assigned vertex subsets $A_i \subseteq V(P_i)$ of sizes $a_i = |A_i|$ such that
+\begin{equation}\label{eq:assign}
+  \sum_{i=1}^r (a_i - \delta_i)_+ \ge (2^k - \alpha)_+.
+\end{equation}
+Indeed, if $k = 0$, a single shortest $v$--$a$ path $P_1$ has $\delta_1 = \mathrm{len}(P_1)$ and $|V(P_1)| = \delta_1 + 1$, giving $a_1 - \delta_1 = 1 \ge (1 - \alpha)_+$. If $k \ge 1$, then $v \neq a$; pick a path list $(P_1, \dots, P_r)$ attaining the maximum in Lemma~\ref{lem:packing}, assign each vertex in $\bigcup_i V(P_i)$ to one path containing it, and combine~\eqref{eq:rho-formula} ($\tau(G, v, a, k) \ge 2^k - \alpha$) with~\eqref{eq:packing} to get $\sum_i (a_i - \delta_i)_+ \ge \sum_i (a_i - \delta_i) = \tau(G, v, a, k) \ge (2^k - \alpha)_+$. Similarly obtain paths $(Q_1, \dots, Q_s)$ in $H$ with disjoint assigned subsets $B_j \subseteq V(Q_j)$ of sizes $b_j = |B_j|$ and excesses $\varepsilon_j = \mathrm{len}(Q_j) - \ell \ge 0$ satisfying $\sum_j (b_j - \varepsilon_j)_+ \ge (2^\ell - \beta)_+$.
+
+Now let $C \subseteq V(G \cart H)$ be any valid marked set for $((v, w), (a, b), K)$. Order each $A_i$ and $B_j$ along its respective path $P_i$ or $Q_j$. In the $a_i \times b_j$ rectangle $A_i \times B_j$, any weakly increasing chain of vertex pairs extends to a monotone interleaving of the full paths $P_i$ and $Q_j$, which is a simple $(v, w)$--$(a, b)$ path in $G \cart H$ of length $(k + \delta_i) + (\ell + \varepsilon_j) = K + \delta_i + \varepsilon_j$ (having $K + \delta_i + \varepsilon_j + 1$ vertices, of which at least $K + 1$ lie in $C$). Hence every weakly increasing chain in $A_i \times B_j$ contains at most $\delta_i + \varepsilon_j$ unmarked vertices. Since the rectangles $A_i \times B_j$ are pairwise disjoint in $V(G \cart H)$, Lemma~\ref{lem:rect} and~\eqref{eq:assign} yield
+\[
+  |C| \ge \sum_{i, j} (a_i - \delta_i)_+ (b_j - \varepsilon_j)_+
+      \ge (2^k - \alpha)_+ (2^\ell - \beta)_+.
+\]
+By~\eqref{eq:rho-formula} applied at $(v, k)$ and $(w, \ell)$, we have $2^k \le p$ and $2^\ell \le q$ (as $\tau \le n$). Since the function $f(x, y) = xy - (x - \alpha)_+(y - \beta)_+$ is nondecreasing separately in $x \ge 0$ and $y \ge 0$, we obtain
+\[
+  2^K - |C| \le 2^k 2^\ell - (2^k - \alpha)_+(2^\ell - \beta)_+
+             \le pq - (p - \alpha)(q - \beta) = pq - gh.
+\]
+Hence $2^K + gh - |C| \le pq$ for all valid marked sets $C$, all $(v, w)$, and all $K$. Taking the maximum in Proposition~\ref{prop:rho-cut} proves $\rho(G \cart H, (a, b)) \le pq = \rho(G, a)\rho(H, b) \le \pi(G, a)\pi(H, b)$.
+\end{proof}
+
+{\sloppy
+\bibliographystyle{plain}
+\bibliography{refs}
+}
+
+\end{document}

@@ -1,0 +1,88 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=1.12in,right=1.12in,top=1.04in,bottom=1.05in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{163E51}
+\definecolor{teal}{HTML}{006353}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={The pebbling number of the odd graph K(7,3)},pdfauthor={Sulaiman Appozai},pdfsubject={Graph pebbling}}
+\newcommand{\running}{The odd graph}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\sffamily GRAPH PEBBLING}
+\fancyhead[R]{\small\itshape\running}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newcommand{\heading}[1]{\par\medskip\noindent{\color{ink}\sffamily\large\bfseries #1}\par\nobreak\smallskip\noindent\ignorespaces}
+\newcommand{\verification}[1]{\par\bigskip\noindent\hrulefill\par\noindent{\small\textbf{Formal verification and disclosure.} #1 AI tools assisted in proof development, Lean formalization, drafting and checks. This preprint has not undergone external peer review.\par}}
+\begin{document}
+{\noindent\color{ink}\sffamily\LARGE\bfseries The pebbling number of the odd graph $K(7,3)$\par}
+{\noindent\sffamily Sulaiman Appozai\par}
+\medskip
+\noindent\textbf{Abstract.} We prove that the pebbling number of the Kneser graph $K(7,3)$ equals its order, $35$. Four weighted trees with leaves chosen from the initial configuration reduce the proof to a short routing argument on three six-cycles.
+
+\heading{Coordinates and the target}
+The vertices of $K(7,3)$ are the triples of a seven-element set. Disjoint triples are adjacent. A move removes two pebbles at a vertex and puts one at a neighbor. The pebbling number is the least mass that permits every configuration to deliver one pebble to any prescribed vertex.
+
+Adauto and coauthors (2024) obtained $35\le\pi(K(7,3))\le36$. We use their single-branch tree strategy, allowing the last layer to depend on the starting configuration. We then use edges omitted from the trees.
+
+Fix an arbitrary target triple $R$ and write $I$ for its four-element complement. Write $a\in R$, $i\in I$ and $P\subset I$ with $|P|=2$. The vertices besides $R$ are
+\[
+ g_i=I\setminus\{i\},\quad
+ x_{ai}=(R\setminus\{a\})\cup\{i\},\quad
+ y(a,P)=\{a\}\cup P .
+\]
+There are four gates $g_i$, twelve $x$ sites and eighteen $y$ sites. Each gate touches $R$ and its three children $x_{ai}$. The site $x_{ai}$ touches $y(a,P)$ exactly when $i\notin P$. Each complementary pair $P,Q$ determines a six-cycle on the two sides $y(a,P)$ and $y(b,Q)$, with cross-edges precisely when $a\ne b$. Thus the $y$ sites induce three disjoint six-cycles.
+
+Suppose a configuration $C$ of mass $35$ loses at $R$. Then $C(R)=0$. Write $g,X,Y$ for the three layer totals, $z_X,z_Y$ for the numbers of empty $x,y$ sites, and $e=\sum_x\max(C(x)-1,0)$. We have $X=12-z_X+e$ and $g+X+Y=35$.
+
+\heading{Four inequalities with optional leaves}
+For each $i\in I$, form a tree directed toward $R$ using the following parent choices. In the last row choose any $b\ne a$ in $R$.
+\begin{center}
+\begin{tabular}{@{}rll@{}}
+\toprule
+Weight & Vertex & Parent \\ \midrule
+16 & $g_i$ & $R$\\
+8 & $x_{ai}$ & $g_i$\\
+4 & $y(a,P)$ for $i\notin P$ & $x_{ai}$\\
+2 & $x_{aj}$ for $j\ne i$ & $y(a,I\setminus\{i,j\})$\\
+2 & $y(a,P)$ for $i\in P$ & $y(b,I\setminus P)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Omit precisely the empty leaves of weight two. Every listed parent is adjacent. Sweeping pairs up from the leaves and stopping at $g_i$ preserves the weighted stock. Every remaining site has at most one pebble because a pair at $g_i$ would solve $R$. Consequently the weighted sum of $C(v)-1$ over included nonroot sites is at most zero. An optional leaf contributes twice its positive excess.
+
+\newpage
+\noindent\textbf{The combined constraint.}
+Each tree is tested on the original configuration. Each $x$ occurs once with weight eight and three times as an optional leaf. Each $y$ occurs twice with weight four and twice as an optional leaf. Adding gives
+\[
+ 16(g-4)+8(X-12)+6e+8(Y-18)+4(Y-18+z_Y)\le0 .
+\]
+Substituting the two mass identities yields
+\begin{equation}
+ \boxed{2g+2z_X+e+2z_Y\le2.}
+\end{equation}
+A path starting with a pair and having occupied interior sites can deliver an extra pebble to its end by successive forward moves. A six-cycle remains connected after deletion of any one missing vertex.
+
+\heading{Completing a pair at a gate}
+\textbf{A gate is occupied or an $x$ site has a pair.}
+By (1) all $x,y$ sites are occupied, and $Y\ge21$. Choose the corresponding gate $g_i$. If necessary send one pebble from its child to the gate. At least two children remain occupied. Some $y$ site has a pair. In its cycle, one side has $i\notin P$. Route the extra pebble to a site on that side whose $x$ child is still occupied, or use the pair already there. Send through this child to complete a pair at $g_i$.
+
+\smallskip\noindent\textbf{All gates are empty and no $x$ site has a pair.}
+Now $z_X+z_Y\le1$ and $Y=23+z_X$. Call a $y$ site heavy if it has at least two pebbles.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item If two cycles contain heavy sites, choose $i$ with all its children occupied. In each cycle at least two occupied exits $y(a,P)$ have $i\notin P$. Choose exits with different labels $a$. Route to them within their cycles, then through different children to $g_i$.
+\item Otherwise all heavy sites lie in one cycle. If two are on one side $P$, they have distinct labels. Of the two $i$ outside $P$, at least one has all children occupied. Send through two children to that gate.
+\item If there is one heavy site on each side, choose a label different from both heavy labels. At least one of the two sites of this label is occupied. Send to it from the heavy site across the cycle. There are now two heavy sites on one side, and the $x$ sites have not changed.
+\item If just one site is heavy, it has at least $Y-17\ge6$ pebbles. Of its two adjacent $x$ sites at least one is occupied. Three moves give that child at least four pebbles, enough to send two to its gate.
+\end{enumerate}
+Each case delivers to $R$, a contradiction. One pebble at each nonroot site gives a losing board of mass $34$. Hence $\pi(K(7,3))=35$.\hfill$\square$
+
+\verification{Lean 4.34.1 checks \texttt{K73\_pi\_eq\_35}.}
+\par\medskip\noindent\small\textbf{Reference.} M.~Adauto, V.~Bardenova, M.~da Cruz, C.~de Figueiredo, G.~Hurlbert and D.~Sasaki.
+\href{https://doi.org/10.1007/978-3-031-55601-2_4}{\emph{Pebbling in Kneser Graphs}}, LATIN 2024, Theorem 7.
+\end{document}

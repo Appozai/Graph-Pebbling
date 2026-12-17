@@ -1,0 +1,13 @@
+{
+  "title": "Graph pebbling — formal proofs and reproducibility materials",
+  "description": "Seven graph pebbling preprints with Lean proofs and reproducibility materials. The Lean, Python and shell code is licensed under Apache-2.0. The manuscripts and documentation are licensed under CC-BY-4.0. See the LICENSE file in the archive for the applicable terms.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "Apache-2.0",
+  "creators": [
+    {
+      "name": "Appozai, Sulaiman",
+      "orcid": "0009-0002-1169-9921"
+    }
+  ]
+}

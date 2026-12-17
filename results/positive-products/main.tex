@@ -1,0 +1,268 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=1.12in,right=1.12in,top=1.04in,bottom=1.05in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{163E51}
+\definecolor{teal}{HTML}{006353}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={Rooted pebbling on products of clique and square assemblies},pdfauthor={Sulaiman Appozai},pdfsubject={Graph pebbling}}
+\newcommand{\running}{Clique and square assemblies}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\sffamily GRAPH PEBBLING}
+\fancyhead[R]{\small\itshape\running}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newcommand{\heading}[1]{\par\medskip\noindent{\color{ink}\sffamily\large\bfseries #1}\par\nobreak\smallskip\noindent\ignorespaces}
+\newcommand{\verification}[1]{\par\bigskip\noindent\hrulefill\par\noindent{\small\textbf{Formal verification and disclosure.} #1 AI tools assisted in proof development, Lean formalization, drafting and checks. This preprint has not undergone external peer review.\par}}
+\begin{document}
+{\noindent\color{ink}\sffamily\LARGE\bfseries Rooted pebbling on products of clique and square assemblies\par}
+{\noindent\sffamily Sulaiman Appozai\par}
+\medskip
+
+\noindent\textbf{Abstract.} We prove the rooted product inequality for graphs built by attaching cliques and four-cycles at single vertices. The proof records the largest mass allowing at most a prescribed number of pebbles at a cut vertex. Two bounds on the second factor suffice to carry this information across a square. We prove both bounds recursively, including when successive squares share a cut vertex.
+
+\smallskip
+The product problem goes back to Chung~\cite{Chung}. Trees, treated in the pebbling literature by Moews~\cite{Moews}, are the special case in which all blocks are edges. The argument below allows the branches meeting a square to have different depths.
+
+\heading{1. Statements and conventions}
+
+All graphs are finite, simple and connected. In the Cartesian product each edge changes just one coordinate along an edge of its factor. A pebbling move spends two tokens at one vertex to put one at a neighbor. For a stock \(D\), let \(h_a(D)\) be maximum simultaneous harvest at \(a\). For a finite connected rooted graph \(G\) put
+\[
+ P_G(t)=\max_{h_a(D)\le t}|D|,\qquad p=P_G(0)+1 .
+\]
+The argument of \(P\) is the permitted harvest, starting at zero. Write \(N=|C|\) for total product mass. The other factor \((H,b)\) has rooted price \(q=P_H(0)+1\). Thus \(q\ge |V(H)|\), by placing one pebble on each nonroot vertex. Its stocks have
+\[
+ F(X)=\lfloor X/2\rfloor,\quad f=|F(X)|,\quad o=\#\{v:X_v\text{ odd}\},\quad
+ s=|\operatorname{supp}X|,\quad Q=|X|-f=f+o .
+\]
+A row means a copy of \(H\). A packet \(F'\) is available from a row if \(2F'\) can be produced there simultaneously before crossing. Define \(J(X,F')=f-s(F')+2o(X)\) for a packet of size \(f\), the largest possible size. Internal moves cannot increase the number of pairs.
+
+We use two tests on the partner.
+\[
+\begin{array}{ll}
+ \text{(S)} & h_b(X)\le1\ \Longrightarrow\ |X|+s(X)\le2q,\\
+ \text{(D)} & h_b(X)\le3\ \Longrightarrow\ \exists F',\quad |F'|=f,\quad J(X,F')\le2q .
+\end{array} \tag{1}
+\]
+These are the support test (S) and packet test (D) used in the transfer induction. In particular (S) implies \(Q\le q\) at harvest at most one. Both tests are finite at fixed \(H,b\), because the stocks have mass at most \(2q-1\) and \(4q-1\) respectively.
+
+\textbf{Theorem A.} If \(H\) passes (1), every rooted \(G\) assembled at single vertices from squares and cliques satisfies
+\[
+ \pi(G\square H,(a,b))\le p q .
+\]
+A more general oriented block rule is proved in Sections 2--4.
+
+\textbf{Theorem B.} Every such assembly passes (1) at every root. In particular for two such graphs,
+\[
+ \pi(G\square H)\le\pi(G)\pi(H).
+\]
+Here \(\pi(G,a)=p\) and \(\pi(G)=\max_a\pi(G,a)\). An assembly can start at one vertex and attach any finite number of copies of \(C_4\) and \(K_m\), \(m\ge2\), each sharing exactly one existing vertex and introducing all its other vertices. Equivalently its nonsingleton blocks are cliques or chordless four-cycles. One can orient the assembly from any target, since its block and articulation incidence graph is a tree. A bridge is a two-vertex clique. Section 7 gives the finite arithmetic part of the proof of B.
+
+\heading{2. The transfer that composes}
+
+For every product stock let \(t=h_{(a,b)}(C)\). We seek a legal play placing a stock \(Y\) on the root row such that
+\[
+ N-|Y|\le q(P_G(t)-t). \tag{2}
+\]
+Leftover tokens may be ignored. The transfer play need not simultaneously realize the harvest \(t\). If \(t=0\) then \(|Y|\le q-1\) and (2) gives \(N\le pq-1\).
+
+A useful exact rule is \(P_G(t+1)\ge P_G(t)+1\). Adding one token at the target raises harvest by exactly one. The added token can occur in the ancestry of at most one final token, and removing that ancestry leaves a play from the old stock. In particular \(P_G(t)-t\) is nondecreasing.
+
+\textbf{Joining at a vertex.} Use a block \(B\) with parent vertex \(a\), and at each other vertex \(i\) a rooted descendant graph \(G_i\) sharing only that vertex. Write \(P_i=P_{G_i}\). Given scalar harvests \(d_i\) from the descendants, they can be put on \(B\) simultaneously. Conversely one may compress the descendant stocks to these counts without understating what is possible on \(B\). A move wholly in a descendant never increases its harvest. A move on \(B\) subtracts exactly two from the sending vertex's compressed count and adds exactly one to the receiving count by the target-token rule. Thus all actual moves on the block can be simulated with the compressed stock, ignoring surpluses. This proves equality of scalar harvests.
+
+Let \(h_B(z)\) denote harvest on the block from its nonparent vertices, starting empty at the parent. Define
+\[
+ L_B(r)=\max_{h_B(z)\le r}\sum_i P_i(z_i).
+\]
+This counts the entire private side of that block. Counts realizing the maxima can be taken with the prescribed harvest, by strict increase of \(P_i\). If several branches meet at the parent, their scalar harvests add along with any parent tokens. To justify the upper bound, track the parent mass plus the sum of harvests on the branches with the parent reset to zero. A move into the parent reduces the associated private harvest by at least one. A move out adds one token to one branch, raising harvest by at most one by disjoint ancestry. So this quantity cannot increase. The lower bound uses independent plays. Consequently
+\[
+ P_G(t)=\max_{c+\sum r_j\le t}\left(c+\sum_jL_{B_j}(r_j)\right). \tag{3}
+\]
+
+In a product, take \(r_j\) to be the actual harvest from the private side of each branch with empty parent row. Then \(\sum r_j\le t\). If each branch can forward to the parent at loss at most \(q(L_{B_j}(r_j)-r_j)\), their plays compose by reserving all different groups of tokens. Keep the initial parent stock. Equation (3) with \(c=t-\sum r_j\) gives (2). For a single vertex (2) is immediate.
+
+For one branch let \(d_i\) be the actual product harvest at each child target from the corresponding descendant, and write \(r\) for the actual branch harvest. Then \(h_B(d)\le r\). By induction the private subgraphs can also produce rows \(X_i\) at cost \(\sum_i q(P_i(d_i)-d_i)\). Hence it suffices to send those rows to the parent with further loss at most
+\[
+ q\left[\sum_i d_i-r+\max_{h_B(z)\le r}\sum_i(P_i(z_i)-P_i(d_i))\right]. \tag{4}
+\]
+For each feasible \(z\ge d\) the bracket is at least \(\sum_i z_i-r\). This lower bound is the only one used below. The proof does not require linear prices for the descendants. All references to \(d_i\) and to rows \(X_i\) in the same play below concern disjoint descendants, unless only one of the two is being used.
+
+\heading{3. Amplifying the two partner tests}
+
+For every \(j\ge1\), (S) implies
+\[
+ h_b(X)\le j\quad\Longrightarrow\quad |X|+s(X)\le(j+1)q . \tag{5}
+\]
+If this first fails at \(j\ge2\), set aside one per occupied site. The remaining mass exceeds \((j+1)q-2s\ge q\), since the order is at most \(q\). Remove a group of \(q\) from this remainder. It can win once. The original stock less that group still has its old support and harvest at most \(j-1\), a contradiction. In particular \(Q(X)\le(\lfloor h_b(X)/2\rfloor+1)q\) by taking the next odd bound, including when harvest is zero.
+
+For every \(k\ge1\), (D) implies
+\[
+ h_b(X)\le2k+1\quad\Longrightarrow\quad
+ \exists F',\qquad |F'|=f,\quad J(X,F')\le(k+1)q . \tag{6}
+\]
+If \(f<(k-1)q\), use the direct packet and \(o\le q\). Otherwise remove \((k-1)q\) pairs. They can realize \(2(k-1)\) targets, so the remainder has harvest at most three. Apply (D) and restore the removed pairs unchanged for crossing. Parities were unchanged and support of the packet cannot shrink.
+
+\heading{4. A merger at arbitrary harvest and depth}
+
+\textbf{Clique.} A clique rooted at any one vertex has \(h_B(d)=\sum_i\lfloor d_i/2\rfloor\), since horizontal moves cannot increase the pair total. Put \(l_i=\lfloor d_i/2\rfloor\). Increase counts to \(2l_i+1\) and put any remaining \(2(r-\sum l_i)\) on one child. Formula (4) allows loss \((\#\text{children}+r)q\). Push every half packet. The sum of the floors of half the row harvests is at most \(r\) by disjoint plays. Thus (5) pays for this push.
+
+\textbf{Block with two gates.} Take two gates adjacent to the parent and \(m\ge1\) opposite vertices, each adjacent to both gates, with no other edges. This is \(K_{2,m+1}\) rooted on the side of size \(m+1\). The case \(m=1\) is a square. Let the child harvests at the gates be \(y,z\), and \(x_i\) at opposite sites. Write \(k_i=\lfloor x_i/2\rfloor\), \(k=\sum k_i\). The scalar harvest is
+\[
+ h_B(d)=
+ \begin{cases}
+ \lfloor y/2\rfloor+\lfloor z/2\rfloor & k=0,\\
+ \lfloor(k+y+z)/2\rfloor & k>0 .
+ \end{cases} \tag{7}
+\]
+For positive \(k\), distribute the pairs to leave at most one odd gate. An upper bound follows by tracking (7) plus parent mass. A gate-to-opposite move drops the gate total by two and raises \(k\) by at most one. When it first makes \(k\) positive, \(\lfloor(y+z-1)/2\rfloor\) does not exceed the old two-floor value. An opposite-to-gate move preserves the sum but may drop to the two-floor formula. Moves involving the parent cannot improve the bound.
+
+If \(k=0\), raise opposite counts to one and treat gate counts as in the clique argument. The allowance is \((m+2+r)q\). Send each opposite half packet to a gate at cost at most \(q\) each. The two resulting gate rows have summed half-harvest floors at most \(r\), so (5) suffices again.
+
+If \(k>0\), put \(e=2r+1-k-y-z\ge0\). Raise opposite counts to \(2k_i+1\), then add \(2e\) to a single opposite site. This remains feasible by (7). The allowance in (4) is at least
+\[
+ (m+1+k+r+e)q .
+\]
+For \(e\ge1\), sending all direct packets from the opposite rows and then the gates costs at most \((m+k+2+r)q\), enough.
+
+\textbf{The last unit and the price slopes.} For the two-gate block now assume the child capacities have form \(K_i+w_i t\) with positive powers of two as slopes. Write \(a_i\) for the opposite slopes, \(A=\max a_i\), and \(B\ge C\) for the two gate slopes. With
+\[
+ M=\sum a_i+\max(B+C,2A),\qquad L=\max(B,2A),\qquad W=2L,
+\]
+the private capacity is
+\[
+ L_B(r)=\sum_i K_i+M+Wr, \tag{8}
+\]
+where the constant sum includes both gates. For zero opposite pairs, maximize with all ones and all \(2r\) extra tokens at the heavier gate. For positive pairs the weighted mass above \(\sum a_i\) is at most \(2Ak+By+Cz\le L(2r+1)\). This proves the upper bound. If \(B\ge2A\) the first construction attains it. Otherwise dyadic slopes imply \(B,C\le A\), and taking all opposite sites singly with \(2(2r+1)\) extra at an opposite site of slope \(A\), gates empty, attains it. For a clique the analogous constants are \(M=\sum w_i\) and \(W=2\max w_i\). By (3), joining branches adds the zero-harvest constants and takes the maximum slope (including one for the root). Starting at a singleton with \(K=0,w=1\) proves the required affine property recursively.
+
+For \(e=0\), the total loss in units of \(q\) using direct packets, including the child charges and \textbf{apart from} \(\sum K_i\), is at most
+\[
+ \sum a_i+2+(2A-1)k+(B-1)y+(C-1)z+r . \tag{9}
+\]
+This follows from \(x_i\le2k_i+1\) and the direct bound \(m+k+2+r\). The target is \(M+(W-1)r\). When \(B\ge2A\), (9) is at most \(\sum a_i+1+B+(2B-1)r\), sufficient since \(C\ge1\). When \(2A>B\), (9) is at most the target plus one, and either positive gate count saves at least one. We need only handle
+\[
+ y=z=0,\qquad k=2r+1 .
+\]
+
+Choose an opposite row \(X\) with \textbf{odd} \(l=k_i\), possible by the last display. Send all other opposite half packets to the first gate at cost at most \((m-1+k-l)q\). Write \(Y,Z\) for the resulting gates. In a separate play avoiding \(X\) and the second gate, the first gate can instead receive \(k-l\) tokens at its target coordinate by using the other opposite harvests. This number is even.
+
+Choose \(F'\) from \(X\) by (6) with parameter \(l\). Sending all of it to each gate in separate comparisons gives
+\[
+ h_b(Y+F')\le2r+1,\qquad h_b(Z+F')\le2r+1-(k-l)=l .
+\]
+In the second comparison pair the reserved even number at the first gate independently. An \textbf{odd} reserved count could leave one unused and would invalidate this argument. This is why a general comparison subtracting arbitrary child harvests is not used.
+
+In the actual transfer split \(F'\) between the gates, choosing at most one odd total at each positive packet coordinate. This is possible by choosing the parity sent to the first gate. Send all resulting gate pairs to the parent as \(D\). Write \(o'\) for the total odd count of the two rows after splitting. Then
+\[
+ s(Y+F')+s(Z+F')-o'\ge s(F').
+\]
+Apply (5) to the two comparisons, and use \(2|D|=|Y|+|Z|+f-o'\). With (6),
+\[
+\begin{aligned}
+ 2(|Y|+|Z|+|X|-|D|)
+ &\le (2r+2+l+1)q+f+2o(X)-s(F')\\
+ &\le (2r+2l+4)q.
+\end{aligned}
+\]
+Together with the other opposite pushes this costs at most \((m+1+k+r)q\), saving the missing unit. This proves (2) by induction, including repeated mergers after the parent. It proves Theorem A and the oriented extension in which every nonclique block has exactly two gates and any positive number of common opposite sites. The extension is relative to the target. Reorienting a larger complete bipartite block need not leave exactly two gates.
+
+\heading{5. Why these graphs can themselves be partners}
+
+For Theorem B we return to cliques and squares. We may replace a clique by its star about its parent, leaving its branches unchanged. This preserves its scalar harvest function by the pair count and hence the rooted price of the whole graph. A stock of bounded harvest still satisfies that bound in the spanning subgraph, and packet plays there lift. It suffices to work with bridges and squares. Write \(P(t)=K+Wt\) as proved above. The slope \(W\) is two to the power of the root eccentricity by (8) and the bridge rule. In particular \(W\le K+1\), since a stack of \(W-1\) at a farthest vertex loses by the distance weight.
+
+Use the following row scores on \textbf{original} stock. The first is \(|X|+s(X)\). The second is \(J(X,F')\) for an exhibited packet of full size. We bound the excesses of these two scores over \(2K\). At a rooted descendant with harvest \(d\) the required bounds are
+\[
+ S(d,W)=\begin{cases}0&d=0,\\2+W(d-1)&d>0,\end{cases}
+\quad
+ J_*(d,W)=\begin{cases}
+ j(d)&W=1,\\
+ 0&d=0,\\
+ 2+(W/2)(d-3)_+&\text{otherwise},
+ \end{cases} \tag{10}
+\]
+where \(j(c)=(\lfloor c/2\rfloor-1)_++2(c\bmod2)\) is the exact singleton score. Here \((u)_+=\max(0,u)\). A singleton has \(W=1\), and both assertions hold directly.
+
+To prove (10), first exclude the parent site from each incident branch, so it has private capacity \(K_0+W_0r\) and actual private harvest \(r\). The first private excess over \(2K_0\) will be at most \(S(r,W_0)\). For the second use
+\[
+ B(r,W_0)=
+ \begin{cases}
+ 0&r\le1,\\
+ 1&r=2,\\
+ 2+(W_0/2)(r-3)&r\ge3 .
+ \end{cases} \tag{11}
+\]
+If \(r=2\) and the excess is positive we require one extra option. When the parent has a singleton, an excess pair at an adjacent site can be fired to that singleton, retaining a pair at the source. This gains one in packet support without changing pair count. Until this option is used the branch packet plays avoid the parent. All odd counts in the inequalities refer to the stock before any moves.
+
+\textbf{Bridge.} If the child has parameters \(K',w,d\), then \(K_0=K'+w, W_0=2w, r=\lfloor d/2\rfloor\). Subtract \(2w\) from (10). For \(d\le1\) both bounds are nonpositive after subtraction. For \(d\ge2\) the first is at most \(2+2w(r-1)\). For \(w\ge2\) the second is at most \(2-2w+w(r-1)\), hence at most zero at two and within (11) otherwise. For \(w=1\) the child is a single site. Its second excess is at most \(r-1\) for \(r\ge1\), and whenever \(r\ge2\) it has a spare pair for the parent. This also verifies the extra option.
+
+\textbf{Square.} Section 7 proves these same two private inequalities using just the three child bounds, plus explicit support gains when the children are singletons. In particular no simultaneous child harvest is needed while forming the packet.
+
+\heading{6. Joining the private bounds at the parent}
+
+Let the parent have \(c\) tokens, private harvests \(r_i\), total \(r=\sum r_i\), and \(d=c+r\). For a nonsingleton \(W=\max W_i\ge2\). The constants sum to \(K\). The first excesses add. Each positive group of size \(u\) contributes at most \(2+W(u-1)\), including the parent since \(c+1\le2+W(c-1)\) for \(c>0\). Combining groups incurs no increase beyond \(S(d,W)\).
+
+For the second excess, the private contributions sum to at most \(B(r,W)\). Indeed the successive differences of (11) starting at zero are \(0,1,1,W/2,W/2,\ldots\), so it is superadditive. The parent adds \(j(c)\) before any support gain. If \(r\le1\), this alone fits (10). If \(r=2\), only \(c=1\) can overrun. A positive private contribution must then come from one branch at two. Use its extra option to gain the one required support site.
+
+If \(r\ge3\) and \(W\ge4\), then \(j(c)\le Wc/2\), enough. For \(W=2\) all branches after the clique replacements are single edges to singleton leaves. Here \(j(c)\le c\) except at \(c=1\). In that case the sum of private excesses is at most \(r-1\), and only equality can leave a gap of one. There must then be a leaf with at least two pairs, and its spare pair can be sent to the parent singleton. All these support gains are made on disjoint sites except for the one permitted parent gain. Thus (10) holds. Taking \(d\le1\) and \(d\le3\), respectively, yields (1).
+
+\heading{7. Exact certificate for the private square inequalities}
+
+This section is part of the proof of B. Here \(x,y,z\) refer to three child \textbf{harvests}, opposite first, and \(A,B,C\) to their dyadic slopes. Put
+\[
+ r=h_B(x,y,z)\text{ by (7)},\quad M=\max(3A,A+B+C),\quad W=\max(4A,2B,2C).
+\]
+The private constant is the sum of the three child constants plus \(M\). The score contributions from the children have already paid twice their own constants. The remaining assertions are
+\[
+ \sum S(d_i,w_i)\le2M+S(r,W),\qquad
+ \sum J_*(d_i,w_i)-g\le2M+B(r,W). \tag{12}
+\]
+At \(r=2\) replace the right-hand allowance \(B(r,W)\) by zero unless all children are singletons and \(\max(y,z)\ge4\). In this exceptional case a gate has an excess pair available for a parent singleton. This enforces the extra option from Section 5.
+
+Set \(g=0\) unless all three children are singletons, in which case
+\[
+ g=\min\big((\lfloor x/2\rfloor-1)_+,\,\mathbf{1}_{y=1}+\mathbf{1}_{z=1}\big).
+\]
+These gains are actual moves from the opposite site to distinct gate singletons. They retain one opposite pair, preserve total pair count and gain one packet support site each. A gate needed for a possible parent gain has at least four tokens, hence is not a recipient in this step. For other weights the disjoint child packets need no modification.
+
+\paragraph{7.1. Unbounded harvests.}
+
+If \(r\ge4\), reduce \(x\) by four when \(x\ge10\), or one of \(y,z\) by two when it is at least five. Each reduction lowers \(r\) by exactly one and leaves the support gain formula unchanged. Reading the change in reverse, the first left side increases by at most \(4A\) or \(2B,2C\), as appropriate. The second increases by at most \(2A\) or \(B,C\). The right sides increase by \(W,W/2\) respectively, even at the step from three to four. When no reduction applies the counts are bounded by \((9,4,4)\). When \(r\le3\), (7) bounds the counts by \((15,7,7)\). Thus the box \(0\le x\le15,\;0\le y,z\le7\) suffices, including the stronger check at two.
+
+\paragraph{7.2. Unbounded weights.}
+
+Fix a triple in that box. Distinguish singleton weights one from variable weights at least two. On each region below the two differences, left minus right in (12), are affine functions. In the continuous interpolation use exact division by two for variable weights. Only even integer values are needed for the actual evaluations.
+
+\begin{itemize}
+\item If \(A\ge B,C\), then \(M=3A,W=4A\). The all-singleton case is isolated. Otherwise start at \(A=2\), each gate at its lower endpoint one or two. Increase \(A\), and independently let each variable gate rise by any amount between zero and this increase. It suffices to check the directions in which each gate rises either by zero or by the full increase. Every intermediate choice is a convex combination.
+\item Otherwise orient the heavier gate as \(B\). Dyadic weights give \(B\ge2A\), and \(C\le B\). Here \(M=A+B+C,W=2B\). At the minimum \(A_0=1\) or 2, start with \(B_0=2A_0\), and \(C\) fixed at one or varying from two to \(B_0\). Check both endpoints of the latter interval. Increase \(B\) independently, or increase variable \(A\) and \(B\) at ratio one to two. In either direction a variable \(C\) can rise by zero or by the full increase of \(B\). These directions generate every possibility, since an increase of \(B\) is the sum of twice the increase of \(A\) and a nonnegative remainder, and the final interval for \(C\) is the sum of the initial interval and the possible increases.
+
+\end{itemize}
+
+For reproducibility, the finite certificate in \texttt{PaperE\_SquareCert.lean} evaluates the differences at each base and their changes along the indicated directions using integer arithmetic. The step lengths are scaled to keep the varying weights even. The proof of \texttt{thm\_square\_private\_ineq} propagates the resulting bounds to all admissible weights and counts. Thus (12) holds. Sections 5 and 6 now give Theorem B. For each pair of vertices orient the two assembly trees from that pair, apply Theorem A, and bound each rooted price by the corresponding maximum.
+
+\newpage
+\heading{Example. Two squares meeting at a vertex}
+Let two squares meet at a single vertex \(u\). At a singleton the capacity function is \(P(t)=t\). Hence a square with three singleton children has \(A=B=C=1\) in (8), giving \(M=3\) and \(W=4\). At the shared vertex the two constants add, while the slopes combine by taking a maximum. Thus
+\[
+ P_u(t)=6+4t,\qquad \pi(G,u)=7 .
+\]
+Now choose the vertex \(v\) opposite \(u\) in the first square. The second square is the descendant at the opposite site, with constant three and slope four. The two gate sites are singletons. This gives \(A=4,\ B=C=1\), so \(M=12\) and \(W=16\). In this orientation
+\[
+ P_v(t)=3+12+16t,\qquad \pi(G,v)=16 .
+\]
+A stack of fifteen at the far end of the other square already witnesses the second lower bound. In the Cartesian square the product estimate for target \((u,v)\) is therefore \(7\cdot16=112\). This calculation shows why the transfer retains the target in each factor.
+
+\heading{Scope of the formal result}
+The formal construction records a parent and its descendant blocks. Theorems A and B are checked for these rooted representations. To pass to an unrooted assembly in the text, take the incidence tree with a node for each vertex and one for each attached block. Each attachment adds a block node joined to one old vertex and to its new vertices, preserving the tree property. Rooting this tree at the chosen target gives precisely the required representation. A square then has two neighbors of its parent and one opposite vertex, whichever vertex is its parent.
+
+\verification{Lean 4.34.1 checks the rooted price and the product bound \texttt{thm\_clique\_c4\_product} in the package tested by \texttt{CheckAllE.lean}. The rerooting argument above is in prose.}
+
+\begin{thebibliography}{9}
+\bibitem{Chung} F. R. K. Chung. Pebbling in hypercubes. \emph{SIAM Journal on Discrete Mathematics} 2 (1989), 467--472.
+\bibitem{Moews} D. Moews. Pebbling graphs. \emph{Journal of Combinatorial Theory, Series B} 55 (1992), 244--252.
+\end{thebibliography}
+\end{document}
