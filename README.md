@@ -2,6 +2,8 @@
 
 **Seven preprints with Lean proofs** · 60 pages · Core Lean 4.34.1
 
+[Zenodo archive for v1.0.0 (DOI 10.5281/zenodo.25340584)](https://doi.org/10.5281/zenodo.25340584)
+
 Start with **A** for the bipartite construction and prescribed demands. **B** gives a second construction using weighted incidence systems. Both concern the same product inequality. Papers C–G can be read separately.
 
 | Paper | Manuscript | Scope | Materials |
