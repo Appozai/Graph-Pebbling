@@ -8,7 +8,7 @@ Start with **A** for the bipartite construction and prescribed demands. **B** gi
 
 | Paper | Manuscript | Scope | Materials |
 |---|---|---|---|
-| **A** | [Counterexamples to Graham’s pebbling conjecture](results/graham-bipartite-squares/paper/main.pdf) | Bipartite squares, unbounded additive excess and prescribed demands. | [TeX](results/graham-bipartite-squares/paper/main.tex) · [Guide](results/graham-bipartite-squares/PROOF.md) · [Lean](results/graham-bipartite-squares/lean/CheckAllA.lean) |
+| **A** | [Counterexamples to Graham’s pebbling conjecture](results/graham-bipartite-squares/paper/main.pdf) | Bipartite squares, unbounded additive excess and prescribed demands. | [TeX](results/graham-bipartite-squares/paper/main.tex) · [Guide](results/graham-bipartite-squares/PROOF.md) · [Lean](results/graham-bipartite-squares/lean/CheckAllA.lean) · [Hexagon](https://hexagonmath.org/2612.03582v1) |
 | **B** | [Cartesian squares violating Graham’s pebbling inequality](results/incidence-squares/main.pdf) | Weighted incidence systems and explicit square examples. | [TeX](results/incidence-squares/main.tex) · [Guide](results/incidence-squares/PROOF.md) · [Lean](results/incidence-squares/verification/CheckAllB.lean) |
 | **C** | [Large increments in the t-pebbling number](results/growth/main.pdf) | A diameter-four family violating two proposed growth bounds. | [TeX](results/growth/main.tex) · [Guide](results/growth/PROOF.md) · [Lean](results/growth/lean/CheckAllC.lean) |
 | **D** | [Two-pebbling failures in a 3-connected Class 0 graph](results/two-pebbling/main.pdf) | A 16-vertex obstruction and a separate rooted extension. | [TeX](results/two-pebbling/main.tex) · [Guide](results/two-pebbling/PROOF.md) · [Lean](results/two-pebbling/lean/CheckAllD.lean) |
