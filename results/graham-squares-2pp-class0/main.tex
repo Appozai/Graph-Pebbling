@@ -1,0 +1,478 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Graham's Inequality Fails for Two-Pebbling Squares and Class 0 Squares},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Graham's Inequality Fails for Two-Pebbling\\Squares and Class~0 Squares}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Neither the global two-pebbling property nor Class~$0$ rescues Graham's pebbling inequality $\pi(G \cart H) \le \pi(G)\pi(H)$, even on Cartesian squares of identical factors. We establish this using two explicitly distinct infinite families of finite connected simple graphs. First, the bipartite word graphs $J(L)$ introduced in Paper~A satisfy the standard global two-pebbling property (and in fact the standard $k$-pebbling property for all $k \ge 2$ with $\pi_k(J(L)) = k\pi(J(L))$), yet $\pi(J(L) \cart J(L)) > \pi(J(L))^2 + R$ for arbitrarily large~$R$. Second, a different, non-bipartite clique enlargement $H(L)$ of $J(L)$ is Class~$0$ ($\pi(H(L),x) = \pi(H(L)) = |V(H(L))| = 2^{D(L)}$) and satisfies $\pi_k(H(L)) = k|V(H(L))|$ for all $k \ge 1$, yet likewise satisfies $\pi(H(L) \cart H(L)) > |V(H(L))|^2 + R$ for arbitrarily large~$R$. No single graph in this paper is claimed to satisfy both properties simultaneously. For both families, given any finite demand window~$N$ and margin~$R$, one graph depending on $(N,R)$ violates $\pi_{st}(G \cart G) > \pi_s(G)\pi_t(G) + R$ for all positive $s,t$ with $st \le N$. A silent-level weight lemma sharpens the additive excess to $(L - 16384st)\,2^{L-1}$ whenever $L \ge 16384st$, yielding a stronger lower bound on the universal Cartesian ratio $\beta$ at $L = 16385$. Finally, linear stacked prices imply that both families satisfy the Strong Target inequality at every nonzero demand, showing that Strong Target does not rescue Graham's inequality either. All main theorems are formalized in zero-dependency Core Lean~4.34.1.
+\end{abstract}
+
+\section{Definitions, main results, and scope}
+On a finite connected simple undirected graph $G = (V,E)$, a \emph{configuration} (or \emph{board}) $C\colon V \to \mathbb{Z}_{\ge 0}$ assigns a nonnegative integer number of pebbles to each vertex. Its \emph{mass} is $|C| = \sum_{v\in V} C(v)$ and its \emph{support size} is $s(C) = |\{v\in V : C(v) > 0\}|$. A \emph{pebbling move} along an edge $uv \in E$ removes two pebbles from~$u$ and places one pebble on~$v$, leaving all other counts unchanged. For an integer $k \ge 1$, a configuration~$C$ \emph{$k$-solves} (or \emph{delivers $k$ pebbles simultaneously to}) a target $r \in V$ if some finite (possibly empty) sequence of legal moves transforms~$C$ into a configuration~$E$ with $E(r) \ge k$. More generally, $C$ \emph{solves} a \emph{demand} $D\colon V \to \mathbb{Z}_{\ge 0}$ if $E(v) \ge D(v)$ holds for all $v \in V$ simultaneously.
+
+Write $\pi_k(G,r)$ for the least integer~$m$ such that every configuration of mass at least~$m$ $k$-solves~$r$, $\pi_k(G) = \max_{r\in V} \pi_k(G,r)$ for the global $k$-pebbling number, and $\pi(G,D)$ for the least mass guaranteeing a solution to~$D$. We abbreviate $\pi(G,r) = \pi_1(G,r)$ and $\pi(G) = \pi_1(G)$. A graph~$G$ is \emph{Class~$0$} if $\pi(G) = |V(G)|$ (equivalently, $\pi(G,r) = |V(G)|$ for every $r \in V$, since $\pi(G,r) \ge |V(G)|$ for every connected graph). The \emph{Cartesian product} $G \cart H$ has vertex set $V(G) \times V(H)$, with $(u_1,v_1) \sim (u_2,v_2)$ if either $u_1 = u_2$ and $v_1 v_2 \in E(H)$, or $v_1 = v_2$ and $u_1 u_2 \in E(G)$.
+
+Following Chung~\cite{Chung1989}, Snevily and Foster~\cite{SnevilyFoster2000}, and Cusack et al.~\cite{Cusack2PP}, a connected graph~$G$ satisfies the \emph{global standard $k$-pebbling property} (for $k \ge 2$) if for every target $r \in V$ and every configuration~$C$,
+\[
+  |C| + s(C) \ge k\,\pi(G) + 1 \implies C \text{ delivers } k \text{ pebbles to } r.
+\]
+When $k = 2$, this is the \emph{global two-pebbling property} (\emph{global 2PP}). Note that $s(C)$ counts \emph{all} nonempty piles, without restricting to odd piles or prescribing a move order. A graph~$G$ satisfies the \emph{Strong Target inequality}~\cite{AlconHurlbert2022} at a nonzero demand~$D$ if
+\[
+  \pi(G,D) + s(D) \le \pi_{|D|}(G) + 1.
+\]
+
+Graham's conjecture~\cite{Chung1989} asserts $\pi(G \cart H) \le \pi(G)\pi(H)$ for all finite connected graphs $G,H$; its $(s,t)$-generalization~\cite{HerscoviciHesterHurlbert2012} asserts $\pi_{st}(G \cart H) \le \pi_s(G)\pi_t(H)$. Asplund, Hurlbert, and Kenter~\cite{AsplundHurlbertKenter2018} established the universal upper bound $\pi(G \cart H) \le 2\pi(G)\pi(H)$; write $\beta \in [1,2]$ for the sharp universal constant in that inequality.
+
+The two counterexample families in this paper are \textbf{strictly distinct}: the first is bipartite and has global~2PP (but is far from Class~$0$), whereas the second contains cliques and is Class~$0$ (but is not asserted to have 2PP).
+
+\begin{theorem}[Global-2PP bipartite squares]\label{thm:2pp}
+For every integer $L \ge 4$, the finite connected bipartite graph $J(L)$ of Paper~A~\cite{PaperA} satisfies $\pi_k(J(L)) = k\,\pi(J(L)) = k\,2^{D(L)}$ for all $k \ge 1$, the global standard $k$-pebbling property for all $k \ge 2$, and in particular global~2PP. Moreover:
+\begin{enumerate}
+  \item For every $L \ge 2^{21}$, there is an explicit configuration on $J(L) \cart J(L)$ of exact mass $\pi(J(L))^2$ failing to deliver one pebble to $(p_D, p_D)$.
+  \item For every $N, R \ge 0$, there exists a finite connected bipartite global-2PP graph $G$ (namely $G = J(L)$ with $L = 2^{21} + 8 \cdot 65536N + R$) such that $\pi_k(G) = k\pi(G)$ for all $k \ge 1$, $G$ has the global standard $k$-pebbling property for all $k \ge 2$, and
+  \[
+    \pi_{st}(G \cart G) > \pi_s(G)\pi_t(G) + R
+    \qquad\text{for all } s,t \ge 1 \text{ with } st \le N.
+  \]
+  \item In particular, for every $R \ge 0$ there is a finite connected bipartite global-2PP graph~$G$ with $\pi(G \cart G) > \pi(G)^2 + R$. Hence the proposition that Graham's inequality holds for all pairs of global-2PP graphs is false.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Class-0 clique-tower squares]\label{thm:c0}
+For every integer $L \ge 4$, there exists a finite connected (non-bipartite) graph $H(L)$ obtained by replacing vertices of $J(L)$ with nonempty cliques such that $|V(H(L))| = 2^{D(L)}$, $H(L)$ is Class~$0$ ($\pi(H(L),x) = \pi(H(L)) = |V(H(L))|$ for every $x \in V(H(L))$), and $\pi_k(H(L)) = k\,|V(H(L))|$ for all $k \ge 1$. Moreover:
+\begin{enumerate}
+  \item For every $N, R \ge 0$, setting $L = 2^{21} + 8\cdot 65536N + R$ gives a single Class-$0$ graph $H = H(L)$ satisfying $\pi_k(H) = k|V(H)|$ for all $k \ge 1$ and
+  \[
+    \pi_{st}(H \cart H) > \pi_s(H)\pi_t(H) + R
+    \qquad\text{for all } s,t \ge 1 \text{ with } st \le N.
+  \]
+  \item In particular, for every $R \ge 0$ there exists a finite connected Class-$0$ graph~$H$ with $\pi(H \cart H) > |V(H)|^2 + R$. Hence the proposition that Graham's inequality holds for all pairs of Class-$0$ graphs is false.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sharpened finite-window excess and ratio bound]\label{thm:last}
+Write $B(L) = 2^{L-1}$ and $F(L) = 2^{D(L)}$. For every $L \ge 4$ and all integers $s,t \ge 1$ with $16384\,st \le L$, both $G = J(L)$ and $G = H(L)$ satisfy
+\[
+  \pi_{st}(G \cart G) \ge \pi_s(G)\pi_t(G) + (L - 16384\,st)\,B(L).
+\]
+In particular, at $L_0 = 16385$, both the bipartite global-2PP graph $J(L_0)$ and the distinct Class-$0$ graph $H(L_0)$ satisfy $\pi(G) = F(L_0)$ and $\pi(G \cart G) \ge F(L_0)^2 + 2^{16384}$. Consequently, the universal Cartesian product constant satisfies
+\[
+  \beta \ge 1 + \frac{2^{16384}}{2^{2D(16385)}}.
+\]
+\end{theorem}
+
+The excess in Theorems~\ref{thm:2pp}--\ref{thm:last} is additive; we obtain no uniform multiplicative factor strictly above~$1$ as $L \to \infty$. (Indeed, for the un-enlarged family $J(L)$, the companion quantitative-product study~\cite[Theorem~18]{PaperO} proves that the ratio $r(J(L),G) = \pi(J(L)\cart G)/(\pi(J(L))\pi(G))$ satisfies $r(J(L),G) < 1 + 1/F(S)^2 \le r(J(S),J(S))$ for every connected graph~$G$ whenever $L > S \ge 16385$.)
+
+\begin{theorem}[Strong Target does not save Graham's inequality]\label{thm:target}
+For every finite connected graph $G$ and every demand $D\colon V(G) \to \mathbb{Z}_{\ge 0}$,
+\[
+  \pi(G,D) + \binom{s(D)}{2} \le |D|\,\pi(G).
+\]
+Consequently, whenever $|D| \ge 1$ and $\pi_{|D|}(G) = |D|\,\pi(G)$, the graph~$G$ satisfies the Strong Target inequality $\pi(G,D) + s(D) \le \pi_{|D|}(G) + 1$. In particular, for every $L \ge 4$, both $J(L)$ and $H(L)$ satisfy the Strong Target inequality at every nonzero demand, and for every $R \ge 0$ there exists a finite connected Class-$0$ graph~$H$ satisfying the Strong Target inequality at every nonzero demand with $\pi(H \cart H) > \pi(H)^2 + R$.
+\end{theorem}
+
+\begin{center}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Result / Family & Structure & Factor property & Quantifier & Product bound \\
+\midrule
+Paper~A~\cite{PaperA}, $J(L)$ & Bipartite & $\pi_k = k 2^D$; trimmed & Graph per & $\pi_{st}(J\cart J) > \pi_s\pi_t + R$ \\
+ & ($L \ge 2^{21}$) & support (no $1$/$2$-piles) & finite $(N,R)$ & ($24\cdot 65536\,st$ thresh.) \\[3pt]
+Family~1: $J(L)$ & Bipartite & Global~2PP, std.\ $k$-PP, & Graph per & $\pi_{st}(J\cart J) > \pi_s\pi_t + R$; \\
+ & ($L \ge 4$ / $16385$) & Strong Target & finite $(N,R)$ & $(L-16384st)B$ bonus \\[3pt]
+Family~2: $H(L)$ & Non-bipartite & Class~$0$ ($\pi = |V|$), & Graph per & $\pi_{st}(H\cart H) > \pi_s\pi_t + R$; \\
+ & clique tower & $\pi_k = k|V|$, Strong Target & finite $(N,R)$ & $(L-16384st)B$ bonus \\[3pt]
+Companion study & Fixed connected & Connectivity only & Factors $(G,H)$ & Only finitely many \\
+(companion~\cite{PaperX}) & pair $(G,H)$ & & fixed first & violating $(s,t)$ pairs \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remark}[Prior release and Paper~A clarification, December~2026]\label{rem:clarify}
+Paper~A~\cite{PaperA} introduced the bipartite graphs $J(L)$, proved $\pi(J(L)) = 2^{D(L)}$ and $\pi_k(J(L)) = k\,2^{D(L)}$, constructed the finite-window failing stocks on $J(L) \cart J(L)$, and established the trimmed-support property (no $1$- or $2$-pebble piles in the exact-budget losing board; module \texttt{TrimmedSupport.lean}). We cite Paper~A for all of those results and do not republish \texttt{TrimmedSupport.lean} or claim trimmed support as new here.
+
+In addition, the background paragraph in the introduction of Paper~A lists graphs satisfying the $2$-pebbling property among families for which Graham's conjecture was established; read out of context, that sentence could suggest that every pair of 2PP graphs satisfies Graham's inequality. As a clarification: \emph{the background discussion in Paper~A refers to product theorems with additional hypotheses on the factors. The two-pebbling property alone does not suffice for an arbitrary pair. The construction and proofs in Paper~A (v1.0.0) are unchanged.} Theorem~\ref{thm:2pp} establishes that the property fails even for identical bipartite global-2PP factors.
+\end{remark}
+
+\begin{remark}[Quantifier order: this paper versus fixed factors]
+In Theorems~\ref{thm:2pp}--\ref{thm:last}, the finite demand window~$N$ (and margin~$R$) is fixed first and the graph $J(L)$ or $H(L)$ is chosen to depend on~$(N,R)$. The opposite quantifier---fixing both finite connected factors $G$ and $H$ first and letting $s$ or $t$ grow---behaves completely differently: a companion preprint on eventual linearity and fixed-factor products~\cite{PaperX} proves that for every fixed pair $(G,H)$ only finitely many positive pairs $(s,t)$ can violate $\pi_{st}(G \cart H) \le \pi_s(G)\pi_t(H)$.
+\end{remark}
+
+\section{Global two-pebbling on bipartite word graphs}
+We first recall the parameters and structure of Paper~A's graph $J(L)$~\cite{PaperA} for an integer $L \ge 4$. Partition a finite alphabet $\Sigma = \Sigma_0 \sqcup \dots \sqcup \Sigma_{L-1}$ with $|\Sigma_i| = 2^i$, giving each letter $a \in \Sigma_i$ duration $\delta(a) = 2^{-i}$. A \emph{word} is a nonempty finite sequence of pairwise distinct letters of total duration at most~$1$. Set
+\[
+  m = |\Sigma| = 2^L - 1, \qquad h = 4m^2, \qquad D = (m+3)h, \qquad F = 2^D, \qquad B = 2^{L-1}.
+\]
+The vertex set of $J(L)$ consists of \emph{spine vertices} $p_0, p_1, \dots, p_D$ (of rank $\rk(p_j) = j$) and \emph{word vertices} $[j,w]$ for each $7 \le j \le D - 1$ and each word $w$ of length $|w| \le \max(1, \lfloor j/h \rfloor)$ (of rank~$j$). In particular, every word vertex at rank $j < 2h$ carries a single-letter word. The undirected edges are:
+\begin{enumerate}
+  \item $p_{j-1} \sim p_j$ for $1 \le j \le D$;
+  \item $p_{j-1} \sim [j,w]$ for all $7 \le j \le D - 1$ with $j \neq 8$;
+  \item $[j,w] \sim [j+1,w']$ for $7 \le j \le D - 2$ when $w' = w$ or $w'$ inserts one new letter into~$w$;
+  \item $[D-1,w] \sim p_D$ for all word vertices at rank $D - 1$.
+\end{enumerate}
+Thus $J(L)$ is finite, simple, connected, and bipartite (by $\rk(\cdot) \bmod 2$), and every rank-$8$ word vertex $[8,a]$ has degree~$2$ with unique neighbors $[7,a]$ and $[9,a]$. Moreover, Paper~A proves:
+\begin{itemize}
+  \item \emph{Selection Lemma:} from any nonempty set $A \subseteq \Sigma$ of letters, there exists a valid word formed from at least $\lceil |A|/4 \rceil$ letters of~$A$.
+  \item \emph{Letter persistence:} any strictly rank-increasing path from $[j,w]$ to a vertex $u$ with $\rk(u) < D$ ends at a word vertex whose word contains all letters of~$w$.
+  \item \emph{Word count:} writing $\mathcal{W}$ for the set of word vertices, $|\mathcal{W}| \le D m^{m+1}$.
+  \item \emph{Initial word reduction:} from any configuration~$C$ on $J(L)$, reducing pairs from $[j,w]$ ($j \neq 8$) to $p_{j-1}$ and quadruples from $[8,a]$ via $[7,a]$ to $p_6$ reaches a configuration~$A$ with $A(p_0) = C(p_0)$, $A(p_D) = C(p_D)$, residual bounds $A([8,a]) \le 3$ and $A([j,w]) \le 1$ ($j \neq 8$), and residual word mass $r = \sum_{v \in \mathcal{W}} A(v)$ satisfying $2r < 2^h$. For every $0 < c < D$, writing $b_i = A(p_i)$,
+  \[
+    |C| - r \le \sum_{i=0}^c 2^i b_i + \sum_{i=c+1}^D 2^{D-i} b_i,
+  \]
+  and in both spine orientations ($o = p_0$ or $o = p_D$, with oriented spine weight $W = \sum_i 2^i b_i^{\mathrm{or}}$),
+  \begin{equation}\label{eq:word-orient}
+    A(o) + 2|C| \le W + 2A(o) + 2r.
+  \end{equation}
+  \item \emph{Exact prices and product obstruction:} $\pi(J(L)) = F$ and $\pi_k(J(L)) = kF$ for all $L \ge 4$ and $k \ge 1$. For every $L \ge 2^{21}$ and $K \ge 1$, the explicit product configuration in Paper~A of mass $KF^2 + (3L - 24\cdot 65536\,K)B - 1$ fails to $K$-solve $(p_D, p_D)$ on $J(L) \cart J(L)$.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[x=0.94cm,y=0.92cm,font=\small,ink]
+% Left: J(L) bipartite
+\node[font=\footnotesize\bfseries,ink] at (2.25,2.05) {Family~1: bipartite $J(L)$};
+\foreach \x/\lab in {0/p_6,1.5/p_7,3.0/p_8,4.5/p_9}{
+  \fill (\x,0) circle(2.1pt) node[below=3pt,font=\scriptsize] {$\lab$};}
+\draw[thick] (0,0)--(4.5,0);
+\foreach \x/\lab in {1.5/{[7,a]},3.0/{[8,a]},4.5/{[9,a]}}{
+  \fill[teal] (\x,0.95) circle(2.1pt) node[above=5pt,font=\scriptsize] {$\lab$};}
+\draw[thick,teal] (1.5,0.95)--(4.5,0.95);
+\draw[thick,teal] (0,0)--(1.5,0.95) (3.0,0)--(4.5,0.95);
+\draw[dashed,gray] (1.5,0)--(3.0,0.95);
+\node[font=\scriptsize,gray,fill=white,inner sep=1pt] at (2.25,0.475) {omitted};
+
+% Divider
+\draw[gray!50] (6.00,-0.58)--(6.00,2.22);
+
+% Right: H(L) clique tower
+\node[font=\footnotesize\bfseries,ink] at (9.75,2.05) {Family~2: Class-$0$ clique tower $H(L)$};
+\foreach \x/\lab in {7.2/p_6,8.9/p_7,10.6/p_8,12.3/p_9}{
+  \draw[thick,ink,fill=ink!10] (\x,0) ellipse (0.26 and 0.40);
+  \node[font=\scriptsize,below=12pt] at (\x,0) {$\lab$ ($K_w$)};}
+\draw[thick] (7.46,0)--(8.64,0) (9.16,0)--(10.34,0) (10.86,0)--(12.04,0);
+\draw[thick,teal,fill=teal!14] (8.9,0.95) ellipse (0.34 and 0.22);
+\node[font=\scriptsize,teal,above=9pt] at (8.9,0.95) {$[7,a]$ ($K_4$)};
+\fill[teal] (10.6,0.95) circle(2.3pt) node[above=9pt,font=\scriptsize] {$[8,a]$ ($K_1$)};
+\fill[teal] (12.3,0.95) circle(2.3pt) node[above=9pt,font=\scriptsize] {$[9,a]$ ($K_1$)};
+\draw[thick,teal] (7.36,0.34)--(8.58,0.88) (9.24,0.95)--(10.55,0.95) (10.65,0.95)--(12.25,0.95) (10.76,0.34)--(12.25,0.91);
+\node[anchor=north,font=\scriptsize,ink!85,align=center] at (6.00,-0.88) {Local structure at ranks $6$--$9$: edges between cliques in $H(L)$ denote complete bipartite joins;\\the edge $p_7\sim[8,a]$ is omitted in both families.};
+\end{tikzpicture}
+\end{center}
+
+The new step for Family~1 is to establish the global standard $k$-pebbling property ($k \ge 2$) on the exact same graphs $J(L)$. Recall the elementary \emph{hub lemma} from Paper~A: if $o$ and $b$ are opposite endpoints, $z$ lies on a length-$f$ simple path from~$o$ and a length-$(D-f)$ simple path to~$b$, and $(v_1,r_1),\dots,(v_\ell,r_\ell)$ are $\ell \le 2^{D-f}$ pebble tokens disjoint from~$C(o)$ such that each $v_i$ sits at distance $r_i \in [1,f]$ from~$o$ along some length-$f$ simple $o$--$z$ path, then $C(o) + \sum_{i=1}^\ell 2^{r_i} \ge 2^D$ implies $C$ solves~$b$ (by delivering $2^{D-f}$ pebbles to~$z$ via disjoint subconfigurations and pushing to~$b$).
+
+\begin{lemma}[Size and sharpened endpoint lemmas for $J(L)$]\label{lem:word-credit}
+Let $L \ge 4$, $n = |V(J(L))|$, and $K = 2^{D-1} + 2^{D-4} + 2^h$. Then:
+\begin{enumerate}
+  \item $2n \le F$, $2K + n \le 2F$, and $2^h \le F$.
+  \item Every configuration~$C$ on $J(L)$ with $|C| \ge K$ solves every interior target $t \notin \{p_0, p_D\}$.
+  \item Let $A$ be a configuration on $J(L)$ with $A([8,a]) \le 3$ and $A([j,w]) \le 1$ ($j \neq 8$), and write $r = \sum_{v\in\mathcal{W}} A(v)$. If $0 < r$ and $2r < 2^h$, then:
+  \begin{enumerate}
+    \item $F \le A(p_0) + 2r$ implies $A$ solves $p_D$;
+    \item $F \le A(p_D) + 2r$ implies $A$ solves $p_0$.
+  \end{enumerate}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) From $m = 2^L - 1 \ge 15$, $h = 4m^2 \ge 900$, and $D = (m+3)h \ge 18h$, Paper~A's word bound $|\mathcal{W}| \le D m^{m+1}$ satisfies $10 D m^{m+1} < 2^h$ (since $10D \le 80m^3 < 2^{7+3m}$, $m^{m+1} \le 2^{m^2+m}$, and $7 + 3m + m^2 + m \le 4m^2$ for $m \ge 8$). Since $n = D + 1 + |\mathcal{W}|$ and $D \le D m^{m+1}$, we get $n \le 3 D m^{m+1} < 2^h \le 2^{D-4}$, from which $2n \le F$, $2^h \le F$, and
+\[
+  2K + n = 2^D + 2^{D-3} + 2^{h+1} + n < 2^D + 2^{D-3} + 3 \cdot 2^{D-4} < 2^{D+1} = 2F
+\]
+follow immediately.
+
+(2) Apply initial word reduction to~$C$ to obtain $A$ with residual mass $r < 2^{h-1}$. Then $|C| - r \ge K - 2^h = 2^{D-1} + 2^{D-4}$. For an interior target $t = p_c$ ($1 \le c \le D-1$), set $e = 0$; for $t = [j,w]$ ($j \neq 8$), set $(c,e) = (j-1, 1)$; for $t = [8,a]$, set $(c,e) = (6,2)$ (via $p_6,[7,a],[8,a]$). In each case $2^{c+e} + 2^{D-c+e} \le 2^{D-1} + 2^{D-4} \le |C| - r$, so at least one of the two spine sides delivers $2^e$ pebbles to~$p_c$, which pushes $1$ pebble to~$t$.
+
+(3a) If some word vertex $v$ with $A(v) \ge 1$ has $\rk(v) \ge h$, take hub $z = v$ at $f = \rk(v)$ with the single token $(v,f)$; then $A(p_0) + 2^f \ge A(p_0) + 2^h > A(p_0) + 2r \ge F$, and the hub lemma solves~$p_D$. Otherwise every occupied word vertex lies at ranks $7 \le j < h$, where all words have length~$1$. Writing $r_j$ for the total mass of~$A$ on word vertices at rank~$j$, the dominant-rank bound (from Paper~A) yields $j_0 \in [7, h-1]$ with $2^{j_0} r_{j_0} \ge 64r$. Let $S \subseteq \Sigma$ be the set of letters whose single-letter vertex at rank~$j_0$ is occupied. Since each word site holds at most~$3$ pebbles, $r_{j_0} \le 3|S|$. By the Selection Lemma, some valid word~$w$ consists of letters in~$S$ with $|w| \ge |S|/4$, so $r_{j_0} \le 12|w|$ and therefore $2r \le |w|\,2^{j_0}$. Take hub $z = [D-h, w]$ (at $f = D - h$, valid since $|w| \le m \le D/h - 1$) and one token $([j_0,a], j_0)$ for each $a \in w$. Then $|w| \le r < 2^{h-1} < 2^h = 2^{D-f}$, each $a \in w$ has a strictly increasing path $p_0 \to [j_0,a] \to [mh,a] \to [mh+|w|-1,w] \to [D-h,w]$, and $A(p_0) + |w|\,2^{j_0} \ge A(p_0) + 2r \ge F$. The hub lemma solves~$p_D$.
+
+(3b) If some occupied word vertex $v$ satisfies $D - \rk(v) \ge h$, take hub $z = v$ at oriented distance $f = D - \rk(v)$ with one token; then $A(p_D) + 2^f \ge A(p_D) + 2^h > A(p_D) + 2r \ge F$. Otherwise every occupied word vertex $[j,w]$ satisfies $D - j < h$, hence $j - 1 > h > 8$. Take hub $z = p_h$ (at oriented distance $f = D - h$ from~$p_D$) and select all $r$ residual word pebbles with multiplicity. We have $r < 2^{h-1} < 2^h = 2^{D-f}$, every selected vertex lies at distance $D - j \ge 1$ from~$p_D$ along a strictly rank-decreasing path $p_D \to [j,w] \to p_{j-1} \to p_h$ (using $j \neq 8$), so $\sum 2^{D-j} \ge 2r$. Hence $A(p_D) + \sum 2^{D-j} \ge A(p_D) + 2r \ge F$, and the hub lemma solves~$p_0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:2pp}]
+Fix $L \ge 4$, $k \ge 2$, a target $t \in V(J(L))$, and a configuration~$C$ with $|C| + s(C) \ge kF + 1$. Since $s(C) \le n$, Lemma~\ref{lem:word-credit}(1) gives $K \le F$ and $2K + n \le 2F$, so
+\[
+  kK = 2K + (k-2)K \le 2F - n + (k-2)F = kF - n \le |C| + s(C) - 1 - n < |C|.
+\]
+If $t \notin \{p_0, p_D\}$, partition~$C$ into~$k$ disjoint subconfigurations of mass at least~$K$ and apply Lemma~\ref{lem:word-credit}(2) to each; superposing the $k$ legal plays delivers $k$ pebbles to~$t$.
+
+Now suppose $t \in \{p_0, p_D\}$, and let $o$ be the opposite endpoint. Apply initial word reduction to obtain $A$ with $A(o) = C(o)$, residual mass $r$ satisfying $2r < 2^h$, and oriented spine weight~$W$ satisfying~\eqref{eq:word-orient}. Because every vertex other than~$o$ contributes at most $C(v)$ to~$s(C)$ and $o$ contributes at most~$1$, we have $s(C) + C(o) \le |C| + 1$. Combining with~\eqref{eq:word-orient} gives
+\[
+  W + 2r \ge 2|C| - C(o) \ge |C| + s(C) - 1 \ge kF.
+\]
+If $W \ge kF$, pushing directly along the spine delivers $\lfloor W/2^D \rfloor \ge k$ pebbles to~$t$. Otherwise $W < kF$, which forces $r > 0$, $W \ge kF - 2r$, and (using $k \ge 2$ and $2s(C) \le 2n \le F$)
+\[
+  A(o) = C(o) \ge 2|C| - W - 2r > 2(kF + 1 - s(C)) - kF - 2r = kF + 2 - 2s(C) - 2r \ge F - 2r.
+\]
+Reserve a subconfiguration~$R$ holding all residual word pebbles of~$A$ (so $R(v) = A(v)$ for $v \in \mathcal{W}$), exactly $F - 2r$ pebbles at~$o$, and~$0$ on all other spine vertices. Note that $F - 2r > 0$ because $2r < 2^h \le F$. By Lemma~\ref{lem:word-credit}(3), $R$ solves~$t$ once. The remaining subconfiguration $S = A - R$ has oriented spine weight $W - (F - 2r) \ge (k - 1)F$, so pushing~$S$ directly along the spine delivers $k - 1$ pebbles to~$t$. Superposing the two plays on the disjoint subconfigurations $R$ and $S$ delivers $k$ pebbles to~$t$.
+
+This proves the global standard $k$-pebbling property for all $k \ge 2$, hence global~2PP. Parts~(1)--(3) follow immediately from Paper~A's exact prices $\pi_k(J(L)) = kF$ and losing product boards: at $L = 2^{21} + 8\cdot 65536N + R$ and $1 \le st \le N$, the coefficient of $B(L)$ satisfies $3L - 24\cdot 65536\,st \ge R + 1$, so $(3L - 24\cdot 65536\,st)B(L) - 1 \ge R$.
+\end{proof}
+
+\section{Class-0 clique towers}
+We now construct a \emph{different}, non-bipartite family $H(L)$ of Class-$0$ graphs. For any $L \ge 4$, define a positive integer \emph{copy count} $c(v)$ for every $v \in V(J(L))$ as follows. Set
+\[
+  T = \sum_{v \in \mathcal{W}} c(v)
+  \quad\text{where}\quad
+  c(v) = \begin{cases} 4 & \text{if } v \in \mathcal{W} \text{ and } \rk(v) = 7, \\ 1 & \text{if } v \in \mathcal{W} \text{ and } \rk(v) \ge 8. \end{cases}
+\]
+Let $w = \lfloor (F - 2 - T)/(D - 1) \rfloor$ and $e_1 = (F - 2 - T) \bmod (D - 1)$, and set
+\[
+  c(p_0) = c(p_D) = 1, \qquad c(p_1) = w + e_1, \qquad c(p_i) = w \quad (2 \le i \le D - 1).
+\]
+Form the \emph{clique enlargement} $H(L)$ on vertex set $\{(v, j) : v \in V(J(L)),\ 0 \le j < c(v)\}$, declaring $(u,i) \sim (v,j)$ if either $u \sim v$ in $J(L)$, or $u = v$ and $i \neq j$. Thus each vertex $v$ of $J(L)$ becomes a clique of size $c(v)$, with complete bipartite joins between cliques of adjacent vertices in $J(L)$. Note that $H(L)$ contains cliques of size at least~$16$ (in fact~$w$), so it is strictly distinct from the bipartite family $J(L)$.
+
+\begin{lemma}[Parameters and weak-cover transfer]\label{lem:tower-basic}
+For every $L \ge 4$:
+\begin{enumerate}
+  \item $10|\mathcal{W}| < 2^h$, $16T \le F$, $|V(H(L))| = F$, $D \ge 6$, $w \ge 16$, and $(D - 5)w \ge 2^{D-1}$.
+  \item The projection $\phi(v,j) = v$ is a surjective weak homomorphism $H(L) \to J(L)$ (edges map to edges or equal vertices), and $\phi \times \phi\colon H(L) \cart H(L) \to J(L) \cart J(L)$ is a surjective weak homomorphism. Consequently, $H(L)$ is connected, $\pi_k(H(L)) \ge \pi_k(J(L)) = kF$ for all $k \ge 1$, and $\pi_k(H(L) \cart H(L)) \ge \pi_k(J(L) \cart J(L))$ for all $k \ge 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) As in Lemma~\ref{lem:word-credit}(1), $10|\mathcal{W}| \le 10 D m^{m+1} < 2^h$. Since $T \le 4|\mathcal{W}|$ and $h + 4 \le D$, we have $16T < 2^{h+4} \le 2^D = F$. For any $D \ge 32$ we have $128D \le 2^D$ (by induction from $D = 32$). With $F = 2^D$, $16T \le F$, and $e_1 < D - 1$, it follows that $(D - 1)w = F - 2 - T - e_1 > \frac{15}{16}F - D > 15(D - 1)$, so $w \ge 16$; moreover, $(D - 5)w = (D - 1)w - 4w \ge 2^{D-1}$ (since $4w \le \frac{4}{D-1}F < \frac{7}{16}F - D$). By definition of $w, e_1$, $|V(H(L))| = 2 + (D - 1)w + e_1 + T = F$.
+
+(2) Connectivity lifts immediately by walking to the first copy of each fibre and lifting $J(L)$-walks. Along any surjective weak homomorphism $\psi\colon G_1 \to G_2$, pushing a configuration $C$ on $G_1$ forward by summing over fibres preserves mass, and any legal move on $G_1$ either preserves the pushforward (if it collapses inside a fibre) or induces a legal move on $G_2$. Thus $\pi_k(G_2) \le \pi_k(G_1)$ for all $k \ge 1$; applying this to $\phi$ and $\phi \times \phi$ gives the stated lower bounds.
+\end{proof}
+
+To prove the matching Class-$0$ upper bound $\pi(H(L)) \le |V(H(L))| = F$, we analyze legal layer-by-layer sweeps along the wide spine clique chain $L_i = \phi^{-1}(p_i)$ ($0 \le i \le D$), where $L_0 = \{o\}$ and $L_D = \{z\}$ are singletons and each internal layer $L_i$ ($1 \le i \le D - 1$) is a clique of size $|L_i| \ge w \ge 16$.
+
+\paragraph{Freely directed arrivals and port charging.}
+Say a configuration~$A$ \emph{aims} $n$ units into a vertex list~$\ell$ if for every list~$t$ of length~$n$ drawn from~$\ell$ (repetitions allowed), $A$ legally delivers one pebble to each entry of~$t$ simultaneously. If an internal layer~$\ell$ has $a$ odd sites and $b$ local pairs (so its mass is $2b + a$) and receives $x$ freely directed arrivals, it can aim
+\[
+  \mathrm{sends}(a, b, x) = b + \min\!\Bigl(x,\ \Bigl\lfloor \frac{x + a}{2} \Bigr\rfloor\Bigr) = b + \min(a,x) + \Bigl\lfloor \frac{x - \min(a,x)}{2} \Bigr\rfloor
+\]
+units to any completely joined next layer: first send $\min(a,x)$ arrivals to distinct odd sites (creating pairs), then pair the remaining $x - \min(a,x)$ arrivals among themselves, and spend all resulting pairs independently.
+
+Partition the word vertices of $H(L)$ into two types of \emph{ports} attached to the internal spine layers $L_1, \dots, L_{D-1}$:
+\begin{itemize}
+  \item \emph{Five-site ports:} for each single-letter word $a \in \Sigma$, group the singleton fibre $\{[8,a]\}$ with the $4$-clique fibre $\phi^{-1}([7,a])$. The four rank-$7$ sites join completely to $L_6$ (at distance~$6 \ge 2$ from~$o$ and $D - 6 \ge 3$ from~$z$), and $[8,a]$ (at distance~$8$ from~$o$) joins completely to the four rank-$7$ sites, channeling expensive arrivals into $L_6$ (at distance~$6 \ge 3$ from~$o$ and $D - 6 \ge 3$ from~$z$). If $[8,a]$ holds $q$ pebbles and the four rank-$7$ sites have $a_0$ odd sites and $b_0$ pairs, sending $x = \lfloor q/2 \rfloor$ arrivals from $[8,a]$ generates $b_0$ \emph{ordinary} (cost-$2$) arrivals and $v = \min(x, \lfloor(x+a_0)/2\rfloor)$ \emph{expensive} (cost-$4$) arrivals into~$L_6$. Its uncharged residual is $\ell = (2b_0 + a_0 + q) - (2b_0 + 4v) = a_0 + q - 4v$. Define $\mathrm{cap}(u) = \min(5, C(u))$ if $\rk(u) = 8$ and $\mathrm{cap}(u) = \min(1, C(u))$ at every other word vertex~$u$, and write $S_p = \{[8,a]\} \cup \phi^{-1}([7,a])$. We claim $\ell \le \min(5, a_0 + \min(5,q)) \le \sum_{u \in S_p} \mathrm{cap}(u)$. Using $2x \ge q - 1$ and $a_0 \le 4$: if $x \le a_0$, then $v = x$ and $\ell \le a_0 + 1 - 2x \le 5$ (if $q \le 5$ then $\ell \le a_0 + q$; if $q \ge 6$ then $x \ge 3$ and $\ell < 0$); if $x > a_0$, then $4v \ge 2x + 2a_0 - 2 \ge q + 2a_0 - 3$, so $\ell \le 3 - a_0 \le 3 \le 5$ (if $q \le 2$ then $a_0 = 0, x = 1, v = 0$ and $\ell = q$; if $q \ge 3$ then $\ell \le 3 \le \min(5,q)$).
+  \item \emph{Singleton ports:} every word vertex $[j,w]$ with $j \ge 9$ sits at distance $j - 1 \ge 8$ from~$o$ and $D - j + 1 \ge 2$ from~$z$, joins completely to $L_{j-1}$, and sends $\lfloor C/2 \rfloor$ ordinary (cost-$2$) arrivals with residual loss $C \bmod 2 \le \mathrm{cap}([j,w]) = \min(1, C([j,w]))$.
+\end{itemize}
+Notice that every ordinary arrival enters a layer at distance at least~$2$ from both endpoints, and every expensive arrival enters at distance at least~$3$ from both endpoints. Writing $r = \sum_{p} \ell_p$ for the total residual port loss, we have $r \le \sum_{v \in \mathcal{W}_H} \mathrm{cap}(v) \le T$, where $\mathcal{W}_H = \phi^{-1}(\mathcal{W})$.
+
+\begin{lemma}[Arm-sweep invariant]\label{lem:arm}
+Consider a spine arm of $i \ge 0$ internal layers of width at least $w \ge 16$ and total width $W$, starting from origin pile~$O$, receiving internal mass plus charged arrivals of total cost~$M$ (where ordinary arrivals cost~$2$ and expensive arrivals cost~$4$, with no ordinary arrivals at step~$0$ and no expensive arrivals at steps~$0,1$), and producing $y$ freely directed output units after $d$ \emph{halving steps} (steps where incoming units exceed the layer's odd count~$a$). Let $s$ be the sum of odd counts on the remaining $i - d$ steps, and let $e$ be the count of expensive arrivals arriving while $d = 0$. Then:
+\begin{enumerate}
+  \item $d \le i$, $s + dw \le W$, and if $e > 0$ then $d + 2 \le i$.
+  \item $M + 1 \le s + 2e + 2^{d+1}(y+1)$ and $e + 1 \le 2^d(y+1)$. Hence if $y < 2^p$, then $M + 1 \le s + \lambda\,2^{d+1+p}$ where $\lambda = 1$ if $e = 0$ and $\lambda = 2$ if $e > 0$.
+  \item If $d = 0$, then $M \le W + 1 + 4y$. If $d = i$, then $2M + 1 \le O + 2^{i+1}(y+1)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Induct on~$i$. At $i = 0$, $M = O$, $W = 0$, $d = s = e = 0$, $y = \lfloor O/2 \rfloor$, and all claims hold directly. For the step from $i$ to $i + 1$ with layer having $a$ odd sites, $b$ local pairs, $u$ ordinary arrivals, and $v$ expensive arrivals, write $M' = M + (2b+a) + 2u + 4v$ and $y' = \mathrm{sends}(a,b,y+u+v)$. Note that
+\[
+  2b + 2u + 4v \le 2^{d+1}(b + u + v) + 2v\,\mathbf{1}_{d=0},
+\]
+since $2^{d+1} \ge 4$ for $d \ge 1$ and $2^{d+1} = 2$ for $d = 0$.
+\begin{itemize}
+  \item If $y + u + v \le a$ (no halving), then $y' = y + b + u + v$, $s' = s + a$, $d' = d$, and $e' = e + v\,\mathbf{1}_{d=0}$. Adding the debit inequality to the induction hypotheses preserves both bounds in~(2). (If $e = 0$ and $e' > 0$, then $d = 0$ and $v > 0$, forcing $i \ge 2$ and hence $d' + 2 \le i + 1$.)
+  \item If $y + u + v > a$ (halving), then $2(y' + 1) \ge (y+1) + (b+u+v) + a$, $d' = d + 1$, $s' = s$, and $e' = e + v\,\mathbf{1}_{d=0}$. Multiplying by $2^{d+1}$ (resp.\ $2^d$) and adding the debit inequality yields both bounds in~(2). If $d = i$, then since $2^{i+1} \ge 2$, $4u \le 2^{i+1}u$ (as $u = 0$ when $i = 0$), and $8v \le 2^{i+1}v$ (as $v = 0$ when $i \le 1$), multiplying $2(y'+1) \ge (y+1) + (2b+a) + u + v$ by $2^{i+1}$ and adding $2M + 1 \le O + 2^{i+1}(y+1)$ gives $2M' + 1 \le O + 2^{i+2}(y'+1)$.
+\end{itemize}
+Finally, when $y < 2^p$, statement~(2) gives $M + 1 \le s + 2^{d+1+p}$ if $e = 0$, and $M + 1 \le s + 2^{d+1+p} + 2^{d+1+p} = s + 2 \cdot 2^{d+1+p}$ if $e > 0$ (using $2e < 2\cdot 2^d(y+1) = 2^{d+1}(y+1) \le 2^{d+1+p}$). For $d = 0$, every pair and arrival survives intact, so $y = P$ (total pairs plus arrivals), giving $M \le W + 1 + 4P = W + 1 + 4y$.
+\end{proof}
+
+\begin{lemma}[Discrete convexity and short-arm bound]\label{lem:sweep-bound}
+Suppose $D \ge 6$ and $(D - 5)w \ge 2^{D-1}$.
+\begin{enumerate}
+  \item For all integers $d \ge 1$ and $0 \le p \le 4$ with $d + p < D$, we have $2^{d+p} \le dw$.
+  \item For any arm as in Lemma~\ref{lem:arm} with $0 \le p \le 2$, $y < 2^p$, and $i + 1 + p < D$, we have $M \le W + 1 + 4y$.
+  \item If an arm of full length $i + 1 = D$ satisfies $W + 2 + T = F$, $F \le M + r$, $r \le T$, and fails to deliver~$1$ pebble to its final singleton ($y = 0$), then $F < O + 2r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) For $d \ge D - 5$, $d + p \le D - 1$ gives $2^{d+p} \le 2^{D-1} \le (D - 5)w \le dw$. For $1 \le d \le D - 5$, the function $n \mapsto 2^{n+p} - nw$ has nondecreasing differences once $2^{n+p} \ge w$, or simply induct downward from $n = D - 5$: if $2^{(n+1)+p} \le (n+1)w$, then $2 \cdot 2^{n+p} \le nw + w \le nw + nw = 2nw$ (as $n \ge 1$), so $2^{n+p} \le nw$. At $n = D - 5$ we have $2^{D-5+p} \le 2^{D-1} \le (D - 5)w$, establishing~(1).
+
+(2) If $d = 0$, this is Lemma~\ref{lem:arm}(3). If $d > 0$, then Lemma~\ref{lem:arm}(2) gives $M + 1 \le W - dw + 2^{d+1+p+\mathbf{1}_{e>0}}$. By Lemma~\ref{lem:arm}(1), $d + 1 + p + \mathbf{1}_{e>0} \le i + 1 + p < D$ (since $e > 0$ implies $d + 2 \le i$ and $p \le 2$), so part~(1) gives $2^{d+1+p+\mathbf{1}_{e>0}} \le dw$, yielding $M + 1 \le W \le W + 1 + 4y$.
+
+(3) Since $y = 0$ (take $p = 0$), if $d = 0$ then $M \le W + 1$, contradicting $W + 2 + T = F \le M + r$ and $r \le T$. If $0 < d < i = D - 1$, then $d + 1 + \mathbf{1}_{e>0} \le i < D$ (again using $e > 0 \Rightarrow d + 2 \le i$), so part~(1) yields $M + 1 \le W$, again contradicting $W + 2 \le M$. Therefore $d = i = D - 1$, and Lemma~\ref{lem:arm}(3) yields $2M + 1 \le O + 2^D = O + F$. Combining with $2F \le 2M + 2r$ gives $F < O + 2r$.
+\end{proof}
+
+\begin{proposition}[All-root Class-0 upper bound for $H(L)$]\label{prop:tower-upper}
+For every $L \ge 4$, every configuration~$C$ on $H(L)$ of mass $|C| = F$ solves every target $x \in V(H(L))$.
+\end{proposition}
+
+\begin{proof}
+Write $W = \sum_{i=1}^{D-1} |L_i|$, so $W + 2 + T = F$, and let $r = \sum_p \ell_p \le T$ be the total residual port loss, so the spine stock plus all port arrivals has total charged mass $M_{\mathrm{tot}} \ge F - r$. Note that for every port~$p$ with site set~$S_p$, the loss of every other port is at most its site count, giving $r - \ell_p \le T - |S_p|$, i.e., $M_{\mathrm{tot}} \ge W + 2 + |S_p| - \ell_p$.
+
+\smallskip
+\noindent\textbf{Case 1: Internal spine target $x \in L_i$ ($1 \le i \le D - 1$).}
+Suppose $C$ fails to solve~$x$. Then $C(x) = 0$ and every other vertex of the clique $L_i$ holds at most~$1$ pebble, so $C(L_i) \le |L_i| - 1$. Splitting the chain at~$L_i$ gives a left arm (ending at~$L_i$ with output $y_L = 0$), a right arm (ending at~$L_i$ with output $y_R = 0$), and the arrivals into~$L_i$ (output $0$). By Lemma~\ref{lem:sweep-bound}(2) applied to both arms (with $p = 0$), the combined charged mass satisfies
+\[
+  M_{\mathrm{tot}} \le W_L + 1 + W_R + 1 + (|L_i| - 1) = W + 1,
+\]
+contradicting $M_{\mathrm{tot}} \ge W + 2$ (since $r \le T$).
+
+\smallskip
+\noindent\textbf{Case 2: Port target $x \in S_p$.}
+First observe that if a port~$p$ is completely joined to an internal spine layer~$L_i$ (with $k \le i$ and $i + 1 + k < D$ for $k \in \{1,2\}$) and $M_{\mathrm{tot}} \ge W + 2 + 4(k-1) + 1$, then $C$ delivers $k$ pebbles to any vertex $y$ adjacent to~$L_i$. Indeed, splitting at~$L_i$ gives left and right arms with outputs $y_L, y_R$, and arrivals $f_i$ from~$L_i$'s own ports (costing at most $4f_i$), totaling $u_i = y_L + y_R + f_i$ arrivals into~$L_i$. If $L_i$ (with $a_i$ odd sites and $b_i$ pairs) fails to send $k$ units to~$y$, then $\mathrm{sends}(a_i,b_i,u_i) \le k - 1$, which implies $y_L, y_R < 2^k$ and $2b_i + a_i + 4u_i \le |L_i| + 4(k-1)$ (using $|L_i| \ge 16$): for $k = 1$, $b_i = 0$ and either $u_i = 0$ (sum $a_i \le |L_i|$) or $u_i = 1, a_i = 0$ (sum $4 \le |L_i|$); for $k = 2$, $u_i \le 3$ and $b_i \le 1$, giving $2b_i + a_i \le |L_i|$ if $u_i = 0$, $\max(6, a_i+4) \le |L_i|+4$ if $u_i = 1$, $a_i + 8 \le 9 \le |L_i|+4$ if $u_i = 2$ (as $b_i = 0, a_i \le 1$), and $12 \le |L_i|+4$ if $u_i = 3$ (as $b_i = a_i = 0$). Applying Lemma~\ref{lem:sweep-bound}(2) to both arms (with $p = k$) gives
+\[
+  M_{\mathrm{tot}} \le W_L + 1 + W_R + 1 + (2b_i + a_i + 4u_i) \le W + 2 + 4(k-1),
+\]
+a contradiction.
+
+Now suppose $C$ fails to solve $x \in S_p$, so $C(x) = 0$.
+\begin{itemize}
+  \item If $p$ is a singleton port ($S_p = \{x\}$, attached to~$L_i$ with $1 \le i$ and $i + 2 < D$), then $\ell_p = 0$, so $M_{\mathrm{tot}} \ge W + 3$, contradicting the $k = 1$ claim above.
+  \item If $p$ is a five-site port ($S_p = \{[8,a]\} \cup Q$ with $Q = \phi^{-1}([7,a])$, attached to~$L_6$), consider $x \in Q$ first: then $C([8,a]) \le 1$ (else a pair pushes to~$x$) and $C(x) = 0$, so $\ell_p \le 4$ and $M_{\mathrm{tot}} \ge W + 2 + 5 - 4 = W + 3$, contradicting the $k = 1$ claim. If $x = [8,a]$, then $C(y) \le 1$ for all $y \in Q$. If some $y \in Q$ has $C(y) = 1$, remove that pebble to form $C'$ of mass $F - 1$; since $x$ and $y$ are both empty under~$C'$, the port loss is at most~$3$, so $M'_{\mathrm{tot}} \ge (F-1) - (T - 5 + 3) = W + 3$. By the $k = 1$ claim, $C'$ delivers~$1$ pebble to~$y$, which combines with the reserved pebble at~$y$ to push~$1$ pebble to~$[8,a]$. Finally, if $C(y) = 0$ for all $y \in Q$, then $\ell_p = 0$ and $M_{\mathrm{tot}} \ge W + 2 + 5 = W + 7$; by the $k = 2$ claim, $C$ delivers~$2$ pebbles to any $y \in Q$, which pushes~$1$ pebble to~$[8,a]$.
+\end{itemize}
+
+\smallskip
+\noindent\textbf{Case 3: Endpoint target $x \in \{o, z\}$.}
+Suppose $C$ fails to solve~$x$, and let $O$ be the pebble count at the opposite endpoint. By Lemma~\ref{lem:sweep-bound}(3), $F < O + 2r$. Now choose one representative $s(v) \in \phi^{-1}(v)$ for every $v \in V(J(L))$: if the fibre $\phi^{-1}(v)$ contains an occupied vertex, pick an occupied one. Define a configuration $B$ on $J(L)$ by setting $B(v) = C(s(v))$ on spine vertices and $B(v) = \min(1, C(s(v)))$ on word vertices. Clearly $B(p_0) = C(o)$, $B(p_D) = C(z)$, and $B(v) \le C(s(v))$ for every $v \in V(J(L))$, so any legal play on $J(L)$ solving a pole from~$B$ lifts directly to a legal play on $H(L)$ solving the corresponding endpoint from~$C$ (since adjacent fibres are completely joined).
+
+Let $t = \sum_{v \in \mathcal{W}} B(v)$ be the number of occupied word fibres. Because $\mathrm{cap}(u) = 5$ at rank~$8$ and $\mathrm{cap}(u) = 1$ at all other word sites, every word fibre $\phi^{-1}(v)$ satisfies $\sum_{u \in \phi^{-1}(v)} \mathrm{cap}(u) \le 5 B(v)$ (at rank~$7$, $4\cdot 1 = 4 \le 5$; at rank~$8$, $1\cdot 5 = 5$; at ranks $\ge 9$, $1\cdot 1 = 1 \le 5$). Therefore
+\[
+  r \le 5t, \qquad 10t \le 10|\mathcal{W}| < 2^h, \qquad F < O + 10t.
+\]
+If $O \ge F$, then $B$ already solves~$x$ on $J(L)$ (since $\pi(J(L)) = F$). Assume $O < F$, which forces $t > 0$.
+\begin{itemize}
+  \item If $x = z$ ($O = B(p_0)$), the selection argument of Lemma~\ref{lem:word-credit}(3a) applies with $10t$ in place of $2r$: because $B(v) \le 1$ on every word vertex, $r_{j_0} \le |S| \le 4|w|$, so $64t \le 2^{j_0} r_{j_0} \le 4|w|\,2^{j_0}$, yielding $10t \le 16t \le |w|\,2^{j_0}$ (and $10t < 2^h$ covers the case where an occupied word vertex lies at rank $\ge h$). Thus $B$ solves $p_D$ on $J(L)$, and lifting solves~$z$ on $H(L)$.
+  \item If $x = o$ ($O = B(p_D)$) and some occupied word fibre~$v$ has $D - \rk(v) \ge h$, take hub $z = v$ with one token: $B(p_D) + 2^{D-\rk(v)} \ge B(p_D) + 2^h > B(p_D) + 10t > F$, so $B$ solves~$p_0$.
+  \item If $x = o$ and every occupied word fibre~$v$ satisfies $D - \rk(v) < h$, then no occupied word fibre has rank~$7$ or~$8$ (since $D - 8 > h$), so every occupied word fibre has $\mathrm{cap} = 1$, giving $r \le t$. Hence $F < B(p_D) + 2t$ and $2t < 2^h$, so Lemma~\ref{lem:word-credit}(3b) solves $p_0$ from~$B$, and lifting solves~$o$ on $H(L)$.
+\end{itemize}
+All three cases yield contradictions. Thus every configuration of mass~$F$ solves every target of $H(L)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:c0}]
+Combining Lemma~\ref{lem:tower-basic} and Proposition~\ref{prop:tower-upper} gives $\pi(H(L),x) = \pi(H(L)) = |V(H(L))| = F$ for every $L \ge 4$ and every $x \in V(H(L))$, so $H(L)$ is Class~$0$. For every $k \ge 1$, submultiplicativity gives $\pi_k(H(L)) \le k\pi(H(L)) = kF$, while projection gives $\pi_k(H(L)) \ge \pi_k(J(L)) = kF$, so $\pi_k(H(L)) = kF$. Finally, for any $N, R \ge 0$, setting $L = 2^{21} + 8\cdot 65536N + R$ and projecting $H(L) \cart H(L) \to J(L) \cart J(L)$ gives, for all $s,t \ge 1$ with $st \le N$,
+\[
+  \pi_{st}(H(L)\cart H(L)) \ge \pi_{st}(J(L)\cart J(L)) > \pi_s(J(L))\pi_t(J(L)) + R = \pi_s(H(L))\pi_t(H(L)) + R.
+\]
+Setting $N = 1$ gives unbounded additive excess for ordinary pebbling and refutes Graham's inequality for pairs of Class-$0$ graphs.
+\end{proof}
+
+\begin{remark}[Bare wide clique chains]
+The same sweep argument applies with an empty port list: any finite graph whose vertex set decomposes into singleton endpoints $o,z$ and internal cliques of width at least $w \ge 16$ with complete joins between consecutive layers, total order $2^D$ ($D \ge 6$), and $(D-5)w \ge 2^{D-1}$ is automatically Class~$0$ (no endpoint escape clause is needed because $r = 0$).
+\end{remark}
+
+\section{Final arrivals, silent levels, and ratio bounds}
+In Paper~A's product lower bound on $J(L) \cart J(L)$, the losing board placed $3$-pebble piles at $LB$ complementary center sites $([8,a],[8,b])$ and charged $24 \cdot 65536 = 24 \cdot 2^{16}$ per $KB$ units. We sharpen this to $2^{14} = 16384$ per $KB$ units using $1$-pebble piles at the rank-$(7,7)$ sites $([7,a],[7,b])$ and a general \emph{silent-level} weight lemma.
+
+\begin{lemma}[Final-arrival record and silent-level bound]\label{lem:silent}
+Let $G = (V,E)$ be a finite simple graph with a vertex grading $\rk\colon V \to \mathbb{Z}_{\ge 0}$ such that every edge changes $\rk$ by $\pm 1$.
+\begin{enumerate}
+  \item If a configuration $X$ delivers $k$ pebbles simultaneously to a target~$t$, then there exist a list $\mathrm{cs}$ of at most~$k$ vertices and integer arc flows $y(u,v) \ge 0$ supported on edges of~$G$ such that:
+  \begin{enumerate}
+    \item $2\sum_v y(i,v) + k\,\mathbf{1}_{i=t} \le X(i) + \sum_u y(u,i)$ for every $i \in V$;
+    \item every $u$ with $y(u,t) > 0$ belongs to $\mathrm{cs}$.
+  \end{enumerate}
+  \item Let $M \subseteq V$ be a set of vertices on a common rank $a < \rk(t)$ such that $X(i) \le 1$ for all $i \in M$, and suppose no strictly rank-increasing path of positive-$y$ arcs goes from any $i \in M$ to~$t$. For any dominating board~$C$ with $X(i) \le C(i)$ for all $i \notin M$,
+  \[
+    k\,2^{\rk(t)} \le \sum_{i\in V} 2^{\rk(i)}\,C(i).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Split the $k$-delivery into $k$ disjoint single deliveries. Stopping each single delivery upon its first arrival at~$t$ yields an arc-flow record with at most one recorded predecessor into~$t$ (empty if $t$ starts occupied). Summing the $k$ records gives~(1a) and~(1b) with $|\mathrm{cs}| \le k$.
+
+(2) Define $S \subseteq V$ to be the set of vertices reachable from some $i \in M$ by a nonempty strictly rank-increasing path of positive-$y$ arcs. Because every vertex of~$M$ lies at rank~$a$, we have $M \cap S = \emptyset$; by hypothesis, $t \notin S$. Define vertex weights
+\[
+  Z(i) = \begin{cases} 2^{\rk(i)} & \text{if } i \in S, \\ 2\cdot 2^{\rk(i)} & \text{if } i \notin S, \end{cases}
+  \qquad
+  r(i) = \begin{cases} Z(i) & \text{if } i \in M, \\ 2Z(i) & \text{if } i \notin M. \end{cases}
+\]
+We claim $Z(j) \le r(i)$ for every positive-$y$ arc $i \to j$. If $\rk(j) = \rk(i) - 1$, then $Z(j) \le 2^{\rk(i)} \le Z(i) \le r(i)$. If $\rk(j) = \rk(i) + 1$: when $i \in M$ we have $i \notin S$ and $j \in S$, so $Z(j) = 2^{\rk(i)+1} = Z(i) = r(i)$; when $i \in S$ we have $j \in S$, so $Z(j) = 2^{\rk(i)+1} = 2Z(i) = r(i)$; when $i \notin M \cup S$ we have $Z(j) \le 2\cdot 2^{\rk(i)+1} = 2Z(i) = r(i)$.
+
+Now check the local balance at every vertex $i \in V$:
+\begin{itemize}
+  \item If $i \in M$, then $i \neq t$ and $X(i) \le 1$, so~(1a) gives $2\sum_v y(i,v) \le 1 + \sum_u y(u,i)$. By \emph{integrality}, $\sum_v y(i,v) \le \sum_u y(u,i)$, hence $r(i)\sum_v y(i,v) \le Z(i)\sum_u y(u,i)$.
+  \item If $i \notin M$, then $X(i) \le C(i)$, so multiplying~(1a) by $Z(i)$ gives $r(i)\sum_v y(i,v) + k Z(t)\,\mathbf{1}_{i=t} \le Z(i)C(i) + Z(i)\sum_u y(u,i)$.
+\end{itemize}
+Summing over all $i \in V$ and cancelling using $\sum_{i,j} Z(j) y(i,j) \le \sum_{i,j} r(i) y(i,j)$ yields
+\[
+  k \cdot 2\cdot 2^{\rk(t)} = k Z(t) \le \sum_{i\in V} Z(i) C(i) \le 2 \sum_{i\in V} 2^{\rk(i)} C(i).
+\]
+Dividing by~$2$ gives the claimed bound.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:last}]
+Call a pair of letters $(a,b) \in \Sigma \times \Sigma$ \emph{complementary} if $a \in \Sigma_i$ and $b \in \Sigma_{L-1-i}$ for some $0 \le i < L$. Each class $\Sigma_i$ contributes $|\Sigma_i|\cdot|\Sigma_{L-1-i}| = 2^{L-1} = B(L)$ complementary pairs, so there are $LB(L)$ complementary pairs in total.
+
+For any $L \ge 4$ and $K \ge 1$, form the configuration $X$ on $J(L) \cart J(L)$ by placing $n = KF^2 - 16384\,KB - 1$ pebbles at $(p_0, p_0)$ (nonnegative since $14 + (L - 1) + 1 \le 2D$) and exactly~$1$ pebble at each distinct rank-$(7,7)$ site $p_{a,b} = ([7,a], [7,b])$ with $(a,b)$ complementary. Its mass is $n + LB = KF^2 + (L - 16384K)B - 1$.
+
+Suppose for contradiction that $X$ delivers $K$ pebbles simultaneously to $t = (p_D, p_D)$, and take a final-arrival record $(\mathrm{cs}, y)$ from Lemma~\ref{lem:silent}(1) with $|\mathrm{cs}| \le K$. Every vertex $s \in \mathrm{cs}$ adjacent to~$t$ has total rank $2D - 1$, so at least one coordinate of~$s$ has rank at most $D - 1$. Say a complementary pair $(a,b)$ \emph{matches} $s$ if: when $\rk(s_1) \le D - 1$, $s_1$ is a word vertex whose word contains~$a$; otherwise $\rk(s_2) \le D - 1$ and $s_2$ is a word vertex whose word contains~$b$. If a strictly rank-increasing path of positive-$y$ arcs goes from $p_{a,b}$ to~$t$, its penultimate vertex~$s$ belongs to~$\mathrm{cs}$, and by letter persistence in the unfinished coordinate of~$s$, the pair $(a,b)$ matches~$s$. Because every word has duration at most~$1$, each fixed word contains letters whose total complementary-pair count is at most $B(L)$: indeed, if $a \in \Sigma_i$, there are $2^{L-1-i} = B(L)\,\delta(a)$ letters $b$ complementary to~$a$, so summing over all letters in a word gives at most $B(L)\sum \delta(a) \le B(L)$. By the union bound, at most $|\mathrm{cs}|\,B(L) \le KB(L)$ complementary pairs match some $s \in \mathrm{cs}$.
+
+Let $M$ be the set of complementary sites $p_{a,b}$ that match \emph{no} $s \in \mathrm{cs}$. All sites of~$M$ lie on common rank $a = 14 < 2D = \rk(t)$, hold exactly~$1$ pebble under~$X$, and have no strictly rank-increasing positive-$y$ path to~$t$. Define $C$ to agree with~$X$ at $(p_0,p_0)$ and at matched complementary sites, and~$0$ elsewhere. Lemma~\ref{lem:silent}(2) then yields
+\[
+  KF^2 = K\,2^{2D} \le n + 2^{14}\cdot KB = n + 16384\,KB,
+\]
+contradicting our choice of~$n$. Thus $X$ fails to $K$-solve~$t$, so $\pi_K(J(L)\cart J(L)) \ge KF^2 + (L - 16384K)B$.
+
+For any $s,t \ge 1$ with $16384\,st \le L$, setting $K = st$ and using $\pi_k(J(L)) = \pi_k(H(L)) = kF$ together with the weak-cover projection $H(L)\cart H(L) \to J(L)\cart J(L)$ (Lemma~\ref{lem:tower-basic}(2)) yields
+\[
+  \pi_{st}(H(L)\cart H(L)) \ge \pi_{st}(J(L)\cart J(L)) \ge st F^2 + (L - 16384\,st)B = \pi_s(G)\pi_t(G) + (L - 16384\,st)B
+\]
+for both $G = J(L)$ and $G = H(L)$. Specializing to $L_0 = 16385$ and $s = t = 1$ gives $\pi(G\cart G) \ge F(L_0)^2 + 2^{16384}$ for both families, hence $\beta \ge 1 + 2^{16384}/2^{2D(16385)}$.
+\end{proof}
+
+\section{The Strong Target property does not save Graham's inequality}
+We close by recording that both counterexample families also satisfy the Strong Target inequality at every nonzero demand, via a short general criterion for graphs with linear stacked prices.
+
+\begin{proof}[Proof of Theorem~\ref{thm:target}]
+We prove $\pi(G,D) + \binom{s(D)}{2} \le |D|\,\pi(G)$ by induction on $|D|$. When $|D| = 0$ both sides vanish (the empty sequence solves~$0$). Assume $|D| = t + 1 \ge 1$, put $s = s(D) \ge 1$, and write $P = \pi(G) \ge |V(G)| \ge s$. Let $C$ be any configuration of mass at least $(t+1)P - \binom{s}{2}$. Since $\binom{s-1}{2} \le t(s-1) \le tP$ (using $s - 1 \le t$ and $s - 1 \le P$), we have
+\[
+  |C| \ge P - (s - 1) + tP - \binom{s-1}{2} \ge P - (s - 1).
+\]
+Trim $C$ to a subconfiguration $A \le C$ of exact mass $P - (s - 1)$. Pick a vertex $x$ with $D(x) > 0$, and form an extra configuration~$U$ placing $1$ pebble at every vertex $y \neq x$ with $D(y) > 0$ (and $0$ elsewhere), so $|U| = s - 1$ and $|A + U| = P$. By definition of $P = \pi(G)$, the stock $A + U$ delivers $1$ pebble to~$x$. Follow the move sequence up to the \emph{first} move that consumes a pebble from~$U$ (if none occurs, then $A$ itself delivers $1$ pebble to~$x$). Before that move is taken, the pebbles of~$U$ are untouched, so $A$ has legally placed at least~$1$ pebble on some vertex $y$ with $U(y) > 0$ (hence $D(y) > 0$). Thus some subconfiguration $B \le A$ of mass at most $|A| = P - (s - 1)$ delivers $1$ pebble to some demanded vertex~$y$ with $D(y) > 0$.
+
+Removing $B$ leaves $C - B$ of mass at least $|C| - (P - (s - 1)) \ge tP - \binom{s-1}{2}$, and the reduced demand $D' = D - e_y$ has $|D'| = t$ and $s(D') \ge s - 1$. By induction, $C - B$ solves~$D'$; superposing the delivery to~$y$ solves~$D$.
+
+Now, for every integer $s \ge 1$, we have $\binom{s}{2} - (s - 1) = \frac{(s-1)(s-2)}{2} \ge 0$, so $s - 1 \le \binom{s}{2}$. Hence whenever $|D| \ge 1$ and $\pi_{|D|}(G) = |D|\,\pi(G)$,
+\[
+  \pi(G,D) + s(D) \le |D|\,\pi(G) - \binom{s(D)}{2} + s(D) \le \pi_{|D|}(G) + 1.
+\]
+By Theorems~\ref{thm:2pp} and~\ref{thm:c0}, both $J(L)$ and $H(L)$ satisfy $\pi_k(G) = k\,\pi(G)$ for all $k \ge 1$ and $L \ge 4$, so both satisfy Strong Target at every nonzero demand, yet their squares violate Graham's inequality with unbounded additive excess.
+\end{proof}
+
+\begin{remark}[Constraints on hypothetical Strong Target counterexamples]
+By the same first-hit counting argument, if a connected graph~$G$ of order at least~$2$ has a minimum-mass Strong Target counterexample~$D$ of mass $m + 1 \ge 2$, then for every $x$ with $D(x) > 0$ and every $1 \le k \le m + 1$,
+\[
+  k\bigl(\pi_{m+1}(G) - \pi_m(G)\bigr) + s(D) \le \pi_k(G, x) + 1;
+\]
+for an ordinary Target counterexample, the increment is tightened to $\pi_{m+1}(G) - \pi_m(G) + 1$.
+\end{remark}
+
+\verification{The accompanying zero-dependency Core Lean~4.34.1 package contains the exact 44-module transitive closure of \texttt{TwoPPSquare}, \texttt{ClassZeroSquare}, \texttt{PortPrice}, \texttt{LastRatio}, \texttt{SilentLevel}, and \texttt{TargetObstruction} (excluding Paper~A's previously released \texttt{TrimmedSupport.lean}), plus \texttt{PaperHAudit.lean} with 49 \texttt{\#print axioms} checks covering all declarations cited above (checked against \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}). The independent Python arithmetic script \texttt{verify.py} passed all parameter, sweep, margin, triangular-identity, and hygiene checks. Fresh Core Lean~4.34.1 compilation of all 45 modules, axiom verification (49 declarations), and \texttt{leanchecker --fresh -v PaperHAudit} kernel replay passed cleanly.}
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

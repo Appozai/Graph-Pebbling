@@ -1,0 +1,545 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,xcolor,tikz}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Positive-Surplus Products and Restricted Pebbling Schedules},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+\DeclareMathOperator{\ecc}{ecc}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\armCost}{armCost}
+\newcommand{\HV}{\mathrm{HV}}
+\newcommand{\VH}{\mathrm{VH}}
+\newcommand{\VHV}{\mathrm{VHV}}
+\newcommand{\HVH}{\mathrm{HVH}}
+
+\title{\bfseries Positive-Surplus Products and\\Restricted Pebbling Schedules}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When a pebble configuration on a Cartesian product $G\square H$ reaches a target vertex $(a,b)$, standard proofs rarely track how many times the legal moves alternate between the two coordinates. We investigate coordinate-restricted pebbling schedules---specifically two-stage orders ($\HV$, $\VH$) and alternating three-stage orders ($\VHV$, $\HVH$)---together with positive-surplus product bounds at root eccentricity at most two. First, we formalize in Core Lean~4.34.1 (without Mathlib) a three-stage schedule on every rectangular grid $P_m\square P_n$ for every target vertex, using arm-cost budgets that sharpen the global threshold $2^{m+n-2}$ (whose unrestricted value was already established in Paper~E). Second, we formalize in Core Lean~4.34.1 the exact rooted pebbling price and $17$-code irreducibility classification for graphs with at most two nonneighbors of the root, a weak-cover reduction showing that the rooted product inequality over all pairs of such graphs is equivalent to $\pi(C_5\square C_5,(0,0))\le 25$, and a self-contained proof of $\pi(C_5\square C_5,(0,0))=25$; inspection of the Lean proof further shows that it establishes a restricted alternating three-stage bound ($\VHV\lor\HVH$) on $C_5\square C_5$. Third, building on a Lean-formalized rounded-half odd-harvest law at radius at most two, we give a self-contained written proof of a sharp equality gap under the condition that no first-layer vertex separates a second-layer vertex from the root, and deduce three-stage product bounds for positive-surplus pairs $(G,a),(H,b)$ of root eccentricity at most two: unconditional for $(\alpha>0,\beta>0)$, $(0,\beta\ge 2)$, and $\ecc_G(a)\le 1$ with $(0,\beta\ge 1)$, and conditional at $(0,1)$ on the no-first-layer-separator hypothesis (on $H$, or on $G$ with $h<g$). An explicit $28$-pebble board on $C_4\square Q_6$ (with $Q_6$ the six-vertex chorded pyramid) defeats both two-stage orders ($\HV$ and $\VH$) yet wins via a verified reordered $14$-move $\VHV$ sequence. Finally, $37$ standalone exact integer certificates verify $\HV\lor\VH$ closure of $C_7\square C_7$, $C_7\square C_9$, and $C_9\square C_9$, and $\VHV\lor\VH$ closure of $C_5\square C_7$ and $C_5\square C_9$.
+\end{abstract}
+
+\section{Introduction and summary of results}\label{sec:intro}
+
+On a finite connected simple graph $G=(V,E)$ of order $n=|V|$, a \emph{board} (or \emph{configuration}) $C\colon V\to\mathbb{Z}_{\ge 0}$ places nonnegative integer numbers of pebbles on vertices, with total \emph{mass} $|C|=\sum_{v\in V}C(v)$. A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and adds one pebble to~$v$. A board $C$ \emph{solves} a target vertex $r\in V$ (or delivers $t$ pebbles to~$r$) if a finite sequence of legal moves transforms $C$ into a board $E$ with $E(r)\ge 1$ (respectively, $E(r)\ge t$). The \emph{maximum harvest} $h_r(C)$ is the largest integer $t$ deliverable simultaneously to~$r$ from~$C$. The \emph{rooted $t$-pebbling number} $\pi_t(G,r)$ is the least integer $p$ such that every board of mass at least~$p$ delivers $t$ pebbles to~$r$; we write $\pi(G,r)=\pi_1(G,r)$, $\pi_t(G)=\max_{r\in V}\pi_t(G,r)$, and $\pi(G)=\pi_1(G)$. Write
+\[
+  \alpha = \pi(G,a)-g,\qquad \beta = \pi(H,b)-h
+\]
+for the \emph{rooted surpluses} of $(G,a)$ (order $g$) and $(H,b)$ (order $h$); a rooted graph is \emph{Class~0} when its surplus is~$0$. Let $\ecc_G(r)=\max_{v\in V}\dist_G(r,v)$ denote the root eccentricity, and define the breadth-first layers
+\[
+  L_0(G,r)=\{r\},\qquad L_1(G,r)=N_G(r),\qquad L_2(G,r)=V(G)\setminus\bigl(\{r\}\cup L_1(G,r)\bigr).
+\]
+When the graph and root are clear from context, we abbreviate $L_1,L_2$ and write $N_1(x)=N_G(x)\cap L_1$. For any board $C$, define its \emph{rounded-half} (or \emph{odd-harvest}) score and pair count by
+\[
+  u(C)=\sum_{v\in V}\left\lceil\frac{C(v)}{2}\right\rceil,\qquad
+  Q(C)=\sum_{v\in V}\left\lfloor\frac{C(v)}{2}\right\rfloor,
+\]
+so that $|C|=Q(C)+u(C)$.
+
+The \emph{Cartesian product} $G\square H$ has vertex set $V(G)\times V(H)$, with $(u,v)$ adjacent to $(u',v')$ when either $u=u'$ and $vv'\in E(H)$ (a \emph{horizontal}, or $H$-move), or $v=v'$ and $uu'\in E(G)$ (a \emph{vertical}, or $V$-move). We write $\mathcal{A}_V(G,H)$ and $\mathcal{A}_H(G,H)$ for the spanning subgraphs of $G\square H$ retaining only vertical moves or only horizontal moves, respectively. A \emph{two-stage} schedule $\HV$ (respectively, $\VH$) consists of a possibly empty legal trace in $\mathcal{A}_H$ followed by a possibly empty legal trace in $\mathcal{A}_V$ (respectively, $\mathcal{A}_V$ followed by $\mathcal{A}_H$). An \emph{alternating three-stage} schedule $\VHV$ (respectively, $\HVH$) consists of three consecutive possibly empty coordinate traces in order $V,H,V$ (respectively, $H,V,H$). Every coordinate-restricted trace is automatically a legal trace in $G\square H$.
+
+Throughout our product arguments, we repeatedly compare several legal continuations starting from the \emph{same} board~$C$ (for example, a three-stage $\VHV$ play, a two-step sweep into the target row, and independent row harvests into the target column). These continuations are always \emph{alternative plays} from~$C$: no pebble stock is spent twice inside a single move sequence.
+
+Table~\ref{tab:summary} summarizes every result established in this paper and separates machine-checked Core Lean~4.34.1 theorems, the separate Lean extension module, exact integer certificates, and written proofs. In particular, unrestricted grid prices were already formalized in Paper~E~\cite{e} (the new contribution here is legal three-stage move order including arm budgets), and rooted odd two-pebbling for graphs with at most four nonneighbors of the root is established separately in the companion layered-graphs preprint~\cite{m}.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.29\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}@{}}
+\toprule
+Result & Main hypothesis / scope & Schedule & Evidence status \\
+\midrule
+Grid corner \& arbitrary targets (Thms.~\ref{thm:grid-corner}, \ref{thm:grid-arbitrary}) & $P_m\square P_n$, mass $\ge \armCost(r_1)\armCost(r_2)$ or $2^{m+n-2}$ & $\VHV\lor\HVH$ & Core Lean~4.34.1 (\texttt{PaperNAudit}) \\
+Two-nonneighbor price, $17$ codes, product reduction (Thms.~\ref{thm:two-far-price}--\ref{thm:two-far-reduction}) & $|L_2(G,r)|\le 2$, arbitrary multiplicities & Unrestricted (rooted \& global) & Core Lean~4.34.1 (\texttt{PaperNAudit}) \\
+Pentagon square $\pi(C_5\square C_5,(0,0))=25$ (Thm.~\ref{thm:pent-square}) & $C_5\square C_5$, mass $\ge 25$ & Unrestricted in Lean; $\VHV\lor\HVH$ (Prop.~\ref{prop:pent-vhv}) & Core Lean~4.34.1; Prop.~\ref{prop:pent-vhv} written \\
+Basic odd-harvest law (Thm.~\ref{thm:harvest-basic}) & Connected, $\ecc_G(r)\le 2$, $h_r(C)\le t$ & Unrestricted single-factor & Lean~4.34.1 ext.\ (\texttt{HarvestN}) \\
+Sharp odd-harvest gap (Thm.~\ref{thm:u2-strict}) & $\ecc_H(b)\le 2$, no $L_1$-separator of $L_2$ from $b$ & Unrestricted single-factor & Written proof; finite checks \\
+Positive-surplus products at $\ecc\le 2$ (Thm.~\ref{thm:ecc2-vhv}, Cor.~\ref{cor:ecc2-uncond}, Thm.~\ref{thm:ecc2-mixed}) & $(\alpha>0,\beta>0)$; $(0,\beta\ge 2)$; $e_G\le 1$, $(0,\beta\ge 1)$; $(0,1)$ with no-$L_1$-sep. & $\VHV$ (or $\HVH$ transpose) & Written proof \\
+$28$-pebble separation witness on $C_4\square Q_6$ (Prop.~\ref{prop:c4q6-witness}) & $Q_6$ chorded pyramid, mass~$28$, $(\alpha,\beta)=(0,1)$ & $\HV,\VH$ fail; $14$-move $\VHV$ wins & Exact Python replay (\texttt{verify.py}) \\
+Five odd tori (Thm.~\ref{thm:odd-tori}) & $(5,7),(5,9)$ and $(7,7),(7,9),(9,9)$ & $\VHV\lor\VH$ and $\HV\lor\VH$ & $37$ exact integer certs (\texttt{verify.py}) \\
+\bottomrule
+\end{tabular}
+\caption{Summary of results in this paper by scope, schedule restriction, and verification tier. The module \texttt{HarvestN.lean} passed standalone Lean~4.34.1 compilation and fresh replay; its separate audit entry \texttt{PaperNExtAudit.lean} is packaged alongside the $45$-module core suite \texttt{PaperNAudit.lean}.}
+\label{tab:summary}
+\end{table}
+
+\section{Three-stage schedules on rectangular grids}\label{sec:grids}
+
+Paper~E~\cite{e} already proved that every board of mass $2^{m+n-2}$ on the rectangular grid $P_m\square P_n$ solves every vertex. Here we prove the stronger statement that a legal alternating \emph{three-stage} schedule ($\VHV$ or $\HVH$) always suffices, and moreover sharpen the required mass for interior targets via arm-cost selection.
+
+Let $\mathcal{A}_V=\mathcal{A}_V(P_m,P_n)$ and $\mathcal{A}_H=\mathcal{A}_H(P_m,P_n)$ be the vertical and horizontal spanning subgraphs of $P_m\square P_n$, where $P_m$ has vertices $\{0,1,\dots,m-1\}$. Formally, \texttt{Prepub.Grid.valid\_stage} confirms that every legal trace in $\mathcal{A}_V$ or $\mathcal{A}_H$ embeds verbatim into $P_m\square P_n$.
+
+\begin{theorem}[Three-stage grid corner; Core Lean]\label{thm:grid-corner}
+For all integers $m,n\ge 1$ and every board $C$ on $P_m\square P_n$ of mass at least $2^{m+n-2}$, the corner target $(0,0)$ is solved in either $\VHV$ order or $\HVH$ order.
+\end{theorem}
+
+\begin{proof}
+Orient the longer coordinate vertically and reindex both paths from the corner opposite the target: set $a+1=\max(m,n)$ and $b+1=\min(m,n)$, so $0\le b\le a$, $N=2^a$, $L=2^b\le N$, and the target is indexed as $(a,b)$. Reserve the $p=C(0,0)$ pebbles at $(0,0)$, and let $R_i=\sum_{j=0}^{b} B(i,j)$ be the remaining mass in row~$i$, where $B$ agrees with $C$ except $B(0,0)=0$. Since every pebble counted in $R_0$ lies at column index $j\ge 1$, row~$i$ contributes horizontal dyadic weight at least $V_i$, where $V_0=2R_0$ and $V_i=R_i$ for $1\le i\le a$.
+
+For any vector $z=(z_0,\dots,z_a)$, write $W(z)=\sum_{i=0}^{a}2^i z_i$. The mass hypothesis reads $NL\le \sum_{i=0}^a R_i + p$. We construct nonnegative integer vectors $t=(t_0,\dots,t_a)$ and $q=(q_0,\dots,q_a)$ satisfying
+\[
+  W(t)\le p,\qquad W(q)\ge N,\qquad Lq_i\le V_i+t_i \quad (0\le i\le a).
+\]
+If $p\ge N\max(0,L-V_a)$, set $t_a=\max(0,L-V_a)$, $q_a=1$, and all other entries~$0$, which satisfies all three inequalities directly. Otherwise $a\ge 1$ and $NR_a<\sum_{i=0}^a R_i$ (since $p<N(L-V_a)\le N(L-R_a)$ and $\sum_{i=0}^a R_i + p \ge NL$). Write $V_i=LQ_i+U_i$ with $0\le U_i<L$ for each $0\le i<a$, and let $w=\sum_{i=0}^{a-1}2^i Q_i$. If $w\ge N$, set $q_i=Q_i$, $t_i=0$ for $i<a$, and $q_a=t_a=0$. Otherwise choose binary digits $e_0,\dots,e_{a-1}\in\{0,1\}$ (allowing $e_0=2$ when $w=0$) of total weight $\sum_{i=0}^{a-1}2^i e_i = N-w$: for $w>0$, take the $a$ low bits of the complement of $w-1$; for $w=0$, take all $a$ bits equal to~$1$ plus one extra unit at $i=0$. Set
+\[
+  q_i = Q_i + e_i,\qquad t_i = \max(0,\, Le_i - U_i),\qquad A_i = LQ_i + U_i\,\mathbf{1}_{e_i>0}
+\]
+for $i<a$, and $q_a=t_a=0$. Then $t_i+A_i=Lq_i$, $W(q)=N$, and with $F=\sum_{i=0}^{a-1}2^i A_i$ we have $W(t)=NL-F$ and $F\ge Lw$.
+
+Let $h$ sum, over omitted indices $i<a$ (where $e_i=0$), the charge~$1$ at $i=0$ and~$2$ elsewhere. The omitted weight is $w-1$ if $w>0$ and $0$ otherwise, so either $h=0$ or $h+1\le w$. Moreover $4h\le 3w$, since four times an omitted charge exceeds three times the corresponding weight only at $i=0$ (by~$1$) and $i=1$ (by~$2$). Because $2^i\ge 2$ for $i\ge 1$ and $V_0=2R_0$, we obtain
+\[
+  2\sum_{i=0}^{a-1} R_i \le F + h(L-1).
+\]
+If $N\ge 8$, then $h(L-1)\le \frac{3}{4}wL\le \frac{3}{4}F$, so $2\sum_{i<a} R_i\le \frac{7}{4}F = 2(1-\frac{1}{8})F\le 2(1-\frac{1}{N})F$. If $N=4$, then $w\le 3$ and $h=0$ or $h\le w-1$ imply $3h\le 2w$, while $1\le L\le 4$ implies $4(L-1)\le 3L$; multiplying gives $h(L-1)\le \frac{2}{3}w\cdot\frac{3}{4}L=\frac{1}{2}Lw\le \frac{1}{2}F$ and hence $\sum_{i<a} R_i\le \frac{3}{4}F=(1-\frac{1}{N})F$. If $N=2$ ($a=1$), no index is omitted and $h=0$. In every case $\sum_{i<a} R_i\le (1-\frac{1}{N})F$. Combined with $NR_a<\sum_{i=0}^a R_i$, this yields $\sum_{i=0}^a R_i\le F$, so $W(t)=NL-F\le NL-\sum_{i=0}^a R_i\le p$.
+
+Finally, execute three coordinate-pure stages: (1)~distribute the $p$ reserved pebbles at $(0,0)$ along column~$0$ to place $t_i$ pebbles at $(i,0)$ (possible since $W(t)\le p$); (2)~independently inside each row~$i$, sweep toward $(i,b)$ to deliver $q_i$ pebbles (possible since the horizontal weight is at least $V_i+t_i\ge Lq_i$); and (3)~sweep column~$b$ toward $(a,b)$ to deliver $1$ pebble (possible since $W(q)\ge N$). Reversing the transposition when $m<n$ gives either $\VHV$ or $\HVH$ order. (Formalized as \texttt{Prepub.Grid.corner}, via \texttt{GridBudget.lean}, \texttt{GridMoves.lean}, and \texttt{GridSchedule.lean}.)
+\end{proof}
+
+To extend Theorem~\ref{thm:grid-corner} from corners to arbitrary targets $r=(r_1,r_2)\in P_m\square P_n$, define an \emph{arm} of length~$a$ in $(G,r)$ as an injective graph homomorphism $f\colon P_{a+1}\to G$ with $f(0)=r$, and define the selection predicate $\mathrm{Select}(G,r,b)$ to hold when for every board $C$ on $G$ and every integer $q\in\mathbb{N}$ with $|C|\ge bq$, there exist an integer $a\ge 0$ and an arm $f$ of length~$a$ in $(G,r)$ whose pulled-back mass satisfies $\sum_{i=0}^a C(f(i))\ge 2^a q$. For a vertex $r\in\{0,\dots,m-1\}$ of $P_m$, define
+\[
+  \armCost_m(r) = \begin{cases}
+    2^{m-1} & \text{if } r=0 \text{ or } r=m-1,\\
+    2^r + 2^{m-1-r} & \text{if } 0<r<m-1.
+  \end{cases}
+\]
+Note that $\armCost_m(r)\le 2^{m-1}$ for all $r$, because $2^a+2^b\le 2^{a+b}$ whenever $a,b\ge 1$.
+
+\begin{theorem}[Arm selection and arbitrary-target three-stage grids; Core Lean]\label{thm:grid-arbitrary}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Two-arm covering.)} If two arms of lengths $a,b$ from $r$ in $G$ cover $V(G)$, then $\mathrm{Select}(G,r,2^a+2^b)$ holds (\texttt{Prepub.Grid.two\_arms}).
+  \item \emph{(Product selection.)} If $\mathrm{Select}(F,s,a)$ and $\mathrm{Select}(G,t,b)$ hold, then every board on $F\square G$ of mass at least $ab$ solves $(s,t)$ in $\VHV$ or $\HVH$ order (\texttt{Prepub.Grid.select\_product}).
+  \item \emph{(All targets on grids.)} For all $m,n\ge 1$ and every target $r=(r_1,r_2)$ in $P_m\square P_n$, every board of mass at least $\armCost_m(r_1)\armCost_n(r_2)$ solves $r$ in $\VHV$ or $\HVH$ order (\texttt{Prepub.Grid.all\_targets}). In particular, every board of mass at least $2^{m+n-2}$ solves every target in $\VHV$ or $\HVH$ order (\texttt{Prepub.Grid.global\_three}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) pulls $C$ back onto both arms; by covering, the sum of the two pulled-back masses is at least $|C|\ge (2^a+2^b)q$, so at least one arm achieves threshold $2^a q$ or $2^b q$. Part~(2) applies $\mathrm{Select}(F,s,a)$ to the column-sum board on $F$ with $q=b$ to pick an arm $f$ of length~$l$ whose restricted subproduct $P_{l+1}\square G$ has mass at least $2^l b$, then applies $\mathrm{Select}(G,t,b)$ to the row-sum board on $G$ with $q=2^l$ to pick an arm $g$ of length~$k$ whose embedded grid $P_{l+1}\square P_{k+1}$ has mass at least $2^{l+k}$. Theorem~\ref{thm:grid-corner} solves the corner $(0,0)$ of $P_{l+1}\square P_{k+1}$ in $\VHV$ or $\HVH$ order, and injective transport carries the trace into $F\square G$ preserving both coordinate stages. Part~(3) applies Parts~(1)--(2) to the left and right segments of $P_m$ and $P_n$, using $\armCost_m(r_1)\le 2^{m-1}$ and $\armCost_n(r_2)\le 2^{n-1}$ for the global bound.
+\end{proof}
+
+\section{Graphs with at most two nonneighbors of the root}\label{sec:two-far}
+
+Let $(G,r)$ be a finite connected simple rooted graph with $|L_2(G,r)|=2$, say $L_2(G,r)=\{x,y\}$. Call the vertices of $L_1(G,r)$ \emph{gates}. Let $e\in\{0,1\}$ indicate whether $xy\in E(G)$, and let $a,b,c\in\mathbb{Z}_{\ge 0}$ count the gates adjacent exclusively to~$x$, exclusively to~$y$, and to both $x$ and~$y$, respectively. Arbitrary additional gates (adjacent to neither $x$ nor $y$) and arbitrary edges among gates are allowed. Throughout this section, truncated subtraction is denoted $(z)_+=\max(0,z)$.
+
+\begin{theorem}[Exact rooted price with two nonneighbors; Core Lean]\label{thm:two-far-price}
+Under the notation above, $\pi(G,r)=|V(G)|+\varepsilon(e,a,b,c)$, where the excess $\varepsilon(e,a,b,c)$ is given by Table~\ref{tab:two-far-price}.
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Condition on $(e,a,b,c)$ & Excess $\varepsilon(e,a,b,c)$ \\
+\midrule
+$e=1$ and $\min(a+c,b+c)=0$ & $\max\bigl(1,\, 5-(a+b)\bigr)$ \\
+$e=1$ and $\min(a+c,b+c)\ge 1$ & $1$ if $a+b+c=1$, else $0$ \\
+$e=0$ and $c=0$ & $(2-a)_+ + (2-b)_+$ \\
+$e=0$ and $c>0$ & $\bigl(2-(\min(a,b)+c)\bigr)_+$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact rooted excess $\varepsilon(e,a,b,c)=\pi(G,r)-|V(G)|$ when $L_2(G,r)=\{x,y\}$ (Lean: \texttt{Prepub.TwoFar.price}).}
+\label{tab:two-far-price}
+\end{table}
+
+\begin{proof}[Proof summary]
+With piles $m$ at~$x$ and $n$ at~$y$ and $0$ at~$r$, a shared gate can receive $\lfloor m/2\rfloor+\lfloor n/2\rfloor$ pebbles, a gate exclusive to~$x$ can receive $\lfloor (m+e\lfloor n/2\rfloor)/2\rfloor$, a gate exclusive to~$y$ can receive $\lfloor (n+e\lfloor m/2\rfloor)/2\rfloor$, and other gates receive~$0$. A root-empty board fails to solve~$r$ exactly when at every gate its initial pebble count plus this capacity is at most~$1$ (\texttt{TwoFarCapacity.lean}). If $K$ counts the gates of positive capacity, the maximum losing mass with piles $m,n$ equals $|V(G)|-3-K+m+n$ (\texttt{TwoFarCount.lean}). Maximizing $m+n-2-K$ over all admissible pairs $(m,n)$ gives Table~\ref{tab:two-far-price} (\texttt{TwoFarArithmetic.lean}, \texttt{TwoFarPrice.lean}).
+\end{proof}
+
+Call a code $(e,a,b,c)$ \emph{linked} if $(a+c>0\land b+c>0)$ or $(e=1\land (a+c>0\lor b+c>0))$ (equivalently, the induced incidence pattern is connected), and \emph{irreducible} if decrementing any parameter among $a,b,c$ that is at least~$2$ changes $\varepsilon(e,a,b,c)$.
+
+\begin{theorem}[Irreducible two-nonneighbor codes; Core Lean]\label{thm:two-far-codes}
+A linked code $(e,a,b,c)$ with $a\le b$ is irreducible if and only if it belongs to the following list of $17$ codes:
+\[
+  \begin{aligned}
+  &\text{$e=0$:}\quad (0,0,1),\;(0,1,1),\;(1,1,0),\;(0,0,2),\;(0,1,2),\;(1,1,1),\;(1,2,0),\;(2,2,0);\\
+  &\text{$e=1$:}\quad (0,0,1),\;(0,1,0),\;(0,0,2),\;(1,1,1),\;(0,2,0),\;(0,3,0),\;(0,1,1),\;(1,1,0),\;(0,4,0).
+  \end{aligned}
+\]
+Moreover, every linked code with arbitrary multiplicities $a,b,c\in\mathbb{Z}_{\ge 0}$ peels by repeatedly deleting a duplicate gate of constant excess to one of these $17$ codes (up to swapping $a,b$).
+\end{theorem}
+
+\begin{proof}
+Every irreducible code satisfies $a,b\le 4$ and $c\le 2$, because reducing $a\ge 5$, $b\ge 5$, or $c\ge 3$ leaves $\varepsilon(e,a,b,c)$ unchanged in every row of Table~\ref{tab:two-far-price}. The finite check over all $2\cdot 5\cdot 5\cdot 3=150$ parameter tuples is kernel-checked (\texttt{Prepub.TwoFar.seventeen}), and strong induction on $a+b+c$ proves the unbounded peeling statement (\texttt{Prepub.TwoFar.reduce\_all}).
+\end{proof}
+
+Code reduction alone does not immediately imply a product inequality, because deleting a gate deletes an entire fibre of $G\square H$. To lift directly to Cartesian products, we use a weak-cover reduction proved directly inside the original graph, bypassing any pair-by-pair check of the $17$ codes. Notice that~\cite{m} separately establishes that every connected rooted graph with at most four nonneighbors of the root satisfies rooted odd two-pebbling; the Lean suite here also proves this case directly (\texttt{FourFar.lean}).
+
+\begin{theorem}[Product equivalence to the pentagon square; Core Lean]\label{thm:two-far-reduction}
+The statement
+\begin{quote}
+  For all finite connected rooted graphs $(G,a)$ and $(H,b)$ with $|L_2(G,a)|\le 2$ and $|L_2(H,b)|\le 2$, one has $\pi(G\square H,(a,b))\le \pi(G,a)\pi(H,b)$,
+\end{quote}
+is logically equivalent to the single inequality $\pi(C_5\square C_5,(0,0))\le 25$ (\texttt{Prepub.TwoFar.iff\_square}).
+\end{theorem}
+
+\begin{proof}[Proof summary]
+Necessity is immediate since $|L_2(C_5,0)|=2$ and $\pi(C_5,0)=5$. For sufficiency, let $(G,r)$ have $|L_2(G,r)|\le 2$ and let $(H,b)$ be any rooted graph satisfying rooted odd two-pebbling. In \texttt{GateCover.lean}, an unused gate row whose rounded-half sum exceeds its partner cap $q$ immediately delivers~$2$ pebbles and wins; otherwise sweeping all pairs to the root row loses at most~$q$ upon deletion. Consequently, a template mapping into $(G,r)$ may omit arbitrarily many gates, after which a weak-cover theorem bounds the product price by the number of distinct image vertices. Using additional gate copies when the price excess pays for them (\texttt{GateCopies.lean}), handling a far leaf via the published graph $D_m$ (\texttt{GateLeaf.lean}), and mapping adjacent far vertices with distinct exits onto a $5$-cycle through the root (\texttt{Pentagonal.lean}), \texttt{Prepub.TwoFar.reduction} proves $\pi(G\square H,(r,b))\le \pi(G,r)\pi(H,b)$ whenever $\pi(C_5\square C_5,(0,0))\le 25$. Applying this reduction in both coordinates (since both factors satisfy rooted odd two-pebbling) establishes the equivalence.
+\end{proof}
+
+\section{The pentagon square and its restricted three-stage schedule}\label{sec:c5c5}
+
+To close Theorem~\ref{thm:two-far-reduction} without appealing to an external theorem on $C_5\square C_5$ (though the axis-split idea was inspired by Herscovici and Higgins~\cite{hh_c5}), the Lean suite proves $\pi(C_5\square C_5,(0,0))=25$ directly from self-contained row estimates and transfers.
+
+\begin{theorem}[Exact pentagon square price and two-nonneighbor products; Core Lean]\label{thm:pent-square}
+One has $\pi(C_5\square C_5,(0,0))=25$ (\texttt{Prepub.Cycle.square25}, \texttt{Prepub.Cycle.pent\_square\_exact}). Consequently:
+\begin{enumerate}
+  \item For all connected rooted graphs $(G,a),(H,b)$ with $|L_2(G,a)|\le 2$ and $|L_2(H,b)|\le 2$, $\pi(G\square H,(a,b))\le \pi(G,a)\pi(H,b)$ (\texttt{Prepub.TwoFar.rooted}).
+  \item If every vertex of $G$ and every vertex of $H$ has at most two nonneighbors, then $\pi(G\square H)\le \pi(G)\pi(H)$ (\texttt{Prepub.TwoFar.global\_product}).
+\end{enumerate}
+\end{theorem}
+
+The Lean declaration \texttt{Prepub.Cycle.square25} states the \emph{unrestricted} bound $\pi(C_5\square C_5,(0,0))\le 25$. Inspecting the proof across the six modules \texttt{PentRow}, \texttt{PentBox}, \texttt{PentCuts}, \texttt{PentSides}, \texttt{PentFinish}, and \texttt{PentSquare} reveals that it establishes a stronger \emph{coordinate-restricted} conclusion.
+
+\begin{proposition}[Restricted $\VHV\lor\HVH$ reading of the $C_5\square C_5$ proof; written]\label{prop:pent-vhv}
+Every board $X$ of mass at least~$25$ on $C_5\square C_5$ solves $(0,0)$ in alternating three-stage order $\VHV$ or $\HVH$.
+\end{proposition}
+
+\begin{proof}
+Label the five rows of $C_5\square C_5$ cyclically as $A,B,C,D,E$, with target $(0,0)$ in row~$A$ and lowercase letters denoting row masses. For a row board $R$ on $C_5$ with mass $t$, center pile $z=R(0)$, and $P=Q(R)$ pairs, \texttt{PentRow.gives} delivers simultaneously to position~$0$ at least
+\[
+  \mathrm{val}(R)=\max\bigl(z,\;\lfloor (t+3z-1)/4\rfloor,\;2\cdot\mathbf{1}_{t-P\ge 6}\bigr).
+\]
+In \texttt{PentBox.lean}, the predicate \texttt{Bad}$(A,B,C,D,E)$ asserts that the board fails to solve $(0,0)$. It yields two kinds of deductions:
+\begin{itemize}
+  \item \emph{Two-stage $\HV$ bounds (\texttt{Bad.column}, \texttt{Bad.cap}):} delivering $\mathrm{val}$ independently inside each row (purely horizontal~$H$) and then failing to solve~$0$ in the target column (purely vertical~$V$) forces $\mathrm{val}(A)=0$, $\sum\mathrm{val}\le 4$, $2\mathrm{val}(B)+\mathrm{val}(C)+\lfloor\mathrm{val}(D)/2\rfloor\le 3$, and the reflected bound $2\mathrm{val}(E)+\mathrm{val}(D)+\lfloor\mathrm{val}(C)/2\rfloor\le 3$.
+  \item \emph{Vertical Stage-1 transfers (\texttt{Bad.step10}, \texttt{Bad.step21}, \texttt{Bad.step23}, \texttt{Bad.step12}):} each transfer pushes a subboard of pairs between two adjacent rows using \texttt{reach\_push\_fibre\_sub}, which consists exclusively of vertical moves~$V$ along $C_5$.
+\end{itemize}
+Crucially, in \texttt{PentCuts.lean}, \texttt{PentSides.lean}, and \texttt{PentFinish.lean}, every deduction of a numerical constraint applies zero or more vertical transfers \texttt{stepij} \emph{first} (all inside Stage~1,~$V$), and only then invokes \texttt{Bad.cap} (independent row harvests in~$H$, followed by a column failure in~$V$). No vertical transfer is ever applied after a horizontal row harvest. Thus every inequality proved for \texttt{Bad}$(A,B,C,D,E)$ holds under the weaker assumption that $X$ fails $\VHV$ order (with distinct transfer choices yielding \emph{alternative} $\VHV$ plays from~$X$, never concatenated after row harvests).
+
+Let $\mathrm{axis}_0(X)=\sum_{j=0}^4 X(0,j)$ be the mass of row~$A$ (row~$0$), and let $X^\top(i,j)=X(j,i)$ be the transpose, so $\mathrm{axis}_0(X^\top)=\sum_{i=0}^4 X(i,0)$ is the mass of the target column (column~$0$). From \texttt{PentCuts}--\texttt{PentFinish}, failing $\VHV$ on a mass-$25$ board $X$ implies:
+\begin{align*}
+  \mathrm{axis}_0(X^\top) &\le 3, &
+  \mathrm{axis}_0(X)\le 3 &\Rightarrow \mathrm{axis}_0(X^\top)\le 1, \\
+  \mathrm{axis}_0(X)\le 1 &\Rightarrow \mathrm{axis}_0(X^\top)=0, &
+  \mathrm{axis}_0(X) &\neq 0.
+\end{align*}
+If $X$ also fails $\HVH$, then $X^\top$ fails $\VHV$, so the same four implications hold with $X$ and $X^\top$ swapped. Combining $\mathrm{axis}_0(X)\le 3$ (from $X^\top$), $\mathrm{axis}_0(X^\top)\le 1$ (from $X$), and $\mathrm{axis}_0(X)=0$ (from $X^\top$) contradicts $\mathrm{axis}_0(X)\neq 0$ (from $X$). Hence $X$ wins in $\VHV$ order or in $\HVH$ order.
+\end{proof}
+
+\begin{remark}
+We distinguish explicitly between Proposition~\ref{prop:pent-vhv} (a written proof verifying the coordinate order of the Lean derivations) and Theorem~\ref{thm:pent-square} (whose unrestricted statement is kernel-checked in Lean). Proposition~\ref{prop:pent-vhv} is independent of the integer-certificate framework of Section~\ref{sec:odd-tori}.
+\end{remark}
+
+\section{Odd-harvest laws at radius at most two}\label{sec:harvest}
+
+Positive-surplus products of radius at most two rely on a single-factor rounded-half harvest inequality whose baseline depends only on the order $|V(G)|$, not on the surplus $\pi(G,r)-|V(G)|$.
+
+\begin{theorem}[Basic rounded-half harvest law; Lean extension]\label{thm:harvest-basic}
+Let $(G,r)$ be a finite connected rooted graph with $\ecc_G(r)\le 2$, and let $C$ be a board on $G$ with $h_r(C)\le t$. Then
+\[
+  u(C) + 1 \le |V(G)| + 2t.
+\]
+\end{theorem}
+
+\begin{proof}
+Define the potential
+\[
+  \Phi(C) = 2C(r) + \sum_{w\in L_1} C(w) + \sum_{x\in L_2}\left(1+\left\lfloor\frac{C(x)}{2}\right\rfloor\right).
+\]
+Pointwise comparison gives $u(C)\le \Phi(C)$: at~$r$, $\lceil c/2\rceil\le 2c$ (strict for $c\ge 1$); at $w\in L_1$, $\lceil c/2\rceil\le c$ (strict for $c\ge 2$); at $x\in L_2$, $\lceil c/2\rceil\le 1+\lfloor c/2\rfloor$ (strict when $c$ is even). Every inward move preserves $\Phi$: firing $w\in L_1\to r$ changes $\Phi_w+\Phi_r$ by $-2+2=0$, and firing $x\in L_2\to w\in L_1$ changes $\Phi_x+\Phi_w$ by $-1+1=0$. Repeatedly execute inward moves from any non-root vertex holding at least~$2$ pebbles until reaching a board $E$ with $E(v)\le 1$ for all $v\neq r$. Since $E(r)\le h_r(C)\le t$, we have
+\[
+  u(C) \le \Phi(C) = \Phi(E) \le 2t + (|V(G)|-1),
+\]
+proving the inequality. (Formalized as \texttt{PaperN.harvest} in \texttt{HarvestN.lean}, separately from the $45$-module core suite.)
+\end{proof}
+
+Theorem~\ref{thm:harvest-basic} does not formalize the equality case. We now give a short, self-contained written proof of the sharp equality gap under the exact no-first-layer-separator condition.
+
+\begin{theorem}[Sharp odd-harvest gap law; written]\label{thm:u2-strict}
+Let $(H,b)$ be a finite connected simple rooted graph of order $h$ with $\ecc_H(b)\le 2$ such that \emph{no vertex $w\in L_1(H,b)$ separates any vertex $v\in L_2(H,b)$ from~$b$ in~$H$} (equivalently, $H-w$ contains a path from $v$ to~$b$ for every $w\in L_1$ and $v\in L_2$). Then for every board $F\in\mathbb{Z}_{\ge 0}^{V(H)}$,
+\begin{equation}\label{eq:u2-gap}
+  u(F) \le (h-2) + 2h_b(F) + \mathbf{1}_{F=\mathbf{1}_{V(H)\setminus\{b\}}},
+\end{equation}
+where $\mathbf{1}_{V(H)\setminus\{b\}}$ denotes the board with $0$ at~$b$ and~$1$ on every other vertex.
+\end{theorem}
+
+\begin{proof}
+Let $t=h_b(F)$. By Theorem~\ref{thm:harvest-basic}, $u(F)\le h-1+2t$, so it suffices to show that equality $u(F)=h-1+2t$ forces $F=\mathbf{1}_{V(H)\setminus\{b\}}$.
+
+Assume $u(F)=h-1+2t$. Using the potential $\Phi$ of Theorem~\ref{thm:harvest-basic}, we have $u(F)=\Phi(F)=\Phi(E)=h-1+2t$ for \emph{every} reduced board $E$ reached from $F$ by inward moves (with $E(v)\le 1$ for all $v\neq b$). Equality in $u(F)=\Phi(F)$ forces:
+\begin{enumerate}
+  \item $F(b)=0$, $F(w)\le 1$ for every $w\in L_1$, and $F(x)$ is \emph{odd} for every $x\in L_2$.
+\end{enumerate}
+Moreover, equality in $\Phi(E)=h-1+2t$ forces $E(b)=t$ and $E(w)=1$ for every $w\in L_1$ (and $E(x)=1$ for every $x\in L_2$, since $F(x)$ starts odd and drops by~$2$ per move).
+
+\emph{Case 1: $F(x)\le 1$ for all $x\in L_2$.} Since $F(x)$ is odd, $F(x)=1$ for all $x\in L_2$. No inward move is available, so $E=F$; hence $F(w)=1$ for every $w\in L_1$, and with $F(b)=0$ we obtain $F=\mathbf{1}_{V(H)\setminus\{b\}}$.
+
+\emph{Case 2: Some $x\in L_2$ satisfies $F(x)\ge 2$.} Since $F(x)$ is odd, $F(x)\ge 3$. Choose any gate $w\in N_1(x)$, reserve one pair at~$x$, and run inward moves on $F-2e_x$ until reaching a board $E_0$ with $E_0(v)\le 1$ for all $v\neq b$. Put $D=E_0+2e_x$, which is reachable from~$F$ by legal inward moves and satisfies $D(x)=3$ and $D(v)=E_0(v)\in\{0,1\}$ for all $v\in V(H)\setminus\{b,x\}$ (in particular $D(v)=1$ for all $v\in L_2\setminus\{x\}$, since all far counts remain odd). Fire the reserved pair $2@x\to 1@w$ from~$D$:
+\begin{itemize}
+  \item If $D(w)=1$, then $w$ rises to~$2$ and fires to~$b$, producing a reduced board $E$ with $E(w)=0$, contradicting $E(w)=1$.
+  \item Hence $D(w)=0$, and firing $2@x\to 1@w$ produces a reduced board $E$ with $E(v)=1$ for all $v\neq b$ and $E(b)=t$. Therefore $D(b)=t$, $D(x)=3$, $D(w)=0$, and $D(v)=1$ for \emph{every} $v\in V(H)\setminus\{b,x,w\}$.
+\end{itemize}
+By hypothesis, $H-w$ contains a path from~$x$ to~$b$. Let $x=v_0,v_1,\dots,v_m=b$ ($m\ge 2$) be a shortest (hence simple) path from~$x$ to~$b$ in $H-w$. Every internal vertex $v_1,\dots,v_{m-1}$ lies in $V(H)\setminus\{b,x,w\}$ and holds~$1$ pebble in~$D$, while $v_0=x$ holds~$3\ge 2$ pebbles. Executing the relay $v_0\to v_1\to\dots\to v_{m-1}\to b$ is legal (each arrival raises $v_j$ from~$1$ to~$2$, enabling the next move) and increases the pebble count at~$b$ from $t$ to $t+1$, contradicting $h_b(F)=t$.
+\end{proof}
+
+\begin{remark}[Sharpness of the separator hypothesis]
+The no-$L_1$-separator hypothesis in Theorem~\ref{thm:u2-strict} is exact. On the path $P_3=0{-}1{-}2$ rooted at $b=0$ ($h=3$), the gate $1\in L_1$ separates $2\in L_2$ from~$0$. The board $F=(0,0,3)$ satisfies $h_0(F)=0$ and $u(F)=2>(h-2)+2h_0(F)=1$, violating~\eqref{eq:u2-gap}. Note also that every $2$-connected rooted graph and every root-wedge $B_1\vee_b\dots\vee_b B_k$ of copies of $K_2$ and $2$-connected blocks (with root eccentricity at most~$2$) has no $L_1$-separator of $L_2$ from~$b$.
+\end{remark}
+
+\section{Positive-surplus products at root eccentricity at most two}\label{sec:ecc2}
+
+Throughout this section, let $(G,a)$ and $(H,b)$ be finite connected simple rooted graphs of orders $g,h\ge 1$, rooted prices $p=\pi(G,a)=g+\alpha$ and $q=\pi(H,b)=h+\beta$ ($\alpha,\beta\ge 0$), and eccentricities $\ecc_G(a)\le 2$ and $\ecc_H(b)\le 2$.
+
+\begin{theorem}[Universal three-stage $\VHV$ dominator inequality; written]\label{thm:ecc2-vhv}
+Let $C\in\mathbb{Z}_{\ge 0}^{V(G\square H)}$ be a board of mass $pq$ that fails to solve $(a,b)$ under $\VHV$ order, with target-column mass $|C|_{G\times\{b\}}=p-1-x$ ($0\le x\le p-1$) and target-row mass $|C|_{\{a\}\times H}=q-1-y$ ($0\le y\le q-1$). For every subset $S\subseteq L_1(G,a)$ that dominates $L_2(G,a)$ (meaning $N_G(u)\cap S\neq\emptyset$ for all $u\in L_2(G,a)$), setting $c_1(S)=\sum_{u_0\in S}C(u_0,b)$, we have
+\begin{equation}\label{eq:vhv-dom}
+  \alpha(h-1)+\beta(g-1)+\alpha\beta+1 \le 2\min\bigl(|S|-c_1(S),\,x\bigr)+x.
+\end{equation}
+In particular, a minimum dominating set $S\subseteq L_1(G,a)$ satisfies $|S|\le\min(|L_1(G,a)|,|L_2(G,a)|)$, so $2|S|\le g-1$.
+\end{theorem}
+
+\begin{proof}
+Since $C$ loses, $C(a,b)=0$. Write $C_b=C|_{G\times\{b\}}$, $C_a=C|_{\{a\}\times H}$, and for each $u\in V(G)\setminus\{a\}$ let $\tilde C^{(u)}$ be the board on~$H$ given by $\tilde C^{(u)}(b)=0$ and $\tilde C^{(u)}(v)=C(u,v)$ for $v\neq b$, with harvest $\tilde k_u=h_b(\tilde C^{(u)})$. The interior mass is
+\[
+  I = \sum_{u\neq a}|\tilde C^{(u)}| = pq-(p-1-x)-(q-1-y) = (g-1)(h-1)+\alpha(h-1)+\beta(g-1)+\alpha\beta+1+x+y.
+\]
+Choose a parent map $\psi\colon L_2(G,a)\to S$ with $\psi(u)\in N_G(u)\cap S$ (taking $S=\emptyset$ if $L_2(G,a)=\emptyset$). In \emph{Stage~1 ($V$: $L_2\to S$)}, move $\lfloor C(u,v)/2\rfloor$ pairs $(u,v)\to(\psi(u),v)$ for all $u\in L_2$ and $v\neq b$. Because $L_2$ and $S\subseteq L_1$ are disjoint, these moves are simultaneously legal, leave $C_b$ and $C_a$ intact, and produce on each row $u_0\in L_1$ the boosted board
+\[
+  B^{(u_0)}(v) = C(u_0,v)+\sum_{u\in\psi^{-1}(u_0)}\left\lfloor\frac{C(u,v)}{2}\right\rfloor\quad (v\neq b),\qquad B^{(u_0)}(b)=0,
+\]
+with $B^{(u_1)}=\tilde C^{(u_1)}$ for all $u_1\in L_1\setminus S$ and
+\begin{equation}\label{eq:boost-mass}
+  \sum_{u_0\in L_1}|B^{(u_0)}| = \sum_{u_0\in L_1}|\tilde C^{(u_0)}| + \sum_{u\in L_2} Q(\tilde C^{(u)}).
+\end{equation}
+We now consider three \emph{alternative} legal continuations starting from~$C$ (no pebble is spent twice in one play):
+\begin{enumerate}
+  \item \emph{Continuation~A ($\VHV$ on $S$):} execute Stage~1, then simultaneously harvest $h_b(B^{(u_0)})$ pebbles inside $\{u_0\}\times H$ to $(u_0,b)$ for each $u_0\in S$. Each $(u_0,b)$ is adjacent to $(a,b)$, so $C(u_0,b)+h_b(B^{(u_0)})\le 1$, and total mass on $G\times\{b\}$ stays at most $p-1=|C_b|+x$. Thus $\sum_{u_0\in S} h_b(B^{(u_0)})\le \min(|S|-c_1(S),x)$.
+  \item \emph{Continuation~B (sweep $L_2\to L_1\to C_a$, purely $V$):} execute Stage~1, then move $\lfloor B^{(u_0)}(v)/2\rfloor$ pairs $(u_0,v)\to(a,v)$ for all $u_0\in L_1$ and $v\neq b$. Total mass on $\{a\}\times H$ stays at most $q-1=|C_a|+y$, giving $\sum_{u_0\in L_1} Q(B^{(u_0)})\le y$.
+  \item \emph{Continuation~C ($\HV$ on $V(G)\setminus(\{a\}\cup S)$):} without Stage~1, simultaneously harvest $\tilde k_u$ inside $\{u\}\times H$ to $(u,b)$ for all $u\notin\{a\}\cup S$. This yields $\sum_{u_1\in L_1\setminus S}\tilde k_{u_1}+\sum_{u\in L_2}\tilde k_u\le x$.
+\end{enumerate}
+Note that Continuation~B is purely vertical (hence a special case of $\VHV$ with empty $H$-stage), and Continuation~C is $\HV$ (a special case of $\VHV$ with empty first $V$-stage). Applying Theorem~\ref{thm:harvest-basic} statically to $B^{(u_0)}$ ($u_0\in L_1$) and $\tilde C^{(u)}$ ($u\in L_2$) and summing over all $g-1$ rows, using~\eqref{eq:boost-mass} and $|F|-Q(F)=u(F)$, yields
+\begin{align*}
+  I - y &\le I - \sum_{u_0\in L_1} Q(B^{(u_0)}) = \sum_{u_0\in L_1} u(B^{(u_0)}) + \sum_{u\in L_2} u(\tilde C^{(u)}) \\
+        &\le (g-1)(h-1) + 2\sum_{u_0\in S} h_b(B^{(u_0)}) + 2\left(\sum_{u_1\in L_1\setminus S}\tilde k_{u_1}+\sum_{u\in L_2}\tilde k_u\right) \\
+        &\le (g-1)(h-1) + 2\min(|S|-c_1(S),x) + 2x.
+\end{align*}
+Substituting the formula for $I$ and subtracting $(g-1)(h-1)+x$ gives~\eqref{eq:vhv-dom}. Both $L_1$ and any choice of one neighbor in $L_1$ per vertex of $L_2$ dominate $L_2$, so a minimum dominating set satisfies $|S|\le\min(|L_1|,|L_2|)$ and hence $2|S|\le |L_1|+|L_2|=g-1$.
+\end{proof}
+
+\begin{corollary}[Unconditional positive-surplus closures at $\ecc\le 2$; written]\label{cor:ecc2-uncond}
+Let $(G,a)$ and $(H,b)$ be finite connected rooted graphs with $\ecc_G(a)\le 2$ and $\ecc_H(b)\le 2$. Then $\pi(G\square H,(a,b))\le pq$ holds in $\VHV$ or $\HVH$ order whenever any of the following holds:
+\begin{enumerate}
+  \item $\alpha\ge 1$ and $\beta\ge 1$;
+  \item $\alpha=0$ and $\beta\ge 2$ (or symmetrically $\beta=0$ and $\alpha\ge 2$);
+  \item $\ecc_G(a)\le 1$, $\alpha=0$, and $\beta\ge 1$ (in particular, all prisms $K_2\square H$ with $\ecc_H(b)\le 2$ and $\beta\ge 1$).
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+In~(1), swap $(G,a)$ and $(H,b)$ if needed so that $h\ge g$. Then $2|S|\le g-1$ and $x\le g-1+\alpha$, so~\eqref{eq:vhv-dom} gives
+\[
+  \alpha(h-1)+\beta(g-1)+\alpha\beta+1 \le 2(g-1)+\alpha,
+\]
+i.e., $\alpha(h-g)+(\alpha+\beta-2)(g-1)+\alpha(\beta-1)+1\le 0$, impossible since the left-hand side is at least~$1$. In~(2), $x\le g-1$ and $2|S|\le g-1$ give $\beta(g-1)+1\le 2(g-1)$, impossible for $\beta\ge 2$. In~(3), $L_2(G,a)=\emptyset$ so $|S|=0$, and~\eqref{eq:vhv-dom} gives $\beta(g-1)+1\le x\le g-1$, impossible for $\beta\ge 1$.
+\end{proof}
+
+The sole remaining pair with $\alpha+\beta\ge 1$ and $\ecc_G(a),\ecc_H(b)\le 2$ is $(\alpha,\beta)=(0,1)$ with $\ecc_G(a)=\ecc_H(b)=2$. Combining Theorem~\ref{thm:u2-strict} with an \emph{active-row} choice of~$S$ yields the following theorem, which preserves the no-first-layer-separator hypothesis explicitly.
+
+\begin{theorem}[Mixed-surplus active-row $\VHV$ theorem; written]\label{thm:ecc2-mixed}
+Let $(G,a)$ be a finite connected rooted Class-0 graph ($\alpha=0$, $p=g\ge 1$) with $\ecc_G(a)\le 2$, and let $(H,b)$ be a finite connected rooted graph with $\ecc_H(b)\le 2$ and $q=h+\beta$ ($\beta\ge 0$).
+\begin{enumerate}
+  \item[(a)] If $\beta\ge 1$ (including $(\alpha,\beta)=(0,1)$) and \emph{no vertex of $L_1(H,b)$ separates any vertex of $L_2(H,b)$ from~$b$ in~$H$} (in particular, if $(H,b)$ is $2$-connected or any root-wedge of copies of $K_2$ and $2$-connected blocks), then every mass-$g(h+\beta)$ board solves $(a,b)$ in $\VHV$ order; hence $\pi(G\square H,(a,b))\le g(h+\beta)$.
+  \item[(b)] If $\beta=1$, $h<g$, and \emph{no vertex of $L_1(G,a)$ separates any vertex of $L_2(G,a)$ from~$a$ in~$G$}, then every mass-$g(h+1)$ board solves $(a,b)$ in $\HVH$ order; hence $\pi(G\square H,(a,b))\le g(h+1)$ (even if $H$ has an $L_1$-cut-vertex, such as $H=P_3$ when $g\ge 4$).
+  \item[(c)] If $\beta=0$ and no vertex of $L_1(H,b)$ separates any vertex of $L_2(H,b)$ from~$b$ in~$H$, then every board $C$ failing $\VHV$ order satisfies $|C|\le gh+g-2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We prove (a) and (c) together. If $g=1$, then $\pi(K_1\square H,(a,b))=h+\beta=g(h+\beta)$ and every losing board has mass at most $h-1=gh+g-2$ when $\beta=0$. Assume $g\ge 2$. Let $C$ fail $\VHV$ order with mass $|C|=gh-1+E$ ($E\in\mathbb{Z}$), target-column mass $|C_b|=g-1-x$ ($0\le x\le g-1$), and target-row mass $|C_a|=h-1+\beta-y$ ($0\le y\le h-1+\beta$). Then the interior mass satisfies
+\[
+  I = \sum_{u\neq a}|\tilde C^{(u)}| = (g-1)(h-1) + (E-\beta) + x + y.
+\]
+Define the \emph{active far-row set}
+\[
+  U_{\mathrm{act}} = \bigl\{u\in L_2(G,a) : \tilde C^{(u)} \neq \mathbf{1}_{V(H)\setminus\{b\}}\bigr\}.
+\]
+For each $u\in U_{\mathrm{act}}$, pick a gate $\psi(u)\in N_G(u)\cap L_1(G,a)$, and set $S=\psi(U_{\mathrm{act}})\subseteq L_1(G,a)$. Thus $|S|\le |U_{\mathrm{act}}|$. Form boosted row boards $B^{(u_0)}$ ($u_0\in L_1(G,a)$) by Stage~1 ($V$: $U_{\mathrm{act}}\to S$), moving $\lfloor C(u,v)/2\rfloor$ pairs $(u,v)\to(\psi(u),v)$ for $u\in U_{\mathrm{act}}$, $v\neq b$. Consider three \emph{alternative} legal continuations from~$C$ (each contained in $\VHV$):
+\begin{itemize}
+  \item \emph{Continuation~A ($\VHV$ on $S$):} gives $h_b(B^{(u_0)})\le 1$ for every $u_0\in S$.
+  \item \emph{Continuation~B (sweep $L_2\to L_1\to C_a$, purely $V$):} gives $\sum_{u_0\in L_1} Q(B^{(u_0)})\le y$.
+  \item \emph{Continuation~C ($\HV$ on all $u\neq a$):} gives $\sum_{u\neq a}\tilde k_u\le x\le g-1$ and $\tilde k_{u_1}\le 1$ for all $u_1\in L_1$.
+\end{itemize}
+Applying Theorem~\ref{thm:u2-strict} across the partition $V(G)\setminus\{a\}=S\sqcup(L_1\setminus S)\sqcup U_{\mathrm{act}}\sqcup(L_2\setminus U_{\mathrm{act}})$:
+\begin{enumerate}
+  \item For $u_0\in S$: since $h_b(B^{(u_0)})\le 1$ and $h_b(\mathbf{1}_{V(H)\setminus\{b\}})=0$, checking $h_b=0$ and $h_b=1$ separately gives $u(B^{(u_0)})\le (h-1)+1$.
+  \item For $u\in U_{\mathrm{act}}$: since $\tilde C^{(u)}\neq\mathbf{1}_{V(H)\setminus\{b\}}$, $u(\tilde C^{(u)})\le (h-1)+2\tilde k_u-1$.
+  \item For $u\in L_2\setminus U_{\mathrm{act}}$: $\tilde C^{(u)}=\mathbf{1}_{V(H)\setminus\{b\}}$, so $|\tilde C^{(u)}|=h-1$ and $Q(\tilde C^{(u)})=\tilde k_u=0$.
+  \item For $u_1\in L_1\setminus S$: $B^{(u_1)}=\tilde C^{(u_1)}$ and $\tilde k_{u_1}\in\{0,1\}$, so $u(B^{(u_1)})\le (h-1)+\tilde k_{u_1}$ in both cases.
+\end{enumerate}
+Summing over all $g-1$ rows cancels $\sum_{u\in U_{\mathrm{act}}}Q(\tilde C^{(u)})$ identically and yields
+\[
+  I - y \le I - \sum_{u_0\in L_1}Q(B^{(u_0)}) \le (g-1)(h-1) + \bigl(|S|-|U_{\mathrm{act}}|\bigr) + 2\sum_{u\in U_{\mathrm{act}}}\tilde k_u + \sum_{u_1\in L_1\setminus S}\tilde k_{u_1}.
+\]
+Subtracting $(g-1)(h-1)+x$ and using $|S|\le |U_{\mathrm{act}}|$ and $\sum_{u\neq a}\tilde k_u\le x\le g-1$ gives
+\[
+  E - \beta \le \bigl(|S|-|U_{\mathrm{act}}|\bigr) + \sum_{u\in U_{\mathrm{act}}}\tilde k_u + \left(\sum_{u\in U_{\mathrm{act}}}\tilde k_u+\sum_{u_1\in L_1\setminus S}\tilde k_{u_1}-x\right) \le \sum_{u\in U_{\mathrm{act}}}\tilde k_u \le x \le g-1.
+\]
+Hence $E\le \beta+g-1$. For~(a), a board of mass $g(h+\beta)$ has $E=g\beta+1$, forcing $(\beta-1)(g-1)+1\le 0$, a contradiction for all $\beta\ge 1, g\ge 1$. For~(c), $\beta=0$ gives $E\le g-1$, i.e., $|C|\le gh+g-2$.
+
+For~(b), apply the transposed argument ($\HVH$ order) with Theorem~\ref{thm:u2-strict} on the columns $(G,a)$. For a mass-$g(h+1)$ board failing $\HVH$, let $V_{\mathrm{act}}=\{v\in L_2(H,b) : \tilde C_v\neq\mathbf{1}_{V(G)\setminus\{a\}}\}$, pick $\phi\colon V_{\mathrm{act}}\to T\subseteq L_1(H,b)$ ($|T|\le |V_{\mathrm{act}}|$), and boost columns $D_w$ ($w\in L_1(H,b)$). Here $I-x=(g-1)(h-1)+g+y$, and the three alternative continuations give $h_a(D_w)\le 1$ ($w\in T$), $\sum_{w\in L_1(H,b)}Q(D_w)\le x$, and $\sum_{v\neq b}\tilde t_v\le y\le h$ (with $\tilde t_w\le 1$ on $L_1(H,b)$). Summing yields $g\le (|T|-|V_{\mathrm{act}}|)+\sum_{v\in V_{\mathrm{act}}}\tilde t_v\le y\le h$, contradicting $h<g$.
+\end{proof}
+
+We conclude this section with an explicit mixed-surplus witness at $(\alpha,\beta)=(0,1)$ demonstrating that two-stage schedules ($\HV$ and $\VH$) are genuinely insufficient even for $2$-connected eccentricity-$2$ graphs. To avoid confusion with the six-vertex path $P_6$, we denote the six-vertex single-chord pyramid by $Q_6$: its vertex set is $\{0,1,2,3,4,5\}$, its edges are $\{01,02,13,25,34,45,14\}$, and its root is $b=0$ (Figure~\ref{fig:q6}). One checks directly that $Q_6$ is connected, $\ecc_{Q_6}(0)=2$, and $\pi(Q_6,0)=7$ (so $\beta=1$; the board $3e_3+3e_5$ fails at mass~$6$, and every mass-$7$ board solves~$0$).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0, every node/.style={circle,draw=ink,fill=white,minimum size=6.2mm,inner sep=0pt,font=\small}]
+  \node[fill=teal!15,draw=teal,thick] (v0) at (0,0) {$0$};
+  \node (v1) at (-1.3,1.0) {$1$};
+  \node (v2) at (1.3,1.0) {$2$};
+  \node (v3) at (-1.9,2.2) {$3$};
+  \node (v4) at (0,2.45) {$4$};
+  \node (v5) at (1.9,2.2) {$5$};
+  \draw[ink,thick] (v0)--(v1) (v0)--(v2) (v1)--(v3) (v2)--(v5) (v3)--(v4) (v4)--(v5) (v1)--(v4);
+\end{tikzpicture}
+\caption{The six-vertex single-chord pyramid $Q_6$ rooted at $b=0$, with $\ecc_{Q_6}(0)=2$ and $\pi(Q_6,0)=7$ (distinct from the six-vertex path $P_6$).}
+\label{fig:q6}
+\end{figure}
+
+\begin{proposition}[$28$-pebble separation witness on $C_4\square Q_6$; exact replay]\label{prop:c4q6-witness}
+On $C_4\square Q_6$ rooted at $(0,0)$, with $\pi(C_4,0)=4$, $\pi(Q_6,0)=7$, and budget $pq=28$, consider the mass-$28$ board
+\[
+  C = \begin{pmatrix}
+    0 & 0 & 0 & 0 & 0 & 0 \\
+    0 & 1 & 1 & 1 & 1 & 1 \\
+    0 & 0 & 0 & 11 & 0 & 7 \\
+    0 & 1 & 1 & 1 & 1 & 1
+  \end{pmatrix}
+\]
+(rows indexed by $C_4=\{0,1,2,3\}$, columns indexed by $Q_6=\{0,1,2,3,4,5\}$). Then:
+\begin{enumerate}
+  \item \emph{Both two-stage schedules fail:} exact row harvests on $Q_6$ are $(0,0,3,0)$, which fails to solve~$0$ on $C_4$ ($\HV$ fails); exact column harvests on $C_4$ are $(0,0,0,3,0,2)$, which fails to solve~$0$ on $Q_6$ ($\VH$ fails).
+  \item \emph{A reordered $14$-move $\VHV$ sequence wins:}
+  \begin{itemize}
+    \item \emph{Stage~1 ($V$, $1$ move):} $(2,3)\to(1,3)$, leaving $9$ at $(2,3)$ and raising $(1,3)$ to~$2$.
+    \item \emph{Stage~2 ($H$, $11$ moves, all within rows $1$ and $2$):} four moves $(2,3)\to(2,1)$ and two moves $(2,1)\to(2,0)$; two moves $(2,5)\to(2,2)$ and one move $(2,2)\to(2,0)$; one move $(1,3)\to(1,1)$ and one move $(1,1)\to(1,0)$. This leaves $(2,0)$ at~$3$ and $(1,0)$ at~$1$.
+    \item \emph{Stage~3 ($V$, $2$ moves, target column~$0$):} $(2,0)\to(1,0)$ (raising $(1,0)$ to~$2$), followed by $(1,0)\to(0,0)$ (placing $1$ pebble at $(0,0)$).
+  \end{itemize}
+\end{enumerate}
+\end{proposition}
+
+\noindent Every move legality condition, both exact two-stage failures, and the reordered $14$-move $\VHV$ win are verified independently by \texttt{verify.py}.
+
+\section{Exact integer-certified odd tori}\label{sec:odd-tori}
+
+Write $p_k=\pi(C_{2k+1},0)=(4\cdot 2^k-(-1)^k)/3$ for the rooted pebbling number of an odd cycle ($p_2=5$, $p_3=11$, $p_4=21$)~\cite{hhh}. We certify two-stage and three-stage closures for the five odd tori with $2\le k\le h\le 4$ and $(k,h)\neq(2,2)$ (the base pair $C_5\square C_5$ having been settled in Theorem~\ref{thm:pent-square} and Proposition~\ref{prop:pent-vhv}) using purely integer Farkas duals and complete finite disjunctions, verified by a standalone pure-Python exact checker with no linear-programming solver dependency.
+
+\begin{lemma}[Odd-cycle affine split inequalities; written]\label{lem:odd-split}
+Let $c=(c_0,\dots,c_{2k})$ be a board on $C_{2k+1}$ ($k\ge 2$) with $h_0(c)\le q$ ($q\in\mathbb{Z}_{\ge 0}$). Set $d=2^k$, $z=dc_0$, $L=\sum_{i=1}^k 2^{k-i}c_i$, and $R=\sum_{i=1}^k 2^{k-i}c_{2k+1-i}$. Then all five base inequalities hold:
+\[
+  c_0\le q,\qquad
+  \sum_{i=0}^{2k} c_i + (d-1)c_0 \le dq + p_k - 1,\qquad
+  z+L+R \le dq + 2d - 2,
+\]
+\[
+  2(z+L)+c_{k+1} \le 2d(q+1)-1,\qquad
+  2(z+R)+c_k \le 2d(q+1)-1.
+\]
+Moreover, setting $a=\lfloor L/d\rfloor$ and $b=q-a-c_0$, we have $0\le a\le q$ and
+\[
+  da \le L \le d(a+1)-1,\qquad
+  R \le d(b+1)-1,
+\]
+\[
+  2L+c_{k+1} \le 2d(a+1)+db-1,\qquad
+  2R+c_k \le 2d(b+1)+da-1.
+\]
+\end{lemma}
+
+\begin{proof}
+Write $L=da_L+r_L$ and $R=da_R+r_R$ with $0\le r_L,r_R\le d-1$. Disjoint inward sweeps along the two sides deliver $c_0+a_L+a_R\le q$, so $c_0\le q$, $a=a_L\in\{0,\dots,q\}$, $a_R\le b$, and $z+L+R\le dq+2d-2$.
+
+For the rounded-mass inequality, let $c'=c-c_0 e_0$, so $h_0(c')\le r=q-c_0$. Set $\delta_L=L-\sum_{i=1}^k c_i\ge 0$ and $\delta_R=R-\sum_{i=k+1}^{2k}c_i\ge 0$. If $a_L+a_R\le r-1$, then $|c'|\le L+R\le d(r-1)+2d-2<dr+p_k-1$. Otherwise $a_L+a_R=r$. Since $L-2\delta_L=c_k+\sum_{i=1}^{k-1}(2-2^{k-i})c_i\le c_k$, pushing $t_0=d-r_R$ pairs from $k$ to $k+1$ would succeed (delivering $a_L+(a_R+1)=r+1$) unless $\min(c_k,r_L)\le 2(d-r_R)-1$; either way $r_L+2r_R\le 2d-1+2\delta_L$. Symmetrically, $2r_L+r_R\le 2d-1+2\delta_R$. Adding gives $3(r_L+r_R)\le 4d-2+2(\delta_L+\delta_R)$, so $3(|c'|-dr)\le 4d-2$ and hence $|c'|-dr\le\lfloor(4d-2)/3\rfloor=p_k-1$. Adding $dc_0$ to both sides gives the second base inequality.
+
+For the fourth base inequality, pushing $s=\lfloor c_{k+1}/2\rfloor$ pairs from $k+1$ to $k$ raises left weight to $L+s$ and delivers $c_0+\lfloor(L+s)/d\rfloor\le q$, so $z+L+s\le d(q+1)-1$; doubling and using $c_{k+1}\le 2s+1$ yields $2(z+L)+c_{k+1}\le 2d(q+1)-1$. The fifth inequality is symmetric.
+
+Finally, for the split inequalities, suppose $2L+c_{k+1}\ge 2d(a+1)+db$. Let $s_0=d(a+1)-L\ge 1$. Then $c_{k+1}-2s_0=2L+c_{k+1}-2d(a+1)\ge db\ge 0$, so pushing $s_0$ pairs from $k+1$ to $k$ is legal, raises left weight to $d(a+1)$ (delivering $a+1$), and leaves right weight $R-2s_0\ge c_{k+1}-2s_0\ge db$ (delivering at least~$b$), for a total of at least $c_0+a+b+1=q+1$, a contradiction. The inequality $2R+c_k\le 2d(b+1)+da-1$ is symmetric.
+\end{proof}
+
+Now let $x=(x_{i,j})\in\mathbb{Z}_{\ge 0}^{m\times n}$ ($m=2k+1$, $n=2h+1$) be any board on the odd torus $C_m\square C_n$, and define its row harvests $q_i:=h_0^{C_n}(x_{i,\cdot})$ ($0\le i<m$) and column harvests $s_j:=h_0^{C_m}(x_{\cdot,j})$ ($0\le j<n$). If $x$ fails the two-stage schedule $\HV$, then independently harvesting each row~$i$ to $(i,0)$ inside $C_n$ produces the $0$-column board $q=(q_0,\dots,q_{m-1})$ on $C_m$, which must fail to solve~$0$ on $C_m$ (so $h_0^{C_m}(q)=0$). Symmetrically, if $x$ fails $\VH$, then independently harvesting each column~$j$ to $(0,j)$ inside $C_m$ produces the $0$-row board $s=(s_0,\dots,s_{n-1})$ on $C_n$, which must fail to solve~$0$ on $C_n$ (so $h_0^{C_n}(s)=0$). In particular, $s_0=0$, and for every $1\le j<n$ sweeping inward along the shorter $C_n$-arc of length $\min(j,n-j)$ delivers $\lfloor s_j/2^{\min(j,n-j)}\rfloor$ pebbles to~$0$, forcing the single-site cap $s_j\le 2^{\min(j,n-j)}-1$. Likewise, $h_0^{C_m}(q)=0$ forces $q_0=0$ and $q_i\le 2^{\min(i,m-i)}-1$ for every $1\le i<m$.
+
+Thus any board $x$ failing $\HV\lor\VH$ (and in particular any board failing $\VHV\lor\VH$, since $\VHV$ subsumes $\HV$ with no Stage-$1$ moves) satisfies the following exact integer-linear constraint model with exhaustive finite disjunctions:
+\begin{itemize}
+  \item \emph{Column-harvest and column-split constraints (all five tori):} $s$ satisfies the five base inequalities of Lemma~\ref{lem:odd-split} on $C_n$ at cap~$0$; each column $x_{\cdot,j}$ ($0\le j<n$) satisfies the five base inequalities of Lemma~\ref{lem:odd-split} on $C_m$ at cap $s_j$; and for each $1\le j<n$, since $a_j:=\lfloor L(x_{\cdot,j})/2^k\rfloor\in\{0,\dots,s_j\}\subseteq\{0,\dots,2^{\min(j,n-j)}-1\}$, column~$j$ satisfies the five split inequalities of Lemma~\ref{lem:odd-split} for at least one $a\in\{0,\dots,2^{\min(j,n-j)}-1\}$ (forming one exhaustive constraint group per column $j\ge 1$).
+  \item \emph{General $\HV\lor\VH$ row constraints ($k\ge 3$, i.e.\ $C_7\square C_7$, $C_7\square C_9$, $C_9\square C_9$):} symmetrically, $q$ satisfies the five base inequalities of Lemma~\ref{lem:odd-split} on $C_m$ at cap~$0$; each row $x_{i,\cdot}$ satisfies the five base inequalities on $C_n$ at cap $q_i$; and for each $1\le i<m$, row~$i$ satisfies the five split inequalities for at least one $a\in\{0,\dots,2^{\min(i,m-i)}-1\}$.
+\end{itemize}
+For the two models with $k=2$ ($C_5\square C_{2h+1}$, $h\in\{3,4\}$), we strengthen the failure hypothesis to the three-stage schedule $\VHV\lor\VH$ (failure of $\HV\lor\VH$ alone does not imply the Stage-$1$ boosted-row constraints below: for instance, $C=e_{(1,0)}+e_{(1,1)}+2e_{(2,1)}$ fails both $\HV$ and $\VH$ yet solves $(0,0)$ under $\VHV$ via $(2,1)\to(1,1)\to(1,0)\to(0,0)$). Under failure of $\VHV\lor\VH$, we fix the row-harvest profile $q=(q_0,q_1,q_2,q_3,q_4)$ on~$C_5$. Every $C_5$-losing vector satisfies $q_0=0$, $4q_1+2q_2+q_3\le 7$, and $4q_4+2q_3+q_2\le 7$ (else dyadic inward sweeping along one side delivers~$1$ to~$0$). Up to dihedral reflection $(q_1,q_2,q_3,q_4)\leftrightarrow(q_4,q_3,q_2,q_1)$ of $C_5$, there are exactly $17$ such profiles (covering all $29$ exact losing vectors on~$C_5$). Each row $x_{i,\cdot}$ satisfies Lemma~\ref{lem:odd-split} on $C_n$ at the fixed cap $q_i$, together with the exhaustive split group $a\in\{0,\dots,q_i\}$ whenever $q_i>0$. Writing $v_{i,j}=\lfloor x_{i,j}/2\rfloor$ and $w_{i,j}=\lfloor v_{i,j}/2\rfloor=\lfloor x_{i,j}/4\rfloor$ (enforced by linear integer bounds $2v\le x\le 2v+1$ and $2w\le v\le 2w+1$), the $k=2$ model adds the following valid $\VH$ and $\VHV$ constraints:
+\begin{itemize}
+  \item \emph{Odd-harvest column sweep ($\VH$):} each column $x_{\cdot,j}$ is a $C_5$ board with $C_5$-harvest $s_j$ (which enters the $C_n$-losing vector~$s$), so Theorem~\ref{thm:harvest-basic} on $C_5$ gives $\sum_{i=0}^4(x_{i,j}-v_{i,j})\le 2s_j+4$.
+  \item \emph{Adjacent-row Stage-$1$ transfers ($\VHV$):} for each row~$i$ and nonempty source subset $\mathrm{src}\subseteq\{i-1,i+1\}\pmod 5$, pushing all pairs $v$ from rows in $\mathrm{src}$ into row~$i$ and harvesting row~$i$ yields a boosted row $x_i+\sum_{u\in\mathrm{src}}v_u$ whose $C_n$-harvest is bounded by the largest integer~$t$ keeping $q$ (with $\mathrm{src}$ zeroed and entry~$i$ set to~$t$) losing on~$C_5$, so Lemma~\ref{lem:odd-split} at cap~$t$ and its split group $a\in\{0,\dots,t\}$ (when $t>0$) hold for this boosted row.
+  \item \emph{Two-step Stage-$1$ sweep ($\VHV$):} for each row~$i$, pushing quadruples $w$ from $i\pm 2$ through $i\pm 1$ together with the disjoint pairs $v$ from $i\pm 1$ into row~$i$ yields a boosted row bounded by the single-row losing cap (all other four entries of~$q$ zeroed), so the five base inequalities of Lemma~\ref{lem:odd-split} at that cap hold.
+  \item \emph{Partial-transfer disjunction ($\VHV$):} for $i\in\{2,3\}$, $j\in\{i-1,i+1\}$, and $1\le t\le q_i$, pushing $w_i$ pairs from row~$i$ to row~$j$ leaves $x_i-2w_i$ on row~$i$ and $x_j+w_i$ on row~$j$ (valid since $2w_i\le v_i\le x_i/2$); either the remaining $C_n$-harvest of row~$i$ is at most $t-1$, or it is at least~$t$ and failure of $\VHV$ forces the boosted harvest of row~$j$ to keep the profile (with entry~$i$ set to~$t$) losing on~$C_5$, yielding a two-branch exhaustive constraint group of base inequalities from Lemma~\ref{lem:odd-split}.
+\end{itemize}
+
+A certificate is a finite rooted tree whose internal nodes are either exhaustive group disjunctions over unconsumed constraint groups or binary integer splits $(z\le t)\lor(z\ge t+1)$ on an integer variable~$z$, and whose leaves $[d,[(r_m,\lambda_m)]]$ certify (with exact integers $d\ge 0$, $\lambda_m\ge 0$, valid row indices $r_m$, and no duplicates) that the affine form
+\[
+  \sum_m \lambda_m\, \mathrm{row}_{r_m}(x) \;-\; d\bigl(\textstyle\sum_{i,j} x_{i,j} - p_k p_h\bigr)
+\]
+has every variable coefficient nonnegative and constant term strictly positive. Since every constraint satisfies $\mathrm{row}_{r_m}(x)\le 0$ and every variable is nonnegative, this forces $0>0$ (if $d=0$) or $\sum x_{i,j}<p_k p_h$ (if $d>0$).
+
+\begin{theorem}[Exact integer-certified odd tori; $37$ certificates]\label{thm:odd-tori}
+At Graham mass $p_kp_h$, every board on the five odd tori in Table~\ref{tab:odd-tori} solves $(0,0)$ in the stated coordinate-restricted schedule.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that a board $x\in\mathbb{Z}_{\ge 0}^{m\times n}$ of mass $\sum_{i,j}x_{i,j}\ge p_kp_h$ fails the stated schedule on one of the five tori in Table~\ref{tab:odd-tori}. After reflecting $C_5$ if necessary when $k=2$ so that its row-harvest vector~$q$ matches one of the $17$ canonical $C_5$-losing profiles, the associated nonnegative integer vector $(x,s,q)$ (for $k\ge 3$) or $(x,s,v,w)$ (for $k=2$) satisfies every base inequality and at least one branch of every constraint group in the corresponding model constructed above. Starting at the root of the verified certificate tree for that torus (and profile when $k=2$), inductively descend from each internal node into a branch satisfied by this integer vector: every unconsumed group node has at least one satisfied branch, and every integer split $(z\le t)\lor(z\ge t+1)$ holds for the integer coordinate~$z$. Since the tree is finite, this descent reaches a leaf $[d,[(r_m,\lambda_m)]]$ whose active constraints are all nonpositive at our vector, contradicting $\sum_{i,j}x_{i,j}\ge p_kp_h$ via the verified Farkas combination. All $37$ certificates are independently checked in exact integer arithmetic by \texttt{verify.py}.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+Torus & Mass $p_kp_h$ & Schedule & Certs & Leaves & Branches & Verification \\
+\midrule
+$C_5\square C_7$ & $55$ & $\VHV\lor\VH$ & $17$ & $1{,}264$ & $707$ & Exact (\texttt{verify.py}) \\
+$C_5\square C_9$ & $105$ & $\VHV\lor\VH$ & $17$ & $26$ & $3$ & Exact (\texttt{verify.py}) \\
+$C_7\square C_7$ & $121$ & $\HV\lor\VH$ & $1$ & $1{,}231$ & $790$ & Exact (\texttt{verify.py}) \\
+$C_7\square C_9$ & $231$ & $\HV\lor\VH$ & $1$ & $1$ & $0$ & Exact (\texttt{verify.py}) \\
+$C_9\square C_9$ & $441$ & $\HV\lor\VH$ & $1$ & $1$ & $0$ & Exact (\texttt{verify.py}) \\
+\midrule
+Total & & & $37$ & $2{,}523$ & $1{,}500$ & Exact (\texttt{verify.py}) \\
+\bottomrule
+\end{tabular}
+\caption{Exact integer certificate counts verified by the standalone pure-Python checker \texttt{verify.py}. All $37$ certificates are SHA-256-pinned in \texttt{certs/CERTS.sha256}.}
+\label{tab:odd-tori}
+\end{table}
+
+\begin{remark}[Scope note]
+No claim is made here about even tori or about any odd torus outside Table~\ref{tab:odd-tori} and Theorem~\ref{thm:pent-square}; the three-stage $\VHV\lor\HVH$ bound for $C_5\square C_5$ is established by Proposition~\ref{prop:pent-vhv}.
+\end{remark}
+
+\verification{The accompanying verification package pins all $47$ Core Lean~4.34.1 source files in \texttt{SOURCES.sha256} and all $37$ odd-torus JSON certificates in \texttt{certs/CERTS.sha256}. A clean standalone Core Lean~4.34.1 build compiled all $47$ modules with zero \texttt{sorry} and zero Mathlib, verified all $16$ axiom reports in \texttt{PaperNAudit.lean} ($45$-module core suite) and the $1$ axiom report in \texttt{PaperNExtAudit.lean} ($2$-module extension covering \texttt{HarvestN.lean} / \texttt{PaperN.harvest}) strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}, and passed fresh kernel replay (\texttt{leanchecker --fresh}) for both audit entry points. The standalone pure-Python checker \texttt{verify.py} (standard library only, no solver dependency, zero disk writes) verifies the module inventory, all $37$ exact integer odd-torus certificates ($2{,}523$ leaves, $1{,}500$ branches, rejecting $6/6$ corrupted negative-control certificates), exhaustiveness of the $17$ canonical $C_5$ losing profiles, the $17$ irreducible two-nonneighbor codes, exact failure of $\HV$ and $\VH$ and the reordered $14$-move $\VHV$ win on $C_4\square Q_6$, and Theorem~\ref{thm:u2-strict} on $756$ small boards across $C_4$, $C_5$, and $Q_6$ together with its $P_3$ sharpness counterexample. Theorems~\ref{thm:u2-strict}, \ref{thm:ecc2-vhv}, and \ref{thm:ecc2-mixed}, Corollary~\ref{cor:ecc2-uncond}, Proposition~\ref{prop:pent-vhv}, and Lemma~\ref{lem:odd-split} are complete written proofs not yet formalized in Lean.}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

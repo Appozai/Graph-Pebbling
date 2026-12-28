@@ -2,11 +2,12 @@ cff-version: 1.2.0
 message: "Please cite the relevant manuscript and the version of the verification files used."
 title: "Graph pebbling — formal proofs and reproducibility materials"
 type: software
-doi: "10.5281/zenodo.25340584"
+doi: "10.5281/zenodo.25340583"
 license:
   - Apache-2.0  # Lean, Python and shell code
   - CC-BY-4.0  # Manuscripts and documentation
 authors:
   - family-names: "Appozai"
     given-names: "Sulaiman"
+    email: "appozai@proton.me"
     orcid: "https://orcid.org/0009-0002-1169-9921"

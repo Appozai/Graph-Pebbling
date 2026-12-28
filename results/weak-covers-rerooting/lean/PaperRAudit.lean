@@ -1,0 +1,40 @@
+import Chains
+import Reroot
+
+#print axioms RootCover.factor_pow
+#print axioms RootCover.positive
+#print axioms RootCover.wide_order
+#print axioms RootCover.Run.child
+#print axioms RootCover.Run.rest
+#print axioms RootCover.Step.bound
+#print axioms RootCover.Run.bound
+#print axioms RootCover.obstruction
+#print axioms RootCover.extremal
+#print axioms RootCover.Partition.raise
+#print axioms RootCover.Partition.join
+#print axioms RootCover.chains
+#print axioms RootCover.ratio
+#print axioms RootCover.Partition.estimate
+#print axioms RootCover.depth_estimate
+#print axioms RootCover.exp_strict
+#print axioms RootCover.strict_bound
+#print axioms RootCover.Step.projected
+#print axioms RootCover.Run.projected
+#print axioms RootCover.project_mass
+#print axioms RootCover.project_potential
+#print axioms RootCover.raise_stock
+#print axioms RootCover.price_upper
+#print axioms RootCover.tree_and_cover
+#print axioms RootCover.cover_class_zero
+#print axioms RootCover.pairs_append
+#print axioms RootCover.parity_bound
+#print axioms RootCover.select_site
+#print axioms RootCover.site_bound
+#print axioms RootCover.send_one
+#print axioms RootCover.drain
+#print axioms RootCover.harvest
+#print axioms RootCover.path_depth
+#print axioms RootCover.spine_cost
+#print axioms RootCover.side_stock
+#print axioms RootCover.reverse_stock
+#print axioms RootCover.weighted_reroot

@@ -1,0 +1,739 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Exact Integral Vertex Cuts and Real-to-Integer Pebbling},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\strong}{\mathbin{\boxtimes}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Exact Integral Vertex Cuts and\\Real-to-Integer Pebbling}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We develop exact cut characterizations of graph pebbling and analyze the passage from real-move relaxations to legal integer plays. First, using one nonnegative integer label per vertex, we characterize simultaneous single-pebble delivery via the \emph{outside} vertex boundary $\partial U$, and we give a separate min-max theorem for zero-loss transfers via the \emph{inside} vertex boundary $Y\cap N(V\setminus Y)$. We combine these criteria with nearest-multiple and balanced scale-$2$ rounding obstructions, scaled equivalences at canonical pebbling budgets, and a universal zero-loss cascade theorem showing that any losing board with a pair on a $\kappa$-connected graph contains at least $\kappa+1$ zeros (sharp on $P_3$). Second, building on the two-constraint real-move relaxation $\rho(G,t)$ and universal product inequality $\rho(G\cart H,(a,b))\le \rho(G,a)\rho(H,b)$ established in Paper~A, Appendix~B, we relate $\rho$ to a charged-set shortest-path formula, exhibit an exact integrality gap $\rho(C_7,0)=9<11\le \pi(C_7,0)$ witnessed by $5e_3+5e_4$, and prove that at mass $pq$ on products of connected rooted graphs $(G,a),(H,b)$ of orders $g,h\ge 3$, every stock attaining real delivery optimum $M(C)=1$ wins integrally, whether $\alpha+\beta>0$ or $\alpha=\beta=0$. For $H=K_2$ we classify all losing equality-case stocks into three explicit donor forms (eliminating height $i=1$). Third, we prove the unit-excess star theorem without the auxiliary linear star hypothesis, reducing rooted Graham's inequality for all rooted trees to centered-star Graham at all widths, together with an off-path antichain bound $|U|\le \pi(G,a)-2^{\dist(v,a)}$ and an exact interior/terminal integer loss-cut theorem.
+\end{abstract}
+
+\section{Introduction and relation to prior work}
+
+Let $G=(V,E)$ be a finite simple undirected graph of order $n=|V|$. A \emph{configuration} (or \emph{board}) $B\colon V\to\mathbb{Z}_{\ge 0}$ assigns nonnegative integers to vertices, with \emph{mass} $|B|=\sum_{v\in V} B(v)$ and \emph{support} $\supp(B)=\{v\in V : B(v)>0\}$. For $S\subseteq V$ we write $B(S)=\sum_{v\in S}B(v)$ and write $e_v$ for the unit indicator at~$v$. A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and places one at~$v$. No direction, acyclicity, or shortest-path restriction is imposed. We say $B$ \emph{covers} a demand $D\colon V\to\mathbb{Z}_{\ge 0}$ if some finite sequence of legal moves transforms $B$ into a board $E$ with $E(v)\ge D(v)$ for every $v\in V$ simultaneously; when $D=te_r$ we say $B$ \emph{delivers $t$ pebbles to~$r$} (and when $t=1$, $B$ \emph{solves~$r$}). For connected $G$ and $r\in V$, the \emph{rooted $t$-pebbling number} $\pi_t(G,r)$ is the least integer $m$ such that every board of mass at least~$m$ delivers $t$ pebbles to~$r$; write $\pi(G,r)=\pi_1(G,r)$ and $\pi_t(G)=\max_{r\in V}\pi_t(G,r)$. The \emph{Cartesian product} $G\cart H$ and \emph{strong product} $G\strong H$ have vertex set $V(G)\times V(H)$ with standard adjacencies. See Chung~\cite{chung1989}, Hurlbert~\cite{hurlbert1999}, and Herscovici, Hester, and Hurlbert~\cite{hhh} for background.
+
+Two previously released preprints in the companion collection provide direct baselines that we cite rather than reprove:
+\begin{itemize}
+\item \textbf{Paper~D~\cite{d} (undirected integer-flow equivalence).} Its formal library proves that $B$ covers $D$ if and only if there exist nonnegative integers $y_{u,v}$ on ordered adjacent pairs satisfying $D(v)+2\sum_{w\sim v}y_{v,w}\le B(v)+\sum_{u\sim v}y_{u,v}$ for every $v\in V$. Part~I eliminates edge variables altogether, replacing them by \emph{one} integer label per vertex via the outside boundary $\partial U$, and establishes a separate inside-boundary min-max formula for zero-loss transfers.
+\item \textbf{Paper~A, Appendix~B~\cite{a} (two-constraint real-move relaxation $\rho$).} Paper~A introduces the relaxation $\rho(G,t)$ enforcing both $m_i-a_i\le \lfloor X(i)/2\rfloor$ and $2m_i-a_i\le X(i)$ for real move counts $y_{u,v}\ge 0$ on integral stocks $X$ (no departures from~$t$), proves the marked-set cut characterization
+\begin{equation}\label{eq:paperA-rho}
+  \rho(G,t) = \max_{\substack{s\in V(G)\\ 0\le k\le \dist(s,t)}} \bigl(2^k + n - \tau(G,s,t,k)\bigr),
+\end{equation}
+proves the path-packing dual of $\tau$, and proves the universal product theorem
+\begin{equation}\label{eq:paperA-prod}
+  \rho(G\cart H,(a,b)) \le \rho(G,a)\,\rho(H,b) \le \pi(G,a)\,\pi(H,b).
+\end{equation}
+We do \emph{not} reprove~\eqref{eq:paperA-rho} or~\eqref{eq:paperA-prod}. Instead, Part~II distinguishes Paper~A's worst-case mass threshold $\rho(G,t)$ from a \emph{specific} board's maximum attainable real delivery
+\[
+  M(C) = \max\bigl\{a_r : y\text{ is a feasible real-move flow from }C\text{ with no departures from }r\bigr\}
+\]
+(setting $M(C)=\infty$ if $C(r)\ge 1$), gives the equivalent charged-set variable change and the $C_7$ integrality gap, and proves that at mass $pq=\pi(G,a)\pi(H,b)$ on connected rooted factors of orders $g,h\ge 3$, every stock with $M(C)=1$ wins integrally.
+\end{itemize}
+We also cite Paper~E~\cite{e} for rooted product baselines on clique and square assemblies, and Paper~F~\cite{f} for the integer routing primitives used inside the formalization of Part~I.
+
+\paragraph{Overview of results.}
+\emph{Part~I} (Sections~\ref{sec:outside}--\ref{sec:cascade}) presents our Core Lean~4.34.1 theory of exact vertex cuts, zero-loss transfers, rounding obstructions, scaled budget equivalences, and zero-loss cascades.
+\begin{itemize}
+\item Theorem~\ref{thm:vertex-iff}: simultaneous delivery $B\to D$ holds iff $\exists X\colon V\to\mathbb{Z}_{\ge 0}$ with $D(U)+X(U)\le B(U)+X(\partial U)$ for all $U\subseteq V$.
+\item Theorem~\ref{thm:transfer-exact}: zero-loss transfers $B=2P+S\to T$ with $k$ freely placed extra units succeed iff $T(Y)\le P(Y)+S(Y\cap N(V\setminus Y))+k$ for all $Y\subseteq V$.
+\item Theorem~\ref{thm:balanced-round}: nearest-multiple rounding descent and the balanced scale-$2$ proper-cut obstruction ($0<|U|<|V|$).
+\item Theorem~\ref{thm:cascade}: zero-loss occupied cascade, boundary pair exclusivity, $\kappa+1$ zero/pair forcing on $\kappa$-connected graphs (sharp on $P_3$; $\kappa+2$ fails), and $\kappa(G\cart H),\kappa(G\strong H)\ge \kappa(G)+\kappa(H)$.
+\end{itemize}
+\emph{Part~II} (Sections~\ref{sec:c7}--\ref{sec:edge}) studies the real-to-integer gap and equality cases.
+\begin{itemize}
+\item Proposition~\ref{prop:c7-gap}: exact charged-set equivalence to~\eqref{eq:paperA-rho} and strict gap $\rho(C_7,0)=9<11\le \pi(C_7,0)$ via $5e_3+5e_4$.
+\item Theorems~\ref{thm:eq-pos} and~\ref{thm:eq-zero}: for connected rooted $(G,a),(H,b)$ of orders $g,h\ge 3$ and rooted prices $p=g+\alpha$, $q=h+\beta$, every board $C$ of mass $pq$ with $M(C)=1$ wins integrally at $(a,b)$, both when $\alpha+\beta>0$ and when $\alpha=\beta=0$.
+\item Theorem~\ref{thm:edge-forms}: for $H=K_2$ and $g\ge 3$, every losing board of mass $2p$ with $M(C)=1$ takes one of three explicit donor forms with $Q(X)=p+1$ and height $i\ge 2$ (including the even-$U_0$-site form arising when $\epsilon=0$).
+\end{itemize}
+\emph{Part~III} (Sections~\ref{sec:unit}--\ref{sec:cuts}) proves two complementary structural reductions.
+\begin{itemize}
+\item Theorem~\ref{thm:unit-star}: if a connected rooted partner $(H,b)$ of price $q$ satisfies $h_b(V)\le 1\implies Q(V)\le q+1$, then the centered-star test $\mathrm{S1}$ holds at every width without assuming $\mathrm{S0}$; consequently, rooted Graham for all rooted trees reduces to centered-star Graham at all widths.
+\item Theorems~\ref{thm:antichain} and~\ref{thm:loss-cut}: off-path antichain bound $|U|\le \pi(G,a)-2^{\dist(v,a)}$ (and its product bound $pq-st$), plus the exact interior/terminal integer loss-cut characterization.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+% Left panel: Outside boundary
+\begin{scope}[shift={(0,0)}]
+  \fill[softblue,rounded corners=10pt] (0,0) rectangle (6.2,3.4);
+  \draw[accent,thick,rounded corners=10pt] (0,0) rectangle (6.2,3.4);
+  \fill[white,rounded corners=7pt] (0.5,0.6) rectangle (3.1,2.7);
+  \draw[accent,thick,rounded corners=7pt] (0.5,0.6) rectangle (3.1,2.7);
+  \fill[softwarm,rounded corners=7pt] (3.55,0.6) rectangle (5.05,2.7);
+  \draw[warm,thick,rounded corners=7pt] (3.55,0.6) rectangle (5.05,2.7);
+  \node[accent,font=\bfseries\small] at (1.8,2.28) {Interior $U$};
+  \node[ink,font=\footnotesize,align=center] at (1.8,1.45) {demand $D(U)$\\stock $B(U)$\\label $X(U)$};
+  \node[warm,font=\bfseries\small] at (4.3,2.28) {$\partial U$};
+  \node[ink,font=\footnotesize,align=center] at (4.3,1.45) {outside\\boundary\\$X(\partial U)$};
+  \node[ink,font=\footnotesize,rotate=90] at (5.62,1.65) {remote};
+  \draw[-{Stealth[length=2.2mm]},thick,warm] (3.55,1.5) -- (3.1,1.5);
+  \node[font=\footnotesize,align=center] at (3.1,-0.45) {(a) Outside cut: $D(U)+X(U)\le B(U)+X(\partial U)$};
+\end{scope}
+
+% Right panel: Inside boundary
+\begin{scope}[shift={(7.4,0)}]
+  \fill[softblue,rounded corners=10pt] (0,0) rectangle (6.2,3.4);
+  \draw[accent,thick,rounded corners=10pt] (0,0) rectangle (6.2,3.4);
+  \fill[white,rounded corners=7pt] (0.28,0.6) rectangle (4.16,2.7);
+  \draw[accent,thick,rounded corners=7pt] (0.28,0.6) rectangle (4.16,2.7);
+  \fill[softwarm,rounded corners=7pt] (2.56,0.72) rectangle (4.04,2.58);
+  \draw[warm,dashed,thick,rounded corners=6pt] (2.56,0.72) rectangle (4.04,2.58);
+  \node[accent,font=\bfseries\small] at (1.42,2.28) {$Y$};
+  \node[ink,font=\scriptsize,align=center] at (1.42,1.42) {transfer $T(Y)$\\pairs $P(Y)$};
+  \node[warm,font=\bfseries\footnotesize,align=center] at (3.30,2.16) {inside\\bdry};
+  \node[ink,font=\scriptsize,align=center] at (3.30,1.32) {odd sites\\$S(\partial_{\mathrm{in}}Y)$};
+  \node[ink,font=\footnotesize,align=center] at (5.28,1.65) {$V\setminus Y$};
+  \draw[-{Stealth[length=2.2mm]},thick,warm] (4.04,1.65) -- (4.58,1.65);
+  \node[font=\footnotesize,align=center] at (3.1,-0.45) {(b) Inside cut: $T(Y)\le P(Y)+S(\partial_{\mathrm{in}}Y)+k$};
+\end{scope}
+\end{tikzpicture}
+\caption{Comparison of the two exact vertex-cut criteria of Part~I. (a)~For arbitrary simultaneous pebbling $B\to D$ (Theorem~\ref{thm:vertex-iff}), arrivals into $U$ are paid by label departures in $U\cup\partial U$, where $\partial U$ is the \emph{outside} neighborhood of~$U$. (b)~For zero-loss donor transfers $B=2P+S\to T$ with $k$ extra units (Theorem~\ref{thm:transfer-exact}), odd sites count only on the \emph{inside} boundary $\partial_{\mathrm{in}}Y=Y\cap N(V\setminus Y)$.}
+\label{fig:cuts}
+\end{figure}
+
+% ============================================================================
+\section*{Part I: Exact Integral Vertex Cuts and Zero-Loss Transfers}
+% ============================================================================
+
+\section{Outside-boundary simultaneous delivery}\label{sec:outside}
+
+For a vertex subset $U\subseteq V$ of a finite simple graph $G=(V,E)$, write $\partial U=\{w\in V\setminus U : \exists u\in U,\; uw\in E\}$ for its \emph{outside} vertex boundary. No connectivity hypothesis is required in this section.
+
+\begin{theorem}[Outside-boundary cut criterion]\label{thm:vertex-iff}
+Let $G=(V,E)$ be a finite simple graph, and let $B,D\colon V\to\mathbb{Z}_{\ge 0}$ be arbitrary stock and demand boards. Then $B$ covers $D$ if and only if there exists a nonnegative integer vector $X\colon V\to\mathbb{Z}_{\ge 0}$ such that
+\begin{equation}\label{eq:vertex-iff}
+  D(U) + X(U) \le B(U) + X(\partial U)
+  \qquad\text{for all } U\subseteq V.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+\emph{Necessity.} Let $y_{u,v}\in\mathbb{Z}_{\ge 0}$ be the move counts of a legal play covering $D$ from $B$ (as in Paper~D~\cite{d}), and define $X(u)=\sum_{v\sim u}y_{u,v}$ to be the total number of departures from~$u$. For each $u\in V$, balance gives $D(u)+2X(u)\le B(u)+\sum_{w\sim u}y_{w,u}$. Summing over $u\in U$, every arrival into~$U$ comes from a departure in $U\cup\partial U$, so $\sum_{u\in U}\sum_{w\sim u}y_{w,u}\le X(U)+X(\partial U)$. Subtracting $X(U)$ from both sides yields~\eqref{eq:vertex-iff}.
+
+\emph{Sufficiency.} Suppose $X\colon V\to\mathbb{Z}_{\ge 0}$ satisfies~\eqref{eq:vertex-iff}. Set $B'(v)=\min(B(v),D(v)+2X(v))$ pointwise. We first check that $B'$ still satisfies~\eqref{eq:vertex-iff}. Fix $U\subseteq V$ and enlarge its interior by moving every $v\in U$ with $D(v)+2X(v)<B(v)$ from $U$ into the middle region: writing $U_0=\{v\in U : B(v)\le D(v)+2X(v)\}$ and $M=(U\setminus U_0)\cup\partial U$, note that $\partial U_0\subseteq M$. Applying~\eqref{eq:vertex-iff} to $U_0$ and using $X(M)=X(\partial U)+X(U\setminus U_0)$ (since extra middle vertices only add nonnegative terms to the right-hand side) gives
+\[
+  D(U_0)+X(U_0) \le B(U_0)+X(\partial U)+X(U\setminus U_0).
+\]
+For each $v\in U\setminus U_0$ we have $B'(v)=D(v)+2X(v)$, so $D(v)+X(v)=B'(v)-X(v)$. Adding these identities to the inequality above yields $D(U)+X(U)\le B'(U)+X(\partial U)$, because $B'(v)=B(v)$ on~$U_0$.
+
+Now define the nonnegative residual demand $Z(v)=D(v)+2X(v)-B'(v)\ge 0$. Adding $X(U)$ to~\eqref{eq:vertex-iff} for $B'$ gives
+\[
+  Z(U) \le X(U) + X(\partial U) = X(N[U])
+  \qquad\text{for all } U\subseteq V.
+\]
+Construct a bipartite supply-demand network whose left side has vertex set $V$ with supplies $X(v)$, whose right side has vertex set $V$ with demands $Z(v)$, and with an unlimited-capacity edge from left~$u$ to right~$v$ whenever $u\in N[v]$ (i.e.\ $u=v$ or $uv\in E$). By Hall's theorem (integer max-flow min-cut), the condition $Z(U)\le X(N[U])$ for all $U\subseteq V$ guarantees an integral flow $y_{u,v}\in\mathbb{Z}_{\ge 0}$ supported on $u\in N[v]$ sending at most $X(v)$ out of each left vertex and exactly $Z(v)$ into each right vertex. Suppressing self-loops $y_{v,v}$ gives nonnegative move counts $y_{u,v}$ on ordered adjacent pairs with $\sigma_v=\sum_{w\sim v}y_{v,w}\le X(v)-y_{v,v}$ and $Z(v)=\sum_{u\sim v}y_{u,v}+y_{v,v}$. Therefore
+\[
+  D(v) + 2\sigma_v
+  \le D(v) + 2(X(v)-y_{v,v})
+  = B'(v) + Z(v) - 2y_{v,v}
+  = B'(v) + \sum_{u\sim v} y_{u,v} - y_{v,v}
+  \le B'(v) + \sum_{u\sim v} y_{u,v}.
+\]
+Thus $y$ is a feasible integer move table covering $D$ from $B'$ (hence from $B\ge B'$). By the integer-flow equivalence of Paper~D~\cite{d} (or direct cycle cancellation and topological execution), $B$ covers~$D$.
+\end{proof}
+
+\begin{remark}[Relation to Paper~D and integrality]
+In Paper~D~\cite{d}, \texttt{coversDist\_iff\_flowCovers} requires one integer variable per ordered edge ($2|E|$ variables). Theorem~\ref{thm:vertex-iff} eliminates all edge variables in exchange for one integer label $X(v)$ per vertex (bounded in total by $X(V)\le |B|-|D|$ via the full-set cut $U=V$) and $2^n$ cut constraints. A feasible vector $X$ need not equal the departure vector of any final play; the proof extracts a possibly smaller departure vector $\sigma\le X$. Note also that in the Lean formalization (\texttt{VertexFree.lean}), cuts are represented as partitions $(U,M,R)$ with no edge from $U$ to $R$; fixing $U$, taking the minimal middle $M=\partial U$ gives~\eqref{eq:vertex-iff}, since enlarging $M$ only adds nonnegative terms to the right-hand side.
+\end{remark}
+
+\section{Inside-boundary zero-loss transfers}\label{sec:inside}
+
+Decompose a donor board $B\colon V\to\mathbb{Z}_{\ge 0}$ as $B=2P+S$ with $P(v)=\lfloor B(v)/2\rfloor$ pairs and binary odd residue $S(v)=B(v)\bmod 2\in\{0,1\}$. A \emph{zero-loss move} moves a pair from $u$ onto an adjacent \emph{odd} site $v$, preserving the total pair count $|P|$. Given a requested transfer vector $T\colon V\to\mathbb{Z}_{\ge 0}$ and an integer $k\ge 0$, we say $(B,T,k)$ is \emph{zero-loss supplied} if some sequence of zero-loss moves reaches $E$ with $T\le \lfloor E/2\rfloor + Z$ for some supplementary board $Z\colon V\to\mathbb{Z}_{\ge 0}$ of mass $|Z|\le k$.
+
+For any $Y\subseteq V$, define its \emph{inside} vertex boundary $\partial_{\mathrm{in}}Y = Y\cap N(V\setminus Y)=\{y\in Y : \exists w\in V\setminus Y,\; yw\in E\}$.
+
+\begin{theorem}[Inside-boundary zero-loss transfer theorem]\label{thm:transfer-exact}
+Let $G=(V,E)$ be a finite simple graph, $B=2P+S$ a donor board ($S$ binary), $T\colon V\to\mathbb{Z}_{\ge 0}$ a transfer demand, and $k\in\mathbb{Z}_{\ge 0}$. Then $(B,T,k)$ is zero-loss supplied if and only if
+\begin{equation}\label{eq:transfer-exact}
+  T(Y) \le P(Y) + S(\partial_{\mathrm{in}}Y) + k
+  \qquad\text{for all } Y\subseteq V.
+\end{equation}
+Moreover, if $k$ is the least nonnegative integer for which $(B,T,k)$ is zero-loss supplied, then equality holds in~\eqref{eq:transfer-exact} for some $Y\subseteq V$.
+\end{theorem}
+
+\begin{proof}
+Define the \emph{slack} of $Y\subseteq V$ by $\Phi_B(Y)=P(Y)+S(\partial_{\mathrm{in}}Y)+k-T(Y)$. Observe that $\Phi_B$ is submodular in~$Y$: the terms $P(Y)-T(Y)+k$ are modular, and $S(\partial_{\mathrm{in}}Y)$ is the sum over $y\in V$ of $S(y)$ times the indicator of the event that $y\in Y$ and $N(y)\not\subseteq Y$, which is submodular (for any two sets $Y_1,Y_2$, if $y\in Y_1\cup Y_2$ has a neighbor outside $Y_1\cup Y_2$ then it has that neighbor outside both $Y_1,Y_2$ and lies in at least one of them; if additionally $y\in Y_1\cap Y_2$ has a neighbor outside $Y_1\cap Y_2$ then that neighbor lies outside at least one of $Y_1,Y_2$).
+
+\emph{Necessity.} Consider a single zero-loss move $u\to v$ (so $B(u)\ge 2$, $S(v)=1$, $P'(u)=P(u)-1$, $P'(v)=P(v)+1$, $S'(v)=0$, and all other entries unchanged). For every $Y\subseteq V$, the capacity $P(Y)+S(\partial_{\mathrm{in}}Y)$ can only decrease or stay unchanged:
+\begin{itemize}
+\item if $u,v\in Y$, $P(Y)$ is unchanged and $S(\partial_{\mathrm{in}}Y)$ decreases by~$1$ if $v\in\partial_{\mathrm{in}}Y$ and by~$0$ otherwise;
+\item if $u,v\notin Y$, both terms are unchanged;
+\item if $u\in Y$ and $v\notin Y$, $P(Y)$ decreases by~$1$ and $S(\partial_{\mathrm{in}}Y)$ is unchanged;
+\item if $u\notin Y$ and $v\in Y$, $P(Y)$ increases by~$1$, while $v\in Y$ is adjacent to $u\notin Y$ so $v\in\partial_{\mathrm{in}}Y$ and $S(\partial_{\mathrm{in}}Y)$ decreases by exactly~$1$, leaving the sum unchanged.
+\end{itemize}
+Applying this inductively to any zero-loss play $B\to E$ ending with $T\le \lfloor E/2\rfloor+Z$ ($|Z|\le k$) yields
+\[
+  T(Y) \le P_E(Y) + Z(Y) \le P_E(Y) + S_E(\partial_{\mathrm{in}}Y) + k \le P(Y) + S(\partial_{\mathrm{in}}Y) + k.
+\]
+
+\emph{Sufficiency.} Induct on $|B|$. If $P(x)\le T(x)$ for all $x\in V$, the full-set cut $Y=V$ gives $\sum_x (T(x)-P(x)) \le k$ (since $\partial_{\mathrm{in}}V=\emptyset$), so taking $Z=(T-P)_+$ succeeds with zero moves.
+
+Otherwise pick $x\in V$ with $P(x)>T(x)$. Call $Y\subseteq V$ \emph{tight} if $\Phi_B(Y)=0$.
+\begin{itemize}
+\item If no tight set contains~$x$, discard one pair from~$x$ (setting $P'(x)=P(x)-1$, $S'=S$, mass decreased by~$2$). Every cut still has $\Phi_{B'}(Y)\ge 0$. By induction $(B',T,k)$ is zero-loss supplied, and lifting the play back to $B$ (keeping the spare pair unused) supplies $(B,T,k)$.
+\item If some tight set contains~$x$, by submodularity and nonnegativity of $\Phi_B$ the intersection of all tight sets containing~$x$ is the unique minimal tight set $Y^*$ containing~$x$. Notice $P(x)>T(x)$ implies $\Phi_B(Y^*\setminus\{x\})\ge 0$ (since $Y^*\setminus\{x\}$ is a valid cut). Comparing $Y^*$ with $Y^*\setminus\{x\}$:
+  \[
+    0 = \Phi_B(Y^*) = \Phi_B(Y^*\setminus\{x\}) + \bigl(P(x)-T(x)\bigr) + S(\partial_{\mathrm{in}}Y^*) - S(\partial_{\mathrm{in}}(Y^*\setminus\{x\})).
+  \]
+  Since $P(x)-T(x)\ge 1$ and $\Phi_B(Y^*\setminus\{x\})\ge 0$, we must have $S(\partial_{\mathrm{in}}(Y^*\setminus\{x\})) > S(\partial_{\mathrm{in}}Y^*)$. Any vertex witnessing this strict drop is an odd vertex $v\in Y^*\setminus\{x\}$ that has a neighbor outside $Y^*\setminus\{x\}$ but no neighbor outside $Y^*$---hence $v\in N(x)$. Perform the zero-loss move $x\to v$ (mass decreased by~$1$). For every $Y\subseteq V$, $\Phi_{B'}(Y)\ge \Phi_B(Y)-1$; moreover, if $\Phi_B(Y)=0$ and $x\in Y$, then $Y^*\subseteq Y$, so $v\in Y$ has no neighbor outside $Y$ and therefore $\Phi_{B'}(Y)=\Phi_B(Y)=0$. Thus $\Phi_{B'}(Y)\ge 0$ for all $Y\subseteq V$. By induction $(B',T,k)$ is zero-loss supplied, and prepending $x\to v$ solves $(B,T,k)$.
+\end{itemize}
+
+\emph{Attainment.} If $k=0$, $Y=\emptyset$ is tight (as $P(\emptyset)=S(\emptyset)=T(\emptyset)=0$). If $k\ge 1$ and no cut is tight for~$k$, then~\eqref{eq:transfer-exact} holds for $k-1$, contradicting minimality of~$k$ by sufficiency.
+\end{proof}
+
+\begin{corollary}[Zero-loss receiver test]\label{thm:transfer-receiver}
+In a prism $G\cart K_2$ with donor row $B=2P+S$, receiver row $A$, and target $(r,0)$, there exists a zero-loss donor play followed by pushing all pairs across to~$A$ so that the resulting receiver row solves~$r$ if and only if there exists a board $W$ solving~$r$ in~$G$ such that $T=(W-A)_+$ satisfies~\eqref{eq:transfer-exact} with $k=0$.
+\end{corollary}
+
+Corollary~\ref{thm:transfer-receiver} characterizes only the \emph{one-way zero-loss} strategy. Failure of this test cannot certify failure in $G\cart K_2$, because unrestricted plays may cross back or spend pairs at even sites.
+
+\section{Rounding obstructions and scaled budget equivalences}\label{sec:round}
+
+Let $m\ge 1$ be an integer scale, and write $mB$ for the pointwise scaled board $v\mapsto mB(v)$. Suppose $B$ fails to cover $D$, yet the scaled board $mB$ covers $mD+H$ for some surplus board $H\colon V\to\mathbb{Z}_{\ge 0}$. Let $X$ be a feasible label vector for $(mB,mD+H)$ in Theorem~\ref{thm:vertex-iff} (for instance, the departure counts of any legal play covering $mD+H$ from $mB$).
+
+\begin{theorem}[Rounding discrepancy and balanced proper cuts]\label{thm:balanced-round}
+Let $m\ge 1$ and let $X$ be a feasible label vector for $(mB,mD+H)$.
+\begin{enumerate}
+\item[(a)] \emph{(General rounding discrepancy.)} If $B$ fails to cover $D$, then for any integer boards $Y,E,L\colon V\to\mathbb{Z}_{\ge 0}$ with $mY+L=X+E$, there exists $U\subseteq V$ such that
+\begin{equation}\label{eq:discrepancy}
+  m + H(U) + L(U) + E(\partial U) \le E(U) + L(\partial U).
+\end{equation}
+\item[(b)] \emph{(Nearest-multiple descent.)} Let $e_m(v)=\min(X(v)\bmod m,\;(-X(v))\bmod m)$ be the distance from $X(v)$ to the nearest multiple of~$m$. If $\sum_{v\in V}e_m(v)<m$, then $B$ covers~$D$. In particular, at $m=2$, any scaled solution with at most one odd-departure vertex descends to an unscaled solution.
+\item[(c)] \emph{(Balanced proper-cut obstruction at $m=2$.)} If $B$ fails to cover $D$ and $X$ is feasible for $(2B,2D+H)$, then there exist a sign partition $S\subseteq V$ and a \emph{strictly proper nonempty} cut $\emptyset\subsetneq U\subsetneq V$ such that
+\begin{equation}\label{eq:balanced-cut}
+  2 + H(U) + \mathrm{dn}_S(U) + \mathrm{up}_S(\partial U) \le \mathrm{up}_S(U) + \mathrm{dn}_S(\partial U),
+\end{equation}
+where $\mathrm{up}_S(v)=\mathbf{1}_{v\in S}(X(v)\bmod 2)$ and $\mathrm{dn}_S(v)=\mathbf{1}_{v\notin S}(X(v)\bmod 2)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a)~Since $B$ fails to cover~$D$, by Theorem~\ref{thm:vertex-iff} the rounded vector $Y$ violates~\eqref{eq:vertex-iff} at some $U\subseteq V$: $B(U)+Y(\partial U)+1\le D(U)+Y(U)$. Multiply by~$m$ and substitute $mY=X+E-L$; subtracting the feasible inequality $mD(U)+H(U)+X(U)\le mB(U)+X(\partial U)$ gives~\eqref{eq:discrepancy}.
+
+(b)~Round each $X(v)$ to its nearest multiple of~$m$ (setting $E(v)=e_m(v),L(v)=0$ when rounding up, and $L(v)=e_m(v),E(v)=0$ when rounding down). Since $U$ and $\partial U$ are disjoint, $E(U)+L(\partial U)\le \sum_{v\in V}e_m(v)<m$, contradicting~\eqref{eq:discrepancy}.
+
+(c)~Partition the odd-departure vertices of~$X$ into $S$ and $V\setminus S$ so that $|\mathrm{up}_S(V)-\mathrm{dn}_S(V)|\le 1$, and apply~(a) at $m=2$ with $Y(v)=\lfloor X(v)/2\rfloor+\mathrm{up}_S(v)$, $E=\mathrm{up}_S$, and $L=\mathrm{dn}_S$. If $U=\emptyset$, then $B(\emptyset)+Y(\partial\emptyset)+1\le D(\emptyset)+Y(\emptyset)$ reads $1\le 0$, impossible. If $U=V$, then $\partial V=\emptyset$ and~\eqref{eq:balanced-cut} reads $2+H(V)+\mathrm{dn}_S(V)\le \mathrm{up}_S(V)$, contradicting $\mathrm{up}_S(V)\le \mathrm{dn}_S(V)+1$.
+\end{proof}
+
+Note that in Theorem~\ref{thm:balanced-round}(a), upward-only rounding sets $L=0$ and $E(v)=(-X(v))\bmod m$; at $m=2$ this says a losing board forces a cut $U$ containing at least two more unreserved odd-departure vertices than the number of odd-departure vertices on $\partial U$. Because replicating an unscaled solution $m$ times produces zero error, the obstruction quantified over \emph{all} scaled plays is exact whenever $mB$ covers $mD$:
+
+\begin{proposition}[Scaled budget equivalences]\label{prop:scaled-budgets}
+For each canonical pebbling task below, the scaled solvability condition $mB\to mD$ holds unconditionally at the stated budget, so $B$ fails $D$ if and only if every legal play from $mB$ covering $mD+H$ exhibits the rounding obstruction~\eqref{eq:discrepancy} (with $L=0$):
+\begin{center}
+\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+Task & Scale $m$ & Reason $mB\to mD$ holds \\
+\midrule
+Ordinary Target at $\pi_t(G)$ ($t\ge 1$) & $t$ & Superpose one $t$-delivery per demanded unit \\
+Strong Target at $\pi_t(G)+1-s(D)$ ($t\ge 1$) & $|B|$ & Each scaled pebble pays a sole-pile solution of~$D$ \\
+$G\cart H,\, G\strong H$ at $\pi(G,a)\pi(H,b)$ & $\pi(G,a)$ & Each fibre delivers its mass to~$a$; finish in~$H$ \\
+Prism $G\cart K_2$ at $2\pi(G,a)$ & $2$ & Sweep $2B_1$ to $2B_0$; $2$-deliver in~$G$ \\
+Class~$0$ ($\operatorname{ecc}_G(a)\le e$, $n\ge 2^e$) & $2^e$ & Each scaled pebble pays a shortest-path arrival \\
+$2$-pebbling ($\operatorname{ecc}=d\ge 1$, score $\ge 2p+1$) & $2^{d-1}$ & Pair last sphere; $p\ge 2^d+f-1$ forces $\ge 2^d$ groups \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{proposition}
+
+\begin{proof}
+For the first four rows, the scaled plays follow directly by superposition, the sole-pile support bound for Strong Target, fibre-wise delivery in $G\cart H$ (also legal in $G\strong H$), and sweeping $2B_1$ across to $2B_0$ (preserving all of $B_0+B_1$ on the receiver row, which delivers~$2$ pebbles to~$a$ since $|B_0+B_1|\ge 2\pi(G,a)$). For Class~$0$, every $x\in V$ has $2^e\ge 2^{\dist(x,a)}$, so $2^eB$ delivers $|B|\ge n\ge 2^e$ pebbles to~$a$. For $2$-pebbling at eccentricity $d=e+1\ge 1$, let $f$ be the number of occupied vertices on the last sphere $S_{e+1}(a)$ and $g$ the total number of groups obtained by taking $\lfloor B(x)/2\rfloor$ on $S_{e+1}(a)$ and $B(x)$ at all closer vertices. Since $p=\pi(G,a)\ge 2^{e+1}+f-1$ (placing $2^{e+1}-1$ at a site of $S_{e+1}(a)$ and $1$ at every other site of $S_{e+1}(a)$) and $|B|+|\supp(B)|\le 2g+2f$, we obtain $g\ge 2^{e+1}=2m$; scaling by $m=2^e$ pays one arrival per group.
+\end{proof}
+
+Proposition~\ref{prop:scaled-budgets} makes no unscaled claim without controlling the error cuts. For Kneser graphs $K(a,k)$ with $a\ge 2k+1$ and $k\ge 1$, note that $|V(K(a,k))|=\binom{a}{k}\ge 2^k$ (choosing one element from each of $k$ disjoint pairs) and $\operatorname{diam}(K(a,k))\le k$ (two $k$-sets intersecting in~$j$ elements have distance at most $\min(2(k-j),1+2j)\le k$), so the Class~$0$ row applies to every Kneser graph.
+
+\section{Zero-loss cascades, sharpness, and free sites}\label{sec:cascade}
+
+Call a walk from $x$ to $r$ of length $k\ge 1$ \emph{occupied} on a board $C$ if every strictly intermediate vertex~$w$ satisfies $C(w)\ge 1$. Let $U_0(C,r)$ be the occupied component of~$r$ (i.e.\ $r$ together with all occupied vertices having an occupied walk to~$r$), and let $\partial U_0(C,r)$ be the set of non-root zeros adjacent to $U_0(C,r)$.
+
+\begin{theorem}[Zero-loss cascade and product connectivity]\label{thm:cascade}
+Let $G$ be a finite simple graph, $r\in V(G)$, and $C$ a board failing to solve~$r$.
+\begin{enumerate}
+\item[(a)] \emph{(Occupied cascade and barrier.)} Every vertex in $U_0(C,r)$ carries at most~$1$ pebble (and $C(r)=0$). No subboard $A\le C$ supported outside $U_0(C,r)$ can deliver even~$1$ pebble to any vertex of $U_0(C,r)$, and every vertex at distance $k\ge 1$ from $U_0(C,r)$ satisfies $C(x)<2^k$.
+\item[(b)] \emph{(Boundary exclusivity.)} Every zero $w\in\partial U_0(C,r)$ cannot receive~$2$ pebbles from outside $U_0(C,r)$, has no neighbor carrying $\ge 4$ pebbles, and is adjacent to at most one vertex carrying a pair ($C(x)\ge 2$).
+\item[(c)] \emph{($\kappa$-connected forcing.)} If $G$ is $\kappa$-vertex-connected and $C$ contains at least one pair, then $C$ has at least $\kappa+1$ zeros. If moreover $|C|\ge |V(G)|$, then $2\sum_{v\in V}\lfloor C(v)/2\rfloor\ge \kappa+1$.
+\item[(d)] \emph{(Sharpness on $P_3$.)} On $P_3$ with $\kappa=1$, the board $C=3e_2$ has mass~$3=|V(P_3)|$, fails to solve~$0$, and satisfies $2\sum_v\lfloor C(v)/2\rfloor = 2=\kappa+1<\kappa+2$.
+\item[(e)] \emph{(Product connectivity.)} If $G$ is $\kappa_G$-connected and $H$ is $\kappa_H$-connected with $\kappa_G,\kappa_H\ge 1$, then both $G\cart H$ and $G\strong H$ are $(\kappa_G+\kappa_H)$-connected; consequently any losing board with a pair on either product has at least $\kappa_G+\kappa_H+1$ zeros.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a)~If $x\in U_0(C,r)$ has $C(x)\ge 2$, take a shortest occupied walk $x=u_0,u_1,\ldots,u_k=r$. Because it is shortest, $x$ does not reappear among $u_1,\ldots,u_{k-1}$. Firing $u_0\to u_1$ places a pair at $u_1$ while keeping $u_2,\ldots,u_{k-1}$ occupied, solving~$r$ by induction on~$k$. If an external subboard $A\le C$ delivered~$1$ pebble to $z\in U_0(C,r)$, restoring $C-A$ would leave $U_0(C,r)$ occupied and produce either $C'(r)\ge 1$ or a pair at $z\in U_0(C,r)$, contradicting failure. A single pile of $2^k$ at distance~$k$ from $z\in U_0(C,r)$ delivers~$1$ to~$z$, giving $C(x)<2^k$.
+
+(b)~If an external subboard delivered~$2$ pebbles to $w\in\partial U_0(C,r)$, firing $w$ into an adjacent vertex of $U_0(C,r)$ would contradict~(a). Thus no neighbor of~$w$ has $\ge 4$ pebbles, and two distinct pair neighbors would each deliver~$1$ to~$w$, contradicting~(a).
+
+(c)~If $C$ had at most $\kappa-1$ non-root zeros, deleting them leaves $G$ connected, giving an occupied walk from a pair site $x$ to~$r$, contradicting~(a). Adding $C(r)=0$ yields at least $\kappa+1$ zeros. When $|C|\ge |V(G)|$, $C$ must contain a pair (as $C(r)=0$); writing $z$ for the zero count, $p$ for the pair sum $\sum\lfloor C(v)/2\rfloor$, and $o$ for the odd count, $|C|=2p+o$ and $o+z\le |V(G)|\le 2p+o$ give $z\le 2p$, so $2p\ge \kappa+1$.
+
+(d)~On $P_3=(0,1,2)$ with $C=3e_2$, the weight function $w=(4,2,1)$ satisfies $w(v)\le 2w(u)$ along every edge, bounding final weight at~$0$ by $3<4$; hence $C$ fails~$0$.
+
+(e)~Since $G\cart H$ is a spanning subgraph of $G\strong H$, it suffices to prove $\kappa(G\cart H)\ge \kappa_G+\kappa_H$. Let $S\subseteq V(G)\times V(H)$ have $|S|<\kappa_G+\kappa_H$. Call a $G$-fibre $G\times\{y\}$ \emph{good} if it contains fewer than $\kappa_G$ vertices of~$S$, and similarly call an $H$-fibre $\{x\}\times H$ \emph{good} if it contains fewer than $\kappa_H$ vertices of~$S$. Every good $G$-fibre $G\times\{y\}$ contains a vertex $(a,y)\notin S$ whose $H$-fibre is also good: otherwise each of the $m=|V(G)|-|S_y|\ge 2$ vertices of $(G\times\{y\})\setminus S$ would lie in an $H$-fibre with $\ge \kappa_H$ vertices of~$S$, giving $|S|\ge |S_y|+m\kappa_H\ge |S_y|+m+2(\kappa_H-1)\ge \kappa_G+\kappa_H$ (using $m+|S_y|=|V(G)|\ge \kappa_G+1$). Every vertex $(x,y)\notin S$ reaches a vertex in a good $H$-fibre inside $(G\cart H)-S$ (if $\{x\}\times H$ is bad, then $|S_y|+|S_x|\le |S|<\kappa_G+\kappa_H$ forces $G\times\{y\}$ to be good, so $(x,y)$ connects along $G\times\{y\}$ to such an $(a,y)$). Finally, any two vertices $(a_1,y_1),(a_2,y_2)\notin S$ in good $H$-fibres connect directly if $a_1=a_2$; if $a_1\ne a_2$ and some good $G$-fibre $G\times\{b\}$ misses both $(a_1,b)$ and $(a_2,b)$, they connect via $b$; otherwise every $G$-fibre must be good (else a bad $G$-fibre plus at least one vertex in each other $G$-fibre forces $|S|\ge \kappa_G+|V(H)|-1\ge \kappa_G+\kappa_H$), so $|S_{a_1}|+|S_{a_2}|\ge |V(H)|$, which leaves some third $H$-fibre $\{x^*\}\times H$ completely disjoint from~$S$ (since $|V(G)|\ge \kappa_G+1\ge 2$ and if every other $x$ had $|S_x|\ge 1$ then $|S|\ge |V(H)|+|V(G)|-2\ge \kappa_G+\kappa_H$), connecting $(a_1,y_1)$ to $(a_2,y_2)$ through $\{x^*\}\times H$.
+\end{proof}
+
+We also record the reusable free-site tariff lower bound (\texttt{FreeSites.lean}), which isolates the exact mechanism behind both Theorem~\ref{thm:cascade} and the off-path antichain bound of Section~\ref{sec:cuts}.
+
+\begin{proposition}[Free-site weight bound]\label{prop:free-sites}
+Let $G$ be connected, $x,r\in V(G)$, $t\ge 1$, $A\colon V\to\{0,1\}$ with $A(r)=0$, and $w\colon V\to\mathbb{Z}_{\ge 0}$ with $w(x)=1$ and $tw(r)>0$. If every edge $uv\in E$ satisfies $w(v)\le w(u)$ when $A(u)=1$ and $w(v)\le 2w(u)$ when $A(u)=0$, then
+\[
+  t\,w(r) + |A| \le \pi_t(G,r).
+\]
+In particular, if $\dist(x,r)=m$ and every $v\in\supp(A)$ satisfies $j\le \dist(x,v)$ and $m<j+\dist(v,r)$, then $t\cdot 2^m + |A|\le \pi_t(G,r)$.
+\end{proposition}
+
+\begin{proof}
+Set $f(v,j)=\max(0,j-A(v))\,w(v)$ and $c(u)=w(u)$ if $A(u)=1$ else $2w(u)$. Each move $u\to v$ satisfies $f(u,j)+c(u)\le f(u,j+2)$ and $f(v,j+1)\le f(v,j)+c(u)$, so $\sum_v f(v,B(v))$ is nonincreasing under all legal moves. On $B=(tw(r)-1)e_x+A$, the initial potential is $tw(r)-1<tw(r)=f(r,t)$, so $B$ fails to deliver $t$ pebbles to~$r$. For the corollary, take $w(v)=2^{\max(m-\dist(v,r),\,\min(j,\dist(x,v)))}$.
+\end{proof}
+
+% ============================================================================
+\section*{Part II: Real-to-Integer Pebbling at Equality and Integrality Gaps}
+% ============================================================================
+
+\section{Charged-set formula and the seven-cycle integrality gap}\label{sec:c7}
+
+Recall from Paper~A, Appendix~B~\cite{a} that for a connected graph $P$ of order $n\ge 2$ and root $b\in V(P)$, the two-constraint real-move relaxation $\rho(P,b)$ is the least integer mass such that every integral board $X$ of mass $\rho(P,b)$ either has $X(b)\ge 1$ or admits a real-move flow $y_{u,v}\ge 0$ (with $y_{b,v}=0$, departures $m_i=\sum_{j\sim i}y_{i,j}$, arrivals $a_i=\sum_{j\sim i}y_{j,i}$) satisfying
+\begin{equation}\label{eq:real-two-const}
+  m_i - a_i \le \lfloor X(i)/2\rfloor
+  \qquad\text{and}\qquad
+  2m_i - a_i \le X(i)
+  \qquad(i\neq b)
+\end{equation}
+with $a_b\ge 1$. For any $v\neq b$ and any \emph{charged set} $C\subseteq V(P)\setminus\{v,b\}$, define
+\[
+  K(v,C) = 1 + \min_{\gamma : v\leadsto b} |C\cap V(\gamma)|,
+\]
+where $\gamma$ ranges over all simple $v$--$b$ paths.
+
+\begin{proposition}[Charged-set form and $C_7$ integrality gap]\label{prop:c7-gap}
+For every connected graph $P$ of order $n\ge 2$ and root $b\in V(P)$,
+\begin{equation}\label{eq:rho-charged}
+  \rho(P,b) = \max_{v\neq b,\; C\subseteq V(P)\setminus\{v,b\}} \bigl(2^{K(v,C)} + n - 2 - |C|\bigr).
+\end{equation}
+On the $7$-cycle $C_7=(0,1,2,3,4,5,6,0)$ rooted at~$0$, we have a strict integrality gap:
+\[
+  \rho(C_7,0) = 9 < 11 \le \pi(C_7,0),
+\]
+witnessed by the board $X=5e_3+5e_4$ of mass~$10$, which has real delivery $M(X)=1$ yet fails to solve~$0$ integrally.
+\end{proposition}
+
+\begin{proof}
+We deduce~\eqref{eq:rho-charged} directly from Paper~A's marked-set formula~\eqref{eq:paperA-rho} by adjoining the two endpoints. For any $v\neq b$ and $C\subseteq V(P)\setminus\{v,b\}$, set $k=K(v,C)$ and $T=C\cup\{v,b\}$. Then $|T|=|C|+2$, and every simple $v$--$b$ path meets $T$ in at least $(k-1)+2=k+1$ vertices (hence $k\le \dist(v,b)$ and $\tau(P,v,b,k)\le |C|+2$). Thus $2^{K(v,C)}+n-2-|C|\le 2^k+n-\tau(P,v,b,k)\le \rho(P,b)$. Conversely, for any $s\in V(P)$ and $0\le k\le \dist(s,b)$, if $k=0$ then $2^0+n-\tau\le n\le 2^1+n-2-0$ (picking any $v\neq b$ and $C=\emptyset$); if $k\ge 1$ then $s\neq b$, and taking a minimum marked set $T$ of size $\tau(P,s,b,k)$ and setting $C=T\setminus\{s,b\}$ gives $|C|=\tau-2$ and $K(s,C)\ge k$, so $2^k+n-\tau\le 2^{K(s,C)}+n-2-|C|$. This proves~\eqref{eq:rho-charged}.
+
+For $C_7$ rooted at~$0$, any $v\neq 0$ lies at distance $\dist(v,0)\le 3$ from~$0$, so a shortest $v$--$0$ path has at most~$3$ edges and at most $\dist(v,0)-1\le 2$ internal vertices; since $C\subseteq V(C_7)\setminus\{v,0\}$ can meet that path only at internal vertices, the definition immediately gives $K(v,C)\le \dist(v,0)\le 3$. Moreover, $v$ and $0$ are connected by two internally vertex-disjoint arcs, each containing at least $K(v,C)-1$ vertices of $C$, so $|C|\ge 2(K(v,C)-1)$. For $K\in\{1,2,3\}$ we get $2^K+5-|C|\le 2^K+5-2(K-1)\le 9$, with equality at $v=3$, $K=3$, and $C=\{1,2,4,5\}$ (Figure~\ref{fig:c7}). Thus $\rho(C_7,0)=9$.
+
+On $X=5e_3+5e_4$, the real-move flow $y_{3,2}=y_{4,5}=2$, $y_{2,1}=y_{5,6}=1$, $y_{1,0}=y_{6,0}=\tfrac12$ (all other entries~$0$) satisfies~\eqref{eq:real-two-const} at every non-root vertex: at~$3$ and~$4$, $m-a=2=\lfloor 5/2\rfloor$ and $2m-a=4\le 5$; at~$2$ and~$5$, $m-a=-1\le 0$ and $2m-a=0\le 0$; at~$1$ and~$6$, $m-a=-\tfrac12\le 0$ and $2m-a=0\le 0$. Its arrival at~$0$ is $a_0=\tfrac12+\tfrac12=1$, giving $M(X)\ge 1$. Conversely, the feasible dual heights $\ell=(0,1,2,2,2,2,1)$ on $(0,1,2,3,4,5,6)$ give multipliers $\tfrac12$ on $2m_v-a_v\le 0$ at $v\in\{1,6\}$, $\tfrac14$ on $2m_v-a_v\le 0$ at $v\in\{2,5\}$, and $\tfrac14$ on $m_v-a_v\le\lfloor 5/2\rfloor=2$ at $v\in\{3,4\}$; summing these inequalities assigns every non-root-leaving directed edge a nonnegative coefficient (at least $+1$ on $y_{1,0}$ and $y_{6,0}$, and $-\tfrac12$ on $y_{0,1},y_{0,6}$), yielding $a_0-2m_0\le \tfrac14\cdot 2+\tfrac14\cdot 2=1$ for every feasible real flow. Hence $M(X)=1$.
+
+Finally, suppose $X=5e_3+5e_4$ solves~$0$ integrally. Truncate the play at the first arrival at~$0$ (so $y_{0,v}=0$ for all~$v$) and cancel opposite directed $2$-cycles on every edge (subtracting $\min(y_{u,v},y_{v,u})$ from both directions reduces $2m_u-a_u$ by $\min(y_{u,v},y_{v,u})\ge 0$ and preserves $y_{0,v}=0$). We obtain nonnegative integers $y_{u,v}$ on edges of $C_7$ with $y_{0,1}=y_{0,6}=0$, $\min(y_{u,v},y_{v,u})=0$ on every edge, and $X(v)+a_v\ge 2m_v+\mathbf{1}_{v=0}$. Since $a_0=y_{1,0}+y_{6,0}\ge 1$, by reflection symmetry assume $y_{1,0}\ge 1$. Then:
+\begin{align*}
+  y_{2,1} &\ge 2y_{1,0} \ge 2 && (\text{so } y_{1,2}=0),\\
+  y_{3,2} &\ge 2y_{2,1} \ge 4 && (\text{so } y_{2,3}=0),\\
+  5 + y_{4,3} &\ge 2y_{3,2} \ge 8 \implies y_{4,3}\ge 3 && (\text{so } y_{3,4}=0),\\
+  5 + y_{5,4} &\ge 2y_{4,3} \ge 6 \implies y_{5,4}\ge 1 && (\text{so } y_{4,5}=0),\\
+  y_{6,5} &\ge 2y_{5,4} \ge 2 && (\text{so } y_{5,6}=0),\\
+  y_{0,6} &\ge 2y_{6,5} \ge 4,
+\end{align*}
+contradicting $y_{0,6}=0$. Thus $X$ fails integrally, so $\pi(C_7,0)\ge 11$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\def\rad{1.75}
+% Vertex nodes drawn first so flow arrows terminate cleanly at circle boundaries
+\node[circle,minimum size=16pt,inner sep=0pt,fill=white,draw=ink,very thick,font=\footnotesize\bfseries] (v0) at (90:\rad) {$0$};
+\foreach \i/\ang in {1/141.43, 2/192.86, 4/295.71, 5/347.14}{
+  \node[circle,minimum size=16pt,inner sep=0pt,fill=softwarm,draw=warm,thick,font=\footnotesize\bfseries,text=warm] (v\i) at (\ang:\rad) {$\i$};
+}
+\node[circle,minimum size=16pt,inner sep=0pt,fill=softblue,draw=accent,thick,font=\footnotesize\bfseries,text=accent] (v3) at (244.29:\rad) {$3$};
+\node[circle,minimum size=16pt,inner sep=0pt,fill=white,draw=black!65,thick,font=\footnotesize\bfseries,text=ink] (v6) at (38.57:\rad) {$6$};
+% Unflowed cycle edge
+\draw[thick,black!35] (v3)--(v4);
+% Real-move flow arrows
+\draw[-{Stealth[length=2.2mm]},very thick,accent] (v3) -- node[left,font=\footnotesize]{$2$} (v2);
+\draw[-{Stealth[length=2.2mm]},very thick,accent] (v2) -- node[left,font=\footnotesize]{$1$} (v1);
+\draw[-{Stealth[length=2.2mm]},very thick,accent] (v1) -- node[above left,font=\footnotesize]{$\tfrac12$} (v0);
+\draw[-{Stealth[length=2.2mm]},very thick,accent] (v4) -- node[right,font=\footnotesize]{$2$} (v5);
+\draw[-{Stealth[length=2.2mm]},very thick,accent] (v5) -- node[right,font=\footnotesize]{$1$} (v6);
+\draw[-{Stealth[length=2.2mm]},very thick,accent] (v6) -- node[above right,font=\footnotesize]{$\tfrac12$} (v0);
+% Labels for piles & target
+\node[above=4pt,font=\footnotesize,ink] at (v0.north) {target ($a_0=\tfrac12+\tfrac12=1$)};
+\node[below left=2pt and -2pt,font=\footnotesize\bfseries,accent] at (v3.south west) {$5$ pebbles};
+\node[below right=2pt and -2pt,font=\footnotesize\bfseries,warm] at (v4.south east) {$5$ pebbles};
+% Legend box
+\node[anchor=west,font=\footnotesize,align=left] at (2.8,0.15) {
+  \textbf{Integrality gap on $C_7$}\\[3pt]
+  Real optimum: $\rho(C_7,0)=9$\\
+  \quad attained at $v=3$, $C=\{1,2,4,5\}$\\
+  \quad ($2^3 + 7 - 2 - 4 = 9$)\\[3pt]
+  Board $X=5e_3+5e_4$ (mass $10$):\\
+  \quad real delivery $M(X)=1$ (blue flow)\\
+  \quad integral play: \textbf{impossible}\\
+  \quad $\implies \pi(C_7,0)\ge 11$
+};
+\end{tikzpicture}
+\caption{The seven-cycle integrality gap (Proposition~\ref{prop:c7-gap}). The shaded vertices $C=\{1,2,4,5\}$ form the optimal charged set for $v=3$ attaining $\rho(C_7,0)=9$. On the integral board $5e_3+5e_4$, the blue real-move flow delivers $\tfrac12+\tfrac12=1$ pebble to~$0$, whereas any $2$-cycle-free integral flow forces a contradiction.}
+\label{fig:c7}
+\end{figure}
+
+\section{Equality-case accounting and path lemmas}\label{sec:eq-setup}
+
+Throughout Sections~\ref{sec:eq-setup}--\ref{sec:edge}, let $(G,a)$ and $(H,b)$ be finite connected rooted graphs of orders $g=|V(G)|$ and $h=|V(H)|$, with rooted pebbling numbers $p=\pi(G,a)=g+\alpha$ and $q=\pi(H,b)=h+\beta$ ($\alpha,\beta\ge 0$). Set $D=pq-gh=\alpha h+\beta g+\alpha\beta$ and $r=(a,b)\in V(G\cart H)$. Let $C\colon V(G\cart H)\to\mathbb{Z}_{\ge 0}$ be a board of exact mass $|C|=pq$ with $C(r)=0$ and maximum attainable real delivery $M(C)=1$.
+
+By linear-programming strong duality and the monotone dyadic random rounding of Paper~A, Appendix~B~\cite{a} (since every feasible dual has cost $\ge M(C)=1$ and the randomized rounding preserves expectation, some realization $u\in(0,1)$ yields a dyadic optimum of exact cost~$1$), there exists an integer height function $\ell\colon V(G\cart H)\to\mathbb{Z}_{\ge 0}$ with $\ell(r)=0$ and $|\ell(x)-\ell(y)|\le 1$ on every edge such that, letting
+\[
+  J = \{x\neq r : \exists y\sim x,\; \ell(y)<\ell(x)\},
+  \qquad
+  U_0 = V(G\cart H)\setminus (J\cup\{r\}),
+  \qquad
+  m = |J|,
+\]
+we have
+\begin{equation}\label{eq:eq-dual}
+  \sum_{x\in J} 2^{-\ell(x)} C(x) + \sum_{x\in U_0} 2^{-\ell(x)} \lfloor C(x)/2\rfloor = 1.
+\end{equation}
+Set $K=\max_{x\neq r}(\ell(x)+\mathbf{1}_{x\in U_0})\ge 1$, and define the \emph{top set} $S=\{x\neq r : \ell(x)+\mathbf{1}_{x\in U_0}=K\}$. For each $z\in S$, define $C_z=J\cup\{r,z\}$; note that $|C_z|=m+1$ if $z\in J$ and $|C_z|=m+2$ if $z\in U_0$. Every simple $z$--$r$ path contains at least $K+1$ vertices of $C_z$ (at least $\ell(z)$ unit height increases occurring in~$J$, plus~$r$, plus~$z$ when $z\in U_0$). By Paper~A's product bound~\eqref{eq:paperA-prod} and~\eqref{eq:paperA-rho},
+\begin{equation}\label{eq:eq-C-lower}
+  |C_z| \ge 2^K - D \qquad\text{for all } z\in S.
+\end{equation}
+
+\begin{lemma}[Exact tightness identity]\label{lem:tightness}
+Define the active mass $P(x)=C(x)$ for $x\in J$ and $P(x)=2\lfloor C(x)/2\rfloor$ for $x\in U_0$, and let $\eta_x=\mathbf{1}_{C(x)\text{ even}}\in\{0,1\}$. Then
+\begin{equation}\label{eq:tightness-star}
+  2^K - (D + m + 1)
+  = \sum_{x\in U_0} \eta_x
+  + \sum_{x\in U_0} (2^{K-\ell(x)}-2)\lfloor C(x)/2\rfloor
+  + \sum_{x\in J} (2^{K-\ell(x)}-1)C(x).
+\end{equation}
+Every term on the right-hand side is nonnegative, so $m+1\le 2^K-D$ and $2^K-D\le |C_z|\le 2^K-D+1$ for every $z\in S$. Specifically, writing $\epsilon=m+2-(2^K-D)$:
+\begin{enumerate}
+\item[(i)] If $S\cap J\neq\emptyset$, then $m+1=2^K-D$ (so $\epsilon=1$); all three sums on the right-hand side of~\eqref{eq:tightness-star} vanish.
+\item[(ii)] If $S\subseteq U_0$ and $\epsilon=1$ ($m+1=2^K-D$), all three sums vanish: every $x\in U_0$ is odd (and $C(x)=1$ for $x\in U_0\setminus S$), every $x\in J$ has $C(x)=0$, and $P(S)=2^K$.
+\item[(iii)] If $S\subseteq U_0$ and $\epsilon=0$ ($m+2=2^K-D$), the right-hand side equals~$1$, giving exactly one of:
+  \begin{itemize}
+  \item[\textnormal{(0a)}] \emph{One active $J$-token:} there is a unique $y_0\in J$ with $C(y_0)=1$ and $\ell(y_0)=K-1$; all other $y\in J$ have $C(y)=0$; every $x\in U_0$ is odd (and $=1$ outside~$S$); and $P(S)=2^K-2$.
+  \item[\textnormal{(0b)}] \emph{One even $U_0$-site:} every $y\in J$ has $C(y)=0$; there is a unique $x_0\in U_0$ with $C(x_0)$ even (and $C(x_0)=0$ if $x_0\notin S$); every other $x\in U_0$ is odd (and $=1$ outside~$S$); and $P(S)=2^K$.
+  \end{itemize}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Multiply~\eqref{eq:eq-dual} by $2^K$. For each $x\in J$, $2^{K-\ell(x)}C(x)=C(x)+(2^{K-\ell(x)}-1)C(x)$. For each $x\in U_0$, we have $\ell(x)\le K-1$ so $2^{K-\ell(x)}\ge 2$, and using $C(x)+\eta_x=2\lfloor C(x)/2\rfloor+1$ gives
+\[
+  2^{K-\ell(x)}\lfloor C(x)/2\rfloor = C(x) - 1 + \eta_x + (2^{K-\ell(x)}-2)\lfloor C(x)/2\rfloor.
+\]
+Summing over $V(G\cart H)=J\sqcup U_0\sqcup\{r\}$ with $C(r)=0$, $|U_0|=gh-1-m$, and $|C|=pq=gh+D$ yields~\eqref{eq:tightness-star}. Note that every $(2^{K-\ell(x)}-2)\lfloor C(x)/2\rfloor$ is even, so when the right-hand side equals~$1$ that unit must come either from a unique $y_0\in J$ with $\ell(y_0)=K-1,C(y_0)=1$ or from a unique $x_0\in U_0$ with $\eta_{x_0}=1$.
+\end{proof}
+
+We write $\tau_G(v,a,i)=\tau(G,v,a,i)$ and $\tau_H(w,b,j)=\tau(H,w,b,j)$ for the minimum marked-set sizes from Paper~A, Appendix~B~\cite{a}, and we call a fixed-$H$-coordinate slice $G\times\{y\}$ a \emph{row} and a fixed-$G$-coordinate slice $\{x\}\times H$ a \emph{column}.
+
+\begin{lemma}[Three consequences of the path-packing argument]\label{lem:path-three}
+Let $z=(v,w)\in V(G\cart H)$ and $i,j\ge 1$ with $i+j=K$, $i\le \dist_G(v,a)$, $j\le \dist_H(w,b)$, $s=2^i$, $t=2^j$, $A=s-\alpha\ge 1$, $B=t-\beta\ge 1$, and suppose $C_z$ meets every simple $z$--$r$ path in at least $K+1$ vertices with $|C_z|=AB$ and $\tau_G(v,a,i)=A$, $\tau_H(w,b,j)=B$.
+\begin{enumerate}
+\item[(a)] \emph{(Slice deletion.)} Every row contains at most $A$ vertices of $C_z$, and every column contains at most $B$ vertices of $C_z$.
+\item[(b)] \emph{(Uniqueness at minimum size.)} A set $M\subseteq V(G)$ of size~$A$ meeting every simple $v$--$a$ path in at least $i+1$ vertices must contain $\{v,a\}$, and cannot simultaneously meet every simple $v'$--$a$ path in at least $i+1$ vertices for any $v'\neq v,a$. Consequently, if the root row $G\times\{b\}$ contains no vertex of $S$, then $v$ is uniquely determined among all tops sharing the same slice; if $\dist_G(v,a)=i$, transposing fixes~$w$.
+\item[(c)] \emph{(Extra rectangle count.)} If $\dist_G(v,a)=i$ and $\dist_H(w,b)=j$, then at least one factor has its entire minimum marked-set size accounted for by vertices on shortest paths between its endpoints. If, say, the union of shortest $v$--$a$ paths in~$G$ has size~$A$, then every vertex of $C_z$ lies in that union times $V(H)$, and each of its $A$ columns contains exactly $B$ vertices of $C_z$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a)~Recall Paper~A's Rectangle Lemma proof of~\eqref{eq:paperA-prod}~\cite{a}: take optimal path lists $(P_\mu)$ in~$G$ and $(Q_\nu)$ in~$H$ with disjoint assigned vertex sets $A_\mu\subseteq V(P_\mu)$ and $B_\nu\subseteq V(Q_\nu)$ satisfying $\sum_\mu(|A_\mu|-\delta_\mu)_+ = A$ and $\sum_\nu(|B_\nu|-\varepsilon_\nu)_+ = B$, where $\delta_\mu=\mathrm{len}(P_\mu)-i$ and $\varepsilon_\nu=\mathrm{len}(Q_\nu)-j$. Removing a row $G\times\{y\}$ deletes at most one vertex from each $B_\nu$ (reducing the sum over $\nu$ by at most~$1$ while keeping all paths $Q_\nu$ available for extensions), so the remaining rows contain at least $A(B-1)$ vertices of $C_z$. Since $|C_z|=AB$, row $G\times\{y\}$ has at most~$A$ vertices of $C_z$. Column bounds follow by symmetry.
+
+(b)~If $M$ omitted $r'\ge 1$ endpoints from $\{v,a\}$, adjoining them would give a set of size $A+r'$ meeting every $v$--$a$ path in at least $i+1+r'$ vertices; if $i+r'\le \dist_G(v,a)$, then~\eqref{eq:paperA-rho} gives $2^{i+r'}-\alpha\le A+r'$, contradicting $2^{i+r'}-\alpha = A+(2^{r'}-1)s \ge A+2(2^{r'}-1) > A+r'$ (since $s=A+\alpha\ge 2$ and $r'\ge 1$); if $i+r'>\dist_G(v,a)$, a shortest $v$--$a$ path has too few vertices. Thus $\{v,a\}\subseteq M$. In an optimal path list $(P_\mu)$ attaining $\tau_G(v,a,i)=A$ in Paper~A's path-packing dual, equality forces every vertex of~$M$ to lie on some $P_\mu$ and every $P_\mu$ to contain exactly $i+1$ vertices of~$M$. If $v'\notin\{v,a\}$ also satisfied the requirement, some $P_\mu$ passes through $v'$, and its suffix from $v'$ to~$a$ would already contain at least $i+1$ vertices of~$M$, which together with $v\in M$ gives at least $i+2$ vertices of~$M$ on $P_\mu$, a contradiction. For the slice application, let $M_v=\{y\in V(H):(v,y)\in C_z\}$. By~(a), $|M_v|\le B=\tau_H(w,b,j)$. Either some simple $w$--$b$ path~$Q$ in~$H$ satisfies $|V(Q)\cap M_v|\le j$, or else every simple $w$--$b$ path meets $M_v$ in at least $j+1$ vertices, forcing $|M_v|=B$; in the latter case, applying the preceding uniqueness argument to $M_v$ on $(H,w,b,j)$ yields $b\in M_v$ and an optimal path~$Q$ with $|V(Q)\cap M_v|=j+1$, hence $|(V(Q)\setminus\{b\})\cap M_v|=j$. In either case, $\{v\}\times Q$ contributes at most~$j$ vertices of $C_z$ outside row~$b$, so concatenating it with any simple $v$--$a$ path in row~$b$ forces $C_z\cap\mathrm{row}(b)$ to meet every $v$--$a$ path in at least $i+1$ vertices; hence $|C_z\cap\mathrm{row}(b)|\ge A$, and by~(a) it has size exactly~$A$.
+
+(c)~Add all shortest $v$--$a$ paths in~$G$ (with $\delta=0$) and all shortest $w$--$b$ paths in~$H$ (with $\varepsilon=0$) to optimal path lists. If both shortest-path unions have sizes strictly below $A$ and $B$ respectively, then each optimal list contains a path with strictly positive excess ($\delta>0$ on~$G$, $\varepsilon>0$ on~$H$). Assign the two endpoints either both to that excess path or both to a shortest path, independently in each factor, keeping all other assignments fixed. The two net assigned sizes $u,z'$ (assigned count minus excess) each toggle between two values differing by~$2$, and are always nonnegative (else taking positive parts in the rectangle sum would yield a strict gain above $AB$). Choose the toggles so that $|u-z'|\ge 2$. In the Rectangle Lemma, after $\min(u,z')$ hooks the two positive excesses leave room in both dimensions for one further hook, whose guaranteed count is $|u-z'|-1\ge 1$, contradicting $|C_z|=AB$.
+\end{proof}
+
+\section{Equality with positive surplus}\label{sec:eq-pos}
+
+\begin{theorem}[Positive-surplus equality win]\label{thm:eq-pos}
+Let $(G,a)$ and $(H,b)$ be connected rooted graphs of orders $g,h\ge 3$ with rooted pebbling numbers $p=g+\alpha$ and $q=h+\beta$ such that $\alpha+\beta>0$. Every configuration $C$ on $G\cart H$ of mass $pq$ with maximum real delivery $M(C)=1$ at $(a,b)$ wins integrally at $(a,b)$.
+\end{theorem}
+
+\begin{proof}
+We may assume $C(a,b)=0$. Apply Lemma~\ref{lem:tightness} to obtain $\ell,J,U_0,K,S,C_z$. Here $D=\alpha h+\beta g+\alpha\beta\ge 3$, so by~\eqref{eq:eq-C-lower} and $K\ge 1$ we have $2^K\ge D+m+1\ge 4$, hence $K\ge 2$.
+
+\emph{No straight top.} If some $z=(v,b)\in S$, restricting $C_z$ to row~$b$ gives $|C_z|\ge \tau_G(v,a,K)\ge 2^K-\alpha$ (if $K\le \dist_G(v,a)$; impossible if $K>\dist_G(v,a)$). This contradicts $|C_z|\le 2^K-D+1$ because $D-\alpha=\alpha(h-1)+\beta g+\alpha\beta\ge 2$ (as $g,h\ge 3$ and $\alpha+\beta>0$). By symmetry, no $z=(a,w)$ lies in~$S$.
+
+\emph{Split classification.} Fix any $z=(v,w)\in S$ and any split $i,j\ge 1$ with $i+j=K$, $i\le \dist_G(v,a)$, and $j\le \dist_H(w,b)$. Put $s=2^i$, $t=2^j$, $A=s-\alpha$, and $B=t-\beta$. Single piles force $s\le p$ and $t\le q$. Moreover $A,B\ge 1$: if $s\le \alpha$, then $D\ge \alpha q\ge st=2^K$, contradicting $2^K\ge D+m+1$. Paper~A's product bound and Lemma~\ref{lem:tightness} give
+\begin{equation}\label{eq:eq-split}
+  AB \le \tau_G(v,a,i)\,\tau_H(w,b,j) \le |C_z| \le st - D + 1 = AB + 1 - \alpha(q-t) - \beta(p-s).
+\end{equation}
+In fact $A,B\ge 2$: if $A=1$, then $\tau_G(v,a,i)\ge 2$ (since $i\ge 1$ implies $v\neq a$ and both endpoints are marked), raising the product by at least $B\ge 1$; if $B=1$ as well, then $|C_z|\ge 4>1+1=AB+1$. Similarly, each factor achieves equality $\tau_G(v,a,i)=A$ and $\tau_H(w,b,j)=B$, because a unit increase in either raises the product by at least~$2$. By~\eqref{eq:eq-split}, after swapping $G$ and $H$ if necessary, only two cases survive:
+\begin{itemize}
+\item \textbf{Case 1 (Sharp partner):} $\alpha>0$ and $q=t$. (If $\alpha,\beta>0$ and only $p=s$, swap factors.)
+\item \textbf{Case 2 (One extra vertex):} $\alpha=1$, $\beta=0$, and $q=h=t+1$. Here $|C_z|=AB=st-D+1$.
+\end{itemize}
+The orientation is uniform across all $z\in S$: when $\alpha,\beta>0$, we have $t=q$ (a power of~$2$ with $q\ge 3$) and $s=2^K/t$; when only $\alpha>0$, $t$ is the unique power of~$2$ in $\{q-1,q\}$ (since $q\ge h\ge 3$, consecutive powers of~$2$ cannot both lie in $\{q-1,q\}$), and $s=2^K/t$. In both cases $\dist_H(w,b)=j$: otherwise $j+1\le \dist_H(w,b)$ and $i-1\ge 1$ would give another valid split with $t'=2t$, impossible since $t'\le q$ violates $t\in\{q-1,q\}$ (as $q\ge 3$). If $j\ge 2$, then $\dist_G(v,a)=i$ as well (else $i+1,j-1$ would give a valid split with $t'=t/2\le q-2$, impossible). If $j=1$, then $t=2$, forcing Case~2 with $h=q=3$ and $\alpha=1,\beta=0$.
+
+\emph{Proof in Case 1 (Sharp partner: $\alpha>0$, $q=t$).}
+Since $q=t$, we have $\tau_H(w,b,j)=B=t-\beta=q-(q-h)=h=|V(H)|$, together with $\dist_H(w,b)=j$. Every vertex $x\in V(H)$ must therefore lie on a shortest $w$--$b$ path: otherwise, every simple $w$--$b$ path~$P$ either has length~$j$ (so $x\notin V(P)$ and $|V(P)\setminus\{x\}|=j+1$) or has length at least $j+1$ (so $|V(P)|\ge j+2$ and $|V(P)\setminus\{x\}|\ge j+1$), whence $T=V(H)\setminus\{x\}$ contains $\{w,b\}$ and meets every simple $w$--$b$ path in at least $j+1$ vertices, contradicting $\tau_H(w,b,j)=h$. Hence $w$ is uniquely determined across all $z\in S$: any other $w'\in V(H)$ at distance~$j$ from~$b$ cannot lie on a shortest $w$--$b$ path.
+
+For every $y\in V(H)\setminus\{w\}$, placing a $v$--$a$ path in row~$y$ and extending along a shortest $w$--$b$ path (using no vertex of~$S$ in row~$y$) shows that row~$y$ contains at least $A$ vertices of~$C_z$ (by adjoining missing endpoints as in Lemma~\ref{lem:path-three}(b)). Row~$w$ also has at least $A$ vertices of~$C_z$. Since $st-D=gh-(p-s)t=hA-\beta(p-s)$, we have
+\[
+  |C_z| \le st - D + 1 = hA - \beta(p-s) + 1 \le hA + 1.
+\]
+Hence at most one row exceeds~$A$ in size. Because $h\ge 3$, some row $y\neq w$ attains size exactly~$A$ and is identical across all $z\in S$. By Lemma~\ref{lem:path-three}(b), $v$ is unique! Therefore $S=\{(v,w)\}$ is a singleton.
+
+By Lemma~\ref{lem:tightness}, in all three cases (i), (ii), and (iii) we have $C(v,w)\ge 2^K-1=st-1$. (In~(i) and~(ii) and~(0b), $P(S)=st$ so $C(v,w)\ge st$; in~(0a), $P(S)=st-2$ and $C(v,w)$ is odd, so $C(v,w)=st-1$.) Reserve $st-1$ pebbles at $(v,w)$ and set $C'=C-(st-1)e_{(v,w)}\ge 0$, which has total mass $pq-(st-1)=t(p-s)+1$ (possibly retaining extra pebbles at $(v,w)$ itself). Since $h\le q=t$, by pigeonhole some row $y\in V(H)$ holds $|C'|_{\text{row }y}\ge p-s+1$ non-reserved pebbles. Moreover, $t=q\ge h\ge 3$ forces $j\ge 2$, and therefore $\dist_G(v,a)=i$ (so $2^{\dist_G(v,a)}=s$). Put $c=2^{\dist_H(w,y)}$ (so $c\mid t$). Spend $c(s-1)$ reserved pebbles from $(v,w)$ to deliver $s-1$ pebbles to $(v,y)$ (releasing $s-1$ reserved pebbles in place when $y=w$); combined with $C'|_{\text{row }y}$, row~$y$ then has at least $(p-s+1)+(s-1)=p=\pi(G,a)$ pebbles, delivering~$1$ pebble to $(a,y)$. Spend $cs$ reserved pebbles from $(v,w)$ for each of $t/c-1$ additional deliveries to $(a,y)$ along shortest paths. Total cost from $(v,w)$ is $c(s-1)+(t/c-1)cs = st-c \le st-1$. The resulting $t/c$ pebbles at $(a,y)$ deliver~$1$ pebble to $(a,b)$ in column~$a$.
+
+\emph{Proof in Case 2 (One extra vertex: $\alpha=1$, $\beta=0$, $q=h=t+1$).}
+Here $|C_z|\ge AB=st-D+1$, which forces $m+1=2^K-D$ and rules out $S\cap J\neq\emptyset$ (since $z\in J$ would give $|C_z|=m+1<st-D+1$). Thus Lemma~\ref{lem:tightness}(ii) holds: every $x\in U_0$ is odd (and $=1$ outside~$S$), every $x\in J$ has $C(x)=0$, and $P(S)=st$.
+\begin{itemize}
+\item If $j\ge 2$, then both distances are exact ($\dist_G(v,a)=i$, $\dist_H(w,b)=j$) and Lemma~\ref{lem:path-three}(b) fixes both $v$ and~$w$. Thus $S=\{(v,w)\}$ and $C(v,w)\ge P(S)=st$, which delivers~$1$ pebble directly to $(a,b)$ along a shortest path.
+\item If $j=1$, then $h=3$, $t=2$, and $b$ is adjacent to both other vertices of~$H$. Both rows~$w$ and~$b$ contain at least~$A$ vertices of~$C_z$, exhausting all $2A=|C_z|$ vertices. No second $w'$ can occur in~$S$ (as row~$w'$ would need at least $A-1\ge 1$ vertices of~$J$, impossible since all $2A$ vertices of $C_z$ lie in rows $w$ and~$b$). Row~$b$ has exact size~$A$, so Lemma~\ref{lem:path-three}(b) fixes~$v$. Thus $S=\{(v,w)\}$ and $C(v,w)\ge 2s$. Moreover row~$b$ contains $g-A=p-s$ singletons outside $C_z$. Sending $s$ pebbles from $(v,w)$ to $(v,b)$ raises row~$b$ to mass $p$, solving $(a,b)$.\qedhere
+\end{itemize}
+\end{proof}
+
+\section{Equality when both prices equal order}\label{sec:eq-zero}
+
+We first record a simple connectivity consequence of zero surplus.
+
+\begin{lemma}[Cut-freeness at zero surplus]\label{lem:cut-free}
+If $G$ is connected of order $g\ge 3$ and $\pi(G,a)=g$, then for every $v\in V(G)\setminus\{a\}$, the graph $G-v$ keeps every vertex connected to~$a$. In particular, $\deg_G(a)\ge 2$.
+\end{lemma}
+
+\begin{proof}
+If some $x\neq a,v$ lay in a component $K_x$ of $G-v$ not containing~$a$, put $3$ pebbles at~$x$, $0$ at~$a$ and~$v$, and $1$ at every other vertex. This board has mass~$g$, satisfies $B(v)+\sum_{u\in K_x}\lfloor B(u)/2\rfloor=1$, and keeps all vertices outside $K_x\cup\{v\}$ at most~$1$ under every legal move sequence; thus no pebble ever enters~$a$, contradicting $\pi(G,a)=g$. Since $g\ge 3$, if $a$ had a unique neighbor~$v$ then $G-v$ would isolate $g-2\ge 1$ vertices from~$a$.
+\end{proof}
+
+\begin{theorem}[Zero-surplus equality win]\label{thm:eq-zero}
+Let $(G,a)$ and $(H,b)$ be connected rooted graphs of orders $g,h\ge 3$ with $\pi(G,a)=g$ and $\pi(H,b)=h$. Every configuration $C$ on $G\cart H$ of mass $gh$ with maximum real delivery $M(C)=1$ at $(a,b)$ wins integrally at $(a,b)$.
+\end{theorem}
+
+\begin{proof}
+Assume $C(a,b)=0$ and apply Lemma~\ref{lem:tightness} with $D=0$, so $m+1\le 2^K$ and $2^K\le |C_z|\le 2^K+1$ for every $z\in S$. Write $|C_z|=2^K+\epsilon$ with $\epsilon\in\{0,1\}$ (note $\epsilon=0$ whenever $z\in S\cap J$). For any top $z=(v,w)$ off both root axes and any valid split $i+j=K$ with $i,j\ge 1$, $i\le\dist_G(v,a)$, $j\le\dist_H(w,b)$, the factor profiles equal $2^i$ and $2^j$, so Lemma~\ref{lem:path-three}(a) (omitting a row or column from the assignment) yields
+\begin{equation}\label{eq:zero-slice}
+  |C_z\cap\text{any row}|\le 2^i+\epsilon,
+  \qquad
+  |C_z\cap\text{any column}|\le 2^j+\epsilon.
+\end{equation}
+Also recall from Lemma~\ref{lem:path-three}(b) that any set in~$G$ meeting every $v$--$a$ path in at least $i+1$ vertices has size at least $2^i$ even when endpoints are omitted (if $r\ge 1$ endpoints are missing, adjoining them gives size at least $2^{i+r}-r\ge 2^i$ for $i\ge 1$).
+
+\emph{Case A: $K\ge 3$.}
+\begin{itemize}
+\item \emph{No straight top.} If $z=(v,b)\in S$, then row~$b$ has at least $2^K$ vertices of $C_z$, leaving at most $\epsilon\le 1$ vertex outside row~$b$. Since $h\ge 3$, pick a neighbor $y\sim b$ in~$H$. A path $(v,b)\to(v,y)\to(\text{shortest }v\text{--}a\text{ in row }y)\to(a,y)\to(a,b)$ hits row~$b$ in only $2$ vertices and the outside in at most~$1$ vertex, totaling at most $3<4\le K+1$, a contradiction. By symmetry no $z=(a,w)\in S$.
+
+\item \emph{No two splits.} Suppose both $(i,j)$ and $(i+1,j-1)$ are valid splits for $z=(v,w)\in S$ ($i\ge 1$, $j\ge 2$, $s=2^i\ge 2$, $t=2^j\ge 4$). By~\eqref{eq:zero-slice}, row~$b$ has at most $s+1<2s$ vertices of $C_z$, so some simple $v$--$a$ path in row~$b$ meets $C_z$ in at most $i+1$ vertices. Prepending any $w$--$b$ path in column~$v$ forces column~$v$ to meet every $w$--$b$ path in at least $j$ vertices excluding $(v,b)$, hence in at least $j+1$ vertices after adjoining $(v,b)$; this gives $|\mathrm{col}(v)\cap C_z|\ge t-\mathbf{1}_{(v,b)\notin C_z}$. On the other hand, the second split gives $|\mathrm{col}(v)\cap C_z|\le t/2+\epsilon\le t/2+1$. Thus $t-1\le t/2+1$, forcing $t=4$, $\epsilon=1$, $(v,b)\notin C_z$, and $|\mathrm{col}(v)\cap C_z|=3$. Transposing with the two splits reversed gives $s=2$, $(a,w)\notin C_z$, and $|\mathrm{row}(w)\cap C_z|=3$, so $K=3$ and $|C_z|=9$. If row~$b$ had a $v$--$a$ path with at most~$1$ vertex of $C_z$, then column~$v$ (plus $(v,b)$) would need at least~$4$ vertices on every $w$--$b$ path, forcing $|\mathrm{col}(v)\cap C_z|\ge 7>3$, impossible. Thus row~$b$ meets every $v$--$a$ path in at least~$2$ vertices while missing $(v,b)$, giving $|\mathrm{row}(b)\cap C_z|\ge 4-1=3$, and symmetrically $|\mathrm{col}(a)\cap C_z|\ge 3$. The four lines share only $(a,b)$ and $(v,w)$ in $C_z$ (as $(v,b),(a,w)\notin C_z$), so $|C_z|\ge 3+3+3+3-2=10>9$, a contradiction.
+
+\item \emph{One short coordinate.} Suppose some $z=(v,w)\in S$ has $\dist_H(w,b)=1$. Both rows $w$ and $b$ contain at least $2^{K-1}$ vertices of $C_z$, leaving at most $\epsilon\le 1$ vertex outside. Since $h\ge 3$ and $H$ is connected, some third vertex $y\notin\{w,b\}$ is adjacent to either $w$ or~$b$. Routing from $(v,w)$ across row~$y$ to $(a,b)$ (using edge $(v,w)(v,b)$ first if $y\sim b$, or edge $(a,w)(a,b)$ last if $y\sim w$) meets rows $w\cup b$ in at most~$3$ vertices, hence meets $C_z$ in at most $3+\epsilon$ vertices. Thus $K+1\le 3+\epsilon$, forcing $K=3$, $\epsilon=1$ (hence $S\subseteq U_0$, $m=7$), both rows $w,b$ of size~$4$, and exactly one vertex $u^*\in J$ outside rows $w\cup b$. Every other top $z'=(v',w')\in S$ also has a short coordinate (since $K=3$ and two splits are excluded). It cannot have $d_H(w',b)=1$ with $w'\neq w$ (row~$w'$ has at most~$1$ vertex of~$J$, far below the required~$3$), nor $d_G(v',a)=1$ (column~$a$ contains at most $1+1+1=3$ vertices of $J\cup\{r\}$, below the required~$4$). Hence $w'=w$; since row~$b$ has exact size~$4$ and is fixed across all tops, Lemma~\ref{lem:path-three}(b) forces $v'=v$. Thus $S=\{(v,w)\}$, $C(v,w)\ge 8$, and row~$b$ carries $g-4$ singletons outside $C_z$. Sending $4$ pebbles from $(v,w)$ to $(v,b)$ raises row~$b$ to mass~$g$, solving $(a,b)$.
+
+\item \emph{Both distances at least~$2$.} Now $K\ge 4$, and every $z=(v,w)\in S$ has a unique split $i=\dist_G(v,a)\ge 2$, $j=\dist_H(w,b)\ge 2$. Since distinct powers of~$2$ here differ by at least~$2$ and row~$b$ has size in $[2^i,2^i+1]$, all tops share the same $i$ and the same~$j$. Note that even if $S$ contains vertices of $S\cap J$ (with $|C_z|=2^K$), any two tops $z_1,z_2\in S$ cannot differ in both coordinates: otherwise row~$b$ (common to both $C_{z_1},C_{z_2}$) has size at least $2^i+1$ and column~$a$ has size at least $2^j+1$ by Lemma~\ref{lem:path-three}(b); deleting both axes in the rectangle assignment leaves at least $(2^i-1)(2^j-1)$ sites and their only common vertex is~$r$, giving $|C_z|\ge (2^i-1)(2^j-1)+(2^i+1)+(2^j+1)-1=2^K+2$, contradicting $|C_z|\le 2^K+1$. Hence any two tops agree in one coordinate. If $z_1,z_2$ share $w$, since $j=\dist_H(w,b)\ge 2$, a shortest $w$--$b$ path contains at least \emph{two} vertices other than~$w$ (including~$b$ and an intermediate vertex~$y$, even when $j=2$). Both rows belong to $C_{z_1}\cap C_{z_2}$ and have size at least $2^i$, and deleting all $j$ rows on this path (other than~$w$) leaves at least $2^i(2^j-j)$ sites, so at most one such row can exceed size $2^i$; thus at least one row attains size exactly $2^i$, forcing $v_1=v_2$ by Lemma~\ref{lem:path-three}(b). Agreement in~$v$ is symmetric.
+
+Hence $S=\{(v,w)\}$ is a singleton. If $z\in S\cap J$, or $\epsilon=1$, or case~(0b) holds, then $C(v,w)\ge P(S)=2^K$ wins directly along a shortest path. In the remaining case~(0a), $\epsilon=0$, $|C_z|=2^K$, $C(v,w)=2^K-1$, and there is a unique active token $y_0\in J$ with $C(y_0)=1$ and all other sites outside $C_z$ carrying singletons. By Lemma~\ref{lem:path-three}(c), one factor---say $G$---has its shortest $v$--$a$ path union $P_G$ of size $2^i$, with $C_z\subseteq P_G\times V(H)$ and every column at $x\in P_G$ containing exactly $2^j$ vertices of $C_z$. Write $y_0=(x,y)$ with $x\in P_G$, and put $c=2^{\dist_G(v,x)}$. Column~$x$ contains $h-2^j$ singletons outside $C_z$ plus $y_0$. Spend $c(2^j-1)$ pebbles from $(v,w)$ to deliver $2^j-1$ pebbles to $(x,w)$, raising column~$x$ to mass~$h$ and delivering~$1$ pebble to $(x,b)$. Spend $c\cdot 2^j$ pebbles per additional delivery to $(x,b)$ for $2^i/c-1$ more hits along shortest paths. Total cost from $(v,w)$ is $2^K-c\le 2^K-1$; the $2^i/c$ pebbles at $(x,b)$ finish in row~$b$.
+\end{itemize}
+
+\emph{Case B: $K\in\{1,2\}$.}
+At $K=1$, every $x\in J$ satisfies $\ell(x)=1$ and every $x\in U_0$ satisfies $\ell(x)=0$, so Lemma~\ref{lem:tightness} gives $m=|J|\le 1$, $\sum_{x\in U_0}\eta_x=1-m$, and~\eqref{eq:eq-dual} reads $\sum_{x\in J}C(x)+2\sum_{x\in U_0}\lfloor C(x)/2\rfloor=2$. Together with $|C|=gh$ and $C(r)=0$, there are exactly two possible board shapes:
+\begin{itemize}
+\item a unique non-root vertex $x_0$ carries $C(x_0)=2$ and every other non-root vertex carries~$1$ pebble (occurring when $m=0$ with $C(x_0)=2$, or when $m=1$, $J=\{y_1\}$, and $C(y_1)=2$); moving the pair along any simple $x_0$--$r$ path passes exclusively through occupied vertices and solves~$r$;
+\item a unique vertex $x_0\in U_0$ carries $C(x_0)=3$, a unique non-root vertex $z_0\neq x_0,r$ is empty ($z_0\in U_0$ if $m=0$, or $z_0\in J$ if $m=1$), and every remaining non-root vertex carries~$1$ pebble. Because $G$ and $H$ are connected of orders $g,h\ge 2$, the product $G\cart H$ is $2$-vertex-connected (between $x_0=(v,w)$ and $r=(a,b)$, either $(v,w)\leadsto(a,w)\leadsto(a,b)$ and $(v,w)\leadsto(v,b)\leadsto(a,b)$ are internally disjoint when $v\neq a,w\neq b$, or else an axis path and a parallel detour through a neighbor of the fixed coordinate are internally disjoint). Thus $(G\cart H)-z_0$ contains a simple $x_0$--$r$ path whose internal vertices all carry~$1$ pebble, so sending one pair from $x_0$ along this path solves~$r$.
+\end{itemize}
+
+At $K=2$, Lemma~\ref{lem:tightness} gives $m\le 3$, and every $z\in S$ is separated from~$r$ by $J\setminus\{z\}$ (of size $\le 2$ if $z\in J$, or $|J|\le 3$ if $z\in U_0$). By Lemma~\ref{lem:cut-free}, no $z=(v,b)$ lies in~$S$: since $z$ is separated from~$r$ by $J\setminus\{z\}$, we have $v\not\sim a$, so row~$b$ needs at least~$2$ internal deletions to separate $v$ from~$a$; moreover $\deg_H(b)\ge 2$ by Lemma~\ref{lem:cut-free}, giving two distinct neighbors $y_1,y_2$ of~$b$ in~$H$ whose detour rows $(v,b)\to(v,y_\nu)\leadsto(a,y_\nu)\to(a,b)$ are pairwise disjoint outside $\{(v,b),(a,b)\}$ and each require at least~$1$ deletion outside row~$b$, totaling at least $2+2=4>m$. Fix $z=(v,w)\in S$ off both axes. Its row needs a blocker in~$J$ on a path to $(a,w)$ and its column needs a blocker in~$J$ on a path to $(v,b)$; if an axis endpoint is unblocked, its line needs at least~$2$ internal blockers.
+\begin{itemize}
+\item If only one axis endpoint, say $(a,w)$, is blocked (so $(v,b)\notin J$), then column~$v$ must contain at least~$2$ blockers of~$J$: otherwise, by Lemma~\ref{lem:cut-free} applied to~$H$, column~$v$ retains a $J$-free path from $(v,w)$ to $(v,b)$, so separating $(v,b)$ from $(a,b)$ along row~$b$ requires at least~$2$ internal blockers in row~$b$ (again by Lemma~\ref{lem:cut-free}, since $v\neq a$ and $(v,b)\notin J$). Together with $(a,w)\in J$, this accounts for all $|J|\le 3$ vertices of~$J$, leaving column~$v$ and every row $y\notin\{w,b\}$ completely disjoint from~$J$; choosing a neighbor $y\sim b$ in~$H$ with $y\neq w$ (possible since $\deg_H(b)\ge 2$ by Lemma~\ref{lem:cut-free}) yields the $J$-free escape $(v,w)\leadsto(v,b)\to(v,y)\leadsto(a,y)\to(a,b)$, a contradiction. Hence the other two blockers of~$J$ are internal to column~$v$, so $v$ is a leaf adjacent to~$a$ (otherwise another neighbor $u\neq a$ of~$v$ gives a clear escape via column~$u$ to row~$b$ avoiding~$J$).
+\item If both endpoints $(a,w)$ and $(v,b)$ are blocked, then at least one coordinate is a leaf adjacent to its root: otherwise pick neighbors $u\neq a$ of~$v$ and $y\neq b$ of~$w$; using Lemma~\ref{lem:cut-free}, form two escapes after~$z$: first $(v,w)\to(v,y)$ followed by a $v$--$a$ path in $(G-u)\times\{y\}$ and a $y$--$b$ path in $\{a\}\times(H-w)$; second $(v,w)\to(u,w)$ followed by a $w$--$b$ path in $\{u\}\times(H-y)$ and a $u$--$a$ path in $(G-v)\times\{b\}$. Both avoid $(a,w)$ and $(v,b)$ and are internally vertex-disjoint, so the at most~$1$ remaining vertex of~$J$ cannot block both.
+\end{itemize}
+In particular, if $z\in S\cap J$, then $|J\setminus\{z\}|=2$ forces $J=\{(a,w),(v,b),z\}$ with $v,w$ leaves adjacent to $a,b$; no other vertex is separated from~$r$ by~$J$, so $S=\{z\}$ and $C(z)=P(S)=4$ wins directly.
+
+Suppose now $S\subseteq U_0$. If $\epsilon=0$, then $|J|=2$, so $J=\{(a,w),(v,b)\}$ forces $v,w$ to be leaves adjacent to $a,b$ and $S=\{z\}$ is unique. In case~(0b), $C(z)\ge 4$ wins directly; in case~(0a), $C(z)=3$ and the active token $y_0\in J$ sits at $(a,w)$ or $(v,b)$, adjacent to both $z$ and~$r$, so moving one pair from $z$ to~$y_0$ solves~$r$.
+
+If $\epsilon=1$, then $|J|=3$ and $P(S)=4$ (two initial pairs on~$S$). If a single site $z\in S$ holds both pairs ($C(z)\ge 4$), by the two cases above at least one coordinate of~$z$ is adjacent to its root with the corresponding axis endpoint in~$J$ (say $w\sim b$ and $(v,b)\in J$; symmetrically $v\sim a$ and $(a,w)\in J$). Sending both pairs from~$z$ to that adjacent blocked endpoint $(v,b)$ places $2$ pebbles---one available relay pair---at $(v,b)$. Because row~$b$ contains at most one other blocker of~$J$ (none if $(a,w)$ is the only blocked endpoint in the symmetric case), Lemma~\ref{lem:cut-free} yields a simple $(v,b)$--$(a,b)$ path in row~$b$ through occupied sites outside~$J$, along which that single relay pair reaches~$r$. Finally, if two distinct tops $z_1,z_2\in S$ each hold one pair, neither can have only one axis endpoint blocked (the shared single endpoint would force the same row/column and two internal blockers in each of two distinct lines, needing $5>3$ sites in~$J$). Thus each top has both axis endpoints in~$J$, so $|J|=3$ forces a common coordinate---say $v$---with $J=\{(v,b),(a,w),(a,w')\}$. If $w\not\sim b$, then by Lemma~\ref{lem:cut-free} there is a simple $w$--$b$ path $w=u_0,u_1,\dots,u_k=b$ in $H-w'$ with $k\ge 2$; walking $(v,w)\to(v,u_1)$, across row~$u_1$ to $(a,u_1)$, and then along $\{a\}\times(u_1,\dots,u_k)$ to $(a,b)$ completely avoids $J=\{(v,b),(a,w),(a,w')\}$, a contradiction. Thus $w\sim b$, and symmetrically $w'\sim b$. Sending one pair from $(v,w)$ and one from $(v,w')$ to $(v,b)$ places a pair at $(v,b)$, which walks along the unobstructed occupied row~$b$ to $(a,b)$.
+\end{proof}
+
+\section{Two-vertex edge partner: three necessary donor forms}\label{sec:edge}
+
+\begin{theorem}[Edge-partner reduction]\label{thm:edge-forms}
+Let $(G,a)$ be connected of order $g\ge 3$ with rooted price $p=g+\alpha$ ($\alpha\ge 0$), and let $H=K_2$ have edge $wb$ with target~$b$. Let $C=(X,Z)$ on $G\cart K_2$ (donor row~$X$ at~$w$, target row~$Z$ at~$b$) have mass $2p$, $Z(a)=0$, and real delivery $M(C)=1$ at $(a,b)$. If $C$ fails to solve $(a,b)$ integrally, then there exist $i\ge 2$ (setting $s=2^i$, $A=s-\alpha\ge 2$), a set $U\subseteq V(G)$ of size $A-1$ containing~$a$ (setting $E=V(G)\setminus U$), and a set $B\subseteq V(G)$ containing~$a$ such that one of the following three forms holds:
+\begin{enumerate}
+\item[\textnormal{(1)}] $|B|=A$, $v\in E$, $y\in U$, and $X=\mathbf{1}_E+2(s-1)e_v+e_y$, $Z=\mathbf{1}_{V(G)\setminus B}$;
+\item[\textnormal{(2)}] $|B|=A+1$, $F\colon E\to\mathbb{Z}_{\ge 0}$ with $|F|=s$, and $X=\mathbf{1}_E+2F$, $Z=\mathbf{1}_{V(G)\setminus B}$;
+\item[\textnormal{(3)}] $|B|=A$, $v\in E$, $x_0\in V(G)\setminus B$, and $X=\mathbf{1}_E+2se_v$, $Z=\mathbf{1}_{V(G)\setminus(B\cup\{x_0\})}$.
+\end{enumerate}
+For each indicated source $v$ (in $\supp(F)$ for~\textnormal{(2)}), every simple $v$--$a$ path meets $U$ in at least $i$ vertices and $B$ in at least $i+1$ vertices. In all three forms, $Q(X)=\sum_{x\in V(G)}\lceil X(x)/2\rceil=p+1$, the internal harvest of~$X$ at~$a$ is at most~$1$, and pushing all pairs from~$X$ into~$Z$ produces a losing board of mass exactly $p-1$.
+\end{theorem}
+
+\begin{proof}
+Here $D=2p-2g=2\alpha$, and Lemma~\ref{lem:tightness} gives $m+1\le 2^K-2\alpha$ and $2^K-2\alpha\le |C_z|\le 2^K-2\alpha+1$ for all $z\in S$.
+
+If $K=1$, then $2-2\alpha\ge 1$ forces $\alpha=0$ (hence $D=0$). The exact same two-case $K=1$ argument as in Theorem~\ref{thm:eq-zero} (which uses only connectivity and $g,h\ge 2$) solves $(a,b)$ integrally.
+
+Assume $K\ge 2$. Suppose some top $z=(v,b)$ lies in the target row ($v\neq a$). Since $C_z\cap\mathrm{row}(b)$ meets every simple $v$--$a$ path in row~$b$ in at least $K+1$ vertices, we have $K\le\dist_G(v,a)$ and $|C_z\cap\mathrm{row}(b)|\ge 2^K-\alpha$, while detouring across row~$w$ hits row~$b$ only at $(v,b)$ and $(a,b)$ and therefore forces $|C_z\cap\mathrm{row}(w)|\ge K-1$. Summing gives $(2^K-\alpha)+(K-1)\le |C_z|\le 2^K-2\alpha+1$, forcing $\alpha+K\le 2$, hence $K=2$, $\alpha=0$ (so $p=g$, $D=0$, and $G$ satisfies Lemma~\ref{lem:cut-free}), and exact equalities $|C_z\cap\mathrm{row}(b)|=4$, $|C_z\cap\mathrm{row}(w)|=1$, and $|C_z|=5$. Since $m+1\le 4<5=|C_z|$, we have $z\in U_0$ and $m=|J|=3$, so all three sums on the right-hand side of~\eqref{eq:tightness-star} vanish: every vertex of $U_0$ is odd ($\ge 1$), every vertex of $J\setminus S$ has $C=0$, and $P(S)=4$. Write $C_z\cap\mathrm{row}(w)=J\cap\mathrm{row}(w)=\{u^*\}$ with $u^*=(u,w)$ and $|J\cap\mathrm{row}(b)|=2$, so $|U_0\cap\mathrm{row}(b)|=g-3$ and $|Z|=(g-3)+P_b$, where $P_b=P(S\cap\mathrm{row}(b))$ and $P_w=P(S\cap\mathrm{row}(w))=4-P_b$.
+\begin{itemize}
+\item If $u\neq a$, then $(a,w)\in U_0$ is adjacent to $r=(a,b)$ ($\ell(r)=0$), forcing $\ell(a,w)=0$. By Lemma~\ref{lem:cut-free}, $G-u$ is connected, and every vertex of $(G-u)\times\{w\}$ lies in $U_0$ (hence has no lower-height neighbor); induction along paths in $(G-u)\times\{w\}$ yields $\ell(x,w)=0$ for all $x\neq u$. Since $u$ has a neighbor in $G-u$, we get $\ell(u,w)=1$, so $S\cap\mathrm{row}(w)=\emptyset$, $P_w=0$, and $|Z|=(g-3)+4=g+1>g=\pi(G,a)$, solving $(a,b)$ directly inside row~$b$.
+\item If $u=a$, then $u^*=(a,w)\sim r$ forces $\ell(a,w)=1$, so $C(a,w)=0$ and $P_w=2\sum_{x\neq a}\lfloor X(x)/2\rfloor\in\{0,2,4\}$ is even, while $|Z|=g+1-P_w$. If $P_w=0$, then $|Z|=g+1>g$ wins inside row~$b$. If $P_w=2$, then $|Z|=g-1$ and $X$ holds a pair; pushing that pair into row~$b$ gives mass $g=\pi(G,a)$ and wins inside row~$b$. If $P_w=4$, then $X$ holds two pairs on $V(G)\setminus\{a\}$ and at least~$1$ pebble at every vertex of $V(G)\setminus\{a\}$; by Lemma~\ref{lem:cut-free} and Menger's theorem, two internally vertex-disjoint paths in row~$w$ (or two parallel copies of a direct edge) deliver $2$ pebbles to $(a,w)$, which crosses to $(a,b)$ and wins.
+\end{itemize}
+
+Thus every top $z=(v,w)\in S$ lies in the donor row ($v\neq a$). Put $i=K-1\ge 1$, $s=2^i$, and $A=s-\alpha$. Let $B=C_z\cap\mathrm{row}(b)$ and $U=J\cap\mathrm{row}(w)$. Routing a simple $v$--$a$ path through either row shows that $B$ meets every $v$--$a$ path in at least $i+1$ vertices (so $|B|\ge A$) and $U\cup\{v\}$ meets every $v$--$a$ path in at least $i+1$ vertices (so $|U\cup\{v\}|\ge A$). Since $2A\le |B|+|U\cup\{v\}|\le 2A+1$, we have $A\ge 2$ (as $i\ge 1$ implies $v\neq a$, so each set has size at least~$2$ by adjoining missing endpoints).
+\begin{itemize}
+\item If $z\in S\cap J$, then $|C_z|=m+1=2A$ forces $|B|=|U|=A$, so $S=\{z\}$ by Lemma~\ref{lem:path-three}(b) and $C(z)=P(S)=2s$. Pushing all $s$ pairs from $X$ to $Z$ (which has mass $g-A=p-s$) gives mass~$p$, winning directly.
+\item If $S\subseteq U_0$ and $\epsilon=1$, then $|B|+|U|=2A$ and $P(S)=2s$. If $|B|=A$, pushing all $k\le s$ donor pairs into~$Z$ (which holds $g-A=p-s$ singletons plus $s-k$ pairs) gives mass $(p-s)+2(s-k)+k=p+(s-k)\ge p$, winning directly. Thus $|B|=A+1$ and $|U|=A-1$. By Lemma~\ref{lem:path-three}(b), $U\cup\{v\}$ of size~$A$ must contain~$a$, so $a\in U$. If $k<s$ pairs lie in~$X$ and $s-k\ge 1$ in~$Z$, pushing the $k$ donor pairs gives mass $(g-A-1)+2(s-k)+k=p+(s-k-1)\ge p$, winning directly. Hence all $s$ pairs lie in~$X$, yielding form~(2).
+\item If $S\subseteq U_0$ and $\epsilon=0$, then $|B|+|U|=2A-1$, forcing $|B|=A$ and $|U|=A-1$. Again $a\in U$ by Lemma~\ref{lem:path-three}(b), and $S=\{(v,w)\}$ is unique. In subcase~(0a), a unique $y\in J$ has $C(y)=1$ and $C(v,w)=2s-1$. If $y$ is in row~$b$, pushing $s-1$ pairs into~$Z$ (mass $g-A+1=p-s+1$) gives mass~$p$, winning directly; otherwise $y\in U$, yielding form~(1). In subcase~(0b), a unique $x_0\in U_0$ is even (and $0$ if $x_0\notin S$) and $P(S)=2s$. If $x_0\notin V(G)\setminus B$, then $Z=\mathbf{1}_{V(G)\setminus B}$ has mass $p-s$ and pushing $s$ pairs from $v$ gives mass~$p$, winning directly; otherwise $x_0\in V(G)\setminus B$ and $C(v,w)=2s+1$, yielding form~(3).
+\end{itemize}
+
+It remains to exclude $i=1$. Then $A=2$, $\alpha=0$, $s=2$, $U=\{a\}$, $E=V(G)\setminus\{a\}$, and $G$ satisfies Lemma~\ref{lem:cut-free}. In form~(1), $X=\mathbf{1}_E+2e_v+e_a=\mathbf{1}_{V(G)}+2e_v$ carries $1$ pebble at~$a$, $3$ pebbles (one pair plus~$1$) at~$v$, and $1$ pebble at every other vertex; moving that pair from~$v$ along any simple $v$--$a$ path in row~$w$ delivers~$1$ pebble to $(a,w)$, raising $(a,w)$ to~$2$ pebbles, which crosses to $(a,b)$ and wins. In form~(2), $X$ carries $2$ pairs in $E$ and $1$ pebble at every vertex of $E$. By Lemma~\ref{lem:cut-free}, if the two pairs are at distinct vertices $v_1\neq v_2$, no single vertex separates both from~$a$; by Menger's theorem, there are two internally vertex-disjoint paths from $\{v_1,v_2\}$ to~$a$ whose internal vertices are all occupied in~$X$. If both pairs are at a single vertex~$v$, Lemma~\ref{lem:cut-free} gives two internally vertex-disjoint paths from $v$ to~$a$ (using two parallel copies of the edge $va$ if $v\sim a$). Sending one pair along each path delivers~$2$ pebbles to $(a,w)$, which crosses to $(a,b)$. Form~(3) also has $2$ pairs at~$v$ and $1$ pebble at every vertex of~$E$, so the exact same Menger argument delivers~$2$ pebbles to $(a,w)$ and wins.
+
+Finally, in all three remaining forms ($i\ge 2$), $|E|=g-(A-1)=p-s+1$, so direct arithmetic gives $Q(X)=p+1$ and direct-push mass $p-1$. If the internal harvest of~$X$ at~$a$ were at least~$2$, pushing one pair from $(a,w)$ to $(a,b)$ would win.
+\end{proof}
+
+\begin{remark}[Subcase~\textnormal{(0b)}]
+Form~(3) arises specifically from subcase~(0b) of Lemma~\ref{lem:tightness}(iii), where the unique even vertex $x_0\in U_0$ is an empty site in the target row $V(G)\setminus B$. Including Form~(3) ensures Theorem~\ref{thm:edge-forms} holds unconditionally without any extra parity assumption on~$C$.
+\end{remark}
+
+% ============================================================================
+\section*{Part III: Unit-Excess Tree-Star Reduction and Off-Path Loss Cuts}
+% ============================================================================
+
+\section{The unit-excess star theorem without \texorpdfstring{$\mathrm{S0}$}{S0}}\label{sec:unit}
+
+Fix a finite connected rooted graph $(H,b)$ of order $h=|V(H)|$ and rooted pebbling number $q=\pi(H,b)$. For any board $V\colon V(H)\to\mathbb{Z}_{\ge 0}$, let $h_b(V)$ be the maximum number of pebbles deliverable to~$b$ inside~$H$ from~$V$, and write $Q(V)=\sum_{x\in V(H)}\lceil V(x)/2\rceil$. Recall the two centered-star properties on $K_{1,r}\cart H$ (center~$c$, leaves $1,\ldots,r$, target $(c,b)$):
+\begin{itemize}
+\item $\mathrm{S0}$: a board with center stock $Z$ and leaf stocks $X_1,\ldots,X_r$ wins $(c,b)$ whenever $|Z|+\sum_i(|X_i|-q)\ge q$.
+\item $\mathrm{S1}$: if the center is initially empty and the board delivers at most~$1$ pebble to $(c,b)$, then $\sum_i(Q(X_i)-q)\le q$.
+\end{itemize}
+Call $V$ an \emph{anomaly} on $(H,b)$ if $h_b(V)\le 1$ and $Q(V)>q$. Put $D=\max_V(Q(V)-q)$ over anomalies (with $D=0$ if none exist), and whenever at least one anomaly exists put $\ell=\min_V(q-|\{x:V(x)\text{ odd}\}|)$ over anomalies. Every anomaly $V$ satisfies $V(b)=0$ (else deleting one pebble at~$b$ leaves a losing board of mass at most $q-1$) and $q-|\{x:V(x)\text{ odd}\}|\ge 2$ (hence $\ell\ge 2$ whenever anomalies exist): write $V=2F+E$ ($E$ binary) with $|F|=f>\lambda=q-|E|$. Since $E(b)=0$ we have $|E|\le h-1\le q-1$, so $\lambda\ge 1$. If $\lambda=1$, then $q=h$, $E=\mathbf{1}_{V(H)\setminus\{b\}}$, and $f\ge 2$. By Lemma~\ref{lem:cut-free}, $H$ stays connected after deleting any non-root vertex, so Menger's theorem yields two internally vertex-disjoint paths from the pair site(s) of~$F$ to~$b$ (allowing two copies of a direct edge when both pairs share a neighbor of~$b$); since every internal vertex is occupied in~$E$, sending one pair along each path yields $h_b(V)\ge 2$, contradicting the anomaly assumption. (If $h\le 2$, then $h_b(V)\le 1$ already excludes $Q(V)>q$ directly.)
+
+\begin{theorem}[Unit-excess $\mathrm{S1}$ without $\mathrm{S0}$]\label{thm:unit-star}
+Let $(H,b)$ be a finite connected rooted graph with rooted pebbling number~$q$. Suppose every board $V$ on $H$ with $h_b(V)\le 1$ satisfies $Q(V)\le q+1$ (i.e.\ $D\le 1$). Then $\mathrm{S1}$ holds at every width on $K_{1,r}\cart H$, without assuming $\mathrm{S0}$. Consequently, for every such partner $(H,b)$, rooted Graham's inequality $\pi(T\cart H,(t_0,b))\le \pi(T,t_0)\pi(H,b)$ holds for all rooted trees $(T,t_0)$ if and only if centered-star Graham holds at all widths.
+\end{theorem}
+
+\begin{proof}
+Suppose $\mathrm{S1}$ fails on some star $K_{1,r}\cart H$ with empty center. Drop leaves with $Q(X_i)\le q$, and trim pairs from remaining leaves until $\delta_i=Q(X_i)-q>0$ for all~$i$ and $\sum_{i=1}^r \delta_i=q+1$. Write $X_i=2F_i+E_i$ ($E_i$ binary), $f_i=|F_i|$, $\lambda_i=q-|E_i|$, $\Lambda=\sum_{i=1}^r\lambda_i$, and $f=\sum_{i=1}^r f_i=q+\Lambda+1$. Note $f\le 2q-1$, else two disjoint batches of $q$ pairs win twice at $(c,b)$; hence $\Lambda\le q-2$.
+
+Note that every leaf~$j$ satisfies $\lambda_j=q-|E_j|\ge 0$ (since $E_j$ is binary, $|E_j|\le |V(H)|\le q$) and $f_j=\lambda_j+\delta_j\ge \lambda_j+1$. For each leaf~$i$, reserve $\lambda_i+1$ pairs together with~$E_i$ as a residual stock~$R_i$ on leaf~$i$ of score $Q(R_i)=q+1$ (excess~$1$). Outside~$R_i$, the remaining pairs across all leaves total $f-(\lambda_i+1)=(\Lambda+q+1)-(\lambda_i+1)=q+\sum_{j\neq i}\lambda_j\ge q$. Sending any $q$ of those pairs to the center yields one hit at $(c,b)$, so $R_i$ must have internal harvest at most~$1$ and is therefore an anomaly; in particular anomalies exist, $\ell$ is well-defined, and $\lambda_i=q-|E_i|\ge \ell\ge 2$ for every~$i$.
+
+\emph{Step 1: Width reduction ($r=1$).} Suppose $r\ge 2$. If every leaf had $h_b(X_i)\le 1$, then every $X_i$ would be an anomaly (since $Q(X_i)>q$), giving $q+1=\sum_{i=1}^r\delta_i\le rD\le r\ell\le \Lambda\le q-2$, a contradiction. Thus some leaf~$i$ has $h_b(X_i)\ge 2$, which delivers one pebble to $(c,b)$ from leaf~$i$ alone (by moving two pebbles from $(i,b)$ across the star edge to $(c,b)$). Consequently, the remaining leaves $j\neq i$ contain at most $q-1$ pairs in total, i.e.\ $f-f_i\le q-1$: otherwise sending $q$ pairs from outside leaf~$i$ to the center~$c$ produces a disjoint $q$-pebble stock at~$c$ that delivers a second pebble to $(c,b)$, contradicting failure of~$\mathrm{S1}$. Moreover, since $f=q+\Lambda+1$, leaf~$i$ holds $f_i-(q-(f-f_i))=f-q=\Lambda+1$ pairs beyond the shortfall $q-(f-f_i)\ge 1$. Send all $f-f_i$ pairs from outside leaf~$i$ together with $q-(f-f_i)$ pairs from leaf~$i$ to the center~$c$ for one hit at $(c,b)$, leaving a disjoint residual stock $R'_i$ on leaf~$i$ with $\Lambda+1$ pairs and binary part~$E_i$. Its score is $Q(R'_i)=(\Lambda+1)+|E_i|=q+1+(\Lambda-\lambda_i)$, so its excess above~$q$ is $1+\Lambda-\lambda_i=1+\sum_{j\neq i}\lambda_j\ge 1+(r-1)\ell > D$. By definition of~$D$, $R'_i$ achieves internal harvest $h_b(R'_i)\ge 2$, delivering a second pebble to $(c,b)$ disjointly from the center hit and contradicting failure of~$\mathrm{S1}$. Hence $r=1$.
+
+Write the unique leaf stock as $X=2F+E$ with $|F|=q+\lambda+1$, $|E|=q-\lambda$, and $2\le \lambda\le q-2$. Since four internal hits deliver two to $(c,b)$, we have $h_b(X)\le 3$.
+
+\emph{Step 2: All pairs lie on a single vertex.} Every $q$-token substock $T\le F$ solves~$b$ and is inclusion-minimal: if some $T\le F$ with $|T|<q$ solved~$b$, two copies of $T$ would yield two hits at~$b$, while $X-2T$ has $Q(X-2T)=q+(q+1-|T|)\ge q+2$ and therefore yields two more (since $D=1$), contradicting $h_b(X)\le 3$.
+
+Since $|F|>q\ge |V(H)|$, pick $v\in V(H)$ with $F(v)\ge 2$. Necessarily $v\neq b$. We claim $\supp(F)=\{v\}$. Suppose some other vertex is occupied in~$F$. Choose a $q$-token substock $T\le F$ with $T(v)$ \emph{odd} and $T(v)<F(v)$:
+\begin{itemize}
+\item If $F(v)\ge q$, then minimality of $qe_v$ forces $q=2^{\dist(v,b)}$, which is even; take $T(v)=q-1$ and one token elsewhere.
+\item If $2\le F(v)<q$, take $T(v)$ to be the largest odd integer strictly below $F(v)$ (leaving at most~$2$ extra tokens at~$v$); since $|F|-q=\lambda+1\ge 3$, the other vertices supply the remaining $q-T(v)$ tokens.
+\end{itemize}
+Consider an ancestry tree of a winning token from~$T$. By minimality every initial token of~$T$ is used, and every use at the non-root~$v$ consumes~$2$ pebbles. Odd initial count $T(v)$ therefore forces some produced token to appear at~$v$ in this tree. Replacing its entire ancestry subtree by one spare token from $F(v)-T(v)\ge 1$ replaces at least~$2$ initial tokens by~$1$, giving a winning substock of~$F$ of size strictly below~$q$, a contradiction.
+
+Thus $F=(q+\lambda+1)e_v$ and $q=2^d$, where $d=\dist_H(v,b)$. Moreover, the stock $A=2(\lambda+1)e_v+E$ has $h_b(A)\le 1$ (since the remaining $2q$ tokens at~$v$ yield two hits), and in particular $E(b)=0$.
+
+\emph{Step 3: Every helper lies on a shortest $v$--$b$ path.} Take any $u\in\supp(E)$. Since $E(b)=0$, we have $u\neq b$; if $u=v$ then $u$ lies trivially on every shortest $v$--$b$ path, so assume $u\neq v$. The stock $(q-1)e_v+e_u$ has mass~$q$, so it solves~$b$ and must use the single helper token at~$u$. Trace the ancestry branch of that helper through vertices $u=u_0,u_1,\ldots,u_m=b$. At each step $j<m$, the sibling parent entering $u_j$ comes entirely from~$v$ and uses disjoint initial tokens, costing at least $2^{\dist(v,u_j)}$. If $m>d$, the final $d$ steps already cost at least $1+2+\cdots+2^{d-1}=q-1$, leaving nothing for the earlier steps. If $m\le d$, the triangle inequality gives $\dist(v,u_j)\ge d-m+j$, for total cost at least $q-2^{d-m}$; strict inequality at $j=0$ would add at least $2^{d-m}$, impossible since only $q-1$ tokens sit at~$v$. Thus $\dist(v,u)=d-m$, and $u$ lies on a shortest $v$--$b$ path.
+
+\emph{Step 4: Distant helpers win.} If some $u\in\supp(E)$ has $s=\dist(v,u)\ge 2$, the substock $2(\lambda+3)e_v+E-e_u$ has $Q=q+2$ and therefore yields two hits at~$b$. The unused stock is $(2q-4)e_v+e_u$. Along the shortest $v$--$b$ path through~$u$ from Step~3, one hit costs $q-2^s\le q-4$ tokens at~$v$ together with the helper at~$u$ (replacing one of the $2^{d-s}$ tokens needed at~$u$), and a second hit costs $q$ tokens at~$v$. This gives four hits from~$X$, contradicting $h_b(X)\le 3$.
+
+\emph{Step 5: Neighbor-confined helpers win.} Now $E=\varepsilon e_v+\sum_{u\in U}e_u$ with $\varepsilon\in\{0,1\}$ and $U\subseteq N(v)$. Consider $B=2(\lambda+2)e_v+E$, which has $Q(B)=q+2$ and therefore yields two hits at~$b$. Choose two disjoint ancestry trees for these two hits, first minimizing the total number of initial $v$-tokens used, and then minimizing the number of neighbor helpers used. Every helper in~$U$ is used (otherwise one unused helper plus the $2q-2$ unused tokens of $X-B$ gives two more hits by Step~3 with $s=1$, contradicting $h_b(X)\le 3$).
+
+We claim every ancestry edge strictly increases distance from~$v$. Otherwise, take a move from layer~$j$ to layer $k\le j$ whose two input subtrees are strictly layer-increasing. Necessarily $j\ge 1$. Together the two input subtrees cost at least $2^j$ initial tokens from~$v$:
+\begin{itemize}
+\item At $j=1$, the two parents sit at the same neighbor of~$v$, where at most one initial helper sits; the other parent costs at least~$2$ tokens from~$v$.
+\item At $j=2$, each parent sits at layer~$1$ or receives from layer~$1$; by the previous observation each parent separately costs at least~$2$ tokens from~$v$. Above layer~$2$ there are no initial helpers, so the lower bound per parent doubles at each layer, giving at least $2^{j-1}$ per parent for all $j\ge 2$.
+\end{itemize}
+Replacing this move and both subtrees by sending $2^k$ tokens from~$v$ along a shortest path to its output vertex uses at most $2^k\le 2^j$ initial tokens from~$v$, and strictly saves a helper in case of equality (since two strictly increasing input subtrees with no helpers would cost $2^{j+1}>2^j$), contradicting minimality.
+
+With every ancestry edge strictly increasing layer from~$v$, the weight $2^{\dist(v,x)}$ is conserved across both trees. Their two outputs at~$b$ have combined weight $2q$, and all $|U|=q-\lambda-\varepsilon$ neighbor helpers (each of weight~$2$) are used. Hence the total number of initial $v$-tokens consumed is
+\[
+  2q - 2|U| = 2\lambda + 2\varepsilon \le 2(\lambda+1) + \varepsilon = A(v).
+\]
+Thus both hits fit inside $A$, contradicting $h_b(A)\le 1$. This proves $\mathrm{S1}$ at every width.
+
+\emph{Tree corollary.} Write $\delta(X)=Q(X)-q$ for any board $X$ on~$H$. Necessity is specialization to centered stars. For sufficiency, first note that $\mathrm{S1}$ implies $\sum_i\delta(X_i)\le sq$ for every integer $s\ge 1$ whenever the centered star (with empty center) has harvest at most~$s$ at $(c,b)$: induct on~$s$, observing that if $\sum_i\delta(X_i)>sq$ then $\sum_i\lfloor X_i/2\rfloor>sq$ (since each odd count is at most~$q$), so removing $q$ pairs yields one center hit and leaves a disjoint stock of harvest at most $s-1$ with excess sum exceeding $(s-1)q$.
+
+Now take any rooted tree $(T,t_0)$ and a losing board on $T\cart H$ with initial row stocks $C_y$. Compute reachable row stocks bottom up by $X_y=C_y+\sum_{z\text{ child of }y}\lfloor X_z/2\rfloor$. At each vertex~$y$, let $T_y$ be the subtree rooted at~$y$, $d_y$ its height, $A_y=2^{d_y}-1$, $p_y=\pi(T_y,y)=1+\sum_{z}(p_z-1+2^{d_z})$ (by Chung's rooted-tree formula~\cite{chung1989}), $N_y$ the total initial mass in $T_y\cart H$, and $t_y$ the true harvest at $(y,b)$ from $T_y\cart H$ alone. Notice $\sum_z\lfloor t_z/2\rfloor\le t_y$, and the centered star on $y$ with center $C_y$ and leaves $X_z$ has harvest at most~$t_y$. We claim by bottom-up induction that for every integer $s\ge 1$ with $t_y\le s$,
+\[
+  N_y - |X_y| \le (p_y - 1)q + A_y sq.
+\]
+For a leaf both sides vanish. At an internal vertex~$y$, apply the induction hypothesis to each child~$z$ with $s_z=2\lfloor t_z/2\rfloor+1\ge t_z$, using $N_y-|X_y|=\sum_z(N_z-|X_z|+Q(X_z))$, $2A_z\le A_y-1$, and $\sum_z\delta(X_z)\le sq$ (from the multi-hit version of $\mathrm{S1}$ above, ignoring $C_y$). This gives
+\[
+  N_y - |X_y| \le \sum_z (p_z-1+2^{d_z})q + 2q\sum_z A_z\lfloor t_z/2\rfloor + \sum_z\delta(X_z) \le (p_y-1)q + A_y sq.
+\]
+Finally, at the losing root~$t_0$, every child has $t_z\le 1$; applying the claim with $s=1$ to each child and $\mathrm{S0}$ to the centered star at~$t_0$ (with $r$ children) gives $N_{t_0}\le \sum_z(p_z-1+A_z)q+(r+1)q-1 = p_{t_0}q-1$.
+\end{proof}
+
+\section{Off-path antichains and integer loss cuts}\label{sec:cuts}
+
+We close with two compact general bounds that complement Parts~I and~II.
+
+\paragraph{Off-path antichains.} Fix a connected rooted graph $(G,a)$ with price $p=\pi(G,a)$ and an arbitrary pile site $v\in V(G)$. Put $d=\dist(v,a)$, $s=2^d$, $A=p-s$, and $r(x)=d-\dist(x,a)$. Call $x$ a \emph{path vertex} if $\dist(v,x)+\dist(x,a)=d$, and \emph{off-path} otherwise. Partially order the off-path vertices by reachability along paths staying off-path and strictly increasing~$r$ at every edge (equivalently decreasing $\dist(\cdot,a)$ by~$1$ per step).
+
+\begin{theorem}[Off-path antichain bounds]\label{thm:antichain}
+\begin{enumerate}
+\item[(a)] Every antichain $U$ in the off-path partial order satisfies $|U|\le A=p-2^d$; specifically, $(2^d-1)e_v+\mathbf{1}_U$ fails to solve~$a$.
+\item[(b)] For two connected rooted factors $(G,a)$ and $(H,b)$ with prices $p,q$, pile sites $v,w$, and $s=2^{\dist_G(v,a)}$, $t=2^{\dist_H(w,b)}$, every antichain of off-path vertices in $G\cart H$ has size at most $pq-st$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a)~Let $w(x)=2^{\max(0,d-\dist(x,a))}$. Mark an off-path vertex if it is reachable from~$U$ in the off-path order (including $U$ itself). Set $c_0(x)=w(x)$ if $x$ is on-path or marked outside~$U$, and $c_0(x)=2w(x)$ if $x\in U$ or $x$ is unmarked off-path. Define the tariff potential $f(x,j)=\max(0,j-\mathbf{1}_{x\in U})\,c_0(x)$ and edge cost $c(u)=4w(u)$ if $u$ is unmarked off-path, else $c(u)=2w(u)$. Clearly $f(u,j)+c(u)\le f(u,j+2)$ at every $u\in V(G)$ (for $u\in U$, $f(u,2)-f(u,0)=2w(u)=c(u)$ and $f(u,j+2)-f(u,j)=4w(u)\ge c(u)$ for $j\ge 1$). For any edge $uy\in E$, we verify $c_0(y)\le c(u)$: if $w(y)\le w(u)$, then $c_0(y)\le 2w(y)\le 2w(u)\le c(u)$; if $w(y)=2w(u)$, then $\dist(y,a)=\dist(u,a)-1$ and $\dist(u,a)\le d$. If $u$ is on-path, so is~$y$ (by the triangle inequality), giving $c_0(y)=w(y)=2w(u)=c(u)$. If $u$ is marked off-path, then $y$ (if off-path) is strictly above~$u$ in the off-path order, so $y$ is marked and cannot lie in~$U$ (as $U$ is an antichain), again giving $c_0(y)=w(y)=2w(u)=c(u)$. If $u$ is unmarked off-path, $c_0(y)\le 2w(y)=4w(u)=c(u)$. By the static tariff monotonicity argument of Proposition~\ref{prop:free-sites}, the initial potential of $(2^d-1)e_v+\mathbf{1}_U$ is $2^d-1<2^d=f(a,1)$, so it fails to solve~$a$.
+
+(b)~Set $g=|V(G)|$, $h=|V(H)|$, $A'=p-s$, $B'=q-t$, and let $o_G$ be the number of off-path vertices in~$G$. In $G\cart H$, a vertex is on-path iff both coordinates are on-path. Fix an antichain $W$ of off-path product vertices. For each $y\in V(H)$, the vertices $(x,y)\in W$ with $x$ off-path form a factor antichain in~$G$, contributing at most $h\min(A',o_G)$ total. The remaining vertices $(x,y)\in W$ have $x$ on-path in~$G$ and $y$ off-path in~$H$, contributing at most $(g-o_G)B'$. Writing $c=\min(A',o_G)$ and using $g\le p, h\le q$,
+\[
+  |W| \le ch + (g-o_G)B' \le cq + (p-c)B' = pB' + ct \le pB' + A't = pq - st. \qedhere
+\]
+\end{proof}
+
+\paragraph{Interior/terminal integer loss cuts.} Partition $V(G)=D\sqcup K$ into interior vertices~$D$ and terminals~$K$, write the initial interior stock as $2F+E$ ($E$ binary), and specify an integer arrival demand $d\colon K\to\mathbb{Z}_{\ge 0}$. Moves are permitted inside $D$ and from $D$ to~$K$, stopping tokens upon reaching~$K$. For $U\subseteq D$, put $B_U=N_D[U]\setminus U$, $L_U=D\setminus N_D[U]$, $J_U=K\setminus N_K(U)$, and $c(U)=F(D\setminus U)+E(B_U)-d(J_U)$.
+
+\begin{theorem}[Integer loss-cut characterization]\label{thm:loss-cut}
+Demand $d$ can be delivered from $D$ to~$K$ if and only if there exists $\ell\colon D\to\mathbb{Z}_{\ge 0}$ satisfying
+\begin{equation}\label{eq:loss-cut}
+  c(U) + \ell(B_U) - \ell(L_U) \ge 0
+  \qquad\text{for all } U\subseteq D.
+\end{equation}
+The minimum value of $\ell(D)$ equals the fewest interior moves landing on even piles in any delivery, and the empty cut gives $\ell(D)\le F(D)-d(K)$. Moreover, if $\min_U c(U)=-1$, then a single additional loss suffices if and only if
+\[
+  \bigcap_{c(U)=-1} B_U \;\setminus\; \bigcup_{c(T)=0} L_T \neq \emptyset.
+\]
+\end{theorem}
+
+\begin{proof}
+Fix $\ell\colon D\to\mathbb{Z}_{\ge 0}$ and construct a flow network with source~$s$, sink~$t$, sending/receiving nodes $i^-,i^+$ for each $i\in D$, and receiving nodes $j^+$ for each $j\in K$: arcs $s\to i^-$ of capacity $F(i)$; unlimited arcs $i^-\to u^+$ for $u\in N_D[i]\cup N_K(i)$; arcs $i^+\to i^-$ of capacity $E(i)+\ell(i)$; arcs $i^+\to t$ of capacity $\ell(i)$; and arcs $j^+\to t$ of capacity $d(j)$. Require all sink arcs saturated (demand $\ell(D)+d(K)$). For any finite $s$--$t$ cut with source-side sending nodes $U\subseteq D$, the minimum cut takes source-side receiving nodes exactly $N_D[U]\cup N_K(U)$, yielding capacity $F(D\setminus U)+(E+\ell)(B_U)+\ell(N_D[U])+d(N_K(U))$. Subtracting $\ell(D)+d(K)$ gives exactly~\eqref{eq:loss-cut}.
+
+Given a legal delivery with $a_i$ incoming moves at $i\in D$, set $\ell(i)=\lceil(a_i-E(i))/2\rceil\ge 0$. At most $g_i=a_i-\ell(i)\le E(i)+\ell(i)$ arrivals form pairs, and outgoing moves are at most $F(i)+g_i$. Adding auxiliary discard arcs from sending nodes, decomposing the resulting integer flow into paths and cycles, and retaining only paths ending in required sink arcs yields a saturating integral flow. Conversely, given a saturating integral flow with incoming count $a_i=\ell(i)+g_i$ and outgoing count $m_i\le F(i)+g_i$ ($g_i\le E(i)+\ell(i)$), we have $2F(i)+E(i)+a_i-2m_i\ge E(i)+\ell(i)-g_i\ge 0$. Canceling self-loops and directed interior cycles only improves balances and preserves terminal receipts, and executing in topological order yields at most $\ell(i)$ moves landing on even piles at~$i$. Finally,~\eqref{eq:loss-cut} for a unit vector $\ell=e_v$ reads $c(U)+\mathbf{1}_{v\in B_U}-\mathbf{1}_{v\in L_U}\ge 0$, which is precisely $v\in\bigcap_{c(U)=-1}B_U\setminus\bigcup_{c(T)=0}L_T$.
+\end{proof}
+
+\verification{Part~I (Theorems~\ref{thm:vertex-iff}--\ref{thm:cascade} and Propositions~\ref{prop:scaled-budgets}--\ref{prop:free-sites}) is formalized in zero-Mathlib Core Lean~4.34.1 modules wired into \texttt{PaperQCoreAudit.lean} (74 source modules plus the audit entry point; 83 \texttt{\#print axioms} reports). Four additional zero-Mathlib Core Lean~4.34.1 extension modules for Part~II (\texttt{RealGapC7.lean} covering the $C_7$ integrality gap of Proposition~\ref{prop:c7-gap}, and \texttt{RealEqualityCore.lean}) and Part~III (\texttt{UnitExcessStar.lean}, \texttt{AntichainCut.lean}) are wired into \texttt{PaperQExtAudit.lean} (22 \texttt{\#print axioms} reports). Clean Core Lean~4.34.1 compilation verified all 80 modules and all 105 axiom reports strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}, and both audit entry points passed fresh kernel replay (\texttt{leanchecker --fresh}). The full graph-theoretic closure of Theorems~\ref{thm:eq-pos}--\ref{thm:loss-cut} beyond their formalized core lemmas is established by the written proofs above. An independent read-only Python checker (\texttt{verify.py}) verifies the $C_7$ integrality gap, $P_3$ cascade sharpness, charged-set versus marked-set equivalence on all connected labeled graphs of orders~$2$--$4$, zero-surplus cut-freeness on $C_4,C_5,K_{2,3}$, and the 80-file module inventory. No Mathlib, \texttt{sorry}, or \texttt{native\_decide} is used anywhere in the Lean package.}
+
+{\sloppy\small
+\bibliographystyle{plain}
+\bibliography{references}
+}
+
+\end{document}

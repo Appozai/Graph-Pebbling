@@ -1,0 +1,471 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Exact Tree Weak Covers, Rerooting, and Structural Pebbling Bounds},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\newcommand{\cov}{\pi^{\mathrm{cov}}}
+\newcommand{\ecc}{\operatorname{ecc}}
+\newcommand{\diam}{\operatorname{diam}}
+\title{\bfseries Exact Tree Weak Covers, Rerooting, and\\Structural Pebbling Bounds}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+A weak cover is a surjective vertex map that sends the ends of every edge to equal or adjacent vertices. For a tree $T$ rooted at $a$, replacing each nonroot vertex $v$ by $2^{h(v)}$ independent copies, where $h(v)$ is its height above the leaves, produces a graph $F$ of order $\pi(T,a)$ that preserves the rooted $t$-pebbling number for every integer $t\ge1$, with a single receiving site per vertex sufficing for the upper bound. We deduce a strict upper bound of $(2^d-1)/d$ on the ratio of minimum rooted Class~0 weak-cover order to rooted pebbling number at eccentricity $d\ge2$. For a second objective---minimizing the ordinary pebbling number of a two-connected weak cover of a connected graph $G$ on $n\ge3$ vertices---we prove the exact value $\pi(G)+\epsilon_G$, where $\epsilon_G\in\{0,1\}$ records whether a cut vertex attains $\pi(G)$. We establish an exact cut-vertex formula and a weighted rerooting criterion guaranteeing $\epsilon_G=0$, verify this criterion on trees (and several additional classes, including Class~0 roots, small rooted ratios, frozen-singleton avoiders, and terminal rooted graphs), and deduce $\epsilon_G=0$ for all trees and all graphs with $\pi(G)\le n+1$. Unrestricted weighted rerooting remains open. Finally, we show that $\lim_{k\to\infty}\pi(G^{\cart k})^{1/k}=\max(n,2^{\diam(G)})$ for every fixed finite connected graph $G$. The tree weak-cover, chain-ratio, and tree-rerooting theorems are formalized in Core Lean~4.34.1 without Mathlib.
+\end{abstract}
+
+\section{Two optimization problems}\label{sec:intro}
+
+Let $G=(V,E)$ be a finite connected simple undirected graph of order $n=|V|$. A \emph{stock} (or \emph{configuration}) $C\colon V\to\mathbb{Z}_{\ge0}$ assigns a nonnegative integer number of pebbles to each vertex and has \emph{mass} $|C|=\sum_{v\in V} C(v)$. Write $e_v$ for the unit stock at $v$. A legal \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from $u$ and puts one pebble on $v$, leaving all other piles unchanged. Moves are unrestricted: no direction, acyclicity, or shortest-path restriction is imposed. Write $h_a^G(C)$ for the largest number of pebbles that can be accumulated at $a$ by a finite (possibly empty) sequence of legal moves. A stock \emph{avoids} $a$ if $h_a^G(C)=0$. For each integer $t\ge1$, let $\pi_t(G,a)$ be the least integer $m$ such that $h_a^G(C)\ge t$ for every stock of mass at least~$m$. We set
+\[
+ p_G(a)=\pi_1(G,a), \qquad P_G=\pi(G)=\max_{a\in V} p_G(a).
+\]
+Putting one pebble at every vertex except $a$ shows $p_G(a)\ge n$. Since the distance weight $\sum_{v\in V} C(v)2^{-\dist_G(v,a)}$ never increases under any legal move, placing $2^{\ecc_G(a)}-1$ pebbles at a vertex farthest from $a$ shows $p_G(a)\ge 2^{\ecc_G(a)}$, where $\ecc_G(a)=\max_{v\in V}\dist_G(v,a)$. Every threshold is finite because $t2^{\dist_G(v,a)}$ pebbles at any single vertex $v$ suffice to deliver $t$ pebbles to $a$.
+
+A \emph{weak cover} $f\colon F\to G$ is a surjective vertex map such that $xy\in E(F)$ implies either $f(x)=f(y)$ or $f(x)f(y)\in E(G)$. In the rooted setting we specify $f(s)=a$. The definition requires neither local bijectivity nor preservation of non-edges. For every weak cover $f\colon (F,s)\to(G,a)$ and every integer $t\ge1$,
+\begin{equation}\label{eq:project}
+ \pi_t(G,a)\le \pi_t(F,s).
+\end{equation}
+Indeed, lift a stock $C$ on $G$ to $F$ by placing $C(v)$ pebbles on one chosen preimage of each $v\in V(G)$. Any legal move sequence on $F$ projects to $G$ by summing the current piles in each fibre: a move collapsed inside a fibre may be skipped, leaving one extra pebble at its image, so a legal play downstairs maintains componentwise domination throughout.
+
+A rooted graph $(F,s)$ is \emph{Class~0 at $s$} if $p_F(s)=|V(F)|$. Define $\cov(G,a)$ to be the minimum order among finite connected weak covers $(F,s)$ of $(G,a)$ that are Class~0 at~$s$. Equation~\eqref{eq:project} implies $\cov(G,a)\ge p_G(a)$. In Section~\ref{sec:tree} we attain equality on every rooted tree while preserving the entire positive $t$-pebbling sequence. The tree formula itself belongs to the classical theory of path partitions~\cite{graham,Moews1992,hurlbert1999}; we give a direct proof so that the covering-graph equality can be read alongside the ordinary formula. Section~\ref{sec:bfs} derives spanning-tree bounds on $\cov(G,a)/p_G(a)$.
+
+A second optimization problem asks how much ordinary pebbling costs when the covering graph must remain connected after deleting any single vertex. For $n\ge3$ define
+\[
+ c_2(G)=\min\{P_F : F\text{ is two-connected and admits a weak cover onto }G\},
+\]
+where two-connected requires $|V(F)|\ge3$ and connectivity of $F-x$ for every $x\in V(F)$. Section~\ref{sec:cut} computes $c_2(G)$ exactly, proves an exact cut-vertex pebbling formula, analyzes a weighted rerooting inequality that rules out cut vertices attaining $P_G$, and verifies that trees and graphs with $P_G\le n+1$ incur zero cost. The two constructions address distinct constraints: the tree weak cover preserves a single root and may leave a cut at that root, whereas the two-connected cover handles all roots simultaneously without requiring Class~0 behavior. Section~\ref{sec:power} determines the exponential growth rate of $\pi(G^{\cart k})$. Section~\ref{sec:status} summarizes formalization and verification status.
+
+\section{A tree cover preserving every demand}\label{sec:tree}
+
+Let $T$ be a finite tree rooted at $a$, and write $h(v)$ for the maximum distance from $v$ to a descendant of $v$ (with $h(v)=0$ when $v$ is a leaf). Set $d=h(a)=\ecc_T(a)$ and
+\[
+ b_a=1,\qquad b_v=2^{h(v)}\quad(v\ne a),\qquad N=\sum_{v\in V(T)} b_v.
+\]
+Form a graph $F$ by replacing each vertex $v\in V(T)$ with an independent set $U_v$ of size $b_v$, and joining $U_u$ and $U_v$ by all possible edges whenever $uv\in E(T)$. Let $s$ denote the unique vertex in $U_a$, and define the projection $f\colon F\to T$ by sending every vertex of $U_v$ to $v$. Clearly $f$ is a weak cover of $(T,a)$ of order $|V(F)|=N$.
+
+\begin{theorem}\label{thm:tree}
+For every finite rooted tree $(T,a)$ (including $|V(T)|=1$) and every integer $t\ge1$,
+\[
+ \pi_t(F,s)=\pi_t(T,a)=N+2^d(t-1).
+\]
+In particular, $\cov(T,a)=p_T(a)=N$, and $(F,s)$ is Class~0 at~$s$. Moreover, every stock on $F$ of mass at least $N+2^d(t-1)$ delivers $t$ pebbles to $s$ using only moves directed toward the root.
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,pt/.style={circle,fill=accent,inner sep=2.3pt},
+ endpt/.style={circle,fill=warm,inner sep=2.6pt},font=\small]
+\draw[fill=softblue,draw=none,rounded corners] (-.7,-.4) rectangle (4.65,3.72);
+\draw[fill=softblue,draw=none,rounded corners] (5.1,-.4) rectangle (12.3,3.72);
+\node[text=accent] at (1.97,3.38) {Rooted tree $T$};
+\node[text=accent] at (8.7,3.38) {Independent-fibre cover $F$};
+\draw[thick,accent] (0,1.55)--(1.4,1.55)--(2.7,2.35)--(4,2.35) (1.4,1.55)--(2.7,.66);
+\node[endpt,label=below:$a$] at (0,1.55) {};
+\node[pt,label=below:$u$] at (1.4,1.55) {};
+\node[pt,label=above:$v$] at (2.7,2.35) {};
+\node[pt,label=below:$w$] at (4,2.35) {};
+\node[pt,label=below:$z$] at (2.7,.66) {};
+\foreach \y in {.55,1.2,1.85,2.5}{
+  \draw[accent!65] (5.74,1.55)--(7.7,\y)--(9.7,.56);
+  \foreach \v in {1.76,2.41}{\draw[accent!65] (7.7,\y)--(9.7,\v);}
+}
+\foreach \y in {.55,1.2,1.85,2.5}{\node[pt] at (7.7,\y) {};}
+\foreach \y in {1.76,2.41}{
+  \draw[accent!65] (9.7,\y)--(11.49,2.09);
+  \node[pt] at (9.7,\y) {};
+}
+\node[endpt,label=below:$s$] at (5.74,1.55) {};
+\node[pt,label=below:$z$] at (9.7,.56) {};
+\node[pt,label=below:$w$] at (11.49,2.09) {};
+\node at (7.7,.08) {$|U_u|=4$};
+\node at (9.7,2.83) {$|U_v|=2$};
+\end{tikzpicture}
+\caption{A five-vertex rooted tree $T$ of height $d=3$ and its nine-vertex independent-fibre weak cover $F$. Both rooted thresholds equal $9+8(t-1)$ for all $t\ge1$. The extra leaf $z$ contributes $1$ to the initial price and $0$ to the increment.}\label{fig:tree}
+\end{figure}
+
+\subsection{Sending a whole subtree to one site}
+
+Consider a block of $b\ge1$ sites holding $m=2p+o$ pebbles, with $p$ disjoint pairs and $o\in\{0,\dots,b\}$ odd piles. Choose an odd site if one exists, otherwise any site, and place all $q\ge0$ incoming pebbles onto that single site. Let $p'$ be the total number of pairs available across the block afterward. Then
+\begin{equation}\label{eq:charge}
+ m+bq\le b+2bp'.
+\end{equation}
+Indeed, if $o>0$, then $p'=p+\lceil q/2\rceil$, so $2bp'\ge 2bp+bq\ge 2p+bq$ and $o\le b$. If $o=0$, then $p'=p+\lfloor q/2\rfloor$, so $2bp'\ge 2bp+b(q-1)\ge 2p+b(q-1)$ and $m=2p$. Sending every arrival to one chosen site removes any need to coordinate deliveries from distinct child subtrees.
+
+For each nonroot vertex $v\ne a$, let $M_v$ be the initial mass in the union of fibres over the subtree rooted at $v$, and let $N_v$ be the number of vertices in that union. We claim that this subtree can deliver $q_v$ pebbles to \emph{any} designated site in its parent fibre (moving only toward the root), for some integer $q_v\ge0$ satisfying
+\begin{equation}\label{eq:subtree}
+ M_v\le N_v+2b_v q_v.
+\end{equation}
+We proceed by bottom-up induction on $h(v)$. Choose the receiving site in $U_v$ before processing the children of $v$. For each child $u$ of $v$, apply the induction hypothesis to send $q_u$ pebbles from the subtree at $u$ to that designated site in $U_v$. Because the child subtrees are pairwise disjoint and no move consumes a pebble at the receiving site, all child deliveries execute independently. Writing $q=\sum_{u} q_u$ (with $q=0$ when $v$ is a leaf) and $m$ for the initial mass on $U_v$, the induction bounds yield
+\[
+ M_v = m+\sum_u M_u \le m+\sum_u N_u + \sum_u 2b_u q_u
+ \le m + (N_v - b_v) + b_v q,
+\]
+since $h(u)\le h(v)-1$ implies $2b_u\le b_v$ for every child $u$ of $v$, and $N_v = b_v + \sum_u N_u$. Applying~\eqref{eq:charge} with $b=b_v$ gives $M_v \le N_v + 2b_v p'$. Finally, send each of the $p'$ pairs in $U_v$ directly to the designated site in the parent fibre (every site in $U_v$ is adjacent to every site in the parent fibre). This establishes~\eqref{eq:subtree} with $q_v=p'$, including the base case of a leaf.
+
+At the root $s$, this rootward strategy gathers $H=C(s)+\sum_{u\text{ child of }a} q_u$ pebbles. Since $N=1+\sum_u N_u$ and $2b_u\le 2^d$ for every child $u$ of $a$ (and $1\le 2^d$ for the root itself), summing~\eqref{eq:subtree} yields
+\[
+ |C| = C(s)+\sum_u M_u
+ \le N - 1 + C(s) + \sum_u 2b_u q_u
+ \le N - 1 + 2^d H.
+\]
+Hence $H\le t-1$ forces $|C|\le N-1+2^d(t-1)$. Equivalently, every stock on $F$ of mass at least $N+2^d(t-1)$ achieves $H\ge t$ using only rootward moves. Projection~\eqref{eq:project} gives the same upper bound $\pi_t(T,a)\le N+2^d(t-1)$.
+
+\subsection{Matching obstructions for unrestricted play}
+
+For any stock $D$ on the ordinary rooted tree $(T,a)$, define inductively from the leaves upward
+\[
+ A_v(D) = D(v) + \sum_{u\text{ child of }v} \lfloor A_u(D)/2\rfloor.
+\]
+A legal move from a child $u$ to its parent $v$ decreases $A_u$ by $2$ and increases $D(v)$ by $1$, leaving $A_v$ (and every ancestor value) unchanged. A legal move from $v$ to a child $u$ decreases $D(v)$ by $2$ and increases $A_u$ by $1$, which raises $\lfloor A_u/2\rfloor$ by at most $1$ and therefore decreases $A_v$ by at least $1$; since each ancestor value is monotone in $A_v$, no legal move increases $A_a$. Consequently $h_a^T(D)\le A_a(D)$. (A bottom-up sweep shows equality.)
+
+We construct, for every vertex $v\in V(T)$ and every integer $k\ge0$, a stock on the subtree rooted at $v$ satisfying $A_v=k$ and having mass
+\begin{equation}\label{eq:extreme}
+ \sum_{x\text{ proper descendant of }v} 2^{h(x)} + 2^{h(v)}k.
+\end{equation}
+If $v$ is a leaf, place $k$ pebbles on $v$. Otherwise leave $v$ empty, pick a child $u^*$ of $v$ with $h(u^*)=h(v)-1$, prescribe $A_{u^*}=2k+1$ on its subtree, and prescribe $A_u=1$ on every other child subtree. Then $A_v = \lfloor (2k+1)/2\rfloor + \sum_{u\ne u^*}\lfloor 1/2\rfloor = k$, and summing the induction formula~\eqref{eq:extreme} over all children gives
+\[
+ \sum_{u\text{ child of }v}\!\Biggl(\sum_{x\text{ proper desc. of }u}2^{h(x)}\Biggr)
+ + 2^{h(u^*)}(2k+1) + \sum_{u\ne u^*} 2^{h(u)}
+ = \sum_{x\text{ proper desc. of }v} 2^{h(x)} + 2^{h(v)}k,
+\]
+since $2\cdot 2^{h(u^*)}=2^{h(v)}$. Taking $v=a$ and $k=t-1$ produces a stock on $T$ of mass $(N-1)+2^d(t-1)$ with $A_a=t-1$, which therefore fails to deliver $t$ pebbles to $a$ under arbitrary legal moves. Lifting this stock to $F$ by placing each pile on one vertex of its fibre preserves both its mass and its projection onto $T$, so~\eqref{eq:project} implies the lifted stock also fails to deliver $t$ pebbles to $s$. Combining both bounds yields Theorem~\ref{thm:tree}, including the one-vertex case ($d=0$, $N=1$, $\pi_t(K_1,a)=t$). \hfill$\square$
+
+\begin{remark}[Graph encoding in Core Lean~4.34.1]\label{rem:encoding}
+In the accompanying formalization, a rooted tree $(T,a)$ is represented by the list of child subtrees of $a$ via an inductive type \texttt{Forest} with constructors \texttt{nil} and \texttt{branch c r}, where \texttt{branch c r} encodes a child vertex $v$ with child forest \texttt{c} followed by the remaining sibling forest \texttt{r}. Thus \texttt{depth f} equals $h(a)$, \texttt{factor f} equals $2^{h(a)}$ (\texttt{factor\_pow}), \texttt{count f} equals $|V(T)|-1$, and \texttt{cost f} equals $\sum_{v\ne a} 2^{h(v)}=N-1$. A \texttt{Stock} decorates each \texttt{branch c r} with a pile list \texttt{block : List Nat} representing the fibre $U_v$, while the root fibre $U_a=\{s\}$ is passed separately as a singleton list \texttt{[a]}. The predicate \texttt{Fits false f s} enforces $|U_v|=1$ (ordinary $T$), and \texttt{Fits true f s} enforces $|U_v|=2^{h(v)}$ (the blowup $F$, with \texttt{order s = cost f} by \texttt{wide\_order}). The move relation \texttt{Step} allows unrestricted upward (\texttt{up}) and downward (\texttt{down}) transfers between any position of a child block and any position of its parent block, lifted recursively by \texttt{child} and \texttt{rest}. Because no move joins two positions in the same block or in non-adjacent blocks, \texttt{Step} models exact unrestricted pebbling on the simple graphs $T$ and $F$. Its reflexive-transitive closure \texttt{Run} defines \texttt{Wins a s d}. With $t=k+1\ge1$, \texttt{RootCover.tree\_and\_cover} (\texttt{ExactPrice.lean}) proves both $\pi_{k+1}(T,a)=N+2^d k$ and $\pi_{k+1}(F,s)=N+2^d k$ (including exact losing witnesses one below the threshold), \texttt{RootCover.cover\_class\_zero} establishes that $(F,s)$ is Class~0 at~$s$, and \texttt{RootCover.harvest} (\texttt{Harvest.lean}) gives the single-receiving-site delivery bound~\eqref{eq:subtree} using only \texttt{Step.up}.
+\end{remark}
+
+\section{Bounds from a spanning tree}\label{sec:bfs}
+
+\begin{corollary}\label{cor:bfs}
+For every finite connected graph $G$ of order $n\ge2$ and root eccentricity $d=\ecc_G(a)$,
+\[
+ p_G(a)\le \cov(G,a)\le \min_{T\text{ spanning}} p_T(a)
+ \le 1+\frac{2^d-1}{d}(n-1).
+\]
+If $d\ge2$, then $\cov(G,a)/p_G(a) < (2^d-1)/d$. If $d=1$, then $\cov(G,a)/p_G(a)=1$.
+\end{corollary}
+\begin{proof}
+Composing the tree weak cover of Theorem~\ref{thm:tree} with the inclusion of a spanning tree $T\subseteq G$ yields a Class~0 weak cover of $(G,a)$ of order $p_T(a)$. If $d=1$, then $a$ is adjacent to every other vertex, so the spanning star has $p_T(a)=n=p_G(a)$ and $\cov(G,a)/p_G(a)=1$.
+
+For the general upper bound, choose a breadth-first spanning tree $T$ rooted at $a$, so that $h(a)=d$. At every nonleaf vertex of $T$, pick one child of maximum height. Starting at every child of $a$ and at every non-chosen child of a nonroot vertex, follow the chosen-child pointers to leaves. This partitions the $n-1$ nonroot vertices into vertex-disjoint directed chains. Along a chain of $\ell$ vertices ($1\le\ell\le d$), the heights are $\ell-1,\dots,0$, so the chain contributes $\sum_{j=0}^{\ell-1} 2^j = 2^\ell - 1$ to $N-1$. The average $(2^\ell-1)/\ell$ of $1,2,\dots,2^{\ell-1}$ is strictly increasing with $\ell$ (for $1\le\ell\le d$, $d(2^\ell-1)\le \ell(2^d-1)$). Summing over all chains, whose lengths total $n-1$, gives
+\[
+ N-1 \le \frac{2^d-1}{d}(n-1).
+\]
+When $d\ge2$, we have $2^d > d+1$, so $(2^d-1)/d > 1$ and hence $1 + \frac{2^d-1}{d}(n-1) < \frac{2^d-1}{d}n$. Dividing by $p_G(a)\ge n$ gives $\cov(G,a)/p_G(a) < (2^d-1)/d$.
+\end{proof}
+
+In particular, $\cov(G,a)/p_G(a)<3/2$ at eccentricity~$2$ and $<7/3$ at eccentricity~$3$. The coefficient $(2^d-1)/d$ multiplying $n-1$ is sharp for every $d\ge1$: take any number of paths of length $d$ joined only at their common root~$a$. For a complementary layer-based bound, put $L_j=\{v\in V(G):\dist_G(v,a)=j\}$. In a breadth-first tree rooted at $a$, every $v\in L_j$ has height at most $d-j$, so $b_v\le 2^{d-j}$ and
+\[
+ \cov(G,a) \le 1 + \sum_{j=1}^d |L_j|\,2^{d-j}.
+\]
+Dividing by $p_G(a)\ge 2^d$ yields
+\[
+ \frac{\cov(G,a)}{p_G(a)} \le 2^{-d} + \sum_{j=1}^d |L_j|\,2^{-j}.
+\]
+In particular, any family satisfying $|L_j|\le K\beta^j$ for fixed $K>0$ and $0<\beta<2$ obeys the eccentricity-independent bound $\cov(G,a)/p_G(a) \le 1 + K\beta/(2-\beta)$.
+
+\section{Two-connected weak covers and cut vertices}\label{sec:cut}
+
+We now turn to ordinary pebbling under the constraint that the covering graph be two-connected. We begin with three short structural lemmas that make all arguments in this section completely self-contained.
+
+\begin{lemma}[Acyclic move vectors and $+2$ delivery Lipschitz]\label{lem:acyclic}
+Let $G$ be a finite simple graph and let $\vec{E}(G)$ be the set of ordered adjacent pairs $(x,y)$ with $xy\in E(G)$.
+\begin{enumerate}
+  \item Every legal move sequence taking a stock $C$ to a stock $E\ge D$ produces an acyclic move vector $y\colon \vec{E}(G)\to\mathbb{Z}_{\ge0}$ whose final balance $E'(v)=C(v)+\mathrm{in}_y(v)-2\,\mathrm{out}_y(v)$ satisfies $E'(v)\ge D(v)$ for all $v\in V(G)$. Conversely, every acyclic vector $y$ with $E'\ge D$ is executable legally from $C$ in any topological order of the active arcs $\{(x,y):y(x,y)>0\}$. If $D=te_r$ ($t\ge0$), zeroing all entries of $y$ on arcs whose head has no directed active path to $r$ preserves acyclicity, $E'\ge0$, and $E'(r)\ge t$ (so every remaining active arc has its head, and hence its tail, reaching $r$).
+  \item For every $b\in V(G)$, every $w\in V(G)\setminus\{b\}$, and every stock $C$ on $G$,
+  \[
+    h_b^G(C+2e_w)\le h_b^G(C)+1.
+  \]
+  \item If $G$ is connected with $|V(G)|\ge2$, then $\pi_{t+1}(G,b)\ge p_G(b)+2t$ for all $b\in V(G)$ and all integers $t\ge0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(1), let $y$ count the moves along each oriented edge in a legal sequence from $C$ to $E\ge D$, so $E(v)=C(v)+\mathrm{in}_y(v)-2\,\mathrm{out}_y(v)\ge D(v)$. Whenever the active digraph contains a directed cycle $Z$, subtract $1$ from $y$ along each arc of $Z$. Every vertex on $Z$ changes $\mathrm{in}_y-2\,\mathrm{out}_y$ by $-1+2=+1$, so all balances can only increase while $\sum y$ strictly decreases. Repeating terminates at an acyclic vector with $E'\ge D$. Conversely, firing each vertex's outgoing moves in topological order is legal because all incoming moves arrive first, giving $C(v)+\mathrm{in}_y(v)=E'(v)+2\,\mathrm{out}_y(v)\ge 2\,\mathrm{out}_y(v)$. When $D=te_r$, let $U\subseteq V(G)$ be the set of vertices having no directed active path to $r$ (so $r\notin U$ and every active arc leaving $U$ also has head in $U$). Zeroing every active arc whose head lies in $U$ removes all outgoing moves from $U$ (leaving $E'(v)\ge C(v)\ge0$ for $v\in U$), preserves all incoming moves into $V(G)\setminus U$, and only reduces outgoing moves from $V(G)\setminus U$ (leaving $E'(v)\ge E(v)\ge0$ for $v\notin U$ and $E'(r)\ge t$), while every remaining active arc has its head and tail reaching $r$.
+
+For~(2), set $k=h_b^G(C+2e_w)$. If $k\le1$, the claim is trivial; assume $k\ge2$ and choose by~(1) an acyclic, $b$-reaching move vector $y$ from $C+2e_w$ with final balance $E\ge ke_b$. If $E(w)\ge2$, then $y$ runs legally from $C$ and delivers $k$ pebbles to $b$, giving $h_b^G(C)\ge k\ge k-1$ immediately. Otherwise $E(w)\le1$, so $2\,\mathrm{out}_y(w)=C(w)+2+\mathrm{in}_y(w)-E(w)\ge1$, hence $\mathrm{out}_y(w)\ge1$. Walk along active arcs $w=u_0\to u_1\to\dots\to u_\ell$ until reaching a vertex $u_\ell$ with either $u_\ell=b$ or $E(u_\ell)\ge1$; this cannot stall because whenever $u_i\ne b$ ($i\ge1$) has $E(u_i)=0$, the incoming arc gives $2\,\mathrm{out}_y(u_i)=C(u_i)+\mathrm{in}_y(u_i)\ge1$, and acyclicity prevents revisiting vertices. Decrement $y$ by $1$ on each arc of this simple path to obtain $y'\le y$ (still acyclic), and compare its final balance $E'$ from $C$ with $E$: at $u_0=w$, $E'(w)=E(w)\ge0$; at each internal $u_i$, $E'(u_i)=E(u_i)+1\ge1$; at $u_\ell$, $E'(u_\ell)=E(u_\ell)-1$, which is $\ge0$ if $u_\ell\ne b$ and $\ge k-1\ge0$ if $u_\ell=b$; all other vertices are unchanged. By~(1), $y'$ executes from $C$ and delivers at least $k-1$ pebbles to $b$.
+
+For~(3), choose a stock $D$ on $G$ of mass $p_G(b)-1$ with $h_b^G(D)=0$, and pick any $w\in V(G)\setminus\{b\}$. Applying~(2) $t$ times gives $h_b^G(D+2te_w)\le h_b^G(D)+t=t<t+1$. Since $|D+2te_w|=p_G(b)-1+2t$, we obtain $\pi_{t+1}(G,b)\ge p_G(b)+2t$.
+\end{proof}
+
+\begin{lemma}[Cut-vertex delivery and exact cut formula]\label{lem:cut-delivery}
+Let $G=B\vee_a K$ be obtained by identifying a single vertex $a$ of two connected simple graphs $B,K$, each having at least two vertices. For a stock $C$, let $C_B^0$ denote $C|_B$ with the pile at $a$ set to~$0$, and similarly $C_K^0$.
+\begin{enumerate}
+  \item For every $w\in V(B)$ and every stock $C$ on $G$,
+  \[
+    h_w^G(C) = h_w^B\bigl(C_B^0 + h_a^K(C|_K)e_a\bigr).
+  \]
+  \item At the cut vertex, $p_G(a) = p_B(a) + p_K(a) - 1$.
+  \item For every $w\in V(B)\setminus\{a\}$,
+  \begin{equation}\label{eq:cut-exact}
+    p_G(w) = \max_{C\text{ on }B\text{ avoiding }w}\bigl\{|C|-C(a)+\pi_{C(a)+1}(K,a)\bigr\},
+  \end{equation}
+  where the maximum is over finitely many stocks (since $C(v)<2^{\dist_B(v,w)}$ for all $v\in V(B)$).
+  \item For every $r\in V(K)\setminus\{a\}$, every maximum-mass $r$-avoider $C$ on $G$ satisfies $C(a)=0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(1), running an optimal sequence on $K$ to deliver $h_a^K(C|_K)$ pebbles to $a$ followed by an optimal sequence on $B$ gives the lower bound. Conversely, choose by Lemma~\ref{lem:acyclic}(1) an acyclic, $w$-reaching move vector $y$ on $G$ delivering $h_w^G(C)$ to $w$. Since $a$ separates $K-a$ from $B-a$ and $w\in V(B)$, no active arc of $y$ leaves $a$ into $K-a$ (otherwise its head could reach $w$ only by returning through $a$, forming a cycle). Thus $y|_K$ executes legally on $K$ from $C|_K$ and leaves balance $C(a)+\mathrm{in}_y(K-a\to a)\le h_a^K(C|_K)$ at $a$, while $y|_B$ executes legally on $B$ from $C_B^0+(C(a)+\mathrm{in}_y(K-a\to a))e_a$ and delivers $h_w^G(C)$ to $w$. Monotonicity of $h_w^B$ gives~(1).
+
+For~(2), applying~(1) at $w=a$ yields $h_a^G(C)=C(a)+h_a^B(C_B^0)+h_a^K(C_K^0)$, so $C$ avoids $a$ iff $C(a)=0$, $C_B^0$ avoids $a$ on $B$, and $C_K^0$ avoids $a$ on $K$. The maximum mass of such a stock is $(p_B(a)-1)+(p_K(a)-1)$, proving $p_G(a)=p_B(a)+p_K(a)-1$.
+
+For~(3), let $D^*$ be any stock on $G$ avoiding $w\in V(B)\setminus\{a\}$. Put $E=D^*|_{B-a}$, $D=D^*|_K$, $t=h_a^K(D)$, and $C=E+te_a$ on $B$. By~(1), $h_w^B(C)=h_w^G(D^*)=0$, so $C$ avoids $w$ on $B$, with $C(a)=t$ and $|E|=|C|-C(a)$. Since $h_a^K(D)=t<t+1$, we have $|D|\le \pi_{t+1}(K,a)-1$, and hence $|D^*|=|E|+|D|\le |C|-C(a)+\pi_{C(a)+1}(K,a)-1$. Conversely, given any stock $C$ on $B$ avoiding $w$, put $t=C(a)$ and choose a stock $D$ on $K$ of mass $\pi_{t+1}(K,a)-1$ with $h_a^K(D)\le t$. Define $D^*$ on $G$ to equal $C$ on $B-a$ and $D$ on $K$. By~(1) and monotonicity, $h_w^G(D^*)=h_w^B(C|_{B-a}+h_a^K(D)e_a)\le h_w^B(C)=0$, so $D^*$ avoids $w$ and has mass $|C|-C(a)+\pi_{C(a)+1}(K,a)-1$. Adding $1$ to the maximum losing mass gives~\eqref{eq:cut-exact}.
+
+For~(4), swap the roles of $B$ and $K$ in~(1), so $h_r^G(C)=h_r^K(C_K^0+h_a^B(C|_B)e_a)$. If $C(a)\ge1$, pick a neighbor $u\in N_B(a)$ and set $C'=C-e_a+2e_u$. Then $|C'|=|C|+1$, $(C')_K^0=C_K^0$, $(C')_B^0=C_B^0+2e_u$, and by Lemma~\ref{lem:acyclic}(2),
+\[
+ h_a^B\bigl((C')|_B\bigr) = (C(a)-1) + h_a^B(C_B^0+2e_u) \le C(a) + h_a^B(C_B^0) = h_a^B(C|_B).
+\]
+Thus $h_r^G(C')\le h_r^G(C)=0$, contradicting maximality of $|C|$.
+\end{proof}
+
+Notice the boundary case $B=aw\cong K_2$ of~\eqref{eq:cut-exact}: the only stocks on $B$ avoiding $w$ are $0$ and $e_a$, giving $p_G(w)=\max\{p_K(a),\pi_2(K,a)\}=\pi_2(K,a)$ by Lemma~\ref{lem:acyclic}(3). On $P_3$ ($K\cong K_2$ as well), this yields $p_{P_3}(a)=3$ and $p_{P_3}(w)=4$.
+
+\begin{lemma}[Root-fibre bound]\label{lem:root-fibre}
+For every weak cover $f\colon (F,s)\to (G,a)$ of finite connected simple graphs,
+\[
+ p_F(s) \ge p_G(a) + |f^{-1}(a)| - 1.
+\]
+In particular, every weak cover attaining $p_F(s)=p_G(a)$ has $|f^{-1}(a)|=1$.
+\end{lemma}
+\begin{proof}
+Choose a stock $D$ on $G$ of mass $p_G(a)-1$ avoiding $a$ (so $D(a)=0$). Lift $D$ to $F$ by placing $D(v)$ pebbles on one preimage of each $v\ne a$, and put $1$ pebble on each vertex of $f^{-1}(a)\setminus\{s\}$. The resulting stock $C$ on $F$ has mass $p_G(a)-1+|f^{-1}(a)|-1$. Suppose a legal sequence on $F$ delivers a pebble to $s$. Since every vertex of $f^{-1}(a)$ initially holds at most $1$ pebble and $s$ holds $0$, there must be a first move entering $f^{-1}(a)$ from outside $f^{-1}(a)$. Before this move, no vertex of $f^{-1}(a)$ can fire. Projecting this prefix (plus the entering move) to $G$ by summing piles in each fibre and skipping any collapsed moves maintains componentwise domination and places a pebble on $a$, contradicting that $D$ avoids $a$. Thus $C$ avoids $s$, proving the bound.
+\end{proof}
+
+\subsection{Exact cost of removing cut vertices}
+
+For a finite connected simple graph $G$ on $n\ge3$ vertices, define $\epsilon_G=1$ if some cut vertex $a\in V(G)$ satisfies $p_G(a)=P_G$, and $\epsilon_G=0$ otherwise. Recall that two vertices $v,v'$ are \emph{true twins} if they are adjacent and share the same closed neighborhood ($N[v]=N[v']$).
+
+\begin{theorem}[Exact two-connected weak-cover cost]\label{thm:c2}
+For every finite connected simple graph $G$ on $n\ge3$ vertices,
+\begin{equation}\label{eq:c2}
+ c_2(G) = \max_{a\in V(G)}\bigl(p_G(a) + \mathbf{1}_{\{a\text{ is a cut vertex}\}}\bigr) = P_G + \epsilon_G.
+\end{equation}
+\end{theorem}
+\begin{proof}
+\emph{Lower bound.} Let $f\colon F\to G$ be any weak cover from a two-connected graph $F$. For every cut vertex $a$ of $G$, we must have $|f^{-1}(a)|\ge2$: if $f^{-1}(a)=\{x\}$, pick vertices $u,v$ in distinct components of $G-a$ and preimages $\tilde u,\tilde v\in V(F)$; any path from $\tilde u$ to $\tilde v$ in $F$ projects to a walk from $u$ to $v$ in $G$, which must visit $a$, so the path must visit $x$, contradicting two-connectivity of $F$. Applying Lemma~\ref{lem:root-fibre} at each vertex $a\in V(G)$ (using $|f^{-1}(a)|\ge2$ for cut vertices and $|f^{-1}(a)|\ge1$ for non-cut vertices) yields $P_F\ge \max_{a\in V(G)}(p_G(a)+\mathbf{1}_{\{a\text{ is a cut vertex}\}})=P_G+\epsilon_G$.
+
+\emph{Upper bound.} We first analyze adding a single true twin $v'$ to a cut vertex $v$ of any connected graph $X$, forming $X'$ ($N_{X'}(v')=N_X[v]$). Observe that a stock $C'$ on $X'$ projecting to $C$ on $X$ (so $C(v)=C'(v)+C'(v')$) lifts any winning play from $C$ to a target $r\notin\{v,v'\}$ whenever at most one of $C'(v),C'(v')$ is odd: take an acyclic move vector $y$ on $X$ delivering $1$ pebble to $r$ (Lemma~\ref{lem:acyclic}(1)) and run it in topological order; route all incoming moves to $v$ onto the odd twin if one exists (say $v$), else onto $v$, leaving the other twin $v'$ with an even pile $2\alpha$. At $v$'s turn, the pair count across $\{v,v'\}$ equals $\lfloor(C(v)+\mathrm{in}_y(v))/2\rfloor\ge \mathrm{out}_y(v)$, so $v'$ fires $\min(\alpha,\mathrm{out}_y(v))$ outgoing moves and $v$ fires the remainder; every such move is legal because $v$ and $v'$ share all neighbors outside $\{v,v'\}$.
+
+We claim that cloning a cut vertex $v$ produces:
+\begin{itemize}
+  \item $p_{X'}(r)=p_X(r)$ for every $r\ne v$. The lower bound follows from~\eqref{eq:project}. For the upper bound, suppose a stock $C'$ on $X'$ of mass $p_X(r)$ avoids $r$. By the lifting observation above, both $C'(v)$ and $C'(v')$ must be odd (in particular $\ge1$). Then $C''=C'-e_{v'}$ has $C''(v')$ even, so its projection $C-e_v$ must also avoid $r$ on $X$ (otherwise $C''$, and hence $C'$, would win at $r$). Yet $|C-e_v|=p_X(r)-1$ and $(C-e_v)(v)\ge C'(v)\ge1$, contradicting Lemma~\ref{lem:cut-delivery}(4).
+  \item $p_{X'}(v)=p_{X'}(v')=p_X(v)+1$. The lower bound holds by Lemma~\ref{lem:root-fibre} applied to the projection $X'\to X$ (whose fibre over $v$ has size~$2$). For the upper bound at $v$ (and symmetrically $v'$), let $C'$ be a stock on $X'$ of mass $p_X(v)+1$. If $C'(v)\ge1$, we win immediately; if $C'(v')\ge2$, fire $v'\to v$ and win; otherwise $C'(v)=0$ and $C'(v')\le1$, so deleting the pebble at $v'$ (if present) leaves at least $p_X(v)$ pebbles on $X'-v'\cong X$, which delivers a pebble to $v$.
+\end{itemize}
+
+Now let $v_1,\dots,v_c$ be the cut vertices of $G$ (possibly $c=0$). Construct $G=G_0,G_1,\dots,G_c=F$ by successively adding a true twin $v_i'$ to $v_i$. For each $i$, the weak cover $G_{i-1}\to G$ has singleton fibre over $v_i$, so deleting $v_i$ separates preimages of distinct components of $G-v_i$; thus $v_i$ remains a cut vertex of $G_{i-1}$. By induction, cloning $v_i$ raises the rooted number at both twins $v_i,v_i'$ from $p_G(v_i)$ to $p_G(v_i)+1$ while leaving all other rooted numbers unchanged, so every $x\in V(F)$ satisfies $p_F(x)=p_G(f(x))+\mathbf{1}_{\{f(x)\text{ is a cut vertex}\}}$, where $f\colon F\to G$ collapses each twin pair. Finally, $F$ has $|V(F)|\ge n\ge3$ and is two-connected: deleting any vertex $x\in V(F)$ leaves a graph projecting onto either $G$ (if $x$ belongs to a twin pair) or $G-f(x)$ (if $f(x)$ is not a cut vertex of $G$); in either case the base graph is connected, every surviving fibre is a nonempty clique, and adjacent base vertices are joined by all cross-edges, so $F-x$ is connected. Taking the maximum over $x\in V(F)$ gives $P_F\le P_G+\epsilon_G$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.98cm,y=0.98cm,pt/.style={circle,fill=accent,inner sep=2.5pt},
+ cutpt/.style={circle,fill=warm,inner sep=2.7pt},font=\small]
+% Left panel: P_3 -> K_4 - e
+\draw[fill=softblue,draw=none,rounded corners] (-0.55,-0.72) rectangle (6.95,2.72);
+\node[text=accent] at (3.20,2.38) {(a) Cloning a cut vertex: $P_3 \to K_4-e$};
+% P_3
+\draw[thick,accent] (0.05,1.0)--(1.05,1.0)--(2.05,1.0);
+\node[pt,label=below:{\scriptsize$w$},label=above:{\scriptsize$p{=}4$}] at (0.05,1.0) {};
+\node[cutpt,label=below:{\scriptsize$a$},label=above:{\scriptsize$p{=}3$}] at (1.05,1.0) {};
+\node[pt,label=below:{\scriptsize$z$},label=above:{\scriptsize$p{=}4$}] at (2.05,1.0) {};
+\node[font=\footnotesize,black!75] at (1.05,-0.40) {$P_3$ ($\epsilon_{P_3}{=}0$)};
+% arrow
+\draw[-{Stealth[length=2.2mm]},thick,warm] (2.52,1.0)--(3.38,1.0);
+\node[above,font=\scriptsize,text=warm] at (2.95,1.06) {clone $a$};
+% K_4 - e
+\draw[thick,accent] (4.10,1.0)--(5.15,1.58)--(6.20,1.0)--(5.15,0.42)--(4.10,1.0);
+\draw[thick,warm] (5.15,1.58)--(5.15,0.42);
+\node[pt,label=below:{\scriptsize$w$},label=above:{\scriptsize$p{=}4$}] at (4.10,1.0) {};
+\node[cutpt,label=above:{\scriptsize$a_1\,(p{=}4)$}] at (5.15,1.58) {};
+\node[cutpt,label=below:{\scriptsize$a_2\,(p{=}4)$}] at (5.15,0.42) {};
+\node[pt,label=below:{\scriptsize$z$},label=above:{\scriptsize$p{=}4$}] at (6.20,1.0) {};
+\node[font=\footnotesize,black!75] at (5.15,-0.40) {$K_4-e$ ($c_2{=}4$)};
+
+% Right panel: branch decomposition G = B vee_a K
+\draw[fill=softblue,draw=none,rounded corners] (7.40,-0.72) rectangle (13.70,2.72);
+\node[text=accent] at (10.55,2.38) {(b) Branch decomposition $G=B\vee_a K$};
+\draw[fill=white,draw=accent!80,thick] (9.00,1.0) ellipse (1.18cm and 0.72cm);
+\draw[fill=white,draw=accent!80,thick] (12.10,1.0) ellipse (1.18cm and 0.72cm);
+\node[cutpt,label=below:{\scriptsize$a$}] at (10.55,1.0) {};
+\draw[thick,accent!55] (9.90,1.32)--(10.55,1.0)--(9.90,0.68);
+\draw[thick,accent!55] (11.20,1.32)--(10.55,1.0)--(11.20,0.68);
+\node[pt,label=left:{\scriptsize$w$}] at (8.42,1.0) {};
+\draw[dashed,warm,thick,-{Stealth[length=2mm]}] (10.42,1.05) to[bend right=24] node[above=1pt,fill=white,inner sep=1pt,font=\scriptsize,text=warm] {$h_a^K(D)$} (8.55,1.05);
+\node[font=\footnotesize,text=accent] at (9.00,-0.40) {$B$ ($w\in B{-}a$)};
+\node[font=\footnotesize,text=accent] at (12.10,-0.40) {$K$ (stock $D$)};
+\end{tikzpicture}
+\caption{(a) Cloning the cut vertex $a$ of $P_3$ into adjacent true twins $a_1,a_2$ yields the two-connected diamond $K_4-e$, achieving $c_2(P_3)=4=P_{P_3}$. (b) In a branch decomposition $G=B\vee_a K$, delivery to $w\in B-a$ decouples at $a$ through the deliverable count $h_a^K(D)$ (Lemma~\ref{lem:cut-delivery}).}\label{fig:cut}
+\end{figure}
+
+Notice that Theorem~\ref{thm:c2} makes no Class~0 or local-bijection assumption. In particular, $c_2(G)=P_G$ holds whenever no cut vertex of $G$ attains $P_G$.
+
+\subsection{Weighted rerooting and cases with \texorpdfstring{$\epsilon_G=0$}{epsilon\_G=0}}
+
+To test whether a cut vertex $a$ can attain $P_G$, consider a connected graph $B$ with $|V(B)|\ge2$ and a designated vertex $a\in V(B)$. Say that $(B,a)$ satisfies the \emph{weighted rerooting inequality} if there exist $w\in V(B)\setminus\{a\}$ and a stock $C$ on $B$ avoiding $w$ such that
+\begin{equation}\label{eq:reroot}
+ |C| + C(a) \ge p_B(a).
+\end{equation}
+
+\begin{proposition}[Weighted rerooting criterion and proved classes]\label{prop:reroot}
+Let $B$ be a finite connected simple graph with $|V(B)|\ge2$ and $a\in V(B)$.
+\begin{enumerate}
+  \item If $G=B\vee_a K$ with $K$ connected and $|V(K)|\ge2$, and $(B,a)$ satisfies~\eqref{eq:reroot} with witness $(w,C)$, then $p_G(w)\ge p_G(a)+1$; hence $p_G(a)<P_G$.
+  \item The weighted rerooting inequality~\eqref{eq:reroot} holds for $(B,a)$ in each of the following cases:
+  \begin{enumerate}
+    \item[(a)] $B$ is a tree (with $|V(B)|\ge2$); in fact, there is a witness $(w,C)$ with $|C|=p_B(a)-1$ and $C(a)=2^{h(a)}-1\ge1$, where $h(a)$ is the height of $B$ rooted at~$a$.
+    \item[(b)] $(B,a)$ is Class~0 at $a$, i.e., $p_B(a)=|V(B)|$.
+    \item[(c)] $p_B(a)\le 2(2^{\ecc_B(a)}-1)$.
+    \item[(d)] Some maximum-mass $a$-avoider $D$ on $B$ has a vertex $w\ne a$ with $D(w)\le1$ that cannot be reached from $D-D(w)e_w$. In particular, this holds whenever some maximum-mass $a$-avoider has $D(w)=1$ at a neighbor $w$ of~$a$.
+    \item[(e)] $(B,a)$ is \emph{terminal}, meaning adding a true twin to any vertex $u\ne a$ strictly increases $p_B(a)$.
+  \end{enumerate}
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+For~(1), apply~\eqref{eq:cut-exact} to the witness $(w,C)$ and use Lemma~\ref{lem:acyclic}(3) at $t=C(a)$:
+\begin{align*}
+ p_G(w) &\ge |C| - C(a) + \pi_{C(a)+1}(K,a) \\
+        &\ge |C| - C(a) + p_K(a) + 2C(a) \\
+        &= p_K(a) + |C| + C(a)
+         \ge p_K(a) + p_B(a) = p_G(a) + 1,
+\end{align*}
+where the last equality is Lemma~\ref{lem:cut-delivery}(2).
+
+For~(2a), choose a root-to-leaf path $a=v_0,v_1,\dots,v_d=w$ in $B$ of maximum length $d=h(a)\ge1$. Partition $V(B)$ into the path vertices together with the off-path child forests $F_j$ attached at $v_j$ ($0\le j\le d$, with $F_d=\emptyset$). Reroot $B$ at $w$, place $2^d-1$ pebbles on $v_0=a$, leave $v_1,\dots,v_d$ empty, and place on each off-path forest $F_j$ the extremal zero-output stock of~\eqref{eq:extreme} with $k=0$ on each child tree of $F_j$. Because every off-path forest has potential $0$ (in the sense of Section~\ref{sec:tree}), propagating toward $w$ gives $A_{v_j}=\lfloor (2^d-1)/2^j\rfloor$, hence $A_{v_d}=A_w=\lfloor(2^d-1)/2^d\rfloor=0$, so the stock avoids $w$. Its mass is $(2^d-1)+\sum_{j=0}^d\sum_{x\in V(F_j)}2^{h_B(x)}$, where $h_B(x)$ denotes height in $(B,a)$. Since the spine vertices $v_1,\dots,v_d$ have heights $d-1,\dots,0$ in $(B,a)$ and $\sum_{i=0}^{d-1}2^i=2^d-1$, this total mass equals $p_B(a)-1$. Since $d\ge1$, $C(a)=2^d-1\ge1$, so $|C|+C(a)\ge p_B(a)$.
+
+For~(2b), pick any $w\ne a$ and put $1$ pebble at every vertex except $w$. No move is possible, so $C$ avoids $w$, and $|C|+C(a)=(|V(B)|-1)+1=|V(B)|=p_B(a)$.
+
+For~(2c), pick $w$ with $\dist_B(a,w)=\ecc_B(a)$ and put $C=(2^{\ecc_B(a)}-1)e_a$. Distance weight certifies that $C$ avoids $w$, and $|C|+C(a)=2(2^{\ecc_B(a)}-1)\ge p_B(a)$.
+
+For~(2d), set $C=D-D(w)e_w+e_a$. Since $D$ avoids $a$, so does $D-D(w)e_w$, so no legal sequence from $D-D(w)e_w$ can place a second pebble at $a$ to enable the added pebble at $a$ to fire. Thus $C$ cannot reach $w$ because $D-D(w)e_w$ cannot. Its weighted mass is $|C|+C(a)=(p_B(a)-1-D(w)+1)+1=p_B(a)+1-D(w)\ge p_B(a)$. If $w$ is a neighbor of $a$ with $D(w)=1$, then $D-e_w$ cannot reach $w$ (otherwise $D$ could accumulate $2$ pebbles at $w$ and move to $a$, contradicting that $D$ avoids $a$).
+
+For~(2e), pick any neighbor $w$ of $a$ (possible since $|V(B)|\ge2$ and $B$ is connected), and let $B'$ add a true twin $w'$ of $w$. By terminality, $p_{B'}(a)\ge p_B(a)+1$, so some stock $C'$ on $B'$ of mass $p_B(a)$ avoids $a$. Since both $w$ and $w'$ are adjacent to $a$, we have $C'(w)\le1$ and $C'(w')\le1$. If either were $0$, the entire stock would lie on a copy of $B$ inside $B'$ and reach $a$, a contradiction. Thus $C'(w)=C'(w')=1$. Restricting $C'$ to $B=B'-w'$ yields an $a$-avoider $D$ of mass $p_B(a)-1$ with $D(w)=1$, so~(2d) applies.
+\end{proof}
+
+\begin{remark}[Lean formalization of tree rerooting]\label{rem:reroot-lean}
+Proposition~\ref{prop:reroot}(2a) is formalized in \texttt{Reroot.lean} as \texttt{RootCover.weighted\_reroot}. A rooted tree $(B,a)$ with $|V(B)|\ge2$ is decomposed along a maximum-length spine $v_0,\dots,v_d$ ($d=\texttt{cs.length}\ge1$) into off-path forests \texttt{b} (at $v_0=a$) and \texttt{cs} (along $v_1,\dots,v_d$), encoded as \texttt{startAt b cs}. Reversing the spine gives \texttt{endAt b cs} (rooted at $w=v_d$). Under the explicit hypotheses \mbox{\texttt{far : depth (startAt b cs) = cs.length}} and \mbox{\texttt{pos : 0 < cs.length}}, the theorem constructs an ordinary stock avoiding $w$ of mass \mbox{\texttt{cost (startAt b cs)}${}=p_B(a)-1$} whose old-root pile \mbox{\texttt{spinePile cs.length y t}} equals $2^d-1$, yielding \mbox{\texttt{cost (startAt b cs) + 1 <= y + mass t + spinePile cs.length y t}}.
+\end{remark}
+
+\begin{corollary}[Zero-cost two-connected covers]\label{cor:epsilon-zero}
+Let $G$ be a finite connected simple graph on $n\ge3$ vertices. If either
+\begin{enumerate}
+  \item $G$ is a tree, or
+  \item $P_G\le n+1$,
+\end{enumerate}
+then $\epsilon_G=0$ and hence $c_2(G)=P_G$.
+\end{corollary}
+\begin{proof}
+If $G$ has no cut vertex, $\epsilon_G=0$ holds trivially. Otherwise let $a$ be any cut vertex of $G$, and decompose $G$ into its branches $B_1,\dots,B_r$ ($r\ge2$) sharing only $a$, each connected with $|V(B_i)|\ge2$. If $G$ is a tree, then $B_1$ is a tree, so Proposition~\ref{prop:reroot}(1) and~(2a) give $p_G(a)<P_G$. If $P_G\le n+1$, iterating Lemma~\ref{lem:cut-delivery}(2) gives $p_G(a)-1=\sum_{i=1}^r(p_{B_i}(a)-1)$. Since $n-1=\sum_{i=1}^r(|V(B_i)|-1)$, subtracting yields
+\[
+ p_G(a)-n = \sum_{i=1}^r\bigl(p_{B_i}(a)-|V(B_i)|\bigr).
+\]
+Each summand is nonnegative, the sum is at most $P_G-n\le1$, and $r\ge2$, so at least one branch $B_i$ satisfies $p_{B_i}(a)=|V(B_i)|$. Proposition~\ref{prop:reroot}(1) and~(2b) give $p_G(a)<P_G$. Since $a$ was arbitrary, $\epsilon_G=0$, and Theorem~\ref{thm:c2} gives $c_2(G)=P_G$.
+\end{proof}
+
+Whether the weighted rerooting inequality~\eqref{eq:reroot} holds for \emph{every} finite connected rooted graph $(B,a)$ with $|V(B)|\ge2$---and hence whether $\epsilon_G=0$ holds for every connected graph on $n\ge3$ vertices---remains \textbf{open}. Note that the tree result (Theorem~\ref{thm:tree} and Proposition~\ref{prop:reroot}(2a)) concerns a single root and does not by itself force $\epsilon_G=0$ on graphs with cycles. If a cut vertex $a$ of some graph $G$ attains $P_G$, then by Proposition~\ref{prop:reroot} \emph{every} branch $B_i$ at $a$ must simultaneously fail~\eqref{eq:reroot}, hence be non-terminal, satisfy $p_{B_i}(a)>|V(B_i)|$ and $p_{B_i}(a)>2(2^{\ecc_{B_i}(a)}-1)$, leave every neighbor of $a$ empty in every maximum-mass $a$-avoider, and have $a$ attain $P_{B_i}$ (since an avoider of mass at least $p_{B_i}(a)$ at a harder target $w\ne a$ already satisfies~\eqref{eq:reroot}).
+
+\section{Exponential growth of Cartesian powers}\label{sec:power}
+
+We conclude by noting the asymptotic behavior of $\pi(G^{\cart k})$ for a fixed graph $G$, which shows why passing to high Cartesian powers loses the exact one-factor cut and tree information captured in Sections~\ref{sec:tree}--\ref{sec:cut}. Recall that the Cartesian product $G\cart H$ has vertex set $V(G)\times V(H)$, with $(u,v)$ adjacent to $(u',v')$ if either $u=u'$ and $vv'\in E(H)$, or $v=v'$ and $uu'\in E(G)$. Compare the general finite bounds of Asplund, Hurlbert, and Kenter~\cite{ahk}.
+
+\begin{theorem}[Cartesian-power growth rate]\label{thm:power}
+Let $G$ be a finite connected simple graph of order $n=|V(G)|$ and diameter $r=\diam(G)$. Then
+\[
+ \lim_{k\to\infty}\pi(G^{\cart k})^{1/k} = \max(n,2^r).
+\]
+\end{theorem}
+\begin{proof}
+Set $M=\max(n,2^r)$ and $P_k=\pi(G^{\cart k})$. If $n=1$, then $P_k=1=M$ for all $k\ge1$. Assume $n\ge2$. Because $|V(G^{\cart k})|=n^k$ and $\diam(G^{\cart k})=kr$ (distances add across Cartesian factors), the order and eccentricity lower bounds yield $P_k\ge\max(n^k,2^{kr})=M^k$ for every $k\ge1$.
+
+For the upper bound, set $L=\max_{a\in V(G)}\sum_{x\in V(G)}(2^{\dist_G(x,a)}-1)\ge0$. Fix $k\ge2$ and any target $(u,a)\in V(G^{\cart(k-1)})\times V(G)$, and let $C$ be a stock on $G^{\cart k}$ avoiding $(u,a)$. Partition $V(G^{\cart k})$ into the $n^{k-1}$ disjoint $G$-fibres $F_v=\{v\}\times V(G)$ ($v\in V(G^{\cart(k-1)})$). Within each fibre $F_v$, group the pebbles at $(v,x)$ into blocks of size $s_x=2^{\dist_G(x,a)}$ and move each block along a shortest path in $F_v$ to $(v,a)$. This yields
+\[
+ h_v = \sum_{x\in V(G)}\bigl\lfloor C(v,x)/s_x\bigr\rfloor
+\]
+pebbles at $(v,a)$ simultaneously across all fibres. Because the resulting stock $v\mapsto h_v$ on the copy $G^{\cart(k-1)}\times\{a\}\cong G^{\cart(k-1)}$ cannot reach $(u,a)$, we have $\sum_v h_v\le P_{k-1}-1$. On each fibre $F_v$, since $s_x\le 2^r$ and $C(v,x)\bmod s_x\le s_x-1$,
+\[
+ \sum_{x\in V(G)} C(v,x) \le 2^r h_v + L.
+\]
+Summing over all $n^{k-1}$ fibres gives $|C|\le 2^r(P_{k-1}-1)+Ln^{k-1}$, and hence
+\[
+ P_k \le 2^r(P_{k-1}-1)+Ln^{k-1}+1 \le 2^r P_{k-1} + Ln^{k-1}
+\]
+for all $k\ge2$ (using $2^r\ge1$). We claim by induction on $k\ge1$ that $P_k\le (P_1+(k-1)L)M^{k-1}$. The base case $k=1$ is trivial, and for $k\ge2$,
+\[
+ P_k \le M\bigl(P_1+(k-2)L\bigr)M^{k-2} + LM^{k-1} = \bigl(P_1+(k-1)L\bigr)M^{k-1}.
+\]
+Taking $k$-th roots yields $M\le P_k^{1/k}\le (P_1+(k-1)L)^{1/k}M^{1-1/k}\to M$ as $k\to\infty$.
+\end{proof}
+
+Even on the claw $K_{1,3}$, we have $n=4$ and $r=2$, so $\lim_{k\to\infty}\pi(K_{1,3}^{\cart k})^{1/k}=4$, whereas Theorem~\ref{thm:tree} (at a leaf root, where the centre has height~$1$ and the other two leaves have height~$0$) gives $\pi(K_{1,3})=1+2+1+1=5$. Thus the exponential growth rate misses an integer obstruction already on a four-vertex tree.
+
+\section{Summary of verification status}\label{sec:status}
+
+Table~\ref{tab:status} separates the results of this paper into machine-checked Core Lean~4.34.1 theorems, written proofs, open problems, and finite checks.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Status & Module / remark \\
+\midrule
+Theorem~\ref{thm:tree} (exact $\pi_t(F,s)=\pi_t(T,a)$ & Core Lean~4.34.1 & \texttt{BlockTree}, \texttt{Harvest}, \\
+\quad and single-site rootward harvest) & & \texttt{ExactPrice} \\
+Corollary~\ref{cor:bfs} (tree chain bound & Core Lean~4.34.1 & \texttt{RootCover.depth\_estimate}, \\
+\quad and strict $(2^d{-}1)/d$ for $d\ge2$) & & \texttt{RootCover.strict\_bound} (\texttt{Chains.lean}) \\
+Proposition~\ref{prop:reroot}(2a) (tree rerooting) & Core Lean~4.34.1 & \texttt{RootCover.weighted\_reroot} \\
+\quad (with \texttt{far} and \texttt{pos : 0 < cs.length}) & & (\texttt{Reroot.lean}) \\
+Lemmas~\ref{lem:acyclic}--\ref{lem:root-fibre}, Theorem~\ref{thm:c2}, & Written proofs & Section~\ref{sec:cut} \\
+\quad Prop.~\ref{prop:reroot}(1), (2b)--(2e), Cor.~\ref{cor:epsilon-zero} & & \\
+Theorem~\ref{thm:power} (Cartesian-power limit) & Written proof & Section~\ref{sec:power} \\
+General weighted rerooting~\eqref{eq:reroot} & Open & Section~\ref{sec:cut} \\
+\quad (and whether $\epsilon_G=0$ universally) & & \\
+Finite tests (10 trees, 42 graphs) & Finite verification & \texttt{verify.py} \\
+\bottomrule
+\end{tabular}
+\caption{Epistemic status of results in this paper. The finite checks verify 39 exact rooted thresholds and 13 farthest paths on 10 tree encodings (orders $1$--$4$), and 207 upstairs roots on 42 connected labelled graphs (orders $3$--$4$, 31 with cuts). They do not establish universal claims.}\label{tab:status}
+\end{table}
+
+\vspace{-4pt}
+\verification{The six-module Core Lean~4.34.1 package (\texttt{BlockTree.lean}, \texttt{Chains.lean}, \texttt{ExactPrice.lean}, \texttt{Harvest.lean}, \texttt{Reroot.lean}, and \texttt{PaperRAudit.lean}) uses no Mathlib dependencies, compiles cleanly with 37 \texttt{\#print axioms} declarations strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}, and passes fresh kernel replay (\texttt{leanchecker --fresh -v PaperRAudit}). Lemmas~\ref{lem:acyclic}--\ref{lem:root-fibre}, Theorem~\ref{thm:c2}, Proposition~\ref{prop:reroot}(1) and~(2b)--(2e), Corollary~\ref{cor:epsilon-zero}, and Theorem~\ref{thm:power} are presented as self-contained written proofs (Theorem~\ref{thm:tree}, the chain-ratio inequalities of Corollary~\ref{cor:bfs}, and Proposition~\ref{prop:reroot}(2a) are Lean-formalized as detailed in Remark~\ref{rem:encoding}, Remark~\ref{rem:reroot-lean}, and Table~\ref{tab:status}); unrestricted weighted rerooting remains open. An independent read-only Python verifier (\texttt{verify.py}) checks the Lean module inventory together with exact finite legal-move tests on 10 tree encodings (39 rooted thresholds, 13 farthest paths) and 42 connected labelled graphs of orders $3$--$4$ (31 with cuts, 207 upstairs roots).}
+
+\vspace{-4pt}
+{\small
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+}
+\end{document}

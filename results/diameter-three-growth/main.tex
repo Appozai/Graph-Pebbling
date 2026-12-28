@@ -1,0 +1,434 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Order Bounds and Large Increments for Pebbling at Diameter Three},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Order Bounds and Large Increments for\\Pebbling at Diameter Three}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Three conjectures of Herscovici, Hester and Hurlbert (\emph{$t$-Pebbling and extensions}, Conjectures~3.6--3.8) govern how the $t$-pebbling number $\pi_t(G)$ grows with~$t$ and with the order~$n$ of a graph~$G$ of diameter~$d$. At diameter three, we settle all three conjectures in opposite directions. First, we prove Conjecture~3.8: every finite connected simple graph~$G$ of order~$n$ and diameter at most~$3$ satisfies $\pi_t(G,r)\le \pi_t(G)\le \lfloor 3n/2\rfloor + 8t - 6$ for every root~$r$ and every integer $t\ge 1$. Second, we disprove both Conjecture~3.6 and Conjecture~3.7 at diameter~$3$: an explicit $34$-vertex diameter-$3$ graph $T_8$ satisfies $\pi_1(T_8)\le 40$ and $\pi_3(T_8)\ge 57$, forcing $\max(\pi_2(T_8)-\pi_1(T_8),\,\pi_3(T_8)-\pi_2(T_8))\ge 9>8=2^3$, and the infinite diameter-$3$ family $T_{8+3r}$ of order $34+12r$ exceeds $\pi_1(G)+8(t-1)$ (and even the rooted affine bound $\pi_1(G,a)+2^{\operatorname{ecc}(a)}(t-1)$ at a vertex~$a$ of eccentricity~$3$) by at least $r+1$ at $t=r+3$. Finally, a packing estimate yields an explicit increment-at-most-$8$ window: for any fixed diameter-$3$ graph, $\pi_{t+1}(G)-\pi_t(G)\le 8$ holds automatically whenever $7(n-1)<24(t+1)$ or $6t+18>4n-7$, and in particular for all $t\ge 1$ whenever $n\le 7$.
+\end{abstract}
+
+\section{Three conjectures at diameter three}
+On a finite connected simple undirected graph $G=(V,E)$ of order $n=|V|$, a \emph{configuration} (or \emph{board}) $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns a nonnegative integer number of pebbles to each vertex, with \emph{mass} $|C|=\sum_{v\in V}C(v)$. A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and places one pebble at~$v$, leaving all other counts unchanged. Moves are unrestricted: no shortest-path, direction, or acyclicity constraint is imposed. A configuration~$C$ \emph{delivers}~$t$ pebbles to a root $r\in V$ if some finite sequence of legal moves transforms~$C$ into a configuration~$E$ with $E(r)\ge t$. A subconfiguration of~$C$ that delivers one pebble to~$r$ is called a \emph{hit}. Because surplus pebbles may be left untouched, legal plays on pointwise-disjoint subconfigurations superimpose additively even when their move paths share vertices or edges.
+
+For an integer $t\ge 1$ and a vertex $r\in V$, write $\pi_t(G,r)$ for the least integer~$m$ such that every configuration of mass at least~$m$ delivers~$t$ pebbles to~$r$, and define the \emph{$t$-pebbling number} $\pi_t(G)=\max_{r\in V}\pi_t(G,r)$. Write $\operatorname{diam}(G)$ for the diameter of~$G$ and $\operatorname{ecc}(v)=\max_{u\in V}\operatorname{dist}(u,v)$ for the eccentricity of~$v$.
+
+Herscovici, Hester and Hurlbert~\cite[\S3.2, p.~20]{hhh} formulated three conjectures relating $\pi_t(G)$ to the diameter $d=\operatorname{diam}(G)$ and order~$n$:
+\begin{center}
+\begin{tabular}{@{}clll@{}}
+\toprule
+Conjecture & Statement (for $t\ge 1$, $\operatorname{diam}(G)=d$) & Status at $d=3$ & Reference\\
+\midrule
+HHH 3.6 & $\pi_{t+1}(G)-\pi_t(G)\le 2^d$ & \textbf{Disproved} ($n=34$) & Theorem~\ref{thm:witness34}\\
+HHH 3.7 & $\pi_t(G)\le \pi_1(G)+(t-1)2^d$ & \textbf{Disproved} ($n=34+12r$) & Theorem~\ref{thm:family}\\
+HHH 3.8 & $\pi_t(G)\le \lfloor 3n/2\rfloor + 8t - 6$ ($d=3$) & \textbf{Proved} ($d\le 3$) & Theorem~\ref{thm:order}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Summing Conjecture~3.6 implies Conjecture~3.7, so refuting Conjecture~3.7 already refutes Conjecture~3.6, though the $34$-vertex witness refutes Conjecture~3.6 directly within the first two increments. At diameter~$4$, both Conjectures~3.6 and~3.7 were previously refuted in~\cite{c} using a family of order $4k+2$ (giving a $1{,}602$-vertex counterexample at $k=400$). The present paper resolves the diameter-$3$ case completely and also proves the positive order bound of Conjecture~3.8.
+
+\begin{theorem}[Order bound, HHH Conjecture~3.8]\label{thm:order}
+Let $G$ be a finite connected simple graph of order~$n$ with $\operatorname{diam}(G)\le 3$. For every root $r\in V(G)$ and every integer $t\ge 1$,
+\[
+  \pi_t(G,r)\le \pi_t(G)\le \lfloor 3n/2\rfloor + 8t - 6.
+\]
+\end{theorem}
+
+\begin{theorem}[$34$-vertex increment disproof, HHH Conjecture~3.6]\label{thm:witness34}
+There exists a finite connected simple graph $T_8$ of order $34$ ($104$ edges) and exact diameter~$3$ satisfying
+\[
+  \pi_1(T_8)\le 40 \qquad\text{and}\qquad \pi_3(T_8)\ge 57.
+\]
+In particular, $\pi_3(T_8)-\pi_1(T_8)\ge 17$, and therefore
+\[
+  \pi_2(T_8)-\pi_1(T_8)\ge 9 \qquad\text{or}\qquad \pi_3(T_8)-\pi_2(T_8)\ge 9.
+\]
+\end{theorem}
+
+\begin{theorem}[Infinite family, HHH Conjecture~3.7]\label{thm:family}
+For every integer $r\ge 0$, the graph $T_{8+3r}$ has order $34+12r$, exact diameter~$3$, and satisfies
+\[
+  \pi_1(T_{8+3r}) + 8(r+2) + r < \pi_{r+3}(T_{8+3r}).
+\]
+Thus, at $t=r+3$, the excess $\pi_t(T_{8+3r})-(\pi_1(T_{8+3r})+8(t-1))$ is at least $r+1$, which is unbounded.
+\end{theorem}
+
+\begin{theorem}[Increment-$\le 8$ window]\label{thm:window}
+Let $G$ be a finite connected simple graph of order~$n$ and exact diameter~$3$.
+\begin{enumerate}
+\item For every integer $t\ge 0$, $\pi_{t+1}(G)\le \lfloor 7(n-1)/3\rfloor + 1 + 8t$.
+\item For every integer $t\ge 1$, if $7(n-1)<24(t+1)$ or $6t+18>4n-7$, then $\pi_{t+1}(G)\le \pi_t(G)+8$.
+\item In particular, $\pi_{t+1}(G)\le \pi_t(G)+8$ holds for all $t\ge 1$ if and only if it holds for every $t\ge 1$ satisfying both $24(t+1)\le 7(n-1)$ and $6t+18\le 4n-7$; hence it holds for all $t\ge 1$ whenever $n\le 7$.
+\end{enumerate}
+\end{theorem}
+
+\noindent\textbf{Scope and non-claims.}
+Regarding Theorem~\ref{thm:witness34}, we do \emph{not} assert which of the two increments $\pi_2(T_8)-\pi_1(T_8)$ or $\pi_3(T_8)-\pi_2(T_8)$ is at least~$9$, we do \emph{not} claim exact values for $\pi_1(T_8)$, $\pi_2(T_8)$, or $\pi_3(T_8)$, and we do \emph{not} claim that $34$ is the smallest order of a diameter-$3$ counterexample to Conjecture~3.6. Separate questions concerning rooted two-pebbling jumps at eccentricity~$3$ on graphs of larger diameter are not treated here. Theorem~\ref{thm:order} shows that Conjecture~3.8 remains compatible with the failure of Conjecture~3.6: a steep increment early in~$t$ is absorbed by the gap between $\pi_1(G)$ and $\lfloor 3n/2\rfloor+2$. Indeed, for $G=T_8$, Theorem~\ref{thm:order} yields $\pi_1(T_8)\le 53$, $\pi_2(T_8)\le 61$, and $\pi_3(T_8)\le 69$, while Theorem~\ref{thm:witness34} shows $\pi_1(T_8)\le 40$ and $\pi_3(T_8)\ge 57$.
+
+\section{Proof of the diameter-three order bound}
+The proof of Theorem~\ref{thm:order} develops the branch-and-hole method of Postle, Streib and Yerger~\cite{psy} for $t=1$, tracking both emptied sites and multi-hit retirements so that no vacant vertex is credited twice.
+
+\smallskip\noindent\textbf{Reduction to quiet boards.}
+Fix a root $r\in V(G)$. Call a board~$C$ \emph{quiet} if no subboard $A\le C$ of mass $|A|\le 8$ delivers one pebble to~$r$ (in particular, $C(r)=0$). Theorem~\ref{thm:order} follows immediately from the next proposition.
+
+\begin{proposition}[Simultaneous-hit bound]\label{prop:sim}
+For every finite connected simple graph~$G$ of order~$n$ with $\operatorname{diam}(G)\le 3$, every root $r\in V(G)$, and every board~$C$, there exists an integer $h\ge 0$ such that $C$ delivers~$h$ pebbles to~$r$ and
+\begin{equation}\label{eq:sim}
+  2|C| \le 3(n-1) + 16h + 5.
+\end{equation}
+\end{proposition}
+
+To deduce Theorem~\ref{thm:order} from Proposition~\ref{prop:sim}: given $t\ge 1$ and $|C|\ge \lfloor 3n/2\rfloor + 8t - 6$, apply~\eqref{eq:sim} to obtain~$h$ deliveries with $2|C|\le 3(n-1)+16h+5 = 3n+16h+2$. Since $2|C|\ge 2\lfloor 3n/2\rfloor + 16t - 12 \ge (3n-1)+16t-12 = 3n+16t-13$, we obtain $16t-13\le 16h+2$, hence $16(t-h)\le 15$, which forces $h\ge t$ by integrality. (Because $n\ge 1$ and $t\ge 1$, the quantity $\lfloor 3n/2\rfloor + 8t - 6$ is always positive.)
+
+Moreover, to prove Proposition~\ref{prop:sim} it suffices to prove it for \emph{quiet} boards: given any~$C$, repeatedly extract disjoint subboards $A\le C$ of mass at most~$8$ that deliver one pebble to~$r$ until a quiet remainder~$B$ is left. Each extracted hit contributes~$1$ to~$h$ and at most $2\cdot 8=16$ to~$2|C|$, preserving~\eqref{eq:sim} by induction on~$|C|$.
+
+\smallskip\noindent\textbf{BFS packets and shape classification.}
+Fix a quiet board~$C$ on~$G$. Partition $V(G)\setminus\{r\}$ by distance from~$r$ into \emph{gates} (distance~$1$), \emph{middles} (distance~$2$), and \emph{leaves} (distance~$3$). Since $C$ is quiet, every leaf has at most~$7$ pebbles and every gate has at most~$1$ pebble. Form \emph{packets} partitioning $V(G)\setminus\{r\}$ greedily as follows: while an unassigned middle~$u$ exists, attach to~$u$ all unassigned leaves adjacent to~$u$ that hold at least~$2$ pebbles. Let $c=C(u)$, let $a_1,\ldots,a_\ell\ge 2$ be the pebble counts on those retained leaves, and set
+\[
+  b = \sum_{i=1}^\ell \lfloor a_i/2\rfloor,\qquad
+  o = |\{i : a_i\text{ is odd}\}|,\qquad
+  M = c + b.
+\]
+We refer to~$M$ as the \emph{unit count} of the packet. If $M\ge 4$, selecting $4$ units at~$u$ (using $\min(c,4)$ pebbles already at~$u$ together with $4-\min(c,4)$ leaf pairs pushed to~$u$) places~$4$ pebbles at~$u$ at cost at most $2\cdot 4=8$, which delivers~$1$ pebble to~$r$ via an adjacent gate, contradicting that $C$ is quiet; hence $M\le 3$. Call a packet \emph{active} if $M\ge 2$. Every active middle~$u$ can place~$2$ pebbles at~$u$ at cost at most~$4$ and thus send~$1$ pebble to any adjacent gate~$g$ at cost at most~$4$. Because $C$ is quiet, any gate adjacent to an active middle must be empty, and no two active middles can share a neighbor among the gates (together they would put~$2$ pebbles on that gate at cost at most~$8$). Hence each active packet claims one private adjacent gate, while each remaining gate or unassigned leaf (necessarily holding~$0$ or~$1$ pebble) becomes a singleton packet.
+
+Define the \emph{load} $L$, \emph{size} $s$, and \emph{excess} $e$ of a packet by
+\[
+  L = c + 2b + o,\qquad
+  s = \begin{cases} 1+\ell+1 & \text{if } M\ge 2,\\ 1+\ell & \text{if } M\le 1 \end{cases}\text{ (and }s=1\text{ for singletons)}, \qquad
+  e = 2L - 3s.
+\]
+A packet with $M=1$ and $\ell=1$ has $c=0$, $b=1$, $s=2$, and $L\in\{2,3\}$, so $e\le 0$. A singleton holds $L\in\{0,1\}$ pebbles on $s=1$ vertex, so $e\in\{-3,-1\}$; call a singleton \emph{empty} if $L=0$ ($e=-3$). For every packet, the parameters $(c,b,\ell,o)$ satisfy $0\le o\le \ell\le b$, $c+b\le 3$, and ($\ell=0\Rightarrow b=0$). Direct arithmetic yields the complete classification of positive-excess packets:
+
+\begin{lemma}[Shape classification]\label{lem:shape}
+Every packet satisfies $e\le 5$. Whenever $e>0$, we have $M\ge 2$, $\ell\ge 1$, and $\ell\le o+1$, and $(c,b,\ell,o)$ is one of the $11$ tuples below (corresponding to $12$ leaf multisets, as $(0,3,2,1)$ represents both $\{2,5\}$ and $\{3,4\}$):
+\begin{center}
+\small
+\begin{tabular}{@{}cccccccl@{}}
+\toprule
+$c$ & $b$ & $\ell$ & $o$ & $M$ & $s$ & $L$ & $e$ \enspace (leaf multiset / type)\\
+\midrule
+$0$ & $3$ & $1$ & $1$ & $3$ & $3$ & $7$ & $5$ \enspace ($\{7\}$, \emph{large})\\
+$0$ & $3$ & $2$ & $2$ & $3$ & $4$ & $8$ & $4$ \enspace ($\{3,5\}$, \emph{large})\\
+$0$ & $3$ & $1$ & $0$ & $3$ & $3$ & $6$ & $3$ \enspace ($\{6\}$, \emph{six-packet})\\
+$0$ & $3$ & $3$ & $3$ & $3$ & $5$ & $9$ & $3$ \enspace ($\{3,3,3\}$)\\
+$1$ & $2$ & $1$ & $1$ & $3$ & $3$ & $6$ & $3$ \enspace ($\{5\}$)\\
+$0$ & $3$ & $2$ & $1$ & $3$ & $4$ & $7$ & $2$ \enspace ($\{2,5\}$ or $\{3,4\}$)\\
+$1$ & $2$ & $2$ & $2$ & $3$ & $4$ & $7$ & $2$ \enspace ($\{3,3\}$)\\
+$0$ & $3$ & $3$ & $2$ & $3$ & $5$ & $8$ & $1$ \enspace ($\{2,3,3\}$)\\
+$1$ & $2$ & $1$ & $0$ & $3$ & $3$ & $5$ & $1$ \enspace ($\{4\}$)\\
+$2$ & $1$ & $1$ & $1$ & $3$ & $3$ & $5$ & $1$ \enspace ($\{3\}$)\\
+$0$ & $2$ & $1$ & $1$ & $2$ & $3$ & $5$ & $1$ \enspace ($\{5\}$, \emph{five-packet})\\
+\bottomrule
+\end{tabular}
+\end{center}
+In particular: (i) $e\ge 4$ holds precisely for the two \emph{large} types $(7,3)$ and $(8,4)$ with $M=3$, $c=0$, and $o=\ell$; (ii) $e\ge 3$ with $o<\ell$ holds precisely for the \emph{six-packet} $(0,3,1,0)$ with $e=3$; and (iii) $e>0$ with $M\le 2$ holds precisely for the \emph{five-packet} $(0,2,1,1)$ with $e=1$.
+\end{lemma}
+
+Call a vertex~$v$ \emph{supplied} by its packet~$P$ if $P$'s own stock can deliver one pebble to~$v$; every vertex of an active packet (including its gate) is supplied by its packet, as is the unique vertex of a nonempty singleton. Note the \emph{odd-leaf rule}: in any packet with $M=3$, sending one extra pebble to an odd retained leaf pairs with its parity bit and yields a fourth pebble at its middle (using the other pairs), completing a hit at~$r$. In a large packet, one extra pebble arriving at \emph{any} vertex of the packet completes a hit (since all leaves are odd and $M=3$). Every positive-excess packet possesses a \emph{source leaf}~$x$ capable of delivering~$4$ pebbles to~$x$ from the packet's own stock: choose any leaf with at least~$4$ pebbles (always the $7$- or $5$-leaf in a large packet), or else a leaf of size~$3$ (the remaining units supply~$2$ at the middle and send a fourth pebble back to~$x$).
+
+Finally, quietness of~$C$ imposes two permanent \emph{exclusion rules} that hold across all subsequent packet retirements (because they depend only on the initial stocks of the packets in~$C$):
+\begin{enumerate}
+\item[(E1)] \emph{Gate exclusion:} No middle with $M\ge 2$ is adjacent to the gate of a \emph{different} active packet (together they would put~$2$ pebbles on that gate at cost at most~$8$).
+\item[(E2)] \emph{Six-plus-two exclusion:} No middle with $M=3$ is adjacent to a retained leaf (holding $\ge 2$ pebbles) of a \emph{different} packet (the leaf sends~$1$ pebble to the middle at cost~$2$, completing a fourth pebble with the packet's~$M=3$ units at total cost at most~$8$).
+\end{enumerate}
+
+\smallskip\noindent\textbf{Four-step retirement procedure.}
+We iteratively extract disjoint hits by retiring batches of packets from the live accounting (keeping all vertices in~$G$, so retired vertices remain part of $n-1$). Empty singletons never supply stock and may be kept live throughout.
+\begin{enumerate}
+\item \emph{Step~1 (external pair into a large packet).} While some leaf of a live large packet has a neighbor~$y$ outside its packet holding at least~$2$ pebbles, send~$1$ pebble from~$y$ to that leaf to complete a hit. Retire the large packet, debit its excess $e\le 5$ plus~$4$ (for the two external pebbles from~$y$), and regroup the remaining live vertices by the same BFS packet rule. Removing the two pebbles from~$y$ only decreases the board, so no surviving middle newly becomes active and no retained leaf loses its middle; hence every new packet satisfies the same caps, exclusions, and excess identity.
+\item \emph{Step~2 (pairs of packets).} While at most~$2$ live packets can jointly deliver a hit to~$r$, retire such a batch (debit at most $2\cdot 5=10$). From this point onward, packet memberships are fixed.
+\item \emph{Step~3 (triples of packets).} While at most~$3$ live non-empty packets can jointly deliver a hit to~$r$, retire such a batch (debit at most $3\cdot 5=15$).
+\item \emph{Step~4 (only five-packets).} If every remaining positive-excess packet has unit count $M\le 2$ (hence by Lemma~\ref{lem:shape}(iii) is a five-packet with $e=1$), continue retiring batches of at most~$5$ live non-empty packets that jointly hit~$r$ until none remains. Otherwise omit this step.
+\end{enumerate}
+Each retirement uses disjoint starting stock (at most~$1$ external pair in Step~1, and the retired packets themselves in Steps~2--4) and yields~$1$ hit. Letting $D_j$ denote the debit of batch~$j$, $H$ the total number of retired batches, and $E_{\mathrm{live}}$ the sum of excesses of all live packets at termination, exact bookkeeping gives
+\[
+  2|C| - 3(n-1) = \sum_{j=1}^H D_j + E_{\mathrm{live}}.
+\]
+Let $\mu\in\{\mathsf{large},\mathsf{middle},\mathsf{five}\}$ be the terminal mode determined by the surviving live positive-excess packets: $\mathsf{large}$ if a large packet survives; $\mathsf{middle}$ if none survives but a positive packet with $M=3$ survives; and $\mathsf{five}$ if only five-packets (or no positive packets) survive. Define the per-position \emph{price} $p(\mathsf{large})=p(\mathsf{middle})=3$ and $p(\mathsf{five})=1$.
+
+\begin{lemma}[Batch ledger]\label{lem:ledger}
+Assign each retired batch~$j$ a count $h_j$ of eligible retired positions, with fee $F_j = p(\mu)h_j$ and slack $S_j = 16 - (D_j + F_j)$, under the following caps:
+\begin{itemize}
+\item Step~1 ($1$ packet, $e\ge 4$, external debit~$4$): $h_j\le s-2\le 2$ if $\mu=\mathsf{large}$ and $h_j\le 1$ otherwise.
+\item Step~2 ($\le 2$ packets, no external debit): at most~$1$ eligible position per packet ($h_j\le 2$).
+\item Step~3 ($\le 3$ packets, no external debit): at most~$1$ eligible position per packet, and any packet with an eligible position satisfies $M\le 2$ ($e\le 1$) if $\mu=\mathsf{large}$, $M\le 1$ ($e=0$) if $\mu=\mathsf{middle}$, or $e\le 4$ if $\mu=\mathsf{five}$.
+\item Step~4 (only $\mu=\mathsf{five}$, $\le 5$ packets, each $e\le 1$): at most~$1$ eligible position per packet.
+\end{itemize}
+Then $D_j + F_j \le 16$ (so $S_j\ge 0$) for every batch~$j$. Moreover, if $S_j=0$, then batch~$j$ is a Step~2 retirement of two large $(7,3)$-packets (each of excess~$5$, each contributing~$1$ eligible position at price~$3$).
+\end{lemma}
+\begin{proof}
+Check the per-packet contribution $e + p(\mu)h_{\mathrm{pkt}}$ in each step (plus the external debit~$4$ in Step~1):
+\begin{itemize}
+\item \emph{Step~1:} $4 + e + p(\mu)h_{\mathrm{pkt}} \le 4 + 11 = 15 < 16$ (since for $(7,3)$ we have $e=5$, $s-2=1$, giving $5+3=8$; for $(8,4)$ we have $e=4$, $s-2=2$, giving $4+6=10$; in modes $\mathsf{middle},\mathsf{five}$, $h_{\mathrm{pkt}}\le 1$ gives at most $5+3=8$).
+\item \emph{Step~2:} Each packet has $e+p(\mu)h_{\mathrm{pkt}}\le 5+3=8$, so two packets total at most~$16$. Equality forces $p(\mu)=3$ and $e=5$, $h_{\mathrm{pkt}}=1$ on both packets, which by Lemma~\ref{lem:shape}(i) means two $(7,3)$-packets.
+\item \emph{Step~3:} If a packet has an eligible position, its contribution is at most $1+3=4$ ($\mathsf{large}$), $0+3=3$ ($\mathsf{middle}$), or $4+1=5$ ($\mathsf{five}$); otherwise it is at most $e\le 5$. Thus three packets total at most $3\cdot 5=15<16$.
+\item \emph{Step~4:} Each packet has $e+1\cdot h_{\mathrm{pkt}}\le 1+1=2$, so five packets total at most $10<16$. \qedhere
+\end{itemize}
+\end{proof}
+
+Each live empty singleton pays $p(\mu)\le 3$ from its own excess $-3$, so charging a fee board $\varphi\colon V\to\mathbb{Z}_{\ge 0}$ that assigns at most $p(\mu)$ to each live empty singleton and each eligible retired position satisfies
+\[
+  2|C| - 3(n-1) \le 16H + E_{\mathrm{pos}} - \sum_{v\in V}\varphi(v) - \sum_{j=1}^H S_j,
+\]
+where $E_{\mathrm{pos}}$ is the sum of excesses of all live positive-excess packets. Thus Proposition~\ref{prop:sim} reduces to proving
+\begin{equation}\label{eq:endgame}
+  E_{\mathrm{pos}} \le \sum_{v\in V}\varphi(v) + 5 + \sum_{j=1}^H S_j
+\end{equation}
+in each terminal mode $\mu$.
+
+\smallskip\noindent\textbf{The three terminal modes.}
+If no positive-excess packet survives, $E_{\mathrm{pos}}=0$ and~\eqref{eq:endgame} is trivial. Otherwise pick a pivot positive packet~$P$ and a pivot vertex~$w$ as specified below. Whenever another positive packet~$D$ has a source leaf~$x$ with $\operatorname{dist}(x,w)\le 2$, $D$ delivers~$2$ pebbles to~$w$ (since it delivers~$4$ to~$x$), giving a hit with~$P$ and contradicting Step~2. Hence every other positive packet~$D$ has $\operatorname{dist}(x,w)=3$ and admits a shortest path $x - v - u - w$ of length~$3$. Along this path, $D$ delivers~$2$ pebbles to~$v$ and~$1$ pebble to~$u$, and $v$ is neither equal nor adjacent to~$w$. Moreover, for two distinct donors $D_1,D_2$ whose paths share~$u$, their combined~$2$ pebbles at~$u$ send~$1$ to~$w$, solving with~$P$ in violation of Step~3; thus all first positions~$u$ are pairwise distinct. Similarly, no third live packet can supply~$u$ (it would combine with~$D$'s pebble at~$u$ to feed~$w$ and solve with~$P$, violating Step~3).
+
+\emph{Mode $\mathsf{large}$ ($p=3$).} Let $P$ be a surviving large packet with source leaf~$w$. Charge every live empty singleton and every retired position adjacent to a source leaf of a surviving large packet. By level, no gate can be adjacent to such a leaf. By~(E2), no retired middle with $M=3$ can be adjacent to it. After Step~1 ends, no retained leaf of any subsequently retired packet can be adjacent to it (else Step~1 would have triggered). Thus every batch satisfies the $\mathsf{large}$ caps of Lemma~\ref{lem:ledger}.
+
+For each donor $D\ne P$, consider its path $x-v-u-w$. The vertex~$u$ lies outside~$P$ (every vertex of~$P$ completes a hit with one extra pebble) and outside~$D$ (not a gate by level, not a retained leaf because Step~1 stopped, and not~$D$'s middle since $D$'s middle has $M\ge 2$ and would hit~$w$ directly). Since no third live packet supplies~$u$, each~$u$ is a chargeable position worth~$3$ units. For each \emph{large} donor~$D$ ($e_D\in\{4,5\}$), we also use~$v$: $P$ delivers~$4$ to~$w$ and hence~$1$ to~$v$, so $v\notin D$ (one extra anywhere in~$D$ solves with~$D$); $v\notin P$ ($D$ delivers~$2$ to~$v$, solving with~$P$); and no third live packet supplies~$v$ (combining with~$P$'s pebble at~$v$ sends~$1$ to~$x$, solving with~$D$ in violation of Step~3). Two distinct large donors cannot share~$v$ (either sends~$2$ to~$v$ and~$1$ to the other's source). Since all~$v$ lie at distance~$2$ from~$w$ and all~$u$ lie at distance~$1$, all charged vertices are pairwise distinct. Thus every donor pays for its entire excess ($3$ for $e_D\le 3$, and $6$ for $e_D\in\{4,5\}$), leaving only $e_P\le 5$ unpaid. This proves~\eqref{eq:endgame}.
+
+\emph{Mode $\mathsf{middle}$ ($p=3$).} No large packet survives, so every positive packet has $e\le 3$. Pick a surviving positive packet~$P$ with $M=3$, preferring one with no even leaf if possible, and let~$w$ be its middle. Charge every live empty singleton and every retired position adjacent to~$w$. By~(E1), no gate of another active packet can be adjacent to~$w$; by~(E2), no retained leaf of another packet can be adjacent to~$w$. Hence every batch satisfies the $\mathsf{middle}$ caps of Lemma~\ref{lem:ledger}.
+
+For each donor $D\ne P$ with path $x-v-u-w$, $u$ cannot lie in~$D$ (not~$D$'s gate by~(E1), not a retained leaf by~(E2), and not~$D$'s active middle because two active middles adjacent to each other when one has $M=3$ would solve in Step~2). Inside~$P$, every vertex except a unique even leaf completes a hit with one extra pebble. Since all~$u$ are pairwise distinct, at most one donor has $u\in P$ (at the sole even leaf of~$P$), and every other donor has a distinct chargeable position~$u$ worth~$3\ge e_D$. Thus $E_{\mathrm{pos}}-\sum\varphi \le e_P + e_D$ for that single exceptional donor~$D$, which is at most~$5$ unless $e_P = e_D = 3$. By Lemma~\ref{lem:shape} and our preference for a pivot with no even leaf, $e_P=e_D=3$ forces both~$P$ and~$D$ to be six-packets (with $x$ and~$u$ holding~$6$ pebbles each). If $\sum S_j\ge 1$, the slack pays the extra~$1$ unit. Otherwise $\sum S_j=0$, so by Lemma~\ref{lem:ledger} every retired batch is a Step~2 pair of $(7,3)$-packets. Consider the vertex~$v$ at distance~$2$ from~$w$ on $x-v-u-w$: it cannot lie in~$P$ or~$D$ (not a gate by level, not a middle by~(E2) since $v$ is adjacent to~$x$ and~$u$, and not a leaf since each packet has only one leaf); it cannot lie in any retired $(7,3)$-packet (its gate and middle are excluded by level and~(E2), and its $7$-leaf could not be adjacent to~$x$ when Step~1 ended); and it cannot be supplied by a third live packet (together with $3$ from~$x$, it sends~$2$ to~$u$, adding to the $6$ at~$u$ to deliver~$8$ to~$u$ and hit~$r$ at distance~$\le 3$, contradicting Step~3). Hence~$v$ is a live empty singleton distinct from every~$u$ (by distance from~$w$), contributing $3\ge 1$ and proving~\eqref{eq:endgame}.
+
+\emph{Mode $\mathsf{five}$ ($p=1$).} Every surviving positive packet has $M\le 2$, hence by Lemma~\ref{lem:shape}(iii) is a five-packet ($c=0$, one leaf~$f$ with~$5$ pebbles, $e=1$). Fix one such pivot~$P$ with middle~$w$ and leaf~$f$. Charge every live empty singleton and every retired non-leaf vertex adjacent to~$w$, excluding gates of active packets by~(E1). Outside~$P$, at most \emph{one} retained leaf (live or retired) can be adjacent to~$w$: two such leaves would send~$2$ pebbles to~$w$ at cost~$4$, combining with~$4$ pebbles from~$f$ to hit~$r$ at cost~$8$, contradicting quietness of~$C$. Set aside this at most one exceptional retained leaf~$\mathsf{exc}$. Every batch satisfies the $\mathsf{five}$ caps of Lemma~\ref{lem:ledger} (in Step~3, any packet with $e=5$ has $M=3$, so its middle cannot be adjacent to~$w$ after Step~2, leaving only packets with $e\le 4$).
+
+Construct a list of \emph{entries} as follows: include~$P$ itself with weight~$0$ and destination~$f$ (reserving~$4$ pebbles at~$f$ to supply~$2$ at~$w$, and keeping~$1$ spare pebble at~$f$); include each donor $D\ne P$ with weight~$1$, assigned to~$w$ if~$D$ can supply~$w$ directly, or to the neighbor~$u$ of~$w$ on a shortest path $x-v-u-w$ otherwise; and include each live nonpositive nonempty packet~$S$ whose head is adjacent to~$w$ with weight~$0$, assigned to its head. Each entry supplies~$1$ pebble to its destination. Assign threshold $r(z)=1$ if $z=w$ and $r(z)=2$ if $z\ne w$: any $r(z)$ entries assigned to~$z$ deliver one extra pebble to~$w$. Since Step~4 stopped, no at most~$4$ entries (together with the reserved~$4$ pebbles at~$f$) can deliver~$2$ pebbles to~$w$. Consequently:
+\begin{itemize}
+\item Every vertex~$z$ receives strictly fewer than $2r(z)$ entries (at most~$1$ if $z=w$, at most~$3$ if $z\ne w$).
+\item At most \emph{one} vertex~$z^*$ meets or exceeds its threshold $r(z^*)$ (two distinct such vertices would use at most $r(z_1)+r(z_2)\le 4$ entries and deliver~$2$ pebbles to~$w$).
+\item Any donor $D\ne P$ assigned to an uncharged vertex $z\notin\{w,\mathsf{exc}\}$ shares~$z$ with at least one other entry (if $z=f$, with~$P$'s spare entry; otherwise, if $z$ is the head of a live nonpositive nonempty packet~$S$, with~$S$'s entry; no other vertex adjacent to~$w$ belongs to a live five-packet, as its leaf sends~$2$ to~$w$ and its middle combines with~$P$ and~$D$ to hit~$r$ in Step~3). Hence $z$ meets threshold~$r(z)=2$, so $z=z^*$.
+\end{itemize}
+Summing donor weights over all destinations yields at most $3$ (from $z^*$, whether $z^*=w$ or $z^*\ne w$), plus at most~$1$ (from $\mathsf{exc}$), plus $\sum_{v\in V}\varphi(v)$ (from charged vertices). Adding~$1$ for the pivot~$P$ gives $E_{\mathrm{pos}}\le \sum_{v\in V}\varphi(v)+5$, completing~\eqref{eq:endgame} and the proofs of Proposition~\ref{prop:sim} and Theorem~\ref{thm:order}.\hfill$\square$
+
+\section{A \texorpdfstring{$34$}{34}-vertex counterexample and infinite family}
+For each integer $k\ge 1$, define a simple graph $T_k$ on $4k+2$ vertices consisting of a root~$a$, a hub~$z$, and $k$ arms $(g_i,u_i,w_i,x_i)$ for $i\in\{0,\ldots,k-1\}$. Add edges as follows:
+\begin{itemize}
+\item $a$ is adjacent to every $g_i$, and $z$ is adjacent to every $u_i$;
+\item $\{g_0,\ldots,g_{k-1}\}$ forms a clique, and $\{w_0,\ldots,w_{k-1}\}$ forms a second clique;
+\item for each~$i$, add the edge $g_i u_i$ and the triangle $u_i w_i x_i$.
+\end{itemize}
+There are no other edges. Thus $T_k$ has $4k+2$ vertices and $k+k+k+3k+2\binom{k}{2}=k^2+5k$ edges. In particular, $T_8$ has $34$ vertices and $104$ edges.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,ink]
+  % Nodes
+  \node[circle,fill=ink,inner sep=1.8pt,label=left:{$a$}] (a) at (0,0) {};
+  \node[circle,fill=ink,inner sep=1.8pt,label=above:{$g_i$}] (g) at (2.2,0) {};
+  \node[circle,fill=ink,inner sep=1.8pt,label=above:{$u_i$}] (u) at (4.4,0) {};
+  \node[circle,fill=teal,inner sep=2.2pt,label=above:{$x_i$ ($7$)}] (x) at (6.6,0.65) {};
+  \node[circle,fill=ink,inner sep=1.8pt,label=below:{$w_i$}] (w) at (6.6,-0.65) {};
+  \node[circle,fill=ink,inner sep=1.8pt,label=below:{$z$}] (z) at (4.4,-1.35) {};
+  % Edges
+  \draw[thick] (a) -- (g) -- (u) -- (x) -- (w) -- (u);
+  \draw[thick] (u) -- (z);
+  % Clique indicators
+  \draw[dashed,teal,rounded corners=6pt] (1.72,-0.25) rectangle (2.68,0.62);
+  \node[below,teal,font=\footnotesize] at (2.2,-0.32) {$K_k$ clique};
+  \draw[dashed,teal,rounded corners=6pt] (6.12,-1.32) rectangle (7.08,-0.45);
+  \node[right,teal,font=\footnotesize] at (7.16,-0.88) {$K_k$ clique};
+  % Annotations
+  \node[font=\footnotesize,align=center,anchor=north] at (3.9,-1.88) {Representative arm $i\in\{0,\ldots,k-1\}$ of $T_k$ ($n=4k+2$, $|E|=k^2+5k$). The root~$a$ meets every~$g_i$,\\the hub~$z$ meets every~$u_i$, and the lower-bound board places $7$ pebbles at each~$x_i$ (mass~$7k$).};
+\end{tikzpicture}
+\end{center}
+
+\begin{lemma}[Diameter of $T_k$]\label{lem:tkdiam}
+For every $k\ge 1$, the graph $T_k$ is connected, has exact diameter~$3$, and satisfies $\operatorname{ecc}(a)=3$.
+\end{lemma}
+\begin{proof}
+Assign levels $\ell(a)=0$, $\ell(g_i)=1$, $\ell(u_i)=2$, and $\ell(w_i)=\ell(x_i)=\ell(z)=3$. Every edge changes~$\ell$ by at most~$1$, so $\operatorname{dist}(a,x_i)\ge 3$. Conversely, every vertex pair is joined by a walk of length at most~$3$: $a$ reaches $g_i,u_i,w_i,x_i$ via $a-g_i-u_i-\{w_i,x_i\}$ and reaches $z$ via $a-g_0-u_0-z$; $z$ reaches $u_i,w_i,x_i,g_i$ in at most~$2$ steps; two $g$'s or two $w$'s are adjacent; $g_i$ reaches $u_j,w_j,x_j$ in at most~$3$ steps via $g_j$; $u_i$ reaches $u_j,w_j,x_j$ in at most~$3$ steps via $z$ or $w_i$; and $x_i$ reaches $w_j,x_j$ in at most~$3$ steps via $w_i-w_j$. Hence $\operatorname{diam}(T_k)=\operatorname{ecc}(a)=3$.
+\end{proof}
+
+\smallskip\noindent\textbf{Improved single-pebble upper bound.}
+For $k\ge 8$ we prove $\pi_1(T_k)\le 4k+8$ (sharpening the earlier bound $4k+57$ used for the $686$-vertex witness $T_{171}$). Let~$C$ be a configuration on~$T_k$ failing to deliver one pebble to some target $t\in V(T_k)$. Write the vertex symbol for its initial pebble count, and for each arm~$i$ set
+\[
+  R_i = u_i + \lfloor x_i/2\rfloor,\qquad
+  Q_i = w_i + \lfloor x_i/2\rfloor,
+\]
+\[
+  A = \lfloor a/2\rfloor + \sum_i \lfloor g_i/2\rfloor,\qquad
+  Z = z + \sum_i \lfloor R_i/2\rfloor,\qquad
+  W = \sum_i \lfloor Q_i/2\rfloor.
+\]
+For each index~$j$, define the alternative single-play arrival counts (each acting on a disjoint split into $\{a,g_i\}$ and the remaining vertices):
+\begin{align*}
+  G_j &= A + \lceil g_j/2\rceil && \text{(gather at $g_j$ from $a$ and all $g_i$),}\\
+  W_j &= W + \lceil Q_j/2\rceil && \text{(gather at $w_j$ from all $x_i,w_i$),}\\
+  U_j &= \lfloor (Z - \lfloor R_j/2\rfloor)/2\rfloor + R_j && \text{(gather at $z$ from $z$ and arms $i\ne j$, push to $u_j$, add $R_j$).}
+\end{align*}
+Because $T_k$ has diameter~$3$, no play from~$C$ may deliver~$8$ pebbles to any vertex; no play may deliver~$2$ to any neighbor of~$t$; and no play may deliver~$1$ to~$t$. In particular, for any index~$j$ with $g_j=t$ or $g_j t\in E$, keeping $g_j$ in place while adding $\lfloor U_j/2\rfloor$ from~$u_j$ or $\lfloor W_j/4\rfloor$ via $w_j-u_j-g_j$ yields
+\begin{equation}\label{eq:gatecap}
+  g_j + \lfloor U_j/2\rfloor \le 1 \qquad\text{and}\qquad g_j + \lfloor W_j/4\rfloor \le 1.
+\end{equation}
+Write $\varepsilon(v)=1-(v\bmod 2)\in\{0,1\}$ for the even-parity indicator, so $v = 2\lfloor v/2\rfloor + 1 - \varepsilon(v)$. Note the exact helper inequality: for any integers $X,x\ge 0$ with $X' = X + \lceil x/2\rceil$, we have
+\begin{equation}\label{eq:parity}
+  2X - \varepsilon(x) \le 2X' - 1.
+\end{equation}
+(Check: if $x=0$, $2X-1=2X'-1$; if $x\ge 1$, then $\lceil x/2\rceil\ge 1$, so $2X\le 2X'-2<2X'-1$.)
+For each arm~$i$, we have $g_i+u_i+w_i+x_i = g_i+R_i+Q_i+(x_i\bmod 2)$. Summing over~$i$ and adding $a+z$ yields two master bounds valid for every~$j$:
+\begin{align}
+  |C| + \varepsilon(g_j) + \varepsilon(R_j) + \varepsilon(Q_j) + \varepsilon(x_j)
+    &\le 4k + 1 + 2A + 2Z + 2W, \label{eq:broad}\\
+  |C| + \bigl(1 - (g_j+\lfloor R_j/2\rfloor)\bigr) + \varepsilon(R_j) + \varepsilon(Q_j)
+    &\le 4k + a + Z + 2W, \label{eq:gatecount}
+\end{align}
+where~\eqref{eq:gatecount} assumes $g_i+\lfloor U_i/2\rfloor\le 1$ (and hence $g_i+\lfloor R_i/2\rfloor\le 1$) for all~$i$.
+
+\begin{proposition}[Improved upper bound]\label{prop:tkupper}
+For every $k\ge 8$, $\pi_1(T_k)\le 4k+8$.
+\end{proposition}
+\begin{proof}
+Suppose $C$ fails to reach~$t$. We show $|C|\le 4k+7$ in each of the four target types.
+
+\emph{Case 1: $t=a$.} Here $a=0$ and~\eqref{eq:gatecap} holds for every~$j$.
+If some $g_j\ge 1$, then $g_j=1$, $U_j\le 1$, and $W_j\le 3$. From $U_j\le 1$ we check $R_j=0$ ($Z\le 3$, $\varepsilon(R_j)=1$) or $R_j=1$ ($Z\le 1$, $\varepsilon(R_j)=0$), so $Z-\varepsilon(R_j)\le 2$. From $W_j\le 3$ and~\eqref{eq:parity}, $2W-\varepsilon(Q_j)\le 2\cdot 3 - 1 = 5$. Thus~\eqref{eq:gatecount} gives $|C|\le 4k + 0 + 2 + 5 = 4k+7$.
+
+If instead $g_j=0$ for all~$j$, then $Z\le 7$ (gather at~$z$), $W\le W_0\le 7$ (gather at~$w_0$), $U_i\le 3$, and $W_i\le 7$ for all~$i$. We claim $z+\sum_i R_i \le k+5$: if $Z\le 2$, then $R_i\le 1+2\lfloor R_i/2\rfloor$ gives $z+\sum R_i\le k+2Z\le k+4$; if $3\le Z\le 5$, then $U_i\le 3$ forbids $R_i\ge 3$ (if $R_i=3$, $U_i\ge 1+3=4$), so $R_i\le 1+\lfloor R_i/2\rfloor$ gives $z+\sum R_i\le k+Z\le k+5$; if $Z\in\{6,7\}$, then $U_i\le 3$ forces $R_i=0$ for all~$i$, giving $Z\le 7\le k+5$. Similarly, $\sum_i Q_i \le k+10$: if $W\le 5$, then $Q_i\le 1+2\lfloor Q_i/2\rfloor$ gives $\sum Q_i\le k+2W\le k+10$; if $W\in\{6,7\}$, then $W_i\le 7$ forces $\lceil Q_i/2\rceil\le 1$ ($Q_i\le 2$), so $Q_i\le 1+\lfloor Q_i/2\rfloor$ gives $\sum Q_i\le k+W\le k+7$. Since $g_i=0$ and $u_i+w_i+x_i\le R_i+Q_i+1$, we obtain $|C|\le (k+5)+(k+10)+k = 3k+15 \le 4k+7$ because $k\ge 8$.
+
+\emph{Case 2: $t=g_j$.} Here $g_j=0$, $a\le 1$, and~\eqref{eq:gatecap} holds for every~$i$. Moreover, $U_j\le 1$ (since $u_j$ is adjacent to $g_j$) and $W_j\le 3$ (since $w_j$ is at distance~$2$). From $U_j\le 1$ we get $Z - (1-\lfloor R_j/2\rfloor) - \varepsilon(R_j)\le 1$ (for $R_j=0$: $Z\le 3$, $1+1=2$; for $R_j=1$: $Z\le 1$, $1+0=1$). From $W_j\le 3$ and~\eqref{eq:parity}, $2W-\varepsilon(Q_j)\le 5$. Thus~\eqref{eq:gatecount} gives $|C|\le 4k + 1 + 1 + 5 = 4k+7$.
+
+\emph{Case 3: $t=z$.} Here $Z=0$. Combining the two disjoint plays sending $\lfloor G_0/2\rfloor$ from $\{a,g_i\}$ and $\lfloor W_0/2\rfloor$ from the rest to~$u_0$ (adjacent to~$z$) yields $\lfloor G_0/2\rfloor + \lfloor W_0/2\rfloor \le 1$. Thus $G_0,W_0\le 3$ with at least one at most~$1$. By~\eqref{eq:parity}, $(2A-\varepsilon(g_0))+(2W-\varepsilon(Q_0)) \le (2\cdot 3 - 1) + (2\cdot 1 - 1) = 6$, so~\eqref{eq:broad} gives $|C|\le 4k + 1 + 6 - \varepsilon(R_0) - \varepsilon(x_0) \le 4k+7$.
+
+\emph{Case 4: $t\in\{u_j,w_j,x_j\}$.} Here $u_j$ is equal or adjacent to~$t$, so sending $\lfloor G_j/2\rfloor$ and $U_j$ to~$u_j$ yields $\lfloor G_j/2\rfloor + U_j \le 1$. Likewise $W_j\le 1$ (since $w_j$ is equal or adjacent to~$t$). Furthermore, at least one of the following holds: $x_j=0$ (if $t=x_j$), $W_j=0$ (if $t=w_j$), or $\lfloor G_j/2\rfloor + U_j = 0$ (if $t=u_j$). Using~\eqref{eq:parity} on $(A,g_j,G_j)$ and $(W,Q_j,W_j)$ inside~\eqref{eq:broad}:
+\begin{itemize}
+\item If $U_j=1$, then $G_j\le 1$, $W_j\le 1$, and $2Z-\varepsilon(R_j)\le 5$ (check $R_j=0$: $Z\le 3, \varepsilon=1$; $R_j=1$: $Z\le 1, \varepsilon=0$). Thus $2A-\varepsilon(g_j)\le 1$ and $2W-\varepsilon(Q_j)\le 1$, while either $x_j=0$ ($\varepsilon(x_j)=1$) or $W_j=0$ ($2W-\varepsilon(Q_j)=-1$). Either gives $|C|\le 4k+1+1+5+0 = 4k+7$.
+\item If $U_j=0$, then $R_j=0$ ($\varepsilon(R_j)=1$), $Z\le 1$, so $2Z-\varepsilon(R_j)\le 1$. Also $G_j\le 3$ ($2A-\varepsilon(g_j)\le 5$) and $W_j\le 1$ ($2W-\varepsilon(Q_j)\le 1$). If $x_j=0$, we get $4k+1+5+1+1-1=4k+7$; if $W_j=0$, we get $4k+1+5+1-1=4k+6$; if $\lfloor G_j/2\rfloor=0$ ($G_j\le 1$), we get $4k+1+1+1+1=4k+4$. \qedhere
+\end{itemize}
+\end{proof}
+
+\smallskip\noindent\textbf{A potential function for the lower bound.}
+Start from the configuration $C_0$ placing~$7$ pebbles at each~$x_i$ and~$0$ elsewhere, so $|C_0|=7k$. For any configuration~$C$ on~$T_k$ and each arm~$i$, set
+\[
+  A_i = 2C(g_i) + C(u_i) + \lfloor C(x_i)/2\rfloor + C(w_i),
+\]
+\[
+  f(n,w) = 3\lfloor n/4\rfloor + \lfloor (n\bmod 4)/2\rfloor - \mathbf{1}_{\,4\mid n\text{ and }w>0},
+\]
+and define the global potential
+\[
+  \Phi(C) = 3C(a) + C(z) + \sum_{i=0}^{k-1} f\bigl(A_i,\, C(w_i)\bigr).
+\]
+Notice that $A_i\ge C(w_i)$ always, and at $C_0$ each arm has $A_i=3$, $C_0(w_i)=0$, giving $f(3,0)=1$ and $\Phi(C_0)=k$.
+
+\begin{proposition}[Potential lower bound]\label{prop:tklower}
+Every finite legal move sequence from~$C_0$ ends at a configuration~$B$ with $3B(a)\le k$. Consequently, for every $k\ge 1$,
+\[
+  \pi_{\lfloor k/3\rfloor+1}(T_k,a) \ge 7k+1, \qquad\text{and hence}\qquad \pi_{\lfloor k/3\rfloor+1}(T_k) \ge 7k+1.
+\]
+\end{proposition}
+\begin{proof}
+We show $\Phi(B)\le \Phi(C)$ for every single legal move $C\to B$. The function $f(n,w)$ satisfies the following integer inequalities for all $n,w\ge 0$ (verified directly by considering $n\bmod 4$):
+\begin{align*}
+  f(n',w') &\le f(n,w) &&\text{if } n'<n, \text{ or if } n'=n\text{ and }w'\ge w,\\
+  f(n+1,w) &\le f(n,w)+2, & f(n+1,w+1) &\le f(n,w)+1,\\
+  f(n,w)+1 &\le f(n+2,w) \le f(n,w)+2, & f(n,w)+1 &\le f(n+2,w+2),\\
+  f(n,w)+3 &\le f(n+4,w) &&\text{whenever } w\le n.
+\end{align*}
+(Indeed, when $n$ increases to $n+1$, the base $3\lfloor n/4\rfloor+\lfloor(n\bmod 4)/2\rfloor$ increases by $+2$ only for $n\equiv 3\pmod 4$, in which case $w'>0$ switches the indicator from $0$ to $-1$ and caps the net gain at~$+1$. For $n\to n+4$ with $w\le n$, the indicator term is unchanged, so $f(n+4,w)-f(n,w)=3$ identically.)
+
+We check every edge direction:
+\begin{itemize}
+\item \emph{Internal moves within arm~$i$:} All eight directed moves leave $3C(a)+C(z)$ and all other arms unchanged, and either strictly decrease~$A_i$ or preserve~$A_i$ without decreasing~$C(w_i)$:
+  $g_i\to u_i$ ($\Delta A_i=-3$),
+  $u_i\to g_i$ ($\Delta A_i=0,\ \Delta w_i=0$),
+  $u_i\to x_i$ ($\Delta A_i\le -1$),
+  $x_i\to u_i$ ($\Delta A_i=0,\ \Delta w_i=0$),
+  $w_i\to x_i$ ($\Delta A_i\le -1$),
+  $x_i\to w_i$ ($\Delta A_i=0,\ \Delta w_i=+1$),
+  $u_i\to w_i$ ($\Delta A_i=-1$), and
+  $w_i\to u_i$ ($\Delta A_i=-1$).
+  By the monotonicity inequality above, $f(A_i,C(w_i))$ never increases.
+\item \emph{Edges incident to~$a$:} A move $a\to g_j$ drops $3C(a)$ by~$6$ and increases~$A_j$ by~$2$, raising~$f$ by at most~$2$ (net $\le -4$). A move $g_i\to a$ drops~$A_i$ by~$4$ (lowering~$f$ by~$3$ since $C(w_i)\le A_i$) and raises $3C(a)$ by~$3$ (net $\le 0$).
+\item \emph{Edges incident to~$z$:} A move $z\to u_j$ drops $C(z)$ by~$2$ and increases~$A_j$ by~$1$, raising~$f$ by at most~$2$ (net $\le 0$). A move $u_i\to z$ drops~$A_i$ by~$2$ (lowering~$f$ by at least~$1$) and raises $C(z)$ by~$1$ (net $\le 0$).
+\item \emph{Moves in the $g$-clique:} $g_i\to g_j$ ($i\ne j$) drops~$A_i$ by~$4$ (lowering~$f$ by~$3$) and raises~$A_j$ by~$2$ (raising~$f$ by at most~$2$), giving net $\le -1$.
+\item \emph{Moves in the $w$-clique:} $w_i\to w_j$ ($i\ne j$) drops~$A_i$ by~$2$ (lowering~$f$ by at least~$1$) and increases $(A_j,C(w_j))$ by $(+1,+1)$, raising~$f$ by at most~$1$ (net $\le 0$).
+\end{itemize}
+By induction, $3B(a)\le \Phi(B)\le \Phi(C_0)=k$ for every configuration~$B$ reachable from~$C_0$. Thus $C_0$ (of mass~$7k$) fails to deliver $\lfloor k/3\rfloor+1$ pebbles to~$a$, proving the bound.
+\end{proof}
+
+\begin{proof}[Proofs of Theorems~\ref{thm:witness34} and~\ref{thm:family}]
+For any $r\ge 0$, set $k=8+3r\ge 8$. By Lemma~\ref{lem:tkdiam}, $T_k$ has order $4k+2=34+12r$ and exact diameter~$3$. By Proposition~\ref{prop:tkupper}, $\pi_1(T_k)\le 4k+8$. By Proposition~\ref{prop:tklower}, since $\lfloor k/3\rfloor+1 = r+3$, we have $\pi_{r+3}(T_k)\ge 7k+1$. Therefore
+\[
+  \pi_{r+3}(T_k) - \bigl(\pi_1(T_k) + 8(r+2)\bigr)
+  \ge (7k+1) - (4k+8+8r+16)
+  = 3k - 8r - 23
+  = r + 1.
+\]
+This proves Theorem~\ref{thm:family}. Setting $r=0$ ($k=8$) gives order~$34$, $\pi_1(T_8)\le 40$, $\pi_3(T_8)\ge 57$, and $(\pi_2(T_8)-\pi_1(T_8))+(\pi_3(T_8)-\pi_2(T_8))=\pi_3(T_8)-\pi_1(T_8)\ge 17$, so at least one of the first two increments is at least~$9$. This proves Theorem~\ref{thm:witness34}.
+\end{proof}
+
+\begin{corollary}[Rooted affine excess]\label{cor:rooted}
+For every $r\ge 0$, the graph $T_{8+3r}$ has a vertex~$a$ with $\operatorname{ecc}(a)=3$ satisfying
+\[
+  \pi_{r+3}(T_{8+3r}, a) > \pi_1(T_{8+3r}, a) + 2^{\operatorname{ecc}(a)}(r+2) + r.
+\]
+\end{corollary}
+\begin{proof}
+Since $\pi_1(T_k,a)\le \pi_1(T_k)\le 4k+8$, $\pi_{r+3}(T_k,a)\ge 7k+1$ (Proposition~\ref{prop:tklower}), and $\operatorname{ecc}(a)=3$ (Lemma~\ref{lem:tkdiam}), the identical calculation gives the stated excess.
+\end{proof}
+
+\noindent\emph{Remark.} An earlier upper bound $\pi_1(T_k)\le 4k+57$ (using three unrefined global gatherings) yielded the same refutations at $k=171$ ($n=686$, $\pi_1\le 741$, $\pi_{58}\ge 1198$). Proposition~\ref{prop:tkupper} shrinks that witness by a factor of~$20$.
+
+\section{An increment-at-most-eight window}
+Even though Conjecture~3.6 fails at diameter~$3$, large increments are restricted to an explicit finite window of demands~$t$ depending on~$n$.
+
+\begin{lemma}[Cheap-hit packing]\label{lem:cheap3}
+Let $G$ be a finite connected simple graph of order~$n$ and diameter~$3$, and let $r\in V(G)$. If a configuration~$C$ satisfies $7(n-1) < 3|C|$, then some subboard $A\le C$ of mass $|A|\le 8$ delivers one pebble to~$r$.
+\end{lemma}
+\begin{proof}
+Suppose for contradiction that no subboard of mass at most~$8$ hits~$r$. Let $d(x)=\operatorname{dist}(x,r)\in\{0,1,2,3\}$, define cost $c(x)=2^{3-d(x)}$, and note that every subboard $A\le C$ with $\sum_x c(x)A(x)\le 8$ fails to hit~$r$ (since $c(x)\ge 1$ implies $|A|\le 8$). In particular, every vertex~$x$ satisfies $C(x)<2^{d(x)}$ (else $2^{d(x)}$ pebbles at~$x$ would hit~$r$ at cost $c(x)2^{d(x)}=8$); hence $C(r)=0$.
+
+Moving two pebbles from~$x$ to a parent~$y$ with $d(y)=d(x)-1$ preserves the weighted cost $\sum c(v)C(v)$ (since $c(y)=2c(x)$) and preserves the property that no subboard of weighted cost at most~$8$ hits~$r$ (any hit using the newly arrived pebble at~$y$ can be replaced by a hit using the two pebbles at~$x$). Define weights $w(3)=9$, $w(2)=14$, and $w(1)=21$. We prove by induction on $|S|$ that for every subset $S\subseteq V\setminus\{r\}$ closed under passing to nonroot neighbors strictly closer to~$r$ (whenever $x\in S$, $y\sim x$, and $1\le d(y)<d(x)$, we have $y\in S$),
+\[
+  \sum_{x\in S} w(d(x)) C(x) \le 21|S|.
+\]
+If every $x\in S$ has $d(x)=1$, then $C(x)\le 1$ and $w(1)=21$ gives the claim immediately. Otherwise choose $x\in S$ of maximum depth $d(x)\in\{2,3\}$ and a parent $y\in S$ with $d(y)=d(x)-1$. Sweep all $\lfloor C(x)/2\rfloor$ pairs from~$x$ to~$y$, obtaining a valid board~$C'$ on $S\setminus\{x\}$. Since $C(x)<2^{d(x)}$, check the exact excess:
+\begin{itemize}
+\item if $d(x)=3$ ($C(x)\le 7$): $9C(x) - 14\lfloor C(x)/2\rfloor \le 21$ (maximum $9\cdot 7 - 14\cdot 3 = 21$);
+\item if $d(x)=2$ ($C(x)\le 3$): $14C(x) - 21\lfloor C(x)/2\rfloor \le 21$ (maximum $14\cdot 3 - 21\cdot 1 = 21$).
+\end{itemize}
+Adding the induction hypothesis on $S\setminus\{x\}$ yields $\sum_{v\in S}w(d(v))C(v)\le 21|S|$. Applying this to $S=V\setminus\{r\}$ and using $w(d)\ge 9$ and $C(r)=0$ gives $9|C|\le 21(n-1)$, i.e.\ $3|C|\le 7(n-1)$, a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:window}]
+For~(1), if $t=0$ then $|C|\ge \lfloor 7(n-1)/3\rfloor+1$ satisfies $3|C|>7(n-1)$, so Lemma~\ref{lem:cheap3} yields a hit at any root~$r$; for $t\ge 1$, strip off one hit of mass at most~$8$ and apply induction, giving $\pi_{t+1}(G)\le \lfloor 7(n-1)/3\rfloor + 1 + 8t$.
+
+For~(2), observe first that whenever $7(n-1)<3(\pi_t(G)+8)$, given any board~$C$ of mass $\pi_t(G)+8$ and any root~$r$, Lemma~\ref{lem:cheap3} extracts a hit $A\le C$ of mass at most~$8$, leaving mass at least $\pi_t(G)$ to deliver~$t$ further pebbles to~$r$; hence $\pi_{t+1}(G)\le \pi_t(G)+8$. Now check the two sufficient conditions:
+\begin{itemize}
+\item \emph{Distance lower bound:} Choosing $u,v$ at distance~$3$ and placing $t\cdot 2^3-1$ pebbles at~$u$ fails to deliver~$t$ pebbles to~$v$ (by the dyadic potential $\sum_x C(x)2^{3-\operatorname{dist}(x,v)}$, which cannot increase under any move). Hence $\pi_t(G)\ge 8t$, so $3(\pi_t(G)+8)\ge 24(t+1)>7(n-1)$.
+\item \emph{Order lower bound:} For any connected graph of order $n\ge 2$ and any $t\ge 1$, fix a root~$r$ and a neighbor~$v$ of~$r$, and consider the board~$B$ placing $2t-1$ pebbles at~$v$, $0$ at~$r$, and $1$ at every other vertex (total mass $n+2t-3$). The quantity $\Phi(E)=E(r)+\sum_{u\ne r}\lfloor E(u)/2\rfloor$ is nonincreasing under every legal move (a move into~$r$ preserves~$\Phi$, a move between non-root vertices drops the source term by~$1$ and raises the target term by at most~$1$, and a move out of~$r$ drops $E(r)$ by~$2$ while raising the sum by at most~$1$). Initially $\Phi(B)=t-1$, so every reachable board~$E$ satisfies $E(r)\le\Phi(E)\le t-1$; thus $B$ fails to deliver~$t$ pebbles to~$r$. Hence $\pi_t(G)\ge n+2t-2$, so $3(\pi_t(G)+8)\ge 3n+6t+18$, which exceeds $7(n-1)$ precisely when $6t+18>4n-7$.
+\end{itemize}
+Finally, (3) is the immediate logical combination of the two sufficient conditions in~(2). When $n\le 7$, $7(n-1)\le 42<48\le 24(t+1)$ for all $t\ge 1$, so no demand~$t\ge 1$ lies inside the window.
+\end{proof}
+
+For the $34$-vertex witness $T_8$ of Theorem~\ref{thm:witness34}, the inequalities $24(t+1)\le 7\cdot 33=231$ and $6t+18\le 4\cdot 34-7=129$ confine all possible increments exceeding~$8$ to $1\le t\le 8$, consistent with the jump located inside $t\in\{1,2\}$. Note that while Theorem~\ref{thm:order} sharpens the linear-in-$n$ term from $7n/3$ to $3n/2$, its proof strips hits against the combined global budget rather than from any individual board with $3|C|>7(n-1)$, so Theorem~\ref{thm:window} remains the sharpest standalone increment-window bound established here.
+
+\verification{The Core Lean~4.34.1 proof package (\texttt{PaperKAudit.lean}, 38 imported modules, zero Mathlib dependencies) formalizes all headline theorems: \texttt{ThreeOrder.order\_bound}, \texttt{diameter\_three}, \texttt{rooted\_order\_bound}, \texttt{every\_board}, and \texttt{simultaneous\_hits} (Theorem~\ref{thm:order} and Proposition~\ref{prop:sim}); \texttt{TriGrowth.Small.witness34}, \texttt{gap\_family}, \texttt{improved}, \texttt{TriGrowth.diameter}, and \texttt{lower} (Theorems~\ref{thm:witness34}--\ref{thm:family} and Propositions~\ref{prop:tkupper}--\ref{prop:tklower}); and \texttt{Prepub.cheap3}, \texttt{increment3}, \texttt{stack\_lower}, \texttt{large\_increment}, \texttt{growth\_window}, \texttt{small\_order\_growth}, and \texttt{all\_t\_bound} (Lemma~\ref{lem:cheap3} and Theorem~\ref{thm:window}). Corollary~\ref{cor:rooted} follows in two lines from \texttt{TriGrowth.bounded}, \texttt{TriGrowth.Small.improved}, and \texttt{TriGrowth.diameter}. All source files are accompanied by an independent Python check of $T_8$, the infinite family, the score inequalities, the shape table, and the window arithmetic.}
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

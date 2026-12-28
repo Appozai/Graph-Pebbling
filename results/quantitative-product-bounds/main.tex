@@ -1,0 +1,819 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\definecolor{accent}{HTML}{8B2635}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Quantitative Bounds for Cartesian Product Pebbling},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{problem}[theorem]{Open Problem}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\ecc}{\operatorname{ecc}}
+\newcommand{\odd}{\operatorname{odd}}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\sprod}{\mathbin{\boxtimes}}
+
+\title{\bfseries Quantitative Bounds for Cartesian Product Pebbling}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Graham's pebbling inequality $\pi(G\cart H)\le \pi(G)\pi(H)$ fails for general finite connected simple graphs, both for Cartesian squares and for Cartesian prisms $H\cart K_2$. This motivates determining the universal Cartesian product ratio
+\[
+ \beta^* = \sup_{G,H} \frac{\pi(G\cart H)}{\pi(G)\pi(H)},
+\]
+taken over all pairs of nonempty finite connected simple graphs. We assemble a self-contained suite of quantitative upper bounds, lower bounds, and structural prism comparisons. On the upper side, we establish the order-based envelope $\pi(G\cart H)+p+q\le 2pq+1$ (so $\beta^*\le 2$), strict ratios below $7/4$ (and below $3/2$ when $p\ge 6$) when one factor has the common-neighbor property, a universal $7/4$ threshold for all-even configurations via bipartite fibre sweeps (extending directly to strong products), an order-gap ratio $1+b/a$ yielding $<7/4$ for eccentricity at most~$2$ whenever $\pi(G,r)\ge 16$, a Class-0 ball-volume tariff giving a $9/5$ bound for corner-disjoint configurations with $|H|\ge 2$, and explicit prism estimates: a universal $<5/4$ ratio, an additive-$4$ bound for $2$-connected eccentricity-$\le 3$ roots satisfying $2n\le p+13$, and a $<39/20$ bound for diameter-$\le 3$ graphs paired with arbitrary partners. On the lower side, we prove a flat-height-function lower bound $\pi_k(G\cart H,(r,i))\ge k\cdot 2^{D+1}+|H||Z|$ (whenever $|H|\ge 2$ and $Z\subseteq V(G)\setminus\{r,x\}$) and a sharp square-versus-rectangle comparison $r(J(L),H)<1+1/F(S)^2\le r(J(S),J(S))$ for all $L>S\ge 16385$ on the bipartite family of Paper~A. Finally, crediting Gu's prior prism counterexample ($D=10^{32}$), we prove in pure Core Lean~4.34.1 a general donor-obstruction theorem and a sole-pile parity lemma showing that adding one pebble to an even sole pile cannot enable a hit, forcing prism gap $\ge 2$; we also record a rescaled Mathlib-verified parameter choice ($D=10^{18}$) giving $1+2^{-10^{18}}\le \beta^*\le 2$. Determining the exact value of $\beta^*$ remains open.
+\end{abstract}
+
+\section{Introduction and notation}\label{sec:intro}
+
+Let $G=(V,E)$ be a nonempty finite connected simple undirected graph of order $n=|V|$. A \emph{configuration} (or \emph{board}) on $G$ is a function $C\colon V\to\mathbb{Z}_{\ge 0}$ with \emph{mass} $|C|=\sum_{v\in V} C(v)$. A \emph{pebbling move} along an edge $uv\in E$ replaces $C(u)$ by $C(u)-2$ (provided $C(u)\ge 2$) and $C(v)$ by $C(v)+1$, leaving all other sites unchanged. We write $C\to^* D$ when $D$ is reachable from $C$ by a finite (possibly empty) sequence of legal moves. A configuration $C$ \emph{delivers $k$ pebbles to $r$} (or \emph{solves} $(r,k)$) if there exists $D$ with $C\to^* D$ and $D(r)\ge k$. For $r\in V$ and $k\ge 1$, the \emph{rooted $k$-pebbling number} $\pi_k(G,r)$ is the least integer $m$ such that every configuration of mass at least~$m$ delivers $k$ pebbles to~$r$. We write $\pi(G,r)=\pi_1(G,r)$ and define the \emph{global $k$-pebbling number}
+\[
+ \pi_k(G)=\max_{r\in V}\pi_k(G,r),\qquad \pi(G)=\pi_1(G).
+\]
+Throughout, $\operatorname{dist}_G(u,v)$ denotes shortest-path distance, $\ecc_G(r)=\max_{v\in V}\operatorname{dist}_G(r,v)$ the eccentricity of~$r$, $\diam(G)=\max_{r\in V}\ecc_G(r)$ the diameter, and $\kappa(G)$ the vertex connectivity. A graph is \emph{Class~0} (at root~$r$) if $\pi(G,r)=|V|$, and globally Class~0 if $\pi(G)=|V|$. For a configuration $C$ on $G$, write
+\[
+ P(C)=\sum_{v\in V}\left\lfloor \frac{C(v)}{2}\right\rfloor,\qquad
+ \odd(C)=|\{v\in V : C(v)\text{ is odd}\}|,\qquad
+ z(C)=|\{v\in V : C(v)=0\}|,
+\]
+and let $e(C)=|\{v\in V : C(v)>0\text{ and }C(v)\text{ is even}\}|$, so that $|C|=2P(C)+\odd(C)$ and $\odd(C)+z(C)+e(C)=|V|$.
+
+Given two finite connected simple graphs $G=(V,E_G)$ and $H=(W,E_H)$, their \emph{Cartesian product} $G\cart H$ has vertex set $V\times W$, with $(u,x)$ adjacent to $(v,y)$ if either $u=v$ and $xy\in E_H$, or $x=y$ and $uv\in E_G$. Their \emph{strong product} $G\sprod H$ additionally includes all diagonal edges $(u,x)(v,y)$ with $uv\in E_G$ and $xy\in E_H$. Since $G\cart H$ is a spanning subgraph of $G\sprod H$, every legal move sequence in $G\cart H$ is also legal in $G\sprod H$, giving $\pi_k(G\sprod H,(r,s))\le \pi_k(G\cart H,(r,s))$. For a configuration $C$ on $V\times W$ and $y\in W$, the \emph{$G$-fibre} $C_y\colon V\to\mathbb{Z}_{\ge 0}$ is $C_y(v)=C(v,y)$; symmetrically, for $x\in V$, the \emph{$H$-fibre} $C^x\colon W\to\mathbb{Z}_{\ge 0}$ is $C^x(w)=C(x,w)$.
+
+Graham's conjecture (attributed to Graham in Chung~\cite{chung1989}; see also Hurlbert~\cite{hurlbert1999}) asked whether $\pi(G\cart H)\le \pi(G)\pi(H)$ for all finite connected simple graphs $G,H$. Although the inequality holds for many structured families (e.g.,~\cite{chung1989,snevily2000,hhh2012,ahk2018,paperE}), it fails in general: Gu~\cite{gu2026} constructed a graph $H$ violating the prism inequality $\pi(H\cart K_2)\le 2\pi(H)$, and Papers~A and~B~\cite{paperA,paperB} constructed Cartesian squares violating Graham's inequality with unbounded additive excess (see also~\cite{paperH} for two-pebbling and Class-0 squares, and~\cite{paperX} for eventual linearity when both factors are fixed). This raises the question of how large the ratio
+\[
+ r(G,H)=\frac{\pi(G\cart H)}{\pi(G)\pi(H)}
+\]
+can be, and in particular the value of the universal constant
+\[
+ \beta^* = \sup_{G,H} \frac{\pi(G\cart H)}{\pi(G)\pi(H)},
+\]
+taken over all pairs of nonempty finite connected simple graphs.
+
+\paragraph{Summary of results.}
+This paper develops a unified quantitative theory of upper and lower bounds for $r(G,H)$ and its prism specializations $H=K_2$:
+\begin{enumerate}
+\item \emph{Universal and structural upper bounds (Sections~\ref{sec:universal}--\ref{sec:ball}).}
+  Every pair satisfies $\pi(G\cart H)+p+q\le 2pq+1$, giving $\beta^*\le 2$ (Theorem~\ref{thm:envelope}). When $G$ satisfies the common-neighbor condition \textsf{Shared}, the ratio drops strictly below $7/4$ for all $p\ge 2$ and below $3/2$ for all $p\ge 6$ (Theorem~\ref{thm:shared}). A spanning bipartite fibre-sweep proves that every \emph{all-even} configuration of mass at least $\frac{7}{4}\pi(G,r)\pi(H,s)$ solves $(r,s)$ in both $G\cart H$ and $G\sprod H$ (Theorem~\ref{thm:even74}). Rich/poor fibre accounting yields the order-gap ratio $<1+b/a$ whenever $a|G|\le b\pi(G,r)$ or $a|H|\le b\pi(H,s)$, and an affine-stack estimate gives a strict $7/4$ bound whenever $\ecc_G(r)\le 2$ and $\pi(G,r)\ge 16$ (Theorems~\ref{thm:ordergap} and~\ref{thm:ecc2}). A general ball-volume tariff implies Class-0 exponential ball growth $|B_k(u)|\ge 2^{k+1}-1$ (for $k<\operatorname{dist}(u,r)$) and a strict $9/5$ solvability threshold for corner-disjoint configurations ($M_{11}(C)=0$) whenever $|H|\ge 2$ (Theorems~\ref{thm:ball} and~\ref{thm:disjoint95}).
+\item \emph{Explicit prism bounds and diameter-$3$ factors (Section~\ref{sec:prisms}).}
+  For any connected $G$ with $\kappa=\kappa(G)\ge 1$, $p=\pi(G,r)$, and $u=\pi_2(G,r)$, two alternative layer sweeps yield $\pi(G\cart K_2,(r,0))\le 2p+\lfloor\max(0,n-\kappa-1-(2p-u))/2\rfloor$ (Theorem~\ref{thm:prismprice}). Consequently, every prism has ratio strictly less than $5/4$ both rooted and globally (Theorem~\ref{thm:prism54}), every $2$-connected root with $\ecc_G(r)\le 3$ and $2n\le p+13$ satisfies $\pi(G\cart K_2,(r,0))\le 2p+4$ (Theorem~\ref{thm:prism4}), and every graph with $\diam(G)\le 3$ satisfies $\pi(G\cart K_2)\le \frac{9}{4}\pi(G)+4$ and $\pi(G\cart H)<\frac{39}{20}\pi(G)\pi(H)$ for every connected partner $H$ (Theorem~\ref{thm:diam3}). These contrast with the companion eccentricity-three prism theorem~\cite{paperW}, where $2$-connectivity together with $\ecc_G(r)\le 3$ forces $\pi(G\cart K_2,(r,0))\le 2\pi(G,r)$ unconditionally.
+\item \emph{Lower bounds and square-vs.-rectangle comparison (Section~\ref{sec:lower}).}
+  For any connected partner~$H$ with distinct vertices $j\ne i$ and any marked set $Z\subseteq V(G)\setminus\{r,x\}$, a normalized $1$-Lipschitz height function ($f(r)=0$, $f(x)=D$) flat on every edge incident to~$Z$ proves $\pi_k(G\cart H,(r,i))\ge k\cdot 2^{D+1}+|H||Z|$ for $k\ge 1$ (Theorem~\ref{thm:pairweight}). On the bipartite word-graph family $J(L)$ of Paper~A, sharpened final-arrival accounting improves the square lower bound and establishes the strict comparison $r(J(L),H)<1+1/F(S)^2\le r(J(S),J(S))$ for all $L>S\ge 16385$ and every connected $H$ (Theorem~\ref{thm:compare}), proving that larger parameters $L$ cannot beat smaller squares regardless of partner choice.
+\item \emph{Prism counterexamples, prior work of Gu, and sole-pile parity (Section~\ref{sec:gu}).}
+  Crediting Gu~\cite{gu2026} for the unrestricted prism counterexample ($D=10^{32}$, Apache~2.0), we isolate the purely combinatorial core of our local extensions in Core Lean~4.34.1: a general donor-obstruction theorem ruling out PZL and all bounded-step repairs (\textsf{PrismObstruction.blocked}, \textsf{consequences}), and the sole-pile parity lemma (\textsf{SolePile.even\_payment}, \textsf{bonus}) proving that adding $+1$ to an even sole pile cannot enable a hit at a different target, forcing prism gap $\ge 2$. We also record a rescaled Mathlib-verified instance ($D=10^{18}$) giving $1+2^{-10^{18}}\le\beta^*\le 2$.
+\end{enumerate}
+
+Figure~\ref{fig:ratios} summarizes the landscape of proved quantitative upper bounds on $\pi(G\cart H)/(\pi(G)\pi(H))$ across structural classes, configuration-restricted solvability thresholds, and proved lower bounds on $\beta^*$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=12.6cm,y=0.92cm,font=\small,ink]
+  % Main ratio axis [1, 2]
+  \draw[thick,->] (0.985,0) -- (2.035,0);
+  \foreach \x in {1, 1.25, 1.5, 1.75, 1.80, 1.95, 2.0}{
+    \draw[thick] (\x,0.11) -- (\x,-0.11);
+  }
+  % Lower tick labels
+  \node[below=5pt,anchor=north east] at (0.996,0) {$1$};
+  \node[below=5pt] at (1.25,0) {$5/4$};
+  \node[below=5pt] at (1.50,0) {$3/2$};
+  \node[below=5pt] at (1.73,0) {$7/4$};
+  \node[below=5pt] at (1.82,0) {$9/5$};
+  \node[below=5pt] at (1.94,0) {$39/20$};
+  \node[below=5pt] at (2.02,0) {$2$};
+
+  % Shaded open interval for beta*
+  \draw[line width=3.5pt,teal!22] (1.004,0) -- (2.0,0);
+  \draw[line width=2pt,accent] (1.0,0) -- (1.008,0);
+  \fill[accent] (1.004,0) circle(2.3pt);
+
+  % Lower-bound callout below tick labels
+  \draw[accent,thick] (1.004,-0.12) -- (1.004,-1.35) -- (1.035,-1.35);
+  \node[right,align=left,font=\footnotesize,accent] at (1.04,-1.35)
+    {Graham baseline $1$; proved lower bounds:\\[-1pt]
+     $\beta^*\ge 1+2^{-10^{18}}$ (rescaled Gu),\ $\beta^*\ge 1+2^{-10^{32}}$ (Gu~\cite{gu2026}),\\[-1pt]
+     and $\beta^*\ge 1+2^{16384}/2^{2D(16385)}$ ($J(16385)^2$).};
+
+  % Corner-disjoint callout below axis on the right
+  \draw[teal,thick] (1.80,-0.72) -- (1.80,-1.04);
+  \node[below=1pt,align=center,font=\footnotesize,teal] at (1.84,-1.04)
+    {Corner-disjoint boards\\[-1pt]($M_{11}(C)=0,\ |H|\ge 2$)};
+
+  % Upper leaders and labels
+  \draw[teal,thick] (1.25,0.12) -- (1.25,0.90);
+  \node[above=2pt,align=center,font=\footnotesize,teal] at (1.25,0.90)
+    {All prisms $G\cart K_2$\\[-1pt](rooted \& global)};
+
+  \draw[teal,thick] (1.50,0.12) -- (1.50,1.75);
+  \node[above=2pt,align=center,font=\footnotesize,teal] at (1.50,1.75)
+    {\textsf{Shared} ($p\ge 6$);\\[-1pt]order gap $2|G|\le p$};
+
+  \draw[teal,thick] (1.75,0.12) -- (1.75,3.25) -- (1.72,3.25);
+  \node[left=2pt,align=right,font=\footnotesize,teal] at (1.72,3.25)
+    {\textsf{Shared} ($p\ge 2$); $\ecc_G(r)\le 2$ ($p\ge 16$);\\[-1pt]all-even boards ($4|C|\ge 7pq$)};
+
+  \draw[teal,thick] (1.95,0.12) -- (1.95,1.75) -- (1.92,1.75);
+  \node[left=2pt,align=right,font=\footnotesize,teal] at (1.92,1.75)
+    {$\diam(G)\le 3$\\[-1pt]$\times$ any $H$};
+
+  \draw[ink,thick] (2.00,0.12) -- (2.00,3.25);
+  \node[above=2pt,align=center,font=\footnotesize,ink] at (1.97,3.25)
+    {Universal\\[-1pt]ceiling};
+
+  % Summary line at bottom
+  \node[below=1pt,font=\footnotesize,ink] at (1.50,-2.35)
+    {Open supremum: $1+2^{-10^{18}} \le \beta^* \le 2$ (strict $\pi$-bounds below $2$; board thresholds at $7/4$ and $9/5$).};
+\end{tikzpicture}
+\caption{Quantitative ratio bounds on $\pi(G\cart H)/(\pi(G)\pi(H))$ across structural classes, configuration-restricted solvability thresholds (all-even boards at $7/4$ and corner-disjoint boards at $9/5$), and proved lower bounds on $\beta^*$. Exact hypotheses for each tick are stated in Table~\ref{tab:summary} and Sections~\ref{sec:universal}--\ref{sec:gu}.}
+\label{fig:ratios}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Bound & Regime / required hypotheses & Verification & Lean module \\
+\midrule
+$\pi+p+q\le 2pq+1$ & All connected $G,H$ (gives $<2$) & Core Lean 4.34.1 & \texttt{CartesianFactor} \\
+$\pi < \frac{7}{4}pq$ & \textsf{Shared} $G$ ($|G|\ge 2$), any $H$ & Core Lean 4.34.1 & \texttt{CartesianFactor} \\
+$\pi < \frac{3}{2}pq$ & \textsf{Shared} $G$ ($\pi(G)\ge 6$), any $H$ & Core Lean 4.34.1 & \texttt{CartesianFactor} \\
+$4|C|\ge 7pq\Rightarrow C$ solves & $\odd(C)=0$ on $G\cart H$ or $G\sprod H$ & Core Lean 4.34.1 & \texttt{SpanningProductBound} \\
+$\pi < (1+\frac{b}{a})pq$ & $a|G|\le bp$ or $a|H|\le bq$ ($a>0$) & Core Lean 4.34.1 & \texttt{ProductRatioSharp} \\
+$\pi < \frac{7}{4}pq$ & $\ecc_G(r)\le 2$, $\pi(G,r)\ge 16$, any $H$ & Core Lean 4.34.1 & \texttt{ProductRatioSharp} \\
+$5|C|\ge 9pq\Rightarrow C$ solves & $M_{11}(C)=0$ and $|H|\ge 2$ & Core Lean 4.34.1 & \texttt{BallVolumeBarrier} \\
+$\pi(G\cart K_2)<\frac{5}{4}(2p)$ & All connected $G$ (rooted \& global) & Core Lean 4.34.1 & \texttt{PrismRatio} \\
+$\pi(G\cart K_2,(r,0))\le 2p+4$ & $\kappa\ge 2$, $\ecc_G(r)\le 3$, $2n\le p+13$ & Core Lean 4.34.1 & \texttt{KneserProducts} \\
+$4\pi(G\cart K_2)\le 9p+16$ & $\diam(G)\le 3$, $|G|\ge 2$ (no $\kappa\ge 2$) & Core Lean 4.34.1 & \texttt{KneserProducts} \\
+$\pi(G\cart H)<\frac{39}{20}pq$ & $\diam(G)\le 3$, any connected $H$ & Core Lean 4.34.1 & \texttt{PrismThreeBound} \\
+$\pi_k\ge k2^{D+1}+|H||Z|$ & \begin{tabular}[t]{@{}l@{}}$j\ne i$, $r,x\notin Z$, $k\ge 1$, norm.\ $1$-Lip.\\[-1pt]$f$ flat on every edge incident to $Z$\end{tabular} & Core Lean 4.34.1 & \texttt{PairWeight} \\
+$r(J(L),H)<r(J(S),J(S))$ & $L>S\ge 16385$, any connected $H$ & Core Lean 4.34.1 & \texttt{LastCompare} \\
+No-repair / gap $\ge 2$ & General prism loss / even sole pile & Core Lean 4.34.1 & \texttt{SolePile}, \texttt{PrismObstruction} \\
+$\beta^*\ge 1+2^{-10^{32}}$ & Gu~\cite{gu2026} + local translation & Mathlib (4.37.0-rc1) & \texttt{GuCounterexample} \\
+$\beta^*\ge 1+2^{-10^{18}}$ & Rescaled Gu params + row lemma & Mathlib (4.37.0-rc1) & \texttt{gu\_scaled} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of main results, stating the hypotheses for each bound and separating the Core Lean~4.34.1 formalization from the separate Mathlib verification of Gu's construction~\cite{gu2026} and its rescaled instance.}
+\label{tab:summary}
+\end{table}
+
+\section{Universal envelope and common-neighbor products}\label{sec:universal}
+
+Every upper bound in Sections~\ref{sec:universal}--\ref{sec:prisms} rests on the elementary fibre-lifting principle: if a configuration $C$ on $G\cart H$ delivers $Y(w)$ pebbles to $(r,w)$ inside the $G$-fibre over~$w$ (for each $w\in W$), and the resulting board $Y$ on $H$ delivers $k$ pebbles to~$s$, then $C$ delivers $k$ pebbles to $(r,s)$ in $G\cart H$ by performing the fibre plays independently and then lifting the $H$-play along the $r$-slice.
+
+\begin{lemma}[Affine-stack fibre bound]\label{lem:affine}
+Let $G,H$ be nonempty finite connected simple graphs with $r\in V(G)$ and $s\in V(H)$. Suppose integers $p,a\ge 0$ satisfy $\pi_{k+1}(G,r)\le p+ak$ for all $k\ge 0$ (or globally $\pi_{k+1}(G)\le p+ak$). Put $q=\pi(H,s)$ (or $q=\pi(H)$). Then
+\[
+ \pi(G\cart H,(r,s))\le |H|(p-1)+a(q-1)+1,
+\]
+and the same bound holds for $\pi(G\sprod H,(r,s))$ and (in the global case) for $\pi(G\cart H)$ and $\pi(G\sprod H)$.
+\end{lemma}
+\begin{proof}
+Since $p\ge \pi(G,r)\ge |G|\ge 1$, the term $p-1$ is nonnegative. Take any board $C$ on $G\cart H$ that fails to deliver one pebble to $(r,s)$. For each $w\in W$, let $Y(w)$ be the maximum number of pebbles deliverable to~$r$ from the fibre $C_w$ in $G$. Then $|C_w|\le \pi_{Y(w)+1}(G,r)-1\le (p-1)+aY(w)$. Moreover, $Y$ cannot solve $(s,1)$ in~$H$, so $|Y|\le q-1$. Summing over $w\in W$ yields
+\[
+ |C| = \sum_{w\in W}|C_w| \le |H|(p-1)+a\sum_{w\in W}Y(w)\le |H|(p-1)+a(q-1).
+\]
+Thus every board of mass at least $|H|(p-1)+a(q-1)+1$ solves $(r,s)$. The strong-product bound follows immediately from the spanning inclusion $G\cart H\subseteq G\sprod H$.
+\end{proof}
+
+Subadditivity of stacked pebbling numbers gives $\pi_{k+1}(G)\le (k+1)\pi(G)=\pi(G)+\pi(G)\cdot k$ for every connected graph~$G$. Applying Lemma~\ref{lem:affine} in both orientations yields the universal upper bound.
+
+\begin{theorem}[Order-based envelope and universal ceiling]\label{thm:envelope}
+For all nonempty finite connected simple graphs $G,H$ with global prices $p=\pi(G)$ and $q=\pi(H)$,
+\[
+ \pi(G\cart H)\le \min\bigl(p(q-1)+|H|(p-1)+1,\ q(p-1)+|G|(q-1)+1\bigr).
+\]
+In particular,
+\[
+ \pi(G\cart H)+p+q\le 2pq+1,
+\]
+and hence $\pi(G\cart H)<2\pi(G)\pi(H)$ for all $G,H$, giving $\beta^*\le 2$.
+\end{theorem}
+\begin{proof}
+Applying Lemma~\ref{lem:affine} with $a=p$ gives $\pi(G\cart H)\le |H|(p-1)+p(q-1)+1$, and swapping the roles of $G$ and $H$ gives the second branch of the minimum. Since $|H|\le q$ and $p\ge 1$, we have
+\[
+ |H|(p-1)+p(q-1)+1 \le q(p-1)+p(q-1)+1 = 2pq-p-q+1.
+\]
+Rearranging gives $\pi(G\cart H)+p+q\le 2pq+1$. Because $p\ge 1$ and $q\ge 1$, we have $p+q\ge 2>1$, so $\pi(G\cart H)<2pq$.
+\end{proof}
+
+A finite simple graph $G$ has property \textsf{Shared} if for every root $r\in V(G)$ and all $x,y\notin N[r]$, the vertices $r,x,y$ share a common neighbor ($N(r)\cap N(x)\cap N(y)\neq\emptyset$). For \textsf{Shared} graphs of order at least~$2$, the stacked growth slope is at most~$4$: $\pi_{k+1}(G)\le \pi(G)+4k$ for all $k\ge 0$ (formalized as \texttt{Prepub.Cartesian.four} in \texttt{CartesianRatio.lean}).
+
+\begin{theorem}[Common-neighbor factors]\label{thm:shared}
+Let $G$ be a connected \textsf{Shared} graph of order at least~$2$, and let $H$ be any nonempty finite connected simple graph. Set $p=\pi(G)$ and $q=\pi(H)$. Then:
+\begin{enumerate}
+\item $\pi(G\cart H)\le |H|(p-1)+4(q-1)+1\le pq+3(q-1)$;
+\item $4\,\pi(G\cart H)<7pq$ (ratio strictly less than $7/4$);
+\item if $p\ge 6$, then $2\,\pi(G\cart H)<3pq$ (ratio strictly less than $3/2$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Lemma~\ref{lem:affine} with $a=4$ yields $\pi(G\cart H)\le |H|(p-1)+4(q-1)+1$. Since $|H|\le q$ and $p\ge 1$, we have $|H|(p-1)\le q(p-1)=pq-q$, whence
+\[
+ \pi(G\cart H)\le pq-q+4q-3 = pq+3(q-1),
+\]
+establishing~(1). For~(2), if $p\ge 4$ then $4(pq+3q-3)=4pq+12q-12<4pq+3pq\le 7pq$ (since $q\ge 1$ and $3pq\ge 12q$). If $2\le p\le 3$, then Theorem~\ref{thm:envelope} gives
+\[
+ 4\,\pi(G\cart H)\le 8pq-4p-4q+4 < 7pq \iff pq+4 < 4p+4q,
+\]
+which holds for all $p\in\{2,3\}$ and $q\ge 1$ because $(p-4)q+4<4p$ is immediate (for $p=2$: $4-2q<8$; for $p=3$: $4-q<12$). For~(3), if $p\ge 6$ then
+\[
+ 2\,\pi(G\cart H)\le 2pq+6(q-1) < 2pq+6q \le 3pq. \qedhere
+\]
+\end{proof}
+
+\begin{remark}
+The threshold $p\ge 6$ in Theorem~\ref{thm:shared}(3) is sharp for the inequality $pq+3(q-1)<\frac{3}{2}pq$: when $p=5$ and $q=7$, one has $5\cdot 7+3\cdot 6=53>52.5=\frac{3}{2}\cdot 35$.
+\end{remark}
+
+\section{Bipartite sweeps and all-even configurations}\label{sec:even}
+
+A striking consequence of parity accounting across a spanning bipartite subgraph of $H$ is that the ratio $7/4$ holds for \emph{every} pair of connected graphs $G,H$ on any configuration having no odd piles.
+
+\begin{theorem}[Bipartite fibre-sweep and odd-forcing bound]\label{thm:even74}
+Let $G,H$ be nonempty finite connected simple graphs with $r\in V(G)$ and $s\in V(H)$, and put $p=\pi(G,r)$ and $q=\pi(H,s)$.
+\begin{enumerate}
+\item If $|H|\ge 2$ and a configuration $C$ on $G\cart H$ fails to solve $(r,s)$, then
+\[
+ 4|C|\le 4p(q-1)+3|H|(p-1)+|H|+\odd(C),
+\]
+and consequently $4|C|<7pq+\odd(C)$.
+\item For \emph{every} pair $G,H$ (with no order restriction) and every configuration $C$ with $\odd(C)=0$, if $4|C|\ge 7pq$ then $C$ solves $(r,s)$ in both $G\cart H$ and $G\sprod H$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Assume $|H|\ge 2$ and let $C$ fail $(r,s)$ in $G\cart H$. Fix a BFS spanning tree of~$H$ rooted at~$s$ and bipartition $W=A\sqcup B$ by distance parity from~$s$. Because $H$ is connected and $|H|\ge 2$, every vertex $w\in W$ has a neighbor $m(w)$ in the opposite part (its parent for $w\ne s$, and an arbitrary neighbor for~$s$).
+
+Write each fibre mass as $M_w=|C_w|=pa_w+r_w$ with $a_w=\lfloor M_w/p\rfloor$ and $0\le r_w\le p-1$. Define
+\[
+ f_w = \begin{cases}
+  \lfloor r_w/2\rfloor & \text{if } a_w>0,\\
+  P(C_w) & \text{if } a_w=0.
+ \end{cases}
+\]
+We claim $f_w\le P(C_w)$ and $2f_w\le r_w$ for every $w\in W$. When $a_w=0$, we have $r_w=M_w=2P(C_w)+\odd(C_w)$, so both hold with $r_w-2f_w=\odd(C_w)$. When $a_w>0$, we have $p\le pa_w$ and $\odd(C_w)\le |G|\le p$, whence
+\[
+ r_w = M_w - pa_w \le 2P(C_w)+\odd(C_w)-p \le 2P(C_w),
+\]
+so $f_w=\lfloor r_w/2\rfloor\le P(C_w)$, $2f_w\le r_w$, and $r_w-2f_w\le 1$. In particular, $r_w-2f_w\le 1+\odd(C_w)$ holds for every $w\in W$.
+
+For either choice of bipartition side $(L,R)\in\{(A,B),(B,A)\}$, push $f_u$ pairs from each fibre $u\in L$ across $u\,m(u)$ into the fibre $m(u)\in R$. Every fibre $w\in W$ retains at least $pa_w$ pebbles (since $f_u\le P(C_u)$ and $pa_u+2f_u\le pa_u+r_u=M_u$), and each fibre $w\in R$ additionally receives $\sum_{u\in L:\,m(u)=w} f_u$ pebbles. Define $Y_L(w)$ to be $a_w$ plus the number of extra $p$-blocks formed at~$w$, so that $pY_L(w)+(p-1)\ge pa_w+r_w+\sum_{u\in L:\,m(u)=w}f_u$ for $w\in R$ and $Y_L(w)=a_w$ for $w\in L$. Since each fibre $w$ can deliver $Y_L(w)$ pebbles to $(r,w)$ inside~$G$ (by subadditivity $\pi_k(G,r)\le kp$) and $C$ fails $(r,s)$, the board $Y_L$ fails $(s,1)$ in~$H$, so $\sum_{w\in W}Y_L(w)\le q-1$. Summing over $W$ yields
+\[
+ p\sum_{w\in W} a_w + \sum_{w\in R} r_w + \sum_{u\in L} f_u \le p(q-1) + |R|(p-1).
+\]
+Adding the inequalities for $(L,R)=(A,B)$ and $(L,R)=(B,A)$ gives
+\[
+ 2p\sum_{w\in W} a_w + \sum_{w\in W} r_w + \sum_{w\in W} f_w \le 2p(q-1) + |H|(p-1).
+\]
+Multiplying by~$2$ and adding both $\sum_{w\in W} r_w\le |H|(p-1)$ and $\sum_{w\in W}(r_w-2f_w)$ yields the master inequality
+\begin{equation}\label{eq:master-sweep}
+ 4|C| = 4p\sum_{w\in W}a_w + 4\sum_{w\in W}r_w
+ \le 4p(q-1) + 3|H|(p-1) + \sum_{w\in W}(r_w-2f_w).
+\end{equation}
+Since $r_w-2f_w\le 1+\odd(C_w)$, this gives $4|C|\le 4p(q-1)+3|H|(p-1)+|H|+\odd(C)$. Because $|H|\le q$ and $p\ge 1$, we have $3|H|(p-1)+|H|=3|H|p-2|H|\le 3pq$ and $4p(q-1)<4pq$, so $4|C|<7pq+\odd(C)$, proving~(1).
+
+For~(2), if $|H|\ge 2$ and $\odd(C)=0$, then failure implies $4|C|<7pq$, contradicting $4|C|\ge 7pq$. If $|H|=1$, then $V(H)=\{s\}$ and $|C|=|C_s|\ge \frac{7}{4}pq\ge p$ (since $q\ge 1$), so $C_s$ solves $(r,s)$ directly inside $G$. Finally, $G\cart H\subseteq G\sprod H$ transfers both~(1) and~(2) to strong products.
+\end{proof}
+
+\section{Order-gap ratios and eccentricity at most two}\label{sec:ordergap}
+
+By distinguishing \emph{rich} fibres ($|C_w|\ge p$) from \emph{poor} fibres ($|C_w|<p$), we replace the parity count $\odd(C)$ by the order $|G||H|$, obtaining a general ratio bound driven by the gap between order and pebbling number.
+
+Let $R_H(C)=|\{w\in W : |C_w|\ge \pi(G,r)\}|$ denote the number of rich $G$-fibres, and symmetrically $R_G(C)=|\{v\in V : |C^v|\ge \pi(H,s)\}|$ denote the number of rich $H$-fibres.
+
+\begin{theorem}[Rich/poor and order-gap bounds]\label{thm:ordergap}
+Let $G,H$ be nonempty finite connected simple graphs with $r\in V(G)$, $s\in V(H)$, $p=\pi(G,r)$, and $q=\pi(H,s)$.
+\begin{enumerate}
+\item If $|H|\ge 2$ and $C$ fails $(r,s)$ in $G\cart H$, then
+\[
+ 4|C| + R_H(C)\,(|G|-1) \le 4p(q-1)+3|H|(p-1)+|G||H|.
+\]
+In particular, if $|G|\ge 2$ and $|H|\ge 2$, then
+\begin{align*}
+ 4\,\pi(G\cart H,(r,s)) &\le 4p(q-1)+3|H|(p-1)+|G||H|+4,\\
+ 4\,\pi(G\cart H,(r,s)) &\le 4q(p-1)+3|G|(q-1)+|G||H|+4.
+\end{align*}
+\item For any integers $a>0$ and $b\ge 0$, if either $a|G|\le bp$ or $a|H|\le bq$, then
+\[
+ a\,\pi(G\cart H,(r,s)) < (a+b)pq,
+\]
+i.e., $\pi(G\cart H,(r,s))/(pq)<1+b/a$. In particular, if $2|G|\le p$ or $2|H|\le q$, then $\pi(G\cart H,(r,s))<\frac{3}{2}pq$.
+\end{enumerate}
+All bounds in~(1) and~(2) also hold for the strong product $G\sprod H$.
+\end{theorem}
+\begin{proof}
+For~(1), return to the master inequality~\eqref{eq:master-sweep} from the proof of Theorem~\ref{thm:even74}. There we established $r_w-2f_w\le 1$ on every rich $G$-fibre ($a_w>0$) and $r_w-2f_w=\odd(C_w)\le |G|$ on every poor $G$-fibre ($a_w=0$). Summing over all $w\in W$ yields
+\[
+ \sum_{w\in W}(r_w-2f_w) \le R_H(C) + (|H|-R_H(C))|G| = |G||H| - R_H(C)(|G|-1).
+\]
+Substituting this into~\eqref{eq:master-sweep} gives
+\[
+ 4|C| + R_H(C)(|G|-1) \le 4p(q-1) + 3|H|(p-1) + |G||H|.
+\]
+Dropping $R_H(C)(|G|-1)\ge 0$ and converting from a maximal losing board to $\pi(G\cart H,(r,s))$ adds~$4$ to the right-hand side; swapping $(G,r)$ and $(H,s)$ gives the second inequality.
+
+For~(2), if $a|H|\le bq$ then note $a>0$ and $|H|\ge 1$ force $b>0$. If $|H|=1$, then $\pi(G\cart H,(r,s))\le p$ and $ap<(a+b)p\le (a+b)pq$. If $|G|=1$, symmetry gives $\pi(G\cart H,(r,s))\le q$ and $aq<(a+b)pq$. For $|G|,|H|\ge 2$, using $|G||H|\le p|H|$, $4p(q-1)+4p=4pq$, and $3|H|(p-1)+3|H|=3p|H|$ in the first inequality of~(1) yields
+\[
+ 4\,\pi(G\cart H,(r,s)) + 4p + 3|H| \le 4pq + 4p|H| + 4,
+\]
+so $4\,\pi(G\cart H,(r,s))<4pq+4p|H|$ (since $4p+3|H|\ge 14>4$). Multiplying by~$a$ and using $a(p|H|)\le b(pq)$ gives $4a\,\pi(G\cart H,(r,s))<4(a+b)pq$, hence $a\,\pi(G\cart H,(r,s))<(a+b)pq$. The case $a|G|\le bp$ follows by symmetry from the second inequality of~(1).
+\end{proof}
+
+Note that Theorem~\ref{thm:ordergap}(2) implies that any sequence of pairs $(G_m,H_m)$ with rooted ratio approaching~$2$ must satisfy $|G_m|/\pi(G_m,r_m)\to 1$ and $|H_m|/\pi(H_m,s_m)\to 1$ simultaneously. In particular, the $3/2$ specialization requires $2|G|\le p$ or $2|H|\le q$ (merely exceeding the order is insufficient for these deductions; similarly, the $7/4$ ratio requires $4|G|\le 3p$ or $4|H|\le 3q$).
+
+Next, we turn to roots of eccentricity at most~$2$.
+
+\begin{theorem}[Eccentricity at most~$2$]\label{thm:ecc2}
+Let $G$ be a finite connected simple graph and $r\in V(G)$ satisfy $\ecc_G(r)\le 2$. Let $H$ be any nonempty finite connected simple graph with $s\in V(H)$. Put $n=|G|$, $p=\pi(G,r)$, and $q=\pi(H,s)$.
+\begin{enumerate}
+\item For every $k\ge 0$, $\pi_{k+1}(G,r)\le \bigl\lfloor\frac{3(n-1)}{2}\bigr\rfloor + 1 + 4k$.
+\item Consequently,
+\[
+ \pi(G\cart H,(r,s)) \le |H|\left\lfloor\frac{3(n-1)}{2}\right\rfloor + 4(q-1) + 1.
+\]
+\item If in addition $p\ge 16$, then
+\[
+ 4\,\pi(G\cart H,(r,s)) < 7pq,
+\]
+and the same strict $7/4$ inequality holds for $\pi(G\sprod H,(r,s))$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), we prove by induction on~$k$ that $\pi_{k+1}(G,r)\le A+4k$ where $A=\lfloor 3(n-1)/2\rfloor+1$ (\texttt{Prepub.Product.ecc\_two\_affine\_stack} in \texttt{ProductRatioSharp.lean}). The base case $k=0$ uses the standard $\ecc_G(r)\le 2$ bound: any board of mass at least $\lfloor 3(n-1)/2\rfloor+1$ either places a pebble on~$r$, holds two pebbles at some neighbor of~$r$, or holds at least four pebbles at some vertex at distance~$2$ from~$r$, or else has at most one pebble on each neighbor of~$r$ and at most three on each distance-$2$ vertex; in fact, matching each active vertex in $L_2(r)$ to an empty neighbor in $L_1(r)$ (or routing two pairs through a shared neighbor in $L_1(r)$) shows a single pebble reaches~$r$ from mass at most~$A$, and extracting a minimal ``cheap-four'' subboard $S$ of mass at most~$4$ solving $(r,1)$ (\texttt{ecc\_two\_cheap\_four}) whenever $|B|\ge A+4$ peels off one pebble to~$r$ at cost at most~$4$, leaving mass at least $A+4(k-1)$ for the remaining $k$ deliveries.
+
+Part~(2) follows directly from Lemma~\ref{lem:affine} with $A=\lfloor 3(n-1)/2\rfloor+1$ and $a=4$.
+
+For~(3), since $2\lfloor 3(n-1)/2\rfloor\le 3(n-1)\le 3(p-1)$, $|H|\le q$, and $p\ge 16$, we obtain
+\begin{align*}
+ 4\,\pi(G\cart H,(r,s))
+ &\le 4|H|\left\lfloor\frac{3(n-1)}{2}\right\rfloor + 16(q-1) + 4 \\
+ &\le 6|H|(p-1) + 16q - 12 \\
+ &\le 6pq - 6|H| + 16q - 12 \\
+ &\le 6pq + pq - 6|H| - 12 < 7pq,
+\end{align*}
+where the last non-strict step uses $16q\le pq$ (requiring $p\ge 16$), and the strictness uses $6|H|+12>0$.
+\end{proof}
+
+\begin{remark}
+In the algebraic deduction of Theorem~\ref{thm:ecc2}(3), the hypothesis $p\ge 16$ is tight: at $p=15$, $6pq+16q=106q>105q=7pq$. Note also that Theorem~\ref{thm:ecc2} requires only $\ecc_G(r)\le 2$ (neither $\diam(G)\le 2$ nor $2$-connectivity is assumed).
+\end{remark}
+
+\section{Ball-volume tariff and corner-disjoint configurations}\label{sec:ball}
+
+Write $B_k(u)=\{v\in V : \operatorname{dist}_G(u,v)\le k\}$ for the closed ball of radius~$k$ around~$u$, and $S_k(r)=\{v\in V\setminus\{r\} : \operatorname{dist}_G(r,v)=k\}$ for the $k$-sphere about~$r$.
+
+\begin{theorem}[Ball-volume tariff and Class-0 growth]\label{thm:ball}
+Let $G$ be a finite connected simple graph, let $r,u\in V(G)$, and let $k<\operatorname{dist}_G(u,r)$ and $t\ge 1$.
+\begin{enumerate}
+\item $\pi_t(G,r)\ge t\cdot 2^{k+1} + |V\setminus (B_k(u)\cup\{r\})|$, and hence $t\cdot 2^{k+1}+|G|\le \pi_t(G,r)+|B_k(u)|+1$.
+\item If $G$ is Class~0 at~$r$ ($\pi(G,r)=|G|$), then $|B_k(u)|\ge 2^{k+1}-1$ for every $u$ and every $k<\operatorname{dist}_G(u,r)$. In particular, every vertex at distance at least~$2$ from~$r$ has degree at least~$2$ (no non-neighbor leaves), and every vertex at distance at least~$3$ has $|B_2(u)|\ge 7$.
+\item If $\ecc_G(r)\le m$ ($m\ge 1$) and $\operatorname{dist}_G(r,u)=m$, then $\pi_t(G,r)\ge t\cdot 2^m + |S_m(r)| - 1$. In particular, when $\ecc_G(r)=3$, $\pi_t(G,r)\ge 8t + |L_3(r)| - 1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), define a vertex-dependent potential $f(v,j)$ and charge $c(v)$ by
+\begin{align*}
+ f(v,j)&=\begin{cases}
+  j\cdot 2^{k+1} & \text{if }v=r,\\
+  j\cdot 2^{\operatorname{dist}(u,v)} & \text{if }v\ne r,\ \operatorname{dist}(u,v)\le k,\\
+  (j-1)_+\cdot 2^{k+1} & \text{if }v\ne r,\ \operatorname{dist}(u,v)>k,
+ \end{cases}\\
+ c(v)&=\begin{cases}
+  2^{k+2} & \text{if }v=r,\\
+  2^{\operatorname{dist}(u,v)+1} & \text{if }v\ne r,\ \operatorname{dist}(u,v)\le k,\\
+  2^{k+1} & \text{if }v\ne r,\ \operatorname{dist}(u,v)>k,
+ \end{cases}
+\end{align*}
+where $(j-1)_+=\max(0,j-1)$. For every $v$ and $j$, we have $f(v,j)+c(v)\le f(v,j+2)$: this is an equality for $v\in B_k(u)\cup\{r\}$, and holds for outer vertices because $(j+1)_+-(j-1)_+\ge 1$ ($1$ at $j=0$ and $2$ for $j\ge 1$). For every edge $xy\in E(G)$ and every $j\ge 0$, we have $f(y,j+1)\le f(y,j)+c(x)$: the increment $f(y,j+1)-f(y,j)$ is always at most $2^{k+1}$; if $x\in B_k(u)$ and $y\in B_k(u)\setminus\{r\}$ then $\operatorname{dist}(u,y)\le \operatorname{dist}(u,x)+1$ gives $2^{\operatorname{dist}(u,y)}\le c(x)$; if $x\in B_k(u)$ and $y\notin B_k(u)\setminus\{r\}$ then $\operatorname{dist}(u,x)=k$ so $c(x)=2^{k+1}$; and if $x\notin B_k(u)$ then $c(x)\ge 2^{k+1}$. Hence the total potential $\sum_v f(v,C(v))$ is nonincreasing under legal pebbling moves.
+
+On the board $B$ placing $t\cdot 2^{k+1}-1$ pebbles at~$u$ and $1$ pebble on every vertex of $V\setminus(B_k(u)\cup\{r\})$, the initial potential equals $t\cdot 2^{k+1}-1$ (since $f(u,m)=m\cdot 2^0=m$, while $f(v,1)=0$ for all $v\notin B_k(u)\cup\{r\}$). Delivering $t$ pebbles to~$r$ requires final potential at least $f(r,t)=t\cdot 2^{k+1}$, which is impossible. Thus $\pi_t(G,r)>|B|=t\cdot 2^{k+1}-1+|V\setminus(B_k(u)\cup\{r\})|$. Since $r\notin B_k(u)$, $|B_k(u)|+|V\setminus(B_k(u)\cup\{r\})|+1=|G|$, yielding the second inequality.
+
+Part~(2) follows by setting $t=1$ and $\pi(G,r)=|G|$; the radius $k=1$ gives $|B_1(u)|\ge 3$ (hence $\deg(u)\ge 2$), and $k=2$ gives $|B_2(u)|\ge 7$. Part~(3) is obtained on the board $B=(t\cdot 2^m-1)e_u+\mathbf{1}_{S_m(r)\setminus\{u\}}$ by defining the distance weight $W(v)=2^{m-\operatorname{dist}_G(r,v)}$ ($W(r)=2^m$ and $W(v)=1$ on $S_m(r)$), charge $c(v)=2W(v)$, and vertex-dependent potential $f(v,j)=2\lfloor j/2\rfloor$ on marked sites $v\in S_m(r)\setminus\{u\}$ and $f(v,j)=j\,W(v)$ on all other sites (formalized via \texttt{Prepub.Demand.far\_stack} in \texttt{TargetSphere.lean}): every legal move $x\to y$ drops the potential at~$x$ by $2W(x)$ and raises it at~$y$ by at most $\max(2,W(y))\le 2W(x)$, while initial potential equals $t\cdot 2^m-1<t\cdot 2^m=f(r,t)$.
+\end{proof}
+
+Next, we combine the two rich/poor orientations from Theorem~\ref{thm:ordergap}(1) into a four-quadrant decomposition of any configuration $C$ on $G\cart H$. Partition $V\times W$ according to whether $C^x$ is rich ($|C^x|\ge q$) and whether $C_y$ is rich ($|C_y|\ge p$). Denote by $M_{11}(C)$ the mass of $C$ in the \emph{rich--rich corner} $\{(x,y):|C^x|\ge q\text{ and }|C_y|\ge p\}$, and by $M_{00}(C)$ the mass in the \emph{poor--poor quadrant} $\{(x,y):|C^x|<q\text{ and }|C_y|<p\}$.
+
+\begin{theorem}[Corner-mass forcing and disjoint-rich $9/5$ bound]\label{thm:disjoint95}
+Let $G,H$ be finite connected simple graphs with $|H|\ge 2$, $r\in V(G)$, $s\in V(H)$, $p=\pi(G,r)$, and $q=\pi(H,s)$.
+\begin{enumerate}
+\item For every configuration $C$ on $G\cart H$ that fails to solve $(r,s)$,
+\begin{align*}
+ 4|C| &< 7pq + M_{00}(C) + R_G(C)|H| + |G|R_H(C),\\
+ 5|C| &< 9pq + M_{11}(C).
+\end{align*}
+\item Consequently, if $M_{11}(C)=0$ (no pebble sits in the intersection of a rich $G$-fibre and a rich $H$-fibre) and $|H|\ge 2$, then $5|C|\ge 9pq$ implies that $C$ solves $(r,s)$ in $G\cart H$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Every odd site $(x,y)$ lies either in a rich $H$-fibre (at most $R_G(C)|H|$ sites), in a rich $G$-fibre (at most $|G|R_H(C)$ sites), or in the poor--poor quadrant (where each odd site contributes at least~$1$ to $M_{00}(C)$). Hence
+\[
+ \odd(C)\le M_{00}(C)+R_G(C)|H|+|G|R_H(C).
+\]
+Substituting this into Theorem~\ref{thm:even74}(1) ($4|C|<7pq+\odd(C)$) proves the first inequality of~(1).
+
+For the second, write $M_{\mathrm{poor},H}$ for the total mass in poor $G$-fibres ($|C_y|<p$) and $M_{\mathrm{poor},G}$ for the total mass in poor $H$-fibres ($|C^x|<q$). By inclusion--exclusion over the four quadrants,
+\[
+ |C| + M_{00}(C) = M_{\mathrm{poor},H} + M_{\mathrm{poor},G} + M_{11}(C).
+\]
+Each poor $G$-fibre has mass at most $p-1$, so $M_{\mathrm{poor},H}\le (|H|-R_H(C))(p-1)$; symmetrically, $M_{\mathrm{poor},G}\le (|G|-R_G(C))(q-1)$. Since $|G|\le p$ and $|H|\le q$, exact algebraic cancellation gives
+\begin{align*}
+ M_{\mathrm{poor},H}+|G|R_H(C)
+ &\le (|H|-R_H(C))(p-1)+p\,R_H(C) = |H|(p-1)+R_H(C)\le |H|p\le pq,\\
+ M_{\mathrm{poor},G}+R_G(C)|H|
+ &\le (|G|-R_G(C))(q-1)+R_G(C)q = |G|(q-1)+R_G(C)\le |G|q\le pq.
+\end{align*}
+Adding these two bounds to the first inequality of~(1) yields
+\[
+ 5|C| = 4|C| + M_{\mathrm{poor},H} + M_{\mathrm{poor},G} + M_{11}(C) - M_{00}(C)
+ < 7pq + 2pq + M_{11}(C) = 9pq + M_{11}(C).
+\]
+Setting $M_{11}(C)=0$ gives~(2) immediately.
+\end{proof}
+
+Note that both hypotheses of Theorem~\ref{thm:disjoint95}(2)---exact zero intersection mass $M_{11}(C)=0$ and $|H|\ge 2$---are preserved in the Lean theorem \texttt{cartesian\_disjoint\_rich\_9\_5} of \texttt{BallVolumeBarrier}.
+
+\section{Explicit prism bounds and diameter-three factors}\label{sec:prisms}
+
+We now specialize $H=K_2$ (a \emph{prism} $G\cart K_2$), writing $A=C_0$ for the \emph{receiver layer} and $B=C_1$ for the \emph{donor layer} of a configuration $C$ on $V\times\{0,1\}$. Let $p=\pi(G,r)$ and $u=\pi_2(G,r)$.
+
+\begin{lemma}[Two-sweep accounting]\label{lem:twosweep}
+If $C$ fails to solve $((r,0),1)$ in $G\cart K_2$, then
+\[
+ |A|+P(B)\le p-1\qquad\text{and}\qquad |B|+P(A)\le u-1.
+\]
+If in addition $|C|\ge 2p$, then $B$ is an odd-$2$PP failure at price~$p$ (i.e., $B$ cannot deliver~$2$ to~$r$ and $|B|+\odd(B)\ge 2p+1$), and moreover
+\[
+ 2(|C|+1-2p)+1+(2p-u)+P(A)+z(B)+e(B)\le n.
+\]
+\end{lemma}
+\begin{proof}
+Sweeping every pair of~$B$ across to layer~$0$ yields a board of mass $|A|+P(B)$ on the receiver layer; failure to solve $(r,1)$ forces $|A|+P(B)\le p-1$. Separately, sweeping every pair of~$A$ across to layer~$1$ yields a board of mass $|B|+P(A)$ on the donor layer; if it delivered~$2$ to~$r$, crossing one pair back to $(r,0)$ would win, so $|B|+P(A)\le u-1$.
+
+Now assume $|A|+|B|=|C|\ge 2p$, and set $\Delta=|C|+1-2p\ge 1$. Then
+\[
+ |A|=|C|-|B|\ge (2p+\Delta-1)-(u-1-P(A))=\Delta+(2p-u)+P(A).
+\]
+From $|A|+P(B)\le p-1$ and $|B|=2P(B)+\odd(B)$, we obtain
+\[
+ \odd(B) = |B|-2P(B) = |C|-|A|-2P(B) \ge |C|-|A|-2(p-1-|A|) = \Delta+1+|A|.
+\]
+Combining the two displays gives $\odd(B)\ge 2\Delta+1+(2p-u)+P(A)$. Clearly $B$ cannot deliver~$2$ to~$r$ (else crossing one pair wins), and $|B|+\odd(B)\ge |B|+\Delta+1+|A|=|C|+\Delta+1=2p+2\Delta\ge 2p+1$, so $B$ is an odd-$2$PP failure at price~$p$. Finally, substituting the lower bound on $\odd(B)$ into $\odd(B)+z(B)+e(B)=n$ yields the claimed inequality.
+\end{proof}
+
+\begin{theorem}[Connectivity-sensitive prism bound]\label{thm:prismprice}
+For every finite connected simple graph $G$ of order~$n$ with $\kappa=\kappa(G)\ge 1$, every root $r\in V(G)$, $p=\pi(G,r)$, and $u=\pi_2(G,r)$,
+\[
+ \pi(G\cart K_2,(r,0))\le 2p+\left\lfloor\frac{\max(0,\,n-\kappa-1-(2p-u))}{2}\right\rfloor.
+\]
+In particular, $\pi(G\cart K_2,(r,0))\le 2p$ whenever $n+u\le 2p+\kappa+2$.
+\end{theorem}
+\begin{proof}
+By Paper~D~\cite{paperD}, any odd-$2$PP failure at price~$p\ge \pi(G,r)$ in a $\kappa$-connected graph has at least $\kappa$ holes: $z(B)\ge \kappa$. Substituting $z(B)\ge \kappa$, $P(A)\ge 0$, and $e(B)\ge 0$ into Lemma~\ref{lem:twosweep} shows that any losing board of mass $|C|\ge 2p$ satisfies
+\[
+ 2(|C|+1-2p)+1+(2p-u)+\kappa \le n,
+\]
+whence $|C|+1-2p\le \lfloor\max(0,n-\kappa-1-(2p-u))/2\rfloor$. Since $\pi(G\cart K_2,(r,0))$ is the maximum of $|C|+1$ over losing boards, the bound follows. (Note that if $n-\kappa-1-(2p-u)\le 1$, the right-hand side is~$2p$.)
+\end{proof}
+
+\begin{theorem}[Universal $5/4$ prism ratio]\label{thm:prism54}
+For every nonempty finite connected simple graph $G$ and every root $r\in V(G)$,
+\[
+ 2\,\pi(G\cart K_2,(r,0)) < 5\,\pi(G,r)
+ \qquad\text{and}\qquad
+ 2\,\pi(G\cart K_2) < 5\,\pi(G).
+\]
+Thus every prism has ratio strictly less than $5/4$ (relative to $2\pi(G)$), both rooted and globally.
+\end{theorem}
+\begin{proof}
+If $n=1$ (so $G=K_1$ and $p=1$), then $G\cart K_2\cong K_2$ satisfies $\pi(G\cart K_2,(r,0))=2$, giving $2\,\pi(G\cart K_2,(r,0))=4<5=5p$. Assume therefore that $n\ge 2$. By Paper~D~\cite{paperD}, every odd-$2$PP failure in any connected graph has at least one hole ($z(B)\ge 1$). Using $2p-u\ge 0$ (by subadditivity $u=\pi_2(G,r)\le 2p$), $P(A)\ge 0$, $e(B)\ge 0$, and $z(B)\ge 1$ in Lemma~\ref{lem:twosweep} gives $2(|C|+1-2p)+2\le n$, so $\pi(G\cart K_2,(r,0))\le 2p+\lfloor(n-2)/2\rfloor$ (with $n-2\ge 0$). Since $n\le p$,
+\[
+ 2\,\pi(G\cart K_2,(r,0)) \le 4p+(n-2) \le 5p-2 < 5p.
+\]
+For the global bound, pick a worst prism target $(v,i)$ achieving $\pi(G\cart K_2)$ and a losing board $C$ of mass $\pi(G\cart K_2)-1$. If $i=1$, reflect the two layers of $K_2$ to obtain a losing board of the same mass for $(v,0)$. Applying the rooted bound at~$v$ and $\pi(G,v)\le \pi(G)$ yields $2\,\pi(G\cart K_2)<5\,\pi(G,v)\le 5\,\pi(G)$.
+\end{proof}
+
+Combining Theorem~\ref{thm:prismprice} with the eccentricity-$\le 3$, $2$-connected two-pebbling estimate $\pi_2(G,r)\le \max(2n-2,p+11)$ (formalized as \texttt{Prepub.Prism.two\_price} in \texttt{PrismPrice.lean}) and the diameter-$\le 3$ order bound $\pi_t(G)\le \lfloor 3n/2\rfloor+8t-6$ for $t\ge 1$ (from the companion diameter-three preprint~\cite{paperK}, \texttt{ThreeOrder.order\_bound} in \texttt{OrderComplete.lean}) produces explicit additive and multiplicative refinements.
+
+\begin{theorem}[Additive-$4$ prism bound and $2$-connected criteria]\label{thm:prism4}
+Let $G$ be a finite connected simple graph of order~$n$ with connectivity $\kappa=\kappa(G)$ and root $r\in V(G)$; set $p=\pi(G,r)$.
+\begin{enumerate}
+\item If $\ecc_G(r)\le 3$, $\kappa\ge 2$, and both $3n\le 2p+\kappa+4$ and $n+9\le p+\kappa$, then $\pi(G\cart K_2,(r,0))\le 2p$.
+\item If $\diam(G)\le 3$, $\kappa\ge 1$, and $n+\lfloor 3n/2\rfloor+8\le 2p+\kappa$, then $\pi(G\cart K_2,(r,0))\le 2p$.
+\item If $\ecc_G(r)\le 3$, $\kappa\ge 2$, and $2n\le p+13$, then $\pi(G\cart K_2,(r,0))\le 2p+4$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Under $\ecc_G(r)\le 3$ and $\kappa\ge 2$, the bound \texttt{Prepub.Prism.two\_price} gives $u\le \max(2n-2,p+11)$. Substituting this into Theorem~\ref{thm:prismprice}:
+\begin{itemize}
+\item For~(1), $n+u\le 2p+\kappa+2$ follows from $n+(2n-2)\le 2p+\kappa+2$ (i.e., $3n\le 2p+\kappa+4$) and $n+(p+11)\le 2p+\kappa+2$ (i.e., $n+9\le p+\kappa$).
+\item For~(2), $\diam(G)\le 3$ gives $u\le \lfloor 3n/2\rfloor+10$, so $n+u\le 2p+\kappa+2$ becomes $n+\lfloor 3n/2\rfloor+8\le 2p+\kappa$.
+\item For~(3), with $\kappa=2$ and $u\le \max(2n-2,p+11)$, the numerator in Theorem~\ref{thm:prismprice} satisfies
+\[
+ n-3-(2p-u)\le \max(3n-2p-5,\ n-p+8).
+\]
+Under $2n\le p+13$ and $n\le p$, we have $3n-2p-5=(2n-p)+(n-p)-5\le 13+0-5=8$ and $n-p+8\le 8$. Hence $\lfloor\max(0,n-3-(2p-u))/2\rfloor\le \lfloor 8/2\rfloor=4$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{remark}[Relation to the eccentricity-three prism theorem~\cite{paperW}]
+In~\cite{paperW}, a substantially deeper branch-and-reduction proof removes both extra inequalities in Theorem~\ref{thm:prism4}(1) and~(3), establishing $\pi(G\cart K_2,(r,0))\le 2\pi(G,r)$ unconditionally for every $2$-connected graph at any root of eccentricity at most~$3$. By contrast, Theorem~\ref{thm:prismprice} and Theorem~\ref{thm:prism4} require no restriction on the receiver configuration and give short, direct corollaries of the two-sweep accounting. Notice that for~(3), the condition $2n\le p+13$ cannot be dropped in the formula alone: at $n=17,p=18$ one gets $\lfloor(17-3-(36-32))/2\rfloor=5>4$.
+\end{remark}
+
+\begin{theorem}[Diameter at most~$3$ with arbitrary partners]\label{thm:diam3}
+Let $G$ be a finite connected simple graph of order $n\ge 2$ with $\diam(G)\le 3$, and let $H$ be any nonempty finite connected simple graph. Put $P=\pi(G)$ and $Q=\pi(H)$.
+\begin{enumerate}
+\item For prisms (with no $2$-connectivity assumption),
+\[
+ 4\,\pi(G\cart K_2,(r,0)) \le \max(8p,\,4p+5n+16) \le 9p+16
+ \qquad\text{and}\qquad
+ 4\,\pi(G\cart K_2) \le 9P+16.
+\]
+\item For an arbitrary connected partner~$H$,
+\[
+ \pi(G\cart H) \le |H|\bigl(\lfloor 3n/2\rfloor+1\bigr)+8(Q-1)+1,
+\]
+whence $2\,\pi(G\cart H)+14\le 3PQ+18Q$.
+\item Consequently, for every connected $H$,
+\[
+ 20\,\pi(G\cart H) < 39\,PQ \qquad\text{(ratio strictly less than $39/20$)}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), since $G$ is connected with $n\ge 2$, we have $\kappa(G)\ge 1$. Using $u\le \lfloor 3n/2\rfloor+10$ (\cite{paperK}) in Theorem~\ref{thm:prismprice} gives
+\[
+ 4\,\pi(G\cart K_2,(r,0)) \le 4\max\bigl(2p,\,2p+\lfloor(n-2-(2p-u))/2\rfloor\bigr)
+ \le \max(8p,\,4p+5n+16)\le 9p+16,
+\]
+using $n\le p$. Reflecting the layers at a worst prism target gives the global version $4\,\pi(G\cart K_2)\le 9P+16$.
+
+For~(2), the diameter-three order bound of~\cite{paperK} yields $\pi_{k+1}(G)\le \lfloor 3n/2\rfloor+2+8k$ for all $k\ge 0$. Applying Lemma~\ref{lem:affine} gives $\pi(G\cart H)\le |H|(\lfloor 3n/2\rfloor+1)+8(Q-1)+1$. Since $2(\lfloor 3n/2\rfloor+1)\le 3n+2\le 3P+2$ and $|H|\le Q$, multiplying by~$2$ gives $2\,\pi(G\cart H)+14\le 3PQ+18Q$.
+
+For~(3), split on whether $P\ge 20$. If $P\ge 20$, then part~(2) gives
+\[
+ 20\,\pi(G\cart H) \le 30PQ+180Q-140 < 30PQ+9PQ = 39PQ,
+\]
+because $180Q\le 9PQ$ when $P\ge 20$. If $P\le 19$, Theorem~\ref{thm:envelope} gives
+\[
+ 20\,\pi(G\cart H) \le 40PQ-20P-20Q+20 < 39PQ \iff PQ+20 < 20P+20Q,
+\]
+which holds for all $1\le P\le 19$ and $Q\ge 1$ because $(P-20)Q+20\le -Q+20\le 19<20P$.
+\end{proof}
+
+Note that the split at $P=20$ in Theorem~\ref{thm:diam3}(3) is exact for the \texttt{order\_ratio} branch: at $P=19$ and $Q=20$, $10(3PQ+18Q-14)=14860>14820=39PQ$.
+
+\section{Lower bounds and sharp square-vs.-rectangle comparison}\label{sec:lower}
+
+We now turn to lower bounds on Cartesian product pebbling numbers.
+
+\begin{theorem}[Flat-height-function lower bound]\label{thm:pairweight}
+Let $G,H$ be nonempty finite connected simple graphs such that $G\cart H$ is connected. Let $r,x\in V(G)$, let $i,j\in V(H)$ with $j\ne i$, let $Z\subseteq V(G)\setminus\{r,x\}$ be a set of marked sites, let $D\in\mathbb{Z}_{\ge 0}$, and let $f\colon V(G)\to\mathbb{Z}_{\ge 0}$ satisfy:
+\begin{itemize}
+\item $f(r)=0$ and $f(x)=D$;
+\item $f(u)\le f(v)+1$ for every edge $uv\in E(G)$;
+\item $f(u)=f(v)$ for every edge $uv\in E(G)$ incident with a vertex of~$Z$.
+\end{itemize}
+Then for every integer $k\ge 1$,
+\[
+ \pi_k(G\cart H,(r,i)) \ge k\cdot 2^{D+1} + |H||Z|.
+\]
+\end{theorem}
+\begin{proof}
+Define a pair-valued functional on boards $C$ on $V\times W$ by
+\[
+ \Phi(C) = \sum_{(u,y)\in V\times W} w(u,y)\,\psi(u,C(u,y)),
+\]
+where $\psi(u,m)=\lfloor m/2\rfloor$ if $u\in Z$ and $\psi(u,m)=m$ otherwise, and the weight is
+\[
+ w(u,y)=\begin{cases}
+  2\cdot 2^{D-f(u)} & \text{if }u\in Z\text{ or }y=i,\\
+  2^{D-f(u)} & \text{otherwise.}
+ \end{cases}
+\]
+We check that $\Phi$ is nonincreasing under every legal move $(u,y)\to (v,y')$ in $G\cart H$. Removing~$2$ pebbles from $(u,y)$ decreases $\psi(u,\cdot)$ by~$1$ if $u\in Z$ and by~$2$ otherwise, so the loss is $w(u,y)$ if $u\in Z$ and $2w(u,y)$ otherwise. Adding~$1$ pebble to $(v,y')$ increases $\psi(v,\cdot)$ by at most~$1$, so the gain is at most $w(v,y')$. It therefore suffices to check
+\[
+ w(v,y') \le \begin{cases} w(u,y) & \text{if }u\in Z,\\ 2w(u,y) & \text{if }u\notin Z. \end{cases}
+\]
+If $u=v$ (an $H$-edge), then $w(v,y')$ and $w(u,y)$ are equal when $u\in Z$ and differ by at most a factor of~$2$ when $u\notin Z$. If $y=y'$ (a $G$-edge $uv$) and $\{u,v\}\cap Z\ne\emptyset$, flatness forces $f(u)=f(v)$ and hence $w(v,y')\le w(u,y)$ if $u\in Z$ (and $w(v,y')=2\cdot 2^{D-f(u)}\le 2w(u,y)$ if $u\notin Z$). Finally, if $y=y'$ and $u,v\notin Z$, the slope condition $f(u)\le f(v)+1$ gives $2^{D-f(v)}\le 2\cdot 2^{D-f(u)}$, whence $w(v,y)\le 2w(u,y)$.
+
+Now define the board $B$ by placing $k\cdot 2^{D+1}-1$ pebbles at $(x,j)$ and $1$ pebble at every site $(z,y)\in Z\times V(H)$. Since $x\notin Z$, $j\ne i$, and $f(x)=D$, we have $w(x,j)=2^0=1$, while every site in $Z\times V(H)$ contributes $\lfloor 1/2\rfloor=0$. Hence $\Phi(B)=k\cdot 2^{D+1}-1$. On the other hand, since $r\notin Z$ and $f(r)=0$, any configuration $C$ with $C(r,i)\ge k$ satisfies $\Phi(C)\ge C(r,i)\,w(r,i)\ge k\cdot 2^{D+1}>\Phi(B)$. Therefore $B$ fails to deliver $k$ pebbles to $(r,i)$, proving $\pi_k(G\cart H,(r,i))\ge |B|+1 = k\cdot 2^{D+1}+|H||Z|$.
+\end{proof}
+
+Notice that the hypotheses $j\ne i$ (distinct partner vertex), $r,x\notin Z$, flatness of $f$ on all edges incident to~$Z$, and $k\ge 1$ are all essential to the monotonicity and initial-potential evaluations above.
+
+Next, recall the bipartite word-graph family $J(L)$ ($L\ge 4$) of Paper~A~\cite{paperA}: set
+\begin{gather*}
+ m(L)=2^L-1,\qquad h(L)=4m(L)^2,\qquad D(L)=(m(L)+3)h(L),\\
+ F(L)=2^{D(L)},\qquad B(L)=2^{L-1}.
+\end{gather*}
+Its global $k$-pebbling number is $\pi_k(J(L))=k\,F(L)$ for all $k\ge 1$, and $J(L)$ satisfies global $2$PP. Paper~A's balance argument charged eight times as many complementary pairs as necessary along final arrivals to the top target $(p_D,p_D)$. Decomposing a $k$-delivery play into $k$ disjoint single deliveries stopped at their first hit (\texttt{FinalFlow.stacked}) produces a list of at most $k$ last-source vertices at rank $2D(L)-1$. In the unfinished coordinate of each such source, strictly increasing paths preserve single-letter coordinates, so each source sees at most $B(L)$ complementary pairs. Using a \emph{silent-level} potential (\texttt{SilentLevel}) that halves weights strictly above marked rank-$7$ singletons and exploits integrality at singleton sites reduces the unit cost from $8\cdot 2^{14}$ to $c_0=2^{14}=16384$ (\texttt{LastSites.unitCost}), yielding the following theorem.
+
+\begin{theorem}[Sharpened word-square lower bound and square-vs.-rectangle comparison]\label{thm:compare}
+Let $J(L)$ be the bipartite word graph of Paper~A for $L\ge 4$, and let $H_{\mathrm{c}}(L)$ denote its Class-0 clique enlargement (of order and global price $F(L)$). Put $L_0=c_0+1=16385$.
+\begin{enumerate}
+\item For all $s,t\ge 1$ and $L\ge 16384\,st$,
+\[
+ \pi_{st}(J(L)\cart J(L)) \ge \pi_s(J(L))\,\pi_t(J(L)) + (L-16384\,st)\,B(L),
+\]
+and the same inequality holds with $J(L)$ replaced by $H_{\mathrm{c}}(L)$.
+\item At $L=L_0=16385$, both $J(L_0)$ (bipartite, global $2$PP) and $H_{\mathrm{c}}(L_0)$ (Class~0) satisfy $\pi(G)=F(L_0)$ and
+\[
+ \pi(G\cart G) \ge F(L_0)^2 + B(L_0) = F(L_0)^2 + 2^{16384},
+\]
+yielding $\beta^*\ge 1 + 2^{16384}/2^{2D(16385)}$.
+\item For \emph{all} $L>S\ge 16385$ and \emph{every} nonempty finite connected simple graph~$H$, the true global product ratios satisfy
+\[
+ r(J(L),H) < 1 + \frac{1}{F(S)^2} \le r(J(S),J(S)).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Parts~(1) and~(2) follow directly from \texttt{LastSites.square\_bonus}, \texttt{class\_zero\_bonus}, and \texttt{first\_pair} (\texttt{LastRatio.lean}). For~(3), let $S\ge 16385$ and $L>S$. First, the vertex count of $J(L)$ satisfies $|J(L)|<2^{h(L)}$ (\texttt{LastSites.size\_small} in \texttt{LastCompare.lean}). Second, since $L\ge S+1$, we have $m(L)=2^L-1\ge 2(2^S-1)=2m(S)$, hence $h(L)=4m(L)^2\ge 4h(S)$ and $D(L)=(m(L)+3)h(L)\ge 4D(S)$. Because $h(L)<D(L)/2$ (as $m(L)+3\ge 18$), it follows that
+\[
+ h(L)+2D(S)\le D(L).
+\]
+Consequently, $|J(L)|\,F(S)^2 < 2^{h(L)}\cdot 2^{2D(S)}\le 2^{D(L)}=F(L)$ (\texttt{LastSites.order\_gap}). Writing $p=F(L)$, $q=\pi(H)\ge 1$, and $a=F(S)^2$, Theorem~\ref{thm:envelope} gives
+\[
+ \pi(J(L)\cart H)\le q(p-1)+|J(L)|(q-1)+1 \le pq+|J(L)|q.
+\]
+Multiplying by~$a$ and substituting $|J(L)|a<p$ yields
+\[
+ a\,\pi(J(L)\cart H) \le apq + |J(L)|aq < apq+pq = (a+1)pq,
+\]
+so $r(J(L),H)<1+1/F(S)^2$. On the other hand, part~(1) with $s=t=1$ and $L=S\ge 16385$ gives $\pi(J(S)\cart J(S))\ge F(S)^2+B(S)\ge F(S)^2+1=a+1$, whence $1+1/F(S)^2\le r(J(S),J(S))$. All fraction comparisons are proved via exact natural-number cross-multiplication (\texttt{LastSites.beats\_all\_later}).
+\end{proof}
+
+Theorem~\ref{thm:compare}(3) shows that taking larger parameters $L$ in the bipartite family $J(L)$ can never produce a better product ratio than the smaller square $J(S)\cart J(S)$, regardless of which second factor~$H$ is paired with $J(L)$.
+
+\section{Prism counterexamples, prior work of Gu, and sole-pile parity}\label{sec:gu}
+
+We now turn to the unrestricted prism problem ($\pi(G\cart K_2)$ vs.\ $2\pi(G)$) and the best known lower bound on $\beta^*$.
+
+\paragraph{Strict attribution to prior work.}
+The unrestricted Cartesian prism counterexample is due to \textbf{Qiyuan (Alex) Gu}~\cite{gu2026}, who constructed a finite connected simple graph $H_{\mathrm{Gu}}$ (with parameters $m=20$, $t=10$, $y=10^{20}$, $n=10^9 y=10^{29}$, $r=n+y-20$, $L=100n$, $D=10L=10^{32}$, and $Q=2^D$) and proved in Lean~4 + Mathlib (Apache~2.0 license) that $\pi(H_{\mathrm{Gu}})=Q$ while $\pi(H_{\mathrm{Gu}}\cart K_2)>2Q$, via an explicit losing prism configuration $C_0$ of mass $2Q$ supported on $H_{\mathrm{Gu}}\cart K_2$. We do \emph{not} claim Gu's construction or theorem as original. Gu's upstream Lean/Mathlib proof files are kept strictly separate from our zero-Mathlib Core Lean~4.34.1 verification package accompanying this paper.
+
+\medskip
+Our original contributions building on~\cite{gu2026} are threefold: (i) the general \emph{sole-pile parity lemma} (proved in pure Core Lean~4.34.1), which upgrades any even-sole-pile losing prism board of mass $2Q$ to a losing board of mass $2Q+1$ and hence forces a price gap of at least~$2$; (ii) the general \emph{donor-obstruction theorem} (also pure Core Lean~4.34.1), ruling out PZL, every bounded-step PZL, and unrestricted donor rearrangements on the same stock; and (iii) a parameter rescaling reducing the exponent from $10^{32}$ to $10^{18}$ (verified separately in Mathlib-based Lean~4.37.0-rc1).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.95cm,font=\small,ink]
+  % Receiver layer (i = 0)
+  \draw[rounded corners=5pt,fill=teal!6,draw=teal!70,thick] (0,0) rectangle (5.7,2.65);
+  \node[anchor=north west,teal,font=\footnotesize\bfseries] at (0.2,2.50) {Receiver layer $A=C_0$ ($i=0$)};
+  \fill[accent] (0.95,1.15) circle(3pt);
+  \node[above=4pt,font=\footnotesize,accent] at (0.95,1.15) {$0$};
+  \node[below=4pt,font=\footnotesize,accent] at (0.95,1.15) {$(s,0)$};
+  \draw[fill=white,draw=ink] (2.15,0.75) rectangle (3.60,1.55) node[midway,font=\footnotesize] {$R$: all $1$};
+  \draw[fill=white,draw=ink] (3.95,0.75) rectangle (5.40,1.55) node[midway,font=\footnotesize] {$Z$: all $1$};
+  \node[below=2pt,font=\scriptsize,ink] at (3.77,0.68) {$|R|=y,\ |Z|=n-40$};
+
+  % Donor layer (i = 1)
+  \draw[rounded corners=5pt,fill=accent!5,draw=accent!70,thick] (7.2,0) rectangle (12.9,2.65);
+  \node[anchor=north west,accent,font=\footnotesize\bfseries] at (7.4,2.50) {Donor layer $B=C_1$ ($i=1$)};
+  \fill[ink] (8.38,1.15) circle(3pt);
+  \node[above=4pt,font=\scriptsize,ink] at (8.38,1.15) {$2Q{-}2r$ (even)};
+  \node[below=4pt,font=\footnotesize,ink] at (8.38,1.15) {$(x,1)$};
+  \draw[fill=white,draw=ink] (9.55,0.75) rectangle (10.92,1.55) node[midway,font=\footnotesize] {$P$: all $1$};
+  \draw[fill=white,draw=ink] (11.24,0.75) rectangle (12.61,1.55) node[midway,font=\footnotesize] {$R$: all $1$};
+  \node[below=2pt,font=\scriptsize,ink] at (11.08,0.68) {$|P|=n,\ |R|=y$};
+
+  % Cross arrows between layers
+  \draw[->,thick,teal] (7.12,1.50) -- (5.78,1.50) node[midway,above=2pt,font=\scriptsize] {$\lfloor E/2\rfloor$};
+  \draw[->,thick,accent,dashed] (5.78,0.85) -- (7.12,0.85) node[midway,below=2pt,font=\scriptsize] {no $2$ at $s$};
+
+  % Sole-pile parity schematic underneath
+  \draw[rounded corners=4pt,fill=gray!6,draw=gray!60] (0,-3.55) rectangle (12.9,-0.45);
+  \node[anchor=north west,font=\footnotesize,ink,text width=12.3cm,align=left] at (0.30,-0.66)
+    {\textbf{Sole-pile parity lemma (\texttt{SolePile.even\_payment}):}\\[3pt]
+     Every site except $(x,1)$ holds at most $1$ pebble. Any legal delivery to $(s,0)$ trims by strong induction to a payment $U$ using an \textbf{even} number of pebbles at $(x,1)$ (split into two disjoint sub-payments at the last predecessor $v$; if $v=(x,1)$, use the initial pair directly). Adding $+1$ to an even pile at $(x,1)$ cannot create a new even sub-payment, so mass $2Q+1$ still loses.};
+\end{tikzpicture}
+\caption{Decomposition of a losing prism board of mass $2Q$ (\texttt{PrismObstruction.blocked}) illustrated with Gu's parameters~\cite{gu2026}, together with the sole-pile parity barrier (\texttt{SolePile.even\_payment}) upgrading the loss from $2Q$ to $2Q+1$.}
+\label{fig:solepile}
+\end{figure}
+
+\begin{lemma}[Sole-pile parity lemma]\label{lem:solepile}
+Let $G$ be a finite simple graph, let $r,x\in V(G)$ with $r\ne x$, and let $B$ be a configuration on $G$ such that $B(v)\le 1$ for every $v\ne x$.
+\begin{enumerate}
+\item If $B$ solves $(r,1)$, then there exists a subconfiguration $U\le B$ such that $U(x)$ is even and $U$ solves $(r,1)$.
+\item Consequently, if $B(x)$ is even and $B$ fails to solve $(r,1)$, then $B+e_x$ also fails to solve $(r,1)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+We prove~(1) by strong induction on the mass $|B|$. Every solving board has $|B|\ge 1$. Consider a legal play from $B$ delivering a pebble to~$r$. Either $B(r)\ge 1$ already---in which case $U=e_r$ has $U(x)=0$ (even, since $r\ne x$) and solves $(r,1)$---or the last move creating a pebble at~$r$ arrives from some neighbor $v$ of~$r$, meaning $B$ delivers~$2$ pebbles to~$v$.
+
+If $v=x$, then we claim $B(x)\ge 2$: otherwise every vertex of $G$ holds at most~$1$ pebble, so no legal move is possible at all, contradicting delivery of~$2$ to~$x$. Thus $U=2e_x\le B$ has $U(x)=2$ (even) and delivers~$1$ pebble to~$r$ in a single move along $xr$.
+
+If $v\ne x$, split the delivery of~$2$ pebbles to~$v$ into two disjoint subconfigurations $X,Y$ with $X+Y\le B$, each solving $(v,1)$. Since $|X|\ge 1$ and $|Y|\ge 1$, both have strictly smaller mass than~$B$, and both inherit $X(u)\le 1$, $Y(u)\le 1$ for all $u\ne x$. Applying the induction hypothesis to $(X,v)$ and $(Y,v)$ produces $U_1\le X$ and $U_2\le Y$ with $U_1(x)$ and $U_2(x)$ both even, each solving $(v,1)$. Then $U=U_1+U_2\le B$ has $U(x)=U_1(x)+U_2(x)$ even, delivers~$2$ pebbles to~$v$, and sends~$1$ pebble to~$r$ along $vr$.
+
+For~(2), suppose $B+e_x$ solved $(r,1)$. Since $(B+e_x)(v)=B(v)\le 1$ for all $v\ne x$, part~(1) supplies $U\le B+e_x$ with $U(x)$ even solving $(r,1)$. Because $B(x)$ is even, $(B+e_x)(x)=B(x)+1$ is odd, so $U(x)\le B(x)$ and hence $U\le B$. By monotonicity, $B$ would solve $(r,1)$, a contradiction.
+\end{proof}
+
+\begin{theorem}[General prism donor-obstruction theorem]\label{thm:blocked}
+Let $G$ be a finite connected simple graph, $r\in V(G)$, and $p\ge \pi(G,r)$. Let $C$ be a configuration on $G\cart K_2$ of mass $2p$ that fails to solve $((r,0),1)$, with layers $A=C_0$ and $B=C_1$. Then:
+\begin{enumerate}
+\item $A(r)=0$, $B$ is an odd-$2$PP failure at price~$p$, and for \emph{every} configuration $E$ reachable from~$B$ by arbitrarily many unrestricted legal moves in~$G$, the receiver $A+\lfloor E/2\rfloor$ fails to solve $(r,1)$;
+\item $G$ fails $\mathrm{ZL2PP}$, $\mathrm{PZL2PP}$, every $k$-step bounded $\mathrm{PZL2PP}$, rooted odd-$2$PP, and standard rooted $2$PP at $(r,p)$, while $\pi(G\cart K_2,(r,0))\ge 2p+1$;
+\item if in addition $C$ has at most one pebble on every site except a single vertex $(x,1)\ne (r,0)$ where $C(x,1)$ is even, then $\pi(G\cart K_2,(r,0))\ge 2p+2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), failure on $((r,0),1)$ forces $A(r)=0$. If $B\to^* E$ in $G$, lifting this play to layer~$1$ of $G\cart K_2$ and sweeping every pair from~$E$ across to layer~$0$ produces at least $A+\lfloor E/2\rfloor$ on layer~$0$; hence $A+\lfloor E/2\rfloor$ cannot solve $(r,1)$. In particular, taking $E=B$ and using $p\ge \pi(G,r)$ gives $|A|+P(B)<p$; combined with $|A|+|B|=2p$ and $|B|=2P(B)+\odd(B)$, this yields $|B|+\odd(B)>2p$. Moreover, $B$ cannot deliver~$2$ to~$r$ (else crossing one pair wins $((r,0),1)$), so $B$ is an odd-$2$PP failure at price~$p$.
+
+Part~(2) follows immediately from~(1) and the zero-loss hierarchy of Paper~D~\cite{paperD}: any $\mathrm{PZL2PP}$ or $k$-step $\mathrm{PZL2PP}$ repair would produce a reachable $E$ (even zero-loss) such that $A+\lfloor E/2\rfloor$ solves $(r,1)$, contradicting~(1). Part~(3) follows immediately by applying Lemma~\ref{lem:solepile}(2) to $G\cart K_2$ with target $(r,0)$ and sole pile $(x,1)$.
+\end{proof}
+
+\begin{corollary}[Application to Gu's construction and parameter rescaling]\label{cor:gu}
+\leavevmode
+\begin{enumerate}
+\item \emph{Direct translation of Gu~\cite{gu2026} ($D=10^{32}$).} On $H_{\mathrm{Gu}}$ with target~$s$ and $Q=2^{10^{32}}$, we have $\pi(H_{\mathrm{Gu}},s)=\pi(H_{\mathrm{Gu}})=Q$. Gu's losing board $C_0$ places $1$ pebble on each site of $R\cup Z$ ($|R|=y=10^{20}$, $|Z|=n-40=10^{29}-40$) in layer~$0$, and $2Q-2r$ (even, $r=n+y-20$) at~$x$ plus $1$ on each site of $P\cup R$ ($|P|=n$) in layer~$1$. Then $|C_0|=2Q$, $|B|+\odd(B)=2Q+40$ (half-deficit~$20$), Theorem~\ref{thm:blocked} applies directly, and
+\[
+ \pi(H_{\mathrm{Gu}}\cart K_2,(s,0))\ge 2Q+2,\qquad
+ \beta^*\ge 1+\frac{1}{2^{10^{32}}}.
+\]
+\item \emph{Rescaled parameter instance ($D=10^{18}$).} Retaining Gu's graph architecture and $m=20$, $t=10$, put
+\[
+ y=10^9,\qquad n=10^8 y=10^{17},\qquad L=5n=5\cdot 10^{17},\qquad D=2L=10^{18},\qquad Q'=2^{10^{18}}.
+\]
+Let $K=2^n$ and $R=2^y$. Since $D\le R$, the gate count is at most $K^2 R$ and the lower-line count is at most $2K+K^2$, giving $|V|\le 9K^2R^2$ and hence
+\[
+ 3|V|^2 \le 243\cdot 2^{4n+4y} < 2^{8+4n+4y} \le 2^{L-1},
+\]
+verifying the small-order condition together with $2L\le D$ and $L-1\le D-L$. In Gu's row-selection problem, let $J$ be the set of active rows (with $|J|\le y$ and each row degree $k_q\ge 2$), let $U$ be the set of empty columns, and for any $I\subseteq J$ let $T(I)=\sum_{q\in I}k_q$ and let $w(I)$ be the number of columns in~$U$ hit by a marked entry of~$I$. The goal is to select $I\subseteq J$ with $|I|\le c:=0.36y$ such that
+\[
+ F(I):=3.999\,T(I)-3|I|-w(I)-\max\bigl(0,\,|I|-|U|+w(I)\bigr) \;\ge\; T(J)-|J|.
+\]
+Since $w(I)\le \min(T(I),|U|)$, every subset $I\subseteq J$ satisfies the baseline bound $F(I)\ge 2.999\,T(I)-4|I|$. We handle three exhaustive regimes:
+\begin{itemize}
+\item \emph{Case~1 ($|J|\le 0.36y$).} Take $I=J$. Since $T(J)\ge 2|J|$, we have $F(J)\ge 2.999\,T(J)-4|J|=(T(J)-|J|)+(1.999\,T(J)-3|J|)\ge T(J)-|J|$.
+\item \emph{Case~2 ($|J|>0.36y$ and $T(J)-|J|\ge 10y$).} Choose $I\subseteq J$ of size $|I|=c=0.36y$ maximizing average degree $T(I)/c\ge T(J)/|J|$, so $|J|(T(I)-c)\ge c(T(J)-|J|)$. Using $T(I)\ge 2c>c$ and $|J|\le y$ yields $T(I)-c\ge 0.36(T(J)-|J|)$, whence
+\[
+ F(I)\ge 2.999(T(I)-c)-1.001c \ge 1.07964(T(J)-|J|)-0.36036y \ge T(J)-|J|.
+\]
+\item \emph{Case~3 ($|J|>0.36y$ and $T(J)-|J|<10y$).} Here $|J|\le y$ forces $T(J)<11y$. Separating the exceptional set $B\subseteq J$ of all rows of degree $k_q>2000$ together with all rows whose degree occurs fewer than $2000$ times in~$J$ gives $|B|\le 2001\cdot 2000+\lfloor 11y/2001\rfloor=9{,}499{,}251<9{,}600{,}000$, leaving $|S|=|J\setminus B|>0.36y-9{,}600{,}000=350{,}400{,}000\ge 350{,}000{,}000$. Applying Gu's stratified averaging lemma on~$S$ (where every nonempty degree class has size $\ge 2000$, so the selected fraction per class lies in $[0.349,0.35]$) produces $I\subseteq S$ with $2w(I)\le |U|+0.175\,T(S)$ satisfying both branch bounds
+\begin{align*}
+ 2.999\,T(I)-3|I| &\ge 0.349(2.999\,T-3s)-2001 \ge T-s+1.002|B|,\\
+ 3.999\,T(I)-4|I|+|U|-2w(I) &\ge 0.349(3.999\,T-4s)-0.175\,T-2001\\
+ &\ge T-s+1.002|B|
+\end{align*}
+for all $T=T(S)\ge 2s$ ($s=|S|$), hence $F(I)\ge T(S)-|S|+1.002|B|$. Adjoining all of~$B$ increases $F$ by at least $1.999k_q-4\ge k_q-1-1.002$ per row $q\in B$ ($k_q\ge 2$), giving $F(I\cup B)\ge T(J)-|J|$ while keeping $|I\cup B|\le 0.35y+9{,}600{,}000\le 0.36y$.
+\end{itemize}
+Applying Theorem~\ref{thm:blocked} to the rescaled board yields $\pi(H'\cart K_2,(s,0))\ge 2Q'+2$ and
+\[
+ \beta^*\ge 1+\frac{1}{2^{10^{18}}}.
+\]
+\end{enumerate}
+\end{corollary}
+
+The exact arithmetic of both parameter sets (including the vertex bound $243<256$, $|B|_{\max}=9{,}499{,}251\le 9{,}600{,}000$, $s_{\min}=350{,}400{,}000$, both branch margins at $T=2s_{\min}$, and half-deficit~$20$) is independently confirmed by \texttt{verify.py}. Note the toolchain distinction: Theorem~\ref{thm:blocked} and Lemma~\ref{lem:solepile} are pure Core Lean~4.34.1 (zero Mathlib), whereas Corollary~\ref{cor:gu}(1)--(2) rely on Gu's upstream Mathlib construction and were replayed separately in Lean~4.37.0-rc1 over Mathlib.
+
+\section{The open universal constant}\label{sec:open}
+
+We close by framing the remaining quantitative question explicitly.
+
+\begin{problem}[Exact universal Cartesian product ratio]\label{prob:beta}
+Determine the exact value of
+\[
+ \beta^* = \sup_{G,H} \frac{\pi(G\cart H)}{\pi(G)\pi(H)},
+\]
+taken over all pairs of nonempty finite connected simple graphs $G,H$.
+\end{problem}
+
+Combining Corollary~\ref{cor:gu}(2) and Theorem~\ref{thm:envelope} gives the currently proved enclosure
+\[
+ 1 + 2^{-10^{18}} \le \beta^* \le 2.
+\]
+Even the qualitative question of whether $\beta^*=2$ or $\beta^*<2$ remains completely open. By Theorem~\ref{thm:ordergap}(2), any sequence of pairs achieving ratios tending to~$2$ must be asymptotically Class~0 in both factors ($|G_m|/\pi(G_m)\to 1$ and $|H_m|/\pi(H_m)\to 1$); by Theorem~\ref{thm:even74}(2), any losing board of mass above $\frac{7}{4}pq$ must carry substantial odd-pile mass; and by Theorem~\ref{thm:disjoint95}(2), any losing board of mass above $\frac{9}{5}pq$ (with $|H|\ge 2$) must place positive mass inside the intersection of rich $G$-fibres and rich $H$-fibres. Meanwhile, all connected graphs satisfy $\pi(G\cart K_2)<\frac{5}{2}\pi(G)$ (Theorem~\ref{thm:prism54}), so beating ratio $5/4$ requires factors other than $K_2$, and beating ratio $39/20$ requires both factors to have diameter at least~$4$ (Theorem~\ref{thm:diam3}).
+
+\verification{The self-contained Core Lean~4.34.1 verification package accompanying this paper (\texttt{lean/}, 142 modules including \texttt{PaperOAudit.lean}, zero Mathlib imports, zero \texttt{sorry}, zero custom axioms) covers Sections~\ref{sec:universal}--\ref{sec:lower} and the project-only results of Section~\ref{sec:gu} (Lemma~\ref{lem:solepile} and Theorem~\ref{thm:blocked}). A clean Core Lean~4.34.1 build compiled all 142 modules, verified all 76 \texttt{\#print axioms} reports strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}, and passed fresh kernel replay (\texttt{leanchecker --fresh -v PaperOAudit}). Corollary~\ref{cor:gu}(1)--(2) use Qiyuan Gu's Apache~2.0 licensed Mathlib construction~\cite{gu2026} (kept strictly outside our Core Lean package) and were separately replayed under Lean~4.37.0-rc1 with Mathlib (3,281 declarations in 40 modules for the original $D=10^{32}$ instance; 3,284 declarations in 40 modules for the rescaled $D=10^{18}$ instance). The standalone read-only Python script \texttt{verify.py} confirms the 142-module import closure, zero non-Core imports and zero forbidden tokens, bounded numerical sweeps of the rational ratio inequalities together with exact threshold-boundary checks ($p=5$ vs.\ $p=6$, $p=15$ vs.\ $p=16$, $2n\le p+13$, $P=19$ vs.\ $P=20$, and \texttt{LastCompare} exponent inequalities at sampled $S\le 16385$), and the exact rational arithmetic of both Gu parameter sets.}
+\begingroup\small\raggedright
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

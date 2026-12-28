@@ -1,0 +1,444 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Eventual Linearity with an Explicit Threshold and Products of Fixed Graphs},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Eventual Linearity with an Explicit Threshold\\and Products of Fixed Graphs}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Fix any two finite nonempty connected simple graphs $G$ and $H$. We prove that there are only finitely many positive integer pairs $(s,t)$ violating the $(s,t)$-pebbling product inequality $\pi_{st}(G\cart H)\le \pi_s(G)\pi_t(H)$: in fact, there exist thresholds $S$ and $T$ such that the inequality holds whenever $s\ge S$ \emph{or} $t\ge T$. This answers in the negative the unbounded-demand question raised at the end of Paper~A, contrasting sharply with constructions for Graham's conjecture and its $(s,t)$-variants in which the graph varies with the finite demand window. The proof combines a characterization of equality in the diameter bound $\pi_s(G)=s2^{\operatorname{diam}(G)}$ with eventual exact linearity of $t$-pebbling numbers.
+
+Hoffmann, Matou\v{s}ek, Okamoto, and Zumstein (2011) proved that $\pi_t(G)$ is eventually linear in~$t$ (including for edge-weighted graphs) and asked for explicit control of the onset. For ordinary unweighted pebbling on an $n$-vertex connected graph of diameter~$d$, we establish the explicit onset $t\ge 3n^2$ for exact growth $\pi_{t+k}(G)=\pi_t(G)+k2^d$ ($k\ge 0$), together with a single persistent worst root, source, and losing board certifying all subsequent prices (and the analogous rooted statement using eccentricity). Using a separate block-exchange and reverse-cancellation argument, we establish a uniform onset $T=n(nH+2nQ)+2=3n^2(n+1)Q+2$ (where $Q=2^d$ and $H=(3n+1)Q$) valid simultaneously for all nonzero repeated demand patterns $tD$, and prove that the eventual additive offset $\pi(G,tD)-tW_G(D)$ depends only on $\supp(D)$ and the set of maximizing source vertices. Finally, we prove exact linear tails for scaled tensor demands $k(B\otimes E)$ on Cartesian products, yielding slope $W_G(B)W_H(E)$. All main theorems are formalized in zero-dependency Core Lean~4.34.1.
+\end{abstract}
+
+\section{Introduction and main results}
+Let $G=(V,E)$ be a finite, nonempty, connected, simple undirected graph of order $n=|V|$. A \emph{configuration} (or \emph{board}) on~$G$ is a function $C\colon V\to\mathbb{Z}_{\ge 0}$, with \emph{mass} $|C|=\sum_{v\in V}C(v)$ and \emph{support} $\supp(C)=\{v\in V : C(v)>0\}$. A \emph{pebbling move} along an edge $uv\in E$ is legal when $C(u)\ge 2$; it subtracts~$2$ from $C(u)$ and adds~$1$ to $C(v)$, leaving all other entries unchanged. No direction, shortest-path, or acyclicity restriction is placed on move sequences. A configuration $C$ \emph{solves} (or \emph{covers}) a \emph{demand} $D\colon V\to\mathbb{Z}_{\ge 0}$ if some finite (possibly empty) sequence of legal moves transforms $C$ into a configuration $C'$ with $C'(v)\ge D(v)$ for every $v\in V$. Let $\pi(G,D)$ denote the least integer $m\ge 0$ such that every configuration of mass at least~$m$ solves~$D$. Since surplus pebbles may be left untouched, solvability is monotone under pointwise increases of~$C$.
+
+Write $e_v$ for the unit demand at~$v$. For integers $t\ge 0$ and vertices $y\in V$, define the \emph{rooted $t$-pebbling number} $\pi_t(G,y)=\pi(G,te_y)$ and the \emph{global $t$-pebbling number} $\pi_t(G)=\max_{y\in V}\pi_t(G,y)$. Write $d_G(x,y)$ for graph distance and $c_G(x,y)=2^{d_G(x,y)}$ for the single-pebble delivery cost from~$x$ to~$y$. For any demand $D$ on~$G$ and source $x\in V$, define the \emph{source bill} and \emph{maximum bill} (or \emph{slope})
+\[
+  W_G(D,x)=\sum_{y\in V} D(y)\,2^{d_G(x,y)},\qquad
+  W_G(D)=\max_{x\in V} W_G(D,x).
+\]
+For graphs $G=(V_G,E_G)$ and $H=(V_H,E_H)$, their \emph{Cartesian product} $G\cart H$ has vertex set $V_G\times V_H$, with $(u_1,v_1)$ adjacent to $(u_2,v_2)$ iff either $u_1=u_2$ and $v_1v_2\in E_H$, or $v_1=v_2$ and $u_1u_2\in E_G$. Given demands $B$ on~$G$ and $E$ on~$H$, define their \emph{tensor demand} $(B\otimes E)(u,v)=B(u)E(v)$ on $G\cart H$. Note that all results allow diameter~$0$ (the one-vertex graph $K_1$, where $2^0=1$).
+
+\smallskip
+\noindent\textbf{Context and prior work.}
+Graham's pebbling conjecture (posed in Chung~\cite{chung1989}) asked whether $\pi(G\cart H)\le\pi(G)\pi(H)$ for all finite connected graphs $G,H$, and Herscovici, Hester, and Hurlbert~\cite{hhh2012} extended this to the $(s,t)$-pebbling inequality $\pi_{st}(G\cart H)\le \pi_s(G)\pi_t(H)$. Paper~A~\cite{paperA} disproved both by constructing, for any finite cap~$N$ and additive margin~$R$, a finite connected bipartite graph $J=J(N,R)$ such that $\pi_{st}(J\cart J)>\pi_s(J)\pi_t(J)+R$ for all positive $s,t$ with $st\le N$. Companion constructions with the global two-pebbling property or the Class~0 property likewise choose the graph depending on the finite window $(N,R)$. The second closing open question of Paper~A~\cite{paperA} asks whether there exists a \emph{single} finite connected graph $J$ violating $\pi_{st}(J\cart J)\le \pi_s(J)\pi_t(J)$ for infinitely many pairs $(s,t)$ (or for all sufficiently large $s,t$). Theorem~\ref{thm:fixed-rect} answers this question completely in the negative, even for two distinct fixed factors.
+
+For single-graph growth, Hoffmann, Matou\v{s}ek, Okamoto, and Zumstein~\cite{hmoz2011} proved that $\pi_t(G)$ is eventually linear in~$t$ (including in the edge-weighted model) and explicitly asked for control of the onset threshold; see also~\cite{hhh2011} for background on $t$-pebbling and fractional pebbling. Theorem~\ref{thm:stack-onset} supplies an explicit quadratic onset $t\ge 3n^2$ in the ordinary unweighted model, while Theorem~\ref{thm:mixed-tail} gives a uniform onset for arbitrary repeated demand patterns.
+
+\begin{theorem}[Fixed-factor Cartesian products]\label{thm:fixed-rect}
+Let $G$ and $H$ be fixed finite nonempty connected graphs. There exist integers $S,T\ge 0$ such that for all integers $s,t\ge 1$ with $s\ge S$ \emph{or} $t\ge T$,
+\[
+  \pi_{st}(G\cart H)\le \pi_s(G)\,\pi_t(H).
+\]
+In particular, with $M=ST+1$, the inequality holds for all $s,t\ge 1$ satisfying $st\ge M$, and no single finite connected graph $G$ violates $\pi_{st}(G\cart G)\le\pi_s(G)\pi_t(G)$ for arbitrarily large~$st$.
+\end{theorem}
+
+Note that in Theorem~\ref{thm:fixed-rect} the smaller demand may remain~$1$: for every fixed $(G,H)$, all violating positive pairs $(s,t)$ lie inside the finite rectangle $\{1,\dots,S-1\}\times\{1,\dots,T-1\}$. The thresholds $S$ and $T$ depend on both $G$ and $H$; no bound uniform over all graphs is asserted.
+
+A key ingredient is a structural characterization of graphs achieving exact equality in the diameter lower bound $\pi_s(G)\ge s2^{\operatorname{diam}(G)}$. Say that a connected graph $G$ of diameter~$D$ has the \emph{interval property} if for every pair of vertices $x,a$ with $d_G(x,a)=D$ and every vertex $i\in V(G)$, one has $d_G(x,i)+d_G(i,a)=D$ (that is, every vertex lies on some shortest $x$--$a$ path, where the path may depend on~$i$).
+
+\begin{theorem}[Equality in the diameter bound]\label{thm:interval-eq}
+Let $G$ be a finite nonempty connected graph of diameter~$D$. The following are equivalent:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(i)}] There exists an integer $s\ge 1$ such that $\pi_s(G)=s2^D$.
+  \item[\textup{(ii)}] $G$ has the interval property.
+  \item[\textup{(iii)}] $\pi_k(G)=k2^D$ for all sufficiently large integers~$k$.
+\end{enumerate}
+Moreover, for any finite nonempty connected graphs $G,H$ of diameters $D,E$, the product $G\cart H$ has the interval property (with diameter $D+E$) if and only if both $G$ and $H$ do. Consequently, $\pi_r(G\cart H)=r2^{D+E}$ for some $r\ge 1$ if and only if $\pi_s(G)=s2^D$ for some $s\ge 1$ and $\pi_t(H)=t2^E$ for some $t\ge 1$.
+\end{theorem}
+
+\begin{theorem}[Explicit onset for stacked pebbling]\label{thm:stack-onset}
+Let $G$ be a finite nonempty connected graph of order~$n$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Rooted form.} For any vertex $y\in V(G)$ of eccentricity~$m$ (so $d_G(x,y)\le m$ for all $x$ with equality for some~$x$) and all integers $t\ge 3n^2$ and $k\ge 0$,
+  \[
+    \pi_{t+k}(G,y)=\pi_t(G,y)+k2^m.
+  \]
+  \item[\textup{(b)}] \emph{Global form with persistent witness.} If $G$ has diameter~$d$, then for every integer $t\ge 3n^2$ there exist a root $y\in V(G)$, a source $x\in V(G)$ with $d_G(x,y)=d$, and a configuration $C$ of mass $|C|=\pi_t(G)-1$ such that for all integers $k\ge 0$, the configuration $C+k2^d e_x$ fails to deliver $t+k$ pebbles to~$y$, and
+  \[
+    \pi_{t+k}(G,y)=\pi_{t+k}(G)=\pi_t(G)+k2^d.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Uniform onset and offset invariance for mixed demands]\label{thm:mixed-tail}
+Let $G$ be a finite nonempty connected graph of order~$n$ and diameter~$d$. Put $Q=2^d$, $H=(3n+1)Q$, and
+\[
+  T=n(nH+2nQ)+2=3n^2(n+1)Q+2.
+\]
+Let $D\colon V(G)\to\mathbb{Z}_{\ge 0}$ be any nonzero demand, and let $t\ge T$. Then there exist a maximizing source $x\in V(G)$ (with $W_G(D,x)=W_G(D)$) and a configuration $C$ of mass $|C|=\pi(G,tD)-1$ such that for every demand $F\colon V(G)\to\mathbb{Z}_{\ge 0}$ with $\supp(F)\subseteq\supp(D)$, the configuration $C+W_G(F,x)e_x$ fails to solve $tD+F$. In particular:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] For every integer $k\ge 0$, $\pi(G,(t+k)D)=\pi(G,tD)+kW_G(D)$.
+  \item[\textup{(b)}] The eventual additive offset $\gamma_G(D)=\pi(G,tD)-tW_G(D)$ (independent of $t\ge T$) is identical for any two nonzero demands $D,E$ having the same support $\supp(D)=\supp(E)$ and the same set of maximizing sources (that is, $W_G(D,v)=W_G(D)\iff W_G(E,v)=W_G(E)$ for all $v\in V(G)$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Exact linear tails for scaled tensor demands]\label{thm:tensor-slope}
+Let $G$ and $H$ be finite nonempty connected graphs of diameters $D$ and~$E$, and let $B,E'$ be demands on $G,H$ respectively. There exist integers $K,c\ge 0$ such that for all integers $k\ge K$,
+\[
+  \pi\bigl(G\cart H,\,k(B\otimes E')\bigr)=k\,W_G(B)\,W_H(E')+c.
+\]
+In particular, $\lim_{k\to\infty}\pi(G\cart H,k(B\otimes E'))/k=W_G(B)W_H(E')$, and for stacked demands there exist $K',c'\ge 0$ such that $\pi_k(G\cart H)=k2^D2^E+c'$ for all $k\ge K'$.
+\end{theorem}
+
+No claim is made that the constant terms $c$ in Theorem~\ref{thm:tensor-slope} factor or multiply, nor that the asymptotic slope implies a one-pebble product inequality.
+
+\smallskip
+\noindent\textbf{Proof roadmap.}
+Section~2 derives the basic price windows, the qualitative eventual-linearity mechanism, and Theorem~\ref{thm:tensor-slope}. Section~3 introduces sparse move tables and halving-trail removal to prove Theorem~\ref{thm:stack-onset}. Section~4 develops large-pile block exchange and reverse cancellation to prove Theorem~\ref{thm:mixed-tail}. Section~5 proves the interval characterization (Theorem~\ref{thm:interval-eq}), the fibre-reserve product estimate, and Theorem~\ref{thm:fixed-rect}. Section~6 records concluding remarks, including a separate unformalized weighted extension and open questions.
+
+\section{Price windows, exact tails, and tensor slopes}
+Along a shortest path of length $d_G(x,y)$, a single pile of $2^{d_G(x,y)}$ pebbles at~$x$ delivers one pebble to~$y$ by repeated halving. Superimposing such plays on disjoint subconfigurations shows that a single pile of size at least $W_G(D,x)$ at~$x$ solves~$D$.
+
+\begin{lemma}[Reserve allocation and price window]\label{lem:window}
+Let $G$ be a finite connected graph of order~$n$ and diameter~$d$, and set $Q=2^d$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] For any positive integer vertex costs $c(x,y)$ such that $c(x,y)e_x$ delivers $e_y$, any reserve function $R\colon V(G)\to\mathbb{Z}_{\ge 0}$, and any demand $D$ satisfying $c(x,y)\le R(x)+1$ whenever $D(y)>0$, every configuration $C$ with $|C|\ge |R|+\max_{x\in V}\sum_y D(y)c(x,y)$ solves~$D$.
+  \item[\textup{(b)}] For every demand $D$ and every integer $k\ge 0$,
+  \[
+    kW_G(D)\le \pi(G,kD)\le kW_G(D)+n(Q-1).
+  \]
+  In particular, for stacked demands, $k2^d\le \pi_k(G)\le k2^d+n(2^d-1)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Call a vertex $x$ \emph{active} if $C(x)>R(x)$. We induct on $|D|$. If $|D|=0$ there is nothing to prove. Otherwise pick $y\in\supp(D)$ and set $D'=D-e_y$. Since $|C|>|R|$, some vertex is active (otherwise $C\le R$ pointwise, contradicting $|C|>|R|$). Choose an active vertex $x$ minimizing $c(x,y)$. Then $C(x)\ge R(x)+1\ge c(x,y)$, so we may set aside $c(x,y)$ pebbles at~$x$ to deliver one pebble to~$y$, leaving $C'=C-c(x,y)e_x$. For every vertex $z$ still active under~$C'$ (hence also active under~$C$), minimality gives $c(x,y)\le c(z,y)$, so
+\[
+  |C'|=|C|-c(x,y)\ge |R|+\sum_u D(u)c(z,u)-c(z,y)=|R|+\sum_u D'(u)c(z,u).
+\]
+By induction $C'$ solves~$D'$, and combining with the reserved delivery solves~$D$.
+
+(b) For the lower bound, fix any $x\in V(G)$ and consider the configuration $C=\bigl(W_G(D,x)-1\bigr)e_x$. Under the vertex weight $w(u)=2^{d_G(x,u)}$, the triangle inequality gives $d_G(x,v)\le d_G(x,u)+1$ for every edge $uv\in E(G)$, so $w(v)\le 2w(u)$ and no legal move increases the total load $\sum_u C(u)w(u)$. Since $w(x)=1$, any configuration reachable from~$C$ has load at most $W_G(D,x)-1$, whereas solving~$D$ requires load at least $W_G(D,x)$. Maximizing over~$x$ gives $\pi(G,D)\ge W_G(D)$, and applying this to $kD$ yields $kW_G(D)=W_G(kD)\le \pi(G,kD)$. For the upper bound, apply~(a) to $kD$ with $c(x,y)=2^{d_G(x,y)}$ and constant reserve $R(x)=Q-1$, noting $|R|=n(Q-1)$. For stacked demands, pick a diametric pair $(x,y)$ to get $k2^d\le \pi_k(G,y)\le\pi_k(G)$, and note $W_G(ke_y)\le k2^d$ for every root~$y$.
+\end{proof}
+
+\begin{lemma}[Qualitative exact linear tail]\label{lem:lin-tail}
+Let $f\colon\mathbb{Z}_{\ge 0}\to\mathbb{Z}_{\ge 0}$ and $m,n_0\in\mathbb{Z}_{\ge 0}$ satisfy $km\le f(k)$ for all $k\ge 0$ and $f(k+1)\le f(k)+m$ for all $k\ge n_0$. Then there exist $K\ge n_0$ and $c\ge 0$ such that $f(k)\ge km+c$ for all $k\ge n_0$ and $f(k)=km+c$ for all $k\ge K$. In particular, for any demand $D$ on a connected graph $G$ of order~$n$ (and likewise for $\pi_k(G)$ with slope $2^d$),
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] If $\pi(G,A)\le a$ and $nW_G(E)\le a$, then $\pi(G,A+E)\le a+W_G(E)$.
+  \item[\textup{(b)}] There exist $K\ge n$ and $c\ge 0$ such that $\pi(G,kD)=kW_G(D)+c$ for all $k\ge K$, and similarly $K',c'\ge 0$ with $\pi_k(G)=k2^d+c'$ for all $k\ge K'$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Let $c=\min\{f(k)-km : k\ge n_0\}$, attained at some $K\ge n_0$. Then $f(k)\ge km+c$ for all $k\ge n_0$, and by induction on $j\ge 0$ we get $f(K+j)\le f(K)+jm=(K+j)m+c$, forcing equality.
+
+For~(a), if $E=0$ this is trivial. If $E\neq 0$ then $W_G(E)\ge 1$, so any board $C$ of mass at least $a+W_G(E)>nW_G(E)$ contains some vertex $x$ with $C(x)\ge W_G(E)$ by averaging. Removing $W_G(E)$ pebbles from~$x$ leaves mass at least~$a$ (solving~$A$), while the removed pile solves~$E$. For~(b), Lemma~\ref{lem:window}(b) gives $kW_G(D)\le \pi(G,kD)$; for $k\ge n$ we have $nW_G(D)\le kW_G(D)\le \pi(G,kD)$, so~(a) yields $\pi(G,(k+1)D)\le \pi(G,kD)+W_G(D)$. Apply the first claim. For $\pi_k(G)$, the same step holds at every target~$y$ since $W_G(e_y)\le 2^d$ and $n2^d\le k2^d\le \pi_k(G)$ for $k\ge n$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tensor-slope}]
+Cartesian-product walks project to pairs of walks in $G$ and $H$, and conversely walks of lengths $i$ in~$G$ and $j$ in~$H$ combine to a walk of length $i+j$ in $G\cart H$. Thus $d_{G\cart H}((u,v),(u',v'))=d_G(u,u')+d_H(v,v')$ and $\operatorname{diam}(G\cart H)=D+E$. Consequently, for any demands $B$ on~$G$ and $E'$ on~$H$ and any vertex $(u,v)\in V(G)\times V(H)$,
+\[
+  W_{G\cart H}(B\otimes E',(u,v))
+  =\sum_{u',v'} B(u')E'(v')\,2^{d_G(u,u')+d_H(v,v')}
+  =W_G(B,u)\,W_H(E',v).
+\]
+Because $u$ and $v$ range independently over the nonempty sets $V(G)$ and $V(H)$, taking the maximum gives $W_{G\cart H}(B\otimes E')=W_G(B)W_H(E')$. Applying Lemma~\ref{lem:lin-tail}(b) to $B\otimes E'$ (and to stacked demands on $G\cart H$, whose diameter is $D+E$ with $2^{D+E}=2^D2^E$) yields both conclusions.
+\end{proof}
+
+\section{Sparse move tables and explicit stacked onset}
+Throughout this section, $G=(V,E)$ is a finite nonempty connected graph of order~$n$. A \emph{move table} is a function $F\colon V\times V\to\mathbb{Z}_{\ge 0}$ supported on directed edges ($F(u,v)>0\implies uv\in E$). Write
+\[
+  O_F(u)=\sum_{v\in V}F(u,v),\qquad I_F(v)=\sum_{u\in V}F(u,v),
+\]
+$|F|=\sum_{u\in V}O_F(u)$ for the total number of moves, and $\operatorname{width}(F)=|\{(u,v)\in V\times V : F(u,v)>0\}|$ for the number of positive entries. Say that $F$ \emph{pays} a demand~$D$ from a board~$B$ if
+\begin{equation}\label{eq:table-bal}
+  2O_F(u)+D(u)\le B(u)+I_F(u)\qquad\text{for every }u\in V.
+\end{equation}
+
+\begin{lemma}[Move-table equivalence]\label{lem:move-table}
+A board $B$ solves a demand $D$ on~$G$ if and only if there exists a legal move table $F$ paying $D$ from~$B$.
+\end{lemma}
+\begin{proof}
+Given a legal play from $B$ to $B'\ge D$, let $F(u,v)$ count the moves made from~$u$ to~$v$; induction on the number of moves gives~\eqref{eq:table-bal}. Conversely, given $F$ satisfying~\eqref{eq:table-bal}, induct on $|F|$. If some directed edge $(u,v)$ has $F(u,v)>0$ and $B(u)\ge 2$, execute one move $u\to v$ and decrement $F(u,v)$; this preserves~\eqref{eq:table-bal} and strictly decreases $|F|$. Otherwise every vertex $u$ with $O_F(u)>0$ has $B(u)\le 1$, so~\eqref{eq:table-bal} forces $O_F(u)\le I_F(u)$ for every $u\in V$. Since $\sum_u O_F(u)=\sum_u I_F(u)$, equality $O_F(u)=I_F(u)$ holds everywhere, whence $D(u)\le B(u)$ for all $u\in V$.
+\end{proof}
+
+Call a move table $F$ \emph{light} if no nonzero subtable $R\le F$ satisfies $O_R(u)=I_R(u)$ for all $u\in V$ (i.e., $F$ contains no directed circulation). Call $F$ \emph{rigid} if whenever two $\{0,1\}$-tables $P,N$ supported on $\supp(F)$ satisfy $O_P=O_N$ and $I_P=I_N$, we have $P\le N$ (and hence $P=N$).
+
+\begin{lemma}[Optimal sparse tables]\label{lem:sparse}
+If $B$ solves $D$, there exists a legal move table $F$ paying $D$ from $B$ that is both light and rigid. Every rigid table satisfies $\operatorname{width}(F)\le 2n$.
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:move-table}, choose a legal table $F$ paying $D$ from $B$ minimizing $|F|$, and among such tables minimizing $\operatorname{width}(F)$. If a nonzero circulation $R\le F$ existed, subtracting $R$ would preserve~\eqref{eq:table-bal} and strictly decrease $|F|$; thus $F$ is light. For rigidity, suppose $P,N\le\mathbf{1}_{\supp(F)}$ share the same row and column sums, yet $P(u,v)>N(u,v)$ for some $(u,v)$ (so $P(u,v)=1$, $N(u,v)=0$, and $F(u,v)>0$). Let $k=\min\{F(i,j) : P(i,j)>N(i,j)\}\ge 1$, attained at $(u,v)$, and put $H=F+kN-kP$. Every entry of $H$ is nonnegative, $H$ shares the exact row and column sums of $F$, $\supp(H)\subseteq\supp(F)$, and $H(u,v)=0<F(u,v)$, contradicting minimality of $\operatorname{width}(F)$.
+
+To bound $\operatorname{width}(F)$, suppose for contradiction that $\operatorname{width}(F)>2n$. View $\supp(F)$ as the edge set of a bipartite graph between rows~$V$ and columns~$V$. Choose a nonempty edge subset $L\subseteq\supp(F)$ and vertex subsets $A,B\subseteq V$ covering the left and right endpoints of~$L$ minimizing $|A|+|B|$ subject to $|A|+|B|<|L|$ (possible since $A=B=V$ works for $L=\supp(F)$). By minimality, every left endpoint of an edge in~$L$ has at least two incident edges in~$L$ (deleting a degree-$1$ row vertex and its unique edge preserves $|A|+|B|<|L|$), and symmetrically every right endpoint has at least two incident edges in~$L$.
+
+We now build by induction an alternating walk in~$L$ of length $n+1$ maintaining a vertex set $A'\subseteq V$, a current edge $(x,j)\in L$ with $x\notin A'$, and the invariant that for every $r\in A'$ there exist $\{0,1\}$-tables $P,N\le\mathbf{1}_{\supp(F)}$ with $O_P\le\mathbf{1}_{A'}$, $I_P=I_N$, $O_P+e_x=O_N+e_r$, and $N(x,j)>0$. (For $|A'|=0$, pick any $(x,j)\in L$.) At step $(x,j)$, pick $(x,c)\in L$ with $c\ne j$, and then pick $(z,c)\in L$ with $z\ne x$. We claim $z\notin A'$: otherwise the invariant for $r=z$ yields $(P,N)$ with $O_P(x)=0$ (as $x\notin A'$) and $O_N(z)=0$ (as $O_P(z)\le 1$ and $O_P(z)=O_N(z)+1$). Adding $(x,c)$ to $P$ and $(z,c)$ to $N$ keeps both resulting tables $P',N'$ inside $\mathbf{1}_{\supp(F)}$ and equates all row and column sums; applying rigidity to $(N',P')$ forces $N'(x,j)\le P'(x,j)$, contradicting $N'(x,j)\ge N(x,j)>0=P'(x,j)$ (since $c\ne j$ and $O_P(x)=0$). Thus $z\notin A'$, and we advance to $A''=A'\cup\{x\}$ and $(z,c)$ by appending $(x,c)$ to each existing $P$ and $(z,c)$ to each existing $N$ (and setting $P=e_{(x,c)}$, $N=e_{(z,c)}$ for $r=x$). After $n+1$ steps we get $|A'|=n+1>n$, impossible.
+\end{proof}
+
+Now fix $m\ge 0$ and set $Q=2^m$. Suppose a split board $C+A$ delivers $t$ pebbles to a root~$y$. A \emph{halving trail} from $C$ of size~$q=Q$ ending at $v$ with output~$k$ consists of a source $x$ with $C(x)\ge Q$ and a subtable $P\le F$ such that: (1) $2O_P(i)+ke_v(i)=Qe_x(i)+I_P(i)$ for all $i\in V$, and (2) for every directed edge $(u,j)$ with $P(u,j)>0$ there is a unit-flow suffix subtable $R\le P$ with $R(u,j)>0$ and $O_R+e_v=I_R+e_u$. Condition~(2) precludes $P(v,w)>0$ whenever $F$ is light (else $R$ would be a nonzero circulation in~$F$). Thus a trail ending at $u$ with output $2k$ ($k\ge 1$) extends along any edge $(u,v)$ with $F(u,v)\ge k$ by adding $ke_{(u,v)}$ to~$P$ (updating each suffix $R$ with one copy of $(u,v)$).
+
+\begin{lemma}[Single-pebble drop and prescribed-source removal]\label{lem:drop-distant}
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] If $B+e_v$ delivers $t$ pebbles to~$y$, then $B$ delivers $t-1$ pebbles to~$y$.
+  \item[\textup{(b)}] If $C+A$ delivers $t$ pebbles to~$y$, every vertex $x$ with $C(x)\ge Q$ satisfies $d_G(x,y)\ge m$, and $|C|+n>3nQ$, then there exists $x$ with $C(x)\ge Q$ such that $(C-Qe_x)+A$ delivers $t-1$ pebbles to~$y$.
+  \item[\textup{(c)}] In particular, if $C$ delivers $t$ pebbles to~$y$, $d_G(x,y)=m$, and $C(x)+n>3nQ$, then $C-Qe_x$ delivers $t-1$ pebbles to~$y$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Induct on~$t$ (trivial for $t\le 1$). For $t\ge 2$, split the delivery of $t=1+(t-1)$ pebbles from $B+e_v$ into disjoint subboards $X+Y\le B+e_v$ where $X$ delivers~$1$ pebble and $Y$ delivers $t-1$ pebbles to~$y$. If $Y\le B$, then $Y$ already delivers $t-1$ pebbles from~$B$. Otherwise $Y$ uses the extra pebble $e_v$, so $X\le B$ and $Y\le (B-X)+e_v$; by the induction hypothesis $B-X$ delivers $t-2$ pebbles to~$y$, and recombining with~$X$ delivers $1+(t-2)=t-1$ pebbles from~$B$.
+
+(b) Choose a legal, light, rigid table $F$ paying $te_y$ from $C+A$ (Lemma~\ref{lem:sparse}), so $\operatorname{width}(F)\le 2n$. Suppose for contradiction that no $x$ with $C(x)\ge Q$ allows $(C-Qe_x)+A$ to deliver $t-1$ to~$y$. Then for every halving trail $(x,P)$ ending at~$v$ with output~$k$, the balance~\eqref{eq:table-bal} at~$v$ must satisfy
+\begin{equation}\label{eq:tight-slack}
+  (C+A)(v)+I_F(v)+1 < 2O_F(v)+te_y(v)+k;
+\end{equation}
+otherwise subtracting $P$ from $F$, removing $Qe_x$ from~$C$, and inserting $e_v$ would give a valid table paying $te_y$ from $(C-Qe_x)+A+e_v$, and~(a) would yield a delivery of $t-1$ from $(C-Qe_x)+A$.
+
+For any halving trail $(x,P)$ of size~$Q$ ending at~$v$ with output~$k=2^j\mid Q$, define its \emph{step length} $i\ge 0$ by $2^i=Q/k$ (so $2^i\cdot 2^j=Q$). Multiplying the trail balance $2O_P(u)+ke_v(u)=Qe_x(u)+I_P(u)$ by $2^{d_G(x,u)}$ and summing over $u\in V$ uses $2\cdot 2^{d_G(x,u)}\ge 2^{d_G(x,w)}$ on every edge $(u,w)\in E$ (since $d_G(x,w)\le d_G(x,u)+1$) to cancel the flow terms, giving $k\cdot 2^{d_G(x,v)}\le Q$, i.e., $2^i=Q/k\ge 2^{d_G(x,v)}$. For each vertex $u\in V$, let $w(u)$ be the maximum of $2^i=Q/k$ over all halving trails in~$F$ from~$C$ ending at~$u$ with output $k=2^j\mid Q$, or $w(u)=0$ if no such trail exists. By~\eqref{eq:tight-slack} compared with~\eqref{eq:table-bal}, no trail can have output $k=1$ ($j=0$), so $2w(u)\le Q$ everywhere. Moreover, if every $x$ with $C(x)\ge Q$ satisfies $d_G(x,y)\ge m$, then any trail reaching~$y$ yields $w(y)\ge 2^{d_G(x,y)}\ge 2^m=Q$, contradicting $2w(y)\le Q$ (since $Q\ge 1$); hence $w(y)=0$.
+
+For every $u\in V$ with $w(u)>0$, multiplying~\eqref{eq:tight-slack} by $w(u)$ and using $w(u)k=Q$ and $w(u)\ge 1$ yields
+\begin{equation}\label{eq:vert-wt}
+  C(u)+w(u)I_F(u)+1 \le w(u)\bigl(2O_F(u)+te_y(u)\bigr)+Q.
+\end{equation}
+When $w(u)=0$, no length-$0$ trail starts at~$u$, so $C(u)<Q$ and~\eqref{eq:vert-wt} holds trivially. For every directed edge $(u,v)$, we claim
+\begin{equation}\label{eq:edge-wt}
+  2w(u)F(u,v)\le w(v)F(u,v)+Q\cdot\mathbf{1}[F(u,v)>0].
+\end{equation}
+If $F(u,v)=0$ or $w(u)=0$ this is immediate. If $w(u)>0$ and $F(u,v)\ge 1$, let $k=Q/w(u)=2^j$ with $j\ge 1$. If $F(u,v)\ge k/2$, extending the trail along $(u,v)$ gives $w(v)\ge 2w(u)$, so $2w(u)F(u,v)\le w(v)F(u,v)$. If $F(u,v)<k/2$, then $2w(u)F(u,v)<w(u)k=Q$.
+
+Summing~\eqref{eq:vert-wt} over all $u\in V$, applying~\eqref{eq:edge-wt} summed over all $(u,v)$ to bound $\sum_u 2w(u)O_F(u)\le\sum_v w(v)I_F(v)+Q\cdot\operatorname{width}(F)$, cancelling the common sum $\sum_u w(u)I_F(u)$, and using $w(y)=0$ and $\operatorname{width}(F)\le 2n$, we obtain
+\[
+  |C|+n \le Q\bigl(n+\operatorname{width}(F)\bigr)\le 3nQ,
+\]
+contradicting $|C|+n>3nQ$.
+
+(c) Apply~(b) to the split $C=C(x)e_x+(C-C(x)e_x)$. Any vertex $u$ with $C(x)e_x(u)\ge Q$ must equal~$x$ (since $Q\ge 1$), so $d_G(u,y)=m$ and the removal reduces $C(x)$ by~$Q$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:stack-onset}]
+We prove~(a) and~(b) together. Let $m$ be the eccentricity of a target~$y$ (so $d_G(x,y)\le m$ for all $x$ and some $x$ attains~$m$), and put $Q=2^m$. Let $t\ge 3n^2$ (note $t\ge 2n$ since $n\ge 1$), and let $C$ be any board of mass $|C|\ge tQ-1$ failing to deliver $t$ pebbles to~$y$.
+
+Since $tQ-1\ge 3n^2Q-1>n(3nQ-2)$, averaging yields a vertex $x\in V(G)$ with $C(x)\ge 3nQ-1$, i.e., $C(x)+1\ge 3nQ$. In particular $C(x)\ge nQ$ (as $nQ\ge 1$). We claim $d_G(x,y)=m$. If instead $d_G(x,y)<m$, then $2\cdot 2^{d_G(x,y)}\le Q$, so $2n\cdot 2^{d_G(x,y)}\le nQ$. Spending $nQ$ pebbles from~$x$ delivers $2n$ pebbles to~$y$. The remaining board has mass
+\[
+  |C|-nQ \ge tQ-1-nQ = (t-2n)Q+nQ-1 \ge (t-2n)Q+n(Q-1),
+\]
+which by Lemma~\ref{lem:window}(b) (applied with upper bound $d_G(z,y)\le m$) delivers the remaining $t-2n$ pebbles to~$y$, contradicting failure. Thus $d_G(x,y)=m$.
+
+By induction on $k\ge 0$, the board $C+kQe_x$ fails to deliver $t+k$ pebbles to~$y$: the base case $k=0$ is assumed, and if $C+(k+1)Qe_x$ delivered $t+k+1$ pebbles to~$y$, then since $C(x)+(k+1)Q+n\ge (3nQ-1)+Q+n>3nQ$, Lemma~\ref{lem:drop-distant}(c) would imply that $C+kQe_x$ delivers $t+k$ pebbles to~$y$, contradicting the induction hypothesis.
+
+For the matching upper bound, Lemma~\ref{lem:window}(b) gives $\pi_t(G,y)\ge tQ\ge nQ$ (and $\pi_t(G)\ge n2^d$ when $m=d$). Inducting on $k\ge 0$, at budget $\pi_t(G,y)+(k+1)Q>nQ$ some vertex holds at least $Q$ pebbles, which delivers one pebble to~$y$ while leaving budget $\pi_t(G,y)+kQ$ for the remaining $t+k$ deliveries. Combining the lower and upper bounds establishes~(a). For~(b), take a root~$y$ and losing board~$C$ of mass $\pi_t(G)-1$ at budget~$t$ (so $|C|\ge t2^d-1$ by Lemma~\ref{lem:window}(b)); the same $x$ at distance~$d$ from~$y$ yields $\pi_t(G)+k2^d\le \pi_{t+k}(G,y)\le\pi_{t+k}(G)\le \pi_t(G)+k2^d$ for all $k\ge 0$.
+\end{proof}
+
+\section{Uniform linearity and offset invariance for mixed demands}
+Throughout this section, $G=(V,E)$ is a finite nonempty connected graph of order~$n$ and diameter~$d$. Put $Q=2^d$ and $H=(3n+1)Q$, and recall $T=n(nH+2nQ)+2=3n^2(n+1)Q+2$. For every pair $x,y\in V$, let $b(x,y)=2^{d-d_G(x,y)}$, so $b(x,y)\cdot c_G(x,y)=Q$.
+
+\begin{lemma}[Large-pile block exchange]\label{lem:exchange}
+Let $E$ be a demand on $G$, let $A$ solve $E$, and let $x,z\in V$ satisfy $c_G(z,y)\le c_G(x,y)$ for every $y\in\supp(E)$. If $A(x)\ge nH+Q$, then $(A-Qe_x)+Qe_z$ also solves~$E$.
+\end{lemma}
+\begin{proof}
+First consider a single-target demand $E=te_y$. Set $b=b(x,y)$, so $bc_G(x,y)=Q$. Since $A(x)\ge H=3nQ+Q\ge 3nc_G(x,y)+bc_G(x,y)$, applying Lemma~\ref{lem:drop-distant}(c) $b$ times in succession (at distance $d_G(x,y)$) shows that $A-Qe_x$ delivers $(t-b)_+$ pebbles to~$y$. Meanwhile, since $bc_G(z,y)\le bc_G(x,y)=Q$, a pile of $Qe_z$ delivers $b$ pebbles to~$y$. Recombining yields a delivery of $t$ pebbles to~$y$ from $(A-Qe_x)+Qe_z$.
+
+For a general demand $E$, induct over a duplicate-free list $L$ containing $\supp(E)$ with hypothesis $A(x)\ge |L|H+Q$ (taking $L=V$ gives $|L|=n$). If $L$ is empty then $E=0$ is trivial. Otherwise let $L=y::L'$. If $E(y)=0$, apply the induction hypothesis to $L'$. If $E(y)>0$, split $A=A_1+A_2$ so that $A_1$ solves $E-E(y)e_y$ and $A_2$ delivers $E(y)$ to~$y$. If $A_2(x)\ge H$, apply the single-target case to $A_2$ and keep $A_1$ unchanged. Otherwise $A_2(x)<H$, so $A_1(x)\ge |L'|H+Q$; apply the induction hypothesis to $A_1$ on $L'$ and keep $A_2$ unchanged.
+\end{proof}
+
+\begin{lemma}[Source agreement on losing boards]\label{lem:same-costs}
+Let $D$ be a nonzero demand, let $t\ge 2nQ$, and let $C$ satisfy $|C|\ge tW_G(D)-1$ while failing to solve~$tD$. Suppose $C(x)\ge 2nQ\,W_G(D)$ and $C(z)\ge nQ$. Then $W_G(D,x)=W_G(D)$ and $c_G(z,y)=c_G(x,y)$ for every $y\in\supp(D)$.
+\end{lemma}
+\begin{proof}
+First note an \emph{escape principle}: for any $0\le r\le t$ and any subboard $U\le C$ solving $rD$, we cannot have $|U|+nQ\le rW_G(D)$. Otherwise $|C-U|\ge (t-r)W_G(D)+nQ-1\ge (t-r)W_G(D)+n(Q-1)$, so $C-U$ solves $(t-r)D$ by Lemma~\ref{lem:window}(b), and combining with~$U$ solves~$tD$.
+
+If $W_G(D,x)<W_G(D)$, set $r=nQ\le t$ and $U=rW_G(D,x)e_x\le C$. Then $U$ solves $rD$ and $|U|+nQ=r(W_G(D,x)+1)\le rW_G(D)$, violating the escape principle. Thus $W_G(D,x)=W_G(D)$.
+
+Next, fix $y\in\supp(D)$. We claim $c_G(x,y)\le c_G(z,y)$. Suppose instead $c_G(z,y)<c_G(x,y)$, so $x\ne z$ and $2c_G(z,y)\le c_G(x,y)$. Put $b=b(x,y)\le Q$ and $r=2nb\le 2nQ\le t$. Then $rc_G(x,y)=2nQ$ and $rc_G(z,y)\le nQ$. Let $D'=D-e_y$, and set $U=rW_G(D',x)e_x+rc_G(z,y)e_z$. Since $rW_G(D',x)+2nQ=rW_G(D,x)=rW_G(D)\le 2nQW_G(D)\le C(x)$ and $rc_G(z,y)\le nQ\le C(z)$, we have $U\le C$. Moreover, $U$ solves $rD'+re_y=rD$ and satisfies $|U|+nQ=rW_G(D',x)+rc_G(z,y)+nQ\le rW_G(D',x)+2nQ=rW_G(D)$, violating the escape principle.
+
+Hence $c_G(x,y)\le c_G(z,y)$ for every $y\in\supp(D)$. If strict inequality held at some $y\in\supp(D)$, then $W_G(D,x)<W_G(D,z)$, contradicting $W_G(D,x)=W_G(D)$.
+\end{proof}
+
+Call a pair $(C,x)$ \emph{prepared} for $(D,d)$ if $C(x)\ge nH$ and every $z\in V$ with $C(z)\ge nQ$ satisfies $c_G(z,y)=c_G(x,y)$ for all $y\in\supp(D)$. Note that this property is preserved whenever pebbles are added at~$x$.
+
+\begin{lemma}[Reverse cancellation and arbitrary extension]\label{lem:reverse}
+Let $(C,x)$ be prepared for $(D,d)$, let $E$ satisfy $\supp(E)\subseteq\supp(D)$ and $E(v)>nH$ for every $v\in\supp(D)$, and suppose $C$ fails to solve~$E$. Then for every demand $F$ with $\supp(F)\subseteq\supp(D)$, the board $C+W_G(F,x)e_x$ fails to solve $E+F$.
+\end{lemma}
+\begin{proof}
+We first show the \emph{block-cancellation step}: for any $y\in\supp(D)$ and $b=b(x,y)$, if $C+Qe_x$ solves $E+be_y$, then $C$ solves~$E$. Split $C+Qe_x=A_1+A_2$ so that $A_1$ delivers $E(y)+b$ to~$y$ and $A_2$ solves $E-E(y)e_y$. Since moves never increase mass, $|A_1|\ge E(y)+b>nH$, so averaging yields $z\in V$ with $A_1(z)\ge H$. If $z\ne x$, then $C(z)\ge A_1(z)\ge H\ge nQ$, so preparedness gives $c_G(z,v)=c_G(x,v)$ for all $v\in\supp(D)$ (trivially true if $z=x$). In particular $bc_G(z,y)=bc_G(x,y)=Q$, so applying Lemma~\ref{lem:drop-distant}(c) $b$ times to $A_1$ at~$z$ shows that $A_1-Qe_z$ delivers $E(y)$ to~$y$. Recombining with $A_2$ shows that $R=(C+Qe_x)-Qe_z$ solves~$E$. If $z=x$ then $R=C$. If $z\ne x$, then $R(x)\ge C(x)+Q\ge nH+Q$ and $c_G(z,v)=c_G(x,v)$ on $\supp(E)\subseteq\supp(D)$, so Lemma~\ref{lem:exchange} shows that $(R-Qe_x)+Qe_z\le C$ solves~$E$.
+
+For a \emph{unit-cancellation step}, suppose $C+c_G(x,y)e_x$ solves $E+e_y$ for some $y\in\supp(D)$. Put $b=b(x,y)\ge 1$. Adding $(b-1)c_G(x,y)e_x$ delivers $(b-1)e_y$, so $C+Qe_x$ solves $E+be_y$, and block cancellation implies $C$ solves~$E$.
+
+Finally, induct on $|F|$. The base case $|F|=0$ is assumed. For $|F|>0$, pick $y\in\supp(F)\subseteq\supp(D)$ and set $F'=F-e_y$. If $C+W_G(F,x)e_x=\bigl(C+W_G(F',x)e_x\bigr)+c_G(x,y)e_x$ solved $E+F=(E+F')+e_y$, then since $(C+W_G(F',x)e_x,x)$ remains prepared and $(E+F')(v)>nH$ on $\supp(D)$, the unit-cancellation step would show that $C+W_G(F',x)e_x$ solves $E+F'$, contradicting the induction hypothesis.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:mixed-tail}]
+Since $D$ is nonzero, $W_G(D)\ge 1$. For $t\ge T=n(nH+2nQ)+2$, we have $nH<t$, $2nQ\le t$, and $n\le t$. Choose a configuration $C$ of mass $|C|=\pi(G,tD)-1\ge tW_G(D)-1$ failing to solve~$tD$. Because $tW_G(D)-1>n(nH+2nQ)W_G(D)$, averaging yields $x\in V$ with
+\[
+  C(x)\ge (nH+2nQ)W_G(D).
+\]
+In particular $C(x)\ge nH$ and $C(x)\ge 2nQW_G(D)$. By Lemma~\ref{lem:same-costs}, $W_G(D,x)=W_G(D)$ and $(C,x)$ is prepared for $(D,d)$. Since $tD(v)\ge t>nH$ for every $v\in\supp(D)$, Lemma~\ref{lem:reverse} implies that $C+W_G(F,x)e_x$ fails to solve $tD+F$ for every $F$ with $\supp(F)\subseteq\supp(D)$.
+
+For~(a), applying this to $F=kD$ yields $\pi(G,(t+k)D)\ge |C|+kW_G(D)+1=\pi(G,tD)+kW_G(D)$. For the reverse inequality, since $t\ge n$, iterating Lemma~\ref{lem:lin-tail}(a) $k$ times from $\pi(G,tD)$ yields $\pi(G,(t+k)D)\le\pi(G,tD)+kW_G(D)$.
+
+For~(b), note first by~(a) that $\gamma_G(D)=\pi(G,tD)-tW_G(D)$ is constant for all $t\ge T$. Let $E$ be another nonzero demand with $\supp(E)=\supp(D)$ and the same set of maximizing sources. Let $x$ and $C$ be given by the main assertion for $(D,t)$. Then $x$ also maximizes $W_G(E,\cdot)$. Set $k=|tD|$ and $B=(t+k)E$. For every $i\in\supp(D)=\supp(E)$, we have $tD(i)\le k\le t+k\le (t+k)E(i)$, so $F=B-tD$ is a nonnegative demand with $\supp(F)\subseteq\supp(D)$. Because $C+W_G(F,x)e_x$ fails to solve $tD+F=B$,
+\[
+  \pi(G,B)\ge \pi(G,tD)+W_G(F,x).
+\]
+Since $x$ maximizes both bills, $tW_G(D)+W_G(F,x)=W_G(B,x)=(t+k)W_G(E)$. Combining with the upper bound $\pi(G,B)\le\pi(G,tE)+kW_G(E)$ from~(a) gives $\gamma_G(D)\le\gamma_G(E)$. Reversing the roles of $D$ and $E$ yields $\gamma_G(D)=\gamma_G(E)$.
+\end{proof}
+
+\section{The interval characterization and products of fixed graphs}
+We now prove Theorems~\ref{thm:interval-eq} and~\ref{thm:fixed-rect}. The necessity of the interval property comes from an explicit vertex-weight barrier that ignores a single pebble placed outside the metric interval between two diametric vertices.
+
+\begin{lemma}[Outside-interval barrier]\label{lem:ignore-one}
+Let $G$ be a finite connected graph, let $x,a,i\in V(G)$ satisfy $d_G(x,a)=D$, $d_G(i,a)\le D$, and $d_G(x,i)+d_G(i,a)>D$, and let $p,s\ge 0$. If $pe_x+e_i$ delivers $s$ pebbles to~$a$, then $s2^D\le p$. In particular, if $G$ has diameter~$D$ and $\pi_s(G)\le s2^D$ for some $s\ge 1$, then $G$ has the interval property.
+\end{lemma}
+\begin{proof}
+Since $d_G(x,i)+d_G(i,a)>D=d_G(x,a)$, we have $i\ne x$ and $i\ne a$. Set $E=D-d_G(i,a)+1$ and define, for each $v\in V(G)$,
+\[
+  r(v)=\max\{D-d_G(v,a),\;E-d_G(v,i),\;0\},\qquad w(v)=2^{r(v)}.
+\]
+Then $w(x)=1$ (since $D-d_G(x,a)=0$ and $E-d_G(x,i)=D+1-d_G(x,i)-d_G(i,a)\le 0$), and $w(a)\ge 2^D$ (since $D-d_G(a,a)=D$). For any edge $uv\in E(G)$, the triangle inequality gives $r(v)\le r(u)+1$, so $w(v)\le 2w(u)$. For any edge $iv$ leaving~$i$, we have $D-d_G(v,a)\le D-(d_G(i,a)-1)=E=E-d_G(i,i)\le r(i)$ and $E-d_G(v,i)=E-1\le r(i)$, so $w(v)\le w(i)$.
+
+Define the modified potential of a configuration $B$ by
+\[
+  \Phi(B)=\sum_{v\ne i} B(v)w(v)+(B(i)-1)_+ w(i).
+\]
+Consider any legal move $u\to v$ from $B$ (so $B(u)\ge 2$). The contribution of $v$ rises by at most $w(v)$ (and by $w(v)$ if $v\ne i$ or $B(v)\ge 1$). If $u\ne i$, the contribution of $u$ drops by $2w(u)\ge w(v)$. If $u=i$, then $B(i)\ge 2$ lowers $(B(i)-1)_+$ to $(B(i)-3)_+$, so $i$'s contribution drops by $w(i)$ (if $B(i)=2$) or $2w(i)$ (if $B(i)\ge 3$), hence by at least $w(i)\ge w(v)$. Thus $\Phi$ is nonincreasing along every legal play.
+
+Starting at $C=pe_x+e_i$, we have $\Phi(C)=pw(x)+0=p$. Any configuration $B$ reachable from $C$ with $B(a)\ge s$ satisfies $\Phi(B)\ge B(a)w(a)\ge s2^D$ (since $a\ne i$). Therefore $s2^D\le p$. For the second statement, if $G$ failed the interval property at $(x,a,i)$, the board $(s2^D-1)e_x+e_i$ has mass $s2^D\ge\pi_s(G)$ yet fails to deliver $s$ pebbles to~$a$, a contradiction.
+\end{proof}
+
+To prove the converse (and Theorem~\ref{thm:fixed-rect}), we analyze $H\cart G$ when $G$ has the interval property of diameter~$D$ and $H$ has diameter~$E$. Put $Q=2^D$ and $R=2^E$, and suppose $\pi_j(H)\le jR+c$ for all $j\ge N$. Define the per-fibre reserve constant
+\[
+  \mathrm{res}(Q,R,N,c)=Q\bigl((N+1)QR+c\bigr).
+\]
+
+\begin{lemma}[Fibre-routing arithmetic]\label{lem:fund}
+Let $w,v,Q,R\ge 1$ satisfy $wv=Q$, and let $N,c,M\ge 0$. There exist integers $u,A\ge 0$ such that
+\[
+  Aw\le \mathrm{res}(Q,R,N,c),\qquad M+Aw\le uQR+c,
+\]
+and either $u=0$, or both $N\le uv$ and $uvR+c\le M+A$.
+\end{lemma}
+\begin{proof}
+If $M\le c$, take $u=A=0$. Otherwise $M>c$; let $u\ge N$ be the least integer satisfying $M\le uvR+c$ (such $u$ exists since $v,R\ge 1$, so $u=N+M$ works), and set $A=uvR+c-M\ge 0$. Since $w,v\ge 1$ and $wv=Q$, we have $w\le Q$ and $v\le Q$. If $u=N$, then $A\le NvR+c\le (N+1)QR+c$. If $u>N$, minimality gives $(u-1)vR+c<M$, so $A<vR\le QR\le (N+1)QR+c$. Multiplying by $w\le Q$ gives $Aw\le\mathrm{res}(Q,R,N,c)$. Finally, since $M-c\ge 0$ and $w\ge 1$,
+\[
+  M+Aw = c+(M-c)+Aw \le c+(M-c+A)w = c+(uvR)w = uQR+c,
+\]
+and $N\le u\le uv$ with $uvR+c=M+A$.
+\end{proof}
+
+\begin{proposition}[Interval-factor product tail]\label{prop:interval-tail}
+Let $H,G$ be finite nonempty connected graphs of diameters $E,D$, set $R=2^E$ and $Q=2^D$, and suppose $\pi_j(H)\le jR+c$ for all $j\ge N$. If $G$ has the interval property, then there exists an integer $M_0\ge 0$ such that for all $k\ge M_0$,
+\[
+  \pi_k(H\cart G)\le kQR+|V(G)|\,c.
+\]
+\end{proposition}
+\begin{proof}
+Let $n_G=|V(G)|$, $n_{HG}=|V(H\cart G)|$, $\ell=n_{HG}(2^{E+D}-1)$, and
+\[
+  m=NR+c+n_G\,\mathrm{res}(Q,R,N,c)+\ell\,2^{E+D}.
+\]
+Set $M_0=n_{HG}m+\ell+1$, and fix $k\ge M_0$, a target $(b,a)\in V(H\cart G)$, and a configuration $C$ on $H\cart G$ of mass $|C|\ge kQR+n_Gc$. Since $kQR+n_Gc\ge k>n_{HG}m$, averaging yields a vertex $(z,x)$ with $C(z,x)\ge m$.
+
+\smallskip
+\noindent\emph{Case 1: $d_G(x,a)<D$.}
+Then $d_{H\cart G}((z,x),(b,a))=d_H(z,b)+d_G(x,a)<E+D$, so $2^{d((z,x),(b,a))}+1\le 2^{E+D}=QR$. Since $C(z,x)\ge\ell\,2^{E+D}$, spending $\ell\cdot 2^{d((z,x),(b,a))}$ pebbles from $(z,x)$ delivers $\ell$ pebbles directly to $(b,a)$, leaving mass at least
+\[
+  kQR-\ell\cdot 2^{d((z,x),(b,a))}\ge kQR-\ell(QR-1)=(k-\ell)QR+\ell,
+\]
+which suffices to deliver the remaining $k-\ell$ pebbles to $(b,a)$ by Lemma~\ref{lem:window}(b) (since $k\ge\ell$).
+
+\smallskip
+\noindent\emph{Case 2: $d_G(x,a)=D$.}
+By the interval property of~$G$, every $i\in V(G)$ satisfies $d_G(x,i)+d_G(i,a)=D$, so writing $w_i=2^{d_G(x,i)}$ and $v_i=2^{d_G(i,a)}$ gives $w_iv_i=Q$. Note that we can isolate each $H$-fibre $C_i(v)=C(v,i)$: transferring $A$ pebbles from $(z,x)$ to $(z,i)$ costs $w_iA$ pebbles at $(z,x)$, delivering $uv_i$ pebbles to $(b,i)$ within fibre~$i$ requires mass at least $\pi_{uv_i}(H)$, and pushing those $uv_i$ pebbles from $(b,i)$ to $(b,a)$ delivers $u$ pebbles to $(b,a)$.
+
+We process the $n_G-1$ fibres $i\in V(G)\setminus\{x\}$ one by one, maintaining the invariant that for a remaining list $L\subseteq V(G)\setminus\{x\}$ of unprocessed fibres, the unspent board $C'$ satisfies $|C'|\ge k'QR+(|L|+1)c$ (for the remaining demand~$k'$) and $C'(z,x)\ge NR+c+|L|\,\mathrm{res}(Q,R,N,c)$, with all fibres outside $L\cup\{x\}$ emptied. Initially $L=V(G)\setminus\{x\}$, $k'=k$, and both bounds hold by choice of~$m$.
+
+At step $i\in L$, let $M=|C'_i|$ and apply Lemma~\ref{lem:fund} to $(w_i,v_i,Q,R,N,c,M)$ to obtain $u,A\ge 0$. Set $r=w_iA\le\mathrm{res}(Q,R,N,c)\le C'(z,x)$. Using fibre~$i$ together with $r$ pebbles from $(z,x)$ delivers $u$ pebbles to $(b,a)$ (trivially if $u=0$; otherwise $N\le uv_i$ and $\pi_{uv_i}(H)\le uv_iR+c\le M+A$). If $u\ge k'$ we are done. Otherwise remove fibre~$i$ and $r$ pebbles from $(z,x)$ to form $C''$, set $k''=k'-u$, and note that
+\[
+  |C''|=|C'|-(M+w_iA)\ge k'QR+(|L|+1)c-(uQR+c)=k''QR+|L|c,
+\]
+and $C''(z,x)=C'(z,x)-r\ge NR+c+(|L|-1)\mathrm{res}(Q,R,N,c)$.
+
+When $L$ becomes empty, all remaining mass lies in fibre~$x$, with $|C'_x|=|C'|\ge k'QR+c$ and $|C'_x|\ge C'(z,x)\ge NR+c$. If $k'Q\ge N$, then $\pi_{k'Q}(H)\le k'QR+c\le |C'_x|$; if $k'Q<N$, then $\pi_N(H)\le NR+c\le |C'_x|$ delivers $N\ge k'Q$ pebbles to $(b,x)$. In either case, pushing $k'Q$ pebbles from $(b,x)$ to $(b,a)$ at distance~$D$ delivers the final $k'$ pebbles to $(b,a)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:interval-eq}]
+(i)$\Rightarrow$(ii) is Lemma~\ref{lem:ignore-one}. For (ii)$\Rightarrow$(iii), apply Proposition~\ref{prop:interval-tail} with $H=K_1$ (the one-vertex graph, which has diameter $E=0$, $R=1$, and $\pi_j(K_1)\le j$ for all $j\ge 0$, so $N=c=0$): projecting a winning play on $K_1\cart G$ to its second coordinate shows $\pi_k(G)\le \pi_k(K_1\cart G)\le k2^D$ for all sufficiently large~$k$. Combined with the lower bound $\pi_k(G)\ge k2^D$ (Lemma~\ref{lem:window}(b)), we get $\pi_k(G)=k2^D$ for all sufficiently large~$k$. (iii)$\Rightarrow$(i) is immediate.
+
+For the product statement, recall $d_{G\cart H}((u,v),(u',v'))=d_G(u,u')+d_H(v,v')$ and $\operatorname{diam}(G\cart H)=D+E$. If both $G$ and $H$ have the interval property and $d_{G\cart H}((x,z),(a,b))=D+E$, then boundedness forces $d_G(x,a)=D$ and $d_H(z,b)=E$, so for every $(u,v)$,
+\[
+  d_{G\cart H}((x,z),(u,v))+d_{G\cart H}((u,v),(a,b))
+  =\bigl(d_G(x,u)+d_G(u,a)\bigr)+\bigl(d_H(z,v)+d_H(v,b)\bigr)=D+E.
+\]
+Conversely, assume $G\cart H$ has the interval property, and pick diametric pairs $(x,a)$ in~$G$ and $(z,b)$ in~$H$. For any diametric pair $(y,v)$ in~$G$ and any $u\in V(G)$, the pair $((y,z),(v,b))$ has distance $D+E$ in $G\cart H$, so applying the interval property to $(u,z)$ yields $d_G(y,u)+d_G(u,v)+E=D+E$, hence $d_G(y,u)+d_G(u,v)=D$. The argument for $H$ is symmetric. The final equivalence follows from (i)$\Leftrightarrow$(ii).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fixed-rect}]
+We first show that for any fixed finite nonempty connected graphs $H$ (diameter~$E$) and $G$ (diameter~$D$), there exists an integer $T\ge 0$ such that
+\begin{equation}\label{eq:one-sided}
+  \pi_{ts}(H\cart G)\le \pi_t(H)\,\pi_s(G)\qquad\text{for all }t\ge T,\ s\ge 1.
+\end{equation}
+By Lemma~\ref{lem:lin-tail}(b), choose $N,c\ge 0$ such that $\pi_j(H)=j2^E+c$ for all $j\ge N$. If $G$ has the interval property, let $M_0$ be given by Proposition~\ref{prop:interval-tail}; otherwise set $M_0=0$. Let $\ell=|V(H\cart G)|(2^{E+D}-1)$, and put $T=N+M_0+\ell+1$. Fix any $t\ge T$ and $s\ge 1$.
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \emph{Case 1: $\pi_s(G)=s2^D$.} By Lemma~\ref{lem:ignore-one}, $G$ has the interval property. Since $ts\ge t\ge M_0$, Proposition~\ref{prop:interval-tail} applies at $k=ts$. Moreover, any configuration of mass $|V(G)|-1$ placing $1$ pebble at every vertex other than a chosen target fails to deliver even $1\le s$ pebble to that target, so $|V(G)|\le\pi_s(G)=s2^D$. Thus
+  \[
+    \pi_{ts}(H\cart G)\le ts2^D2^E+|V(G)|\,c\le ts2^D2^E+c\,s2^D=(t2^E+c)(s2^D)=\pi_t(H)\,\pi_s(G).
+  \]
+  \item \emph{Case 2: $\pi_s(G)\ge s2^D+1$.} By Lemma~\ref{lem:window}(b) on $H\cart G$, $\pi_t(H)\ge t2^E$, and $\ell\le t\le t2^E$,
+  \[
+    \pi_{ts}(H\cart G)\le ts2^D2^E+\ell\le ts2^D2^E+t2^E=(t2^E)(s2^D+1)\le \pi_t(H)\,\pi_s(G).
+  \]
+\end{itemize}
+This proves~\eqref{eq:one-sided}. Applying~\eqref{eq:one-sided} to $(G,H)$ yields $S$ covering all $s\ge S$, $t\ge 1$; applying~\eqref{eq:one-sided} to $(H,G)$ and using the isomorphism $G\cart H\cong H\cart G$ (so $\pi_{st}(G\cart H)=\pi_{ts}(H\cart G)$) yields $T$ covering all $t\ge T$, $s\ge 1$. If $s,t\ge 1$ satisfy $st\ge ST+1$, then either $s\ge S$ or $t\ge T$, proving the remaining assertions.
+\end{proof}
+
+\smallskip
+\noindent\textbf{Small examples.}
+Table~\ref{tab:interval-ex} illustrates the interval property of Theorem~\ref{thm:interval-eq} on several small connected graphs, contrasting graphs in the tight branch of Theorem~\ref{thm:fixed-rect} with graphs for which Lemma~\ref{lem:ignore-one} supplies an explicit obstruction.
+\begin{table}[ht]
+\centering\small
+\caption{Examples of the interval property and the outside-interval barrier.}\label{tab:interval-ex}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Graph $G$ & $\operatorname{diam}(G)$ & Interval property & Witness $(x,a,i)$ when false \\
+\midrule
+$K_1,\ P_2,\ P_4,\ C_4$ & $0,\ 1,\ 3,\ 2$ & Yes & --- \\
+$K_4$ & $1$ & No & $(0,1,2)$: $d(0,2)+d(2,1)=2>1$ \\
+$C_5$ & $2$ & No & $(0,2,3)$: $d(0,3)+d(3,2)=3>2$ \\
+$K_{1,3}$ (center $0$) & $2$ & No & $(1,2,3)$: $d(1,3)+d(3,2)=4>2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+\section{Concluding remarks}
+We close with three directions that lie beyond the formal proofs in this article.
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \emph{Edge-weighted graphs.} Hoffmann, Matou\v{s}ek, Okamoto, and Zumstein~\cite{hmoz2011} proved qualitative eventual linearity for graphs with integer edge weights $a_{uv}\ge 2$ (where moving one pebble across $uv$ consumes $a_{uv}$ pebbles). A separate written (unformalized) extension of the sparse-table method yields an explicit onset $n(n^2+1)+n(R-1)$ in that model, where $R$ is the largest minimum path-weight product. That weighted argument uses a different threshold and proof from Theorem~\ref{thm:stack-onset} and is not included in the Lean package accompanying this paper.
+  \item \emph{Sharpness of thresholds.} Neither $3n^2$ in Theorem~\ref{thm:stack-onset} nor $3n^2(n+1)Q+2$ in Theorem~\ref{thm:mixed-tail} is claimed to be sharp, and Theorem~\ref{thm:fixed-rect} supplies existence of the rectangle $(S,T)$ without computing the least stable index of the factor tails. Determining whether a linear (or subquadratic) onset suffices for ordinary stacked pebbling remains open.
+  \item \emph{Other graph products.} The proofs of Theorems~\ref{thm:fixed-rect} and~\ref{thm:tensor-slope} rely critically on the additivity of graph distance in the Cartesian product $G\cart H$. Whether an analogous finite-violation theorem holds for fixed factors in the strong product $G\boxtimes H$ (where diagonal moves shorten distances) is not addressed here.
+\end{enumerate}
+
+\verification{The companion zero-dependency Core Lean~4.34.1 package contains the 52-module transitive dependency closure plus \texttt{PaperXAudit.lean} (71 \texttt{\#print axioms} declarations, zero Mathlib, zero \texttt{sorry}). Key exported declarations are \texttt{finite\_rectangle}, \texttt{eventual\_cartesian}, and \texttt{no\_fixed\_witness} (Theorem~\ref{thm:fixed-rect}); \texttt{tight\_iff}, \texttt{eventually\_tight\_iff}, \texttt{product\_intervals}, and \texttt{product\_tight\_iff} (Theorem~\ref{thm:interval-eq}); \texttt{rooted\_tail}, \texttt{global\_witness}, and \texttt{global\_tail} (Theorem~\ref{thm:stack-onset}); \texttt{uniform\_ray}, \texttt{uniform\_witness}, and \texttt{correction\_eq} (Theorem~\ref{thm:mixed-tail}); and \texttt{tensor\_slope}, \texttt{product\_tail}, and \texttt{stack\_product\_tail} (Theorem~\ref{thm:tensor-slope}), in the namespaces \texttt{Prepub.Demand} and \texttt{Prepub.Table}. The accompanying Python check verified manifest integrity, import closure, threshold identities and inequalities, reserve-bound arithmetic, and small-graph examples. A fresh standalone Core Lean~4.34.1 compilation of all 53 modules, axiom verification (71 declarations within \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}), and \texttt{leanchecker --fresh -v PaperXAudit} kernel replay passed cleanly.}
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

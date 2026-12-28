@@ -1,321 +1,1151 @@
-CheckBridges	GraphPebbling.Bridges.paperA_mass_iff	propext
-CheckBridges	GraphPebbling.Bridges.paperA_step_iff	Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperA_reach_iff	Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperA_solves_iff	Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperA_connected_iff	
-CheckBridges	GraphPebbling.Bridges.paperA_cart_mass_eq	Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperA_cart_solves_iff	Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperB_factor_mass_eq	Classical.choice,Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperB_factor_step_iff	Classical.choice,Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperB_factor_reach_iff	Classical.choice,Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperB_factor_solves_iff	Classical.choice,Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperB_square_mass_eq	Classical.choice,Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperB_square_step_iff	Classical.choice,Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperB_square_reach_iff	Classical.choice,Quot.sound,propext
-CheckBridges	GraphPebbling.Bridges.paperB_square_solves_iff	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteBalance.local_balance	Quot.sound,propext
-CheckAll	BipartiteBalance.balance_certificate	Quot.sound,propext
-CheckAll	BipartiteBalance.arc_rate	Quot.sound,propext
-CheckAll	BipartiteBalance.crossing_count	Quot.sound,propext
-CheckAll	BipartiteBalance.square_contradiction	Quot.sound,propext
-CheckAll	BipartiteBalance.scalar_contradiction	Quot.sound,propext
-CheckAll	BipartiteSquare.JGraph_connected	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteSquare.JGraph_bipartite	Quot.sound,propext
-CheckAll	BipartiteSquare.factor_exact_price	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteSquare.X0_not_solves	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteSquare.main_parametric_bipartite_square_disproof	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteSquare.main_exact_budget_disproof	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteSquare.main_unbounded_additive_gap	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteSquare.refutes_universal_graham_square_bipartite	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteSquare.refutes_universal_graham	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteSquare.Many.partition_bound	Quot.sound,propext
-CheckAll	BipartiteSquare.Many.price_all	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteSquare.Many.square_product_identity	Quot.sound,propext
-CheckAll	BipartiteSquare.Many.exact_margin	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteSquare.Many.stock_not_solves	Classical.choice,Quot.sound,propext
-CheckAll	BipartiteSquare.Many.simultaneous_range	Classical.choice,Quot.sound,propext
-CheckAll	concrete_s2_t2_bound	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteBalance.local_balance	Quot.sound,propext
-CheckAllA	BipartiteBalance.balance_certificate	Quot.sound,propext
-CheckAllA	BipartiteBalance.arc_rate	Quot.sound,propext
-CheckAllA	BipartiteBalance.crossing_count	Quot.sound,propext
-CheckAllA	BipartiteBalance.square_contradiction	Quot.sound,propext
-CheckAllA	BipartiteBalance.scalar_contradiction	Quot.sound,propext
-CheckAllA	BipartiteSquare.JGraph_connected	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.JGraph_bipartite	Quot.sound,propext
-CheckAllA	BipartiteSquare.factor_exact_price	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.main_parametric_bipartite_square_disproof	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.main_exact_budget_disproof	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.trimmed_origin_lower	Quot.sound,propext
-CheckAllA	BipartiteSquare.trimmed_no_small_piles	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.main_exact_budget_with_support	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.main_unbounded_additive_gap	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.refutes_universal_graham_square_bipartite	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.refutes_universal_graham	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.Many.price_all	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.Many.stock_not_solves	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.Many.exact_margin	Classical.choice,Quot.sound,propext
-CheckAllA	BipartiteSquare.Many.simultaneous_range	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.lemma_J_basic	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.lemma_size	Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.lemma_selection_ceil	Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.lemma_hub_zero_helpers	Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.lemma_S_standalone	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.JUnordGraph_bipartite	Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.JUnordGraph_connected	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.JUnordGraph_wordVerts_lt	Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.JUnordGraph_exact_price	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.JUnordGraph_main_disproof	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.sec7_concrete_L_2pow21	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.sec7_doubly_exponential_growth	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.sec7_ratio_lower_bound_limit_one	Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.Formulations.refutes_all_HHH_formulations_and_Lourdusamy	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.Formulations.refutes_Lourdusamy_simultaneous_range	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.Formulations.scattered_product_demands_disproof	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.Formulations.optimal_rubbling_product	Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.AppendixA.JRT_1_1_exact_price	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.AppendixA.prop_many_origin_factor	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.AppendixA.thm_many_origin	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.AppendixB.prop_rho_cut	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.AppendixB.exists_hasExactRho	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.AppendixB.lem_packing	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.AppendixB.rectangle_lemma	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.AppendixB.thm_rho_product	Classical.choice,Quot.sound,propext
-CheckAllA	GraphPebbling.PaperA.AppendixB.thm_rho_product_full	Classical.choice,Quot.sound,propext
-CheckAllB	IncidenceSquare.IncidenceSystem.product_unsolvable_of_pile_lt	Classical.choice,Quot.sound,propext
-CheckAllB	IncidenceSquare.FactorSystem.general_weighted_incidence_square_disproof	Classical.choice,Quot.sound,propext
-CheckAllB	IncidenceSquare.graham_disproved_on_J48_square	Classical.choice,Quot.sound,propext
-CheckAllB	IncidenceSquare.uniform_family_disproof_all_ge_48	Classical.choice,Quot.sound,propext
-CheckAllB	IncidenceSquare.unbounded_additive_gap_square_disproof	Classical.choice,Quot.sound,propext
-CheckAllB	IncidenceSquare.graham_disproved_on_J48_compact	Classical.choice,Quot.sound,propext
-CheckAllB	IncidenceSquare.allMasks48_exact_length	Classical.choice,Quot.sound,propext
-CheckAllB	IncidenceSquare.compact_99_fails	
-CheckAllB	IncidenceSquare.dyadic_gridCount_bound	Quot.sound,propext
-CheckAllB	SemanticBridge.sq_connected	Quot.sound,propext
-CheckAllB	SemanticBridge.allSqVerts_length	Classical.choice,Quot.sound,propext
-CheckAllB	SemanticBridge.factor_ge_mass_solvable	Classical.choice,Quot.sound,propext
-CheckAllB	SemanticBridge.compact_all_lt_100_fail	Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.prop_geom_standalone	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.diam_baseline_255	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.diam_compact_199	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.diam_uniform_6n_sub_1	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.uniform_connectivity_exact	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.signed_ceiling_gap_bound	Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.gap_ge_15_64_n_log2	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.uniform_N_two_sided_log_bounds	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.gap_omega_logN_loglogN	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.uniform_ratio_lower_bound_limit_one	Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.z49_exact_count	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.N128_exact	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.table1_all_12_entries	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.gap_unique_minimum_at_49	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.compact_sizing_exact_numbers	
-CheckAllB	GraphPebbling.PaperB.remark_erasure_alternative_step	Classical.choice,Quot.sound,propext
-CheckAllB	GraphPebbling.PaperB.remark_weighted_trap_counterexample	Quot.sound,propext
-CheckAxioms	IncidenceSquare.IncidenceSystem.jEdge_ne	Quot.sound,propext
-CheckAxioms	IncidenceSquare.IncidenceSystem.sqEdge_ne	Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.jEdge_symm	propext
-CheckAxioms	IncidenceSquare.FactorSystem.j_connected	Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.allVerts_complete	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.allVerts_nodup	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.allVerts_length	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.allSqVerts_complete	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.allSqVerts_nodup	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.sqMass_initConfig	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.fSolvable_mono	Quot.sound,propext
-CheckAxioms	IncidenceSquare.allMasks48_nodup	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.allMasks48_complete	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.allMasks48_length_le	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.grid48_count	Quot.sound,propext
-CheckAxioms	IncidenceSquare.grid48_nodup	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.gridCells_row_degree	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.gridCells_col_degree	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.hyperbola48_identity	
-CheckAxioms	IncidenceSquare.strict_obstruction_48	
-CheckAxioms	IncidenceSquare.baseline_N_lt_pow54	Quot.sound,propext
-CheckAxioms	IncidenceSquare.baseline_N_sq_lt_pow127	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.compact_100_valid	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.compact_99_fails	
-CheckAxioms	IncidenceSquare.uniform_quad_lt_pow_sub1	Quot.sound,propext
-CheckAxioms	IncidenceSquare.uniform_nine_sq_lt_pow_add1	Quot.sound,propext
-CheckAxioms	IncidenceSquare.half_cover_mask_contains_n	Quot.sound,propext
-CheckAxioms	IncidenceSquare.half_cover_mask_nodup	Quot.sound,propext
-CheckAxioms	IncidenceSquare.half_cover_mask_in_range	Quot.sound,propext
-CheckAxioms	IncidenceSquare.half_cover_mask_half_cover	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.half_cover_mask_weight_le	Quot.sound,propext
-CheckAxioms	IncidenceSquare.IncidenceSystem.rising_edge_R_subset	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.IncidenceSystem.four_mul_R_le_W	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.IncidenceSystem.neighbor_of_target_bounds	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.IncidenceSystem.invariant_step	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.IncidenceSystem.initConfig_at_origin	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.IncidenceSystem.initConfig_at_helper	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.IncidenceSystem.product_unsolvable_of_pile_lt	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.square48_base_exact_budget_loses	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.square48_base_plus_one_loses	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.square48_compact_plus_one_loses	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.pathPushEnd_eq_div_pow	Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.fReachable_path_push	Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.level_project	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.factor_internal_solvable	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.pole_concentration_s	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.pole_concentration_x	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.delivery_budget_win	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.factor_target_x_solvable	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.factor_target_s_solvable	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.factor_all_targets_solvable	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.factor_lower_bound_s	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.FactorSystem.general_weighted_incidence_square_disproof	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.graham_disproved_on_J48_square	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.dyadic_gridCount_bound	Quot.sound,propext
-CheckAxioms	IncidenceSquare.hyperbola_le_gridCells	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.gridCount_gap_all_ge_48	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.gridCount_gap_unbounded	Quot.sound,propext
-CheckAxioms	IncidenceSquare.uniform_family_disproof_all_ge_48	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.unbounded_additive_gap_square_disproof	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.allMasks48_exact_length	Classical.choice,Quot.sound,propext
-CheckAxioms	IncidenceSquare.graham_disproved_on_J48_compact	Classical.choice,Quot.sound,propext
-CheckAllC	Inventory.arm	Quot.sound,propext
-CheckAllC	Inventory.sumOverArms	Quot.sound,propext
-CheckAllC	Inventory.mass	Quot.sound,propext
-CheckAllC	Inventory.conflict	Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.TkGraph_order	Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.TkGraph_connected	Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.TkGraph_diam_four	Classical.choice,Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.TkGraph_pi_upper	Classical.choice,Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.tkInitBoard_mass	Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.tkInitBoard_play_invariant	Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.tkInitBoard_not_delivers	Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.Tk_parametric_theorem	Classical.choice,Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.Tk_k400_theorem	Classical.choice,Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.Tk_k400_consecutive_increment_ge_17	Classical.choice,Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.Tk_mult5_excess	Classical.choice,Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.Tk_unbounded_additive_violation	Classical.choice,Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.refutes_HHH_Conj_3_7	Classical.choice,Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.refutes_HHH_Conj_3_6	Classical.choice,Quot.sound,propext
-CheckAllC	GraphPebbling.PaperC.subadditive_partition_upper_bound	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.coversDist_iff_flowCovers	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.flow_weighted_identity	Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_odd2pp_failure_structure_part1	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_odd2pp_failure_structure_part2	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_odd2pp_failure_structure_part3	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_odd2pp_failure_structure_part4	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_ecc_le_2_rooted_odd2pp	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_diam2_two_common_nbrs_class0	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_odd_tpp_peeling_ge4	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_odd2pp_even_composition	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_F0_barrier	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_pzl_hierarchy	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_connectivity_hole_bound	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_connectivity_mu_and_cmin	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_mu_odd_Kn_lift	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_Kn_lift	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_odd2pp_K13	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_signed_transfer_duality	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.L13_Graph_root1_price	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_L13_five_nonneighbor_failure	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.g16_order	Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.g16_degree_sum	Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.g16_true_twin_free	Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.g16_diam_eq_4	Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.g16_is_3_connected	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.g16_orbit_rep	Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.g16_global_class0	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_g16_refutes_odd2pp_and_2pp	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.lambda_order	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.lambda_true_twin_free	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.lambda_diam_eq_D	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.lambda_kappa_eq_min	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_lambda_canon_class0	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_lambda_trunc_exact	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_lambda_single_delivery_bound	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_lambda_high_conn_odd2pp_failure	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_lambda_linear_odd_defect	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_lambda_trunc_odd_failure	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_lambda_pzl_step_lower_bound	Classical.choice,Quot.sound,propext
-CheckAllD	GraphPebbling.PaperD.thm_lambda_full_pzl	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_square_private_ineq	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_square_S	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_square_J	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.blockTree_exact_price	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_block_transfer_TheoremA	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_block_full_S_J	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_block_tests_TheoremB	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_blockTree_clique_c4_product	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_clique_c4_product	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.L13_Graph_global_class0	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.L11_Graph_root0_price	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_universal_transfer_false	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_weakCover_rooted_upper	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_weakCover_global_upper	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_odd2pp_K2_closure	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_chung_hypercube_odd2pp	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_chung_hypercube_exact	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_odd2pp_Qd_closure	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.L10_Graph_order	Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.L10_Graph_edge_count	
-CheckAllE	GraphPebbling.PaperE.f_Q4_L10_weakCover	Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_L10_powers	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_L10_sq_256	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_L10_root0_all_k	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_L10_root0_exact	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_grids_exact	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_odd2pp_universal_root	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_odd2pp_star_center	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_odd2pp_Kn	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_odd2pp_C4	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_odd2pp_K1r_leaf	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_odd2pp_P3	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_C2P_class0_and_odd2pp	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_C2P_odd2pp	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_C2P_product	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_Cint_product	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_odd2pp_spanning_Krs	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_single_far_class0_product	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_L10_sq_le_144	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_K2m_odd2pp	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_Dm_odd2pp	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_D4_odd2pp	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_D4_sq_64	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_D4_Ws_bound	Classical.choice,Quot.sound,propext
-CheckAllE	GraphPebbling.PaperE.thm_D4_W_le_56	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.piDist_le_mass_mul_pi	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.tpc_exclusion_of_piK_eq_mul	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.piK_add_two_gap	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.piK_ge_n_add_2t_sub_2	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.piRooted_stack_lift	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.theta_degree_lower_bound	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.petersen_is_3regular	Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.petersen_diam_le_2	Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.petersen_pdll_disproof	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.grid2x2_pdll_disproof_and_exact_price	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.thm_dominating_support_master	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.cor_dominating_pair_tpc	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.dominating_of_supportSize_ge_order_sub_minDeg	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.cor_dominating_support_inductive	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.cor_minimal_tpc_counterexample_support	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.p4_dominance_not_hereditary	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.thm_cone_upper_bound	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.thm_cone_with_leaf_stc	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.thm_Kn_stc	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.thm_Kn_minus_matching_stc	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.menger_two_paths	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.delivers_two_restricted	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.diam2_no_le3_delivery	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.diam2_no_four_delivery	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.diam2_triple_raise_or_exceptional	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.thm_diam2_two_target	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.thm_diam2_plus4	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.thm_diam2_class1_piK	Classical.choice,Quot.sound,propext
-CheckAllF	GraphPebbling.PaperF.cor_diam2_prelim_closures	Classical.choice,Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.K73Graph_order	Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.K73Graph_four_regular	Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.K73Graph_connected_and_diam3	Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.K73_vertex_transitive	Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.single_tree_inequality	Classical.choice,Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.K73_key_inequality	Classical.choice,Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.K73_rooted_upper_35	Classical.choice,Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.K73_upper_35	Classical.choice,Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.singletonBoard34_mass	Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.singletonBoard34_not_solves	Classical.choice,Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.K73_exact_pebbling_number	Classical.choice,Quot.sound,propext
-CheckAllG	GraphPebbling.PaperG.K73_pi_eq_35	Classical.choice,Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperA_mass_iff	propext
+core	CheckBridges	GraphPebbling.Bridges.paperA_step_iff	Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperA_reach_iff	Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperA_solves_iff	Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperA_connected_iff	
+core	CheckBridges	GraphPebbling.Bridges.paperA_cart_mass_eq	Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperA_cart_solves_iff	Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperB_factor_mass_eq	Classical.choice,Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperB_factor_step_iff	Classical.choice,Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperB_factor_reach_iff	Classical.choice,Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperB_factor_solves_iff	Classical.choice,Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperB_square_mass_eq	Classical.choice,Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperB_square_step_iff	Classical.choice,Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperB_square_reach_iff	Classical.choice,Quot.sound,propext
+core	CheckBridges	GraphPebbling.Bridges.paperB_square_solves_iff	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteBalance.local_balance	Quot.sound,propext
+A	CheckAll	BipartiteBalance.balance_certificate	Quot.sound,propext
+A	CheckAll	BipartiteBalance.arc_rate	Quot.sound,propext
+A	CheckAll	BipartiteBalance.crossing_count	Quot.sound,propext
+A	CheckAll	BipartiteBalance.square_contradiction	Quot.sound,propext
+A	CheckAll	BipartiteBalance.scalar_contradiction	Quot.sound,propext
+A	CheckAll	BipartiteSquare.JGraph_connected	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteSquare.JGraph_bipartite	Quot.sound,propext
+A	CheckAll	BipartiteSquare.factor_exact_price	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteSquare.X0_not_solves	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteSquare.main_parametric_bipartite_square_disproof	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteSquare.main_exact_budget_disproof	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteSquare.main_unbounded_additive_gap	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteSquare.refutes_universal_graham_square_bipartite	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteSquare.refutes_universal_graham	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteSquare.Many.partition_bound	Quot.sound,propext
+A	CheckAll	BipartiteSquare.Many.price_all	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteSquare.Many.square_product_identity	Quot.sound,propext
+A	CheckAll	BipartiteSquare.Many.exact_margin	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteSquare.Many.stock_not_solves	Classical.choice,Quot.sound,propext
+A	CheckAll	BipartiteSquare.Many.simultaneous_range	Classical.choice,Quot.sound,propext
+A	CheckAll	concrete_s2_t2_bound	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteBalance.local_balance	Quot.sound,propext
+A	CheckAllA	BipartiteBalance.balance_certificate	Quot.sound,propext
+A	CheckAllA	BipartiteBalance.arc_rate	Quot.sound,propext
+A	CheckAllA	BipartiteBalance.crossing_count	Quot.sound,propext
+A	CheckAllA	BipartiteBalance.square_contradiction	Quot.sound,propext
+A	CheckAllA	BipartiteBalance.scalar_contradiction	Quot.sound,propext
+A	CheckAllA	BipartiteSquare.JGraph_connected	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.JGraph_bipartite	Quot.sound,propext
+A	CheckAllA	BipartiteSquare.factor_exact_price	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.main_parametric_bipartite_square_disproof	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.main_exact_budget_disproof	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.trimmed_origin_lower	Quot.sound,propext
+A	CheckAllA	BipartiteSquare.trimmed_no_small_piles	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.main_exact_budget_with_support	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.main_unbounded_additive_gap	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.refutes_universal_graham_square_bipartite	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.refutes_universal_graham	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.Many.price_all	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.Many.stock_not_solves	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.Many.exact_margin	Classical.choice,Quot.sound,propext
+A	CheckAllA	BipartiteSquare.Many.simultaneous_range	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.lemma_J_basic	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.lemma_size	Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.lemma_selection_ceil	Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.lemma_hub_zero_helpers	Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.lemma_S_standalone	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.JUnordGraph_bipartite	Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.JUnordGraph_connected	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.JUnordGraph_wordVerts_lt	Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.JUnordGraph_exact_price	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.JUnordGraph_main_disproof	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.sec7_concrete_L_2pow21	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.sec7_doubly_exponential_growth	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.sec7_ratio_lower_bound_limit_one	Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.Formulations.refutes_all_HHH_formulations_and_Lourdusamy	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.Formulations.refutes_Lourdusamy_simultaneous_range	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.Formulations.scattered_product_demands_disproof	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.Formulations.optimal_rubbling_product	Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.AppendixA.JRT_1_1_exact_price	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.AppendixA.prop_many_origin_factor	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.AppendixA.thm_many_origin	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.AppendixB.prop_rho_cut	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.AppendixB.exists_hasExactRho	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.AppendixB.lem_packing	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.AppendixB.rectangle_lemma	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.AppendixB.thm_rho_product	Classical.choice,Quot.sound,propext
+A	CheckAllA	GraphPebbling.PaperA.AppendixB.thm_rho_product_full	Classical.choice,Quot.sound,propext
+B	CheckAllB	IncidenceSquare.IncidenceSystem.product_unsolvable_of_pile_lt	Classical.choice,Quot.sound,propext
+B	CheckAllB	IncidenceSquare.FactorSystem.general_weighted_incidence_square_disproof	Classical.choice,Quot.sound,propext
+B	CheckAllB	IncidenceSquare.graham_disproved_on_J48_square	Classical.choice,Quot.sound,propext
+B	CheckAllB	IncidenceSquare.uniform_family_disproof_all_ge_48	Classical.choice,Quot.sound,propext
+B	CheckAllB	IncidenceSquare.unbounded_additive_gap_square_disproof	Classical.choice,Quot.sound,propext
+B	CheckAllB	IncidenceSquare.graham_disproved_on_J48_compact	Classical.choice,Quot.sound,propext
+B	CheckAllB	IncidenceSquare.allMasks48_exact_length	Classical.choice,Quot.sound,propext
+B	CheckAllB	IncidenceSquare.compact_99_fails	
+B	CheckAllB	IncidenceSquare.dyadic_gridCount_bound	Quot.sound,propext
+B	CheckAllB	SemanticBridge.sq_connected	Quot.sound,propext
+B	CheckAllB	SemanticBridge.allSqVerts_length	Classical.choice,Quot.sound,propext
+B	CheckAllB	SemanticBridge.factor_ge_mass_solvable	Classical.choice,Quot.sound,propext
+B	CheckAllB	SemanticBridge.compact_all_lt_100_fail	Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.prop_geom_standalone	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.diam_baseline_255	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.diam_compact_199	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.diam_uniform_6n_sub_1	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.uniform_connectivity_exact	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.signed_ceiling_gap_bound	Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.gap_ge_15_64_n_log2	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.uniform_N_two_sided_log_bounds	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.gap_omega_logN_loglogN	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.uniform_ratio_lower_bound_limit_one	Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.z49_exact_count	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.N128_exact	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.table1_all_12_entries	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.gap_unique_minimum_at_49	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.compact_sizing_exact_numbers	
+B	CheckAllB	GraphPebbling.PaperB.remark_erasure_alternative_step	Classical.choice,Quot.sound,propext
+B	CheckAllB	GraphPebbling.PaperB.remark_weighted_trap_counterexample	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.IncidenceSystem.jEdge_ne	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.IncidenceSystem.sqEdge_ne	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.jEdge_symm	propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.j_connected	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.allVerts_complete	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.allVerts_nodup	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.allVerts_length	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.allSqVerts_complete	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.allSqVerts_nodup	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.sqMass_initConfig	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.fSolvable_mono	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.allMasks48_nodup	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.allMasks48_complete	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.allMasks48_length_le	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.grid48_count	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.grid48_nodup	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.gridCells_row_degree	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.gridCells_col_degree	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.hyperbola48_identity	
+B	CheckAxioms	IncidenceSquare.strict_obstruction_48	
+B	CheckAxioms	IncidenceSquare.baseline_N_lt_pow54	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.baseline_N_sq_lt_pow127	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.compact_100_valid	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.compact_99_fails	
+B	CheckAxioms	IncidenceSquare.uniform_quad_lt_pow_sub1	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.uniform_nine_sq_lt_pow_add1	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.half_cover_mask_contains_n	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.half_cover_mask_nodup	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.half_cover_mask_in_range	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.half_cover_mask_half_cover	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.half_cover_mask_weight_le	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.IncidenceSystem.rising_edge_R_subset	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.IncidenceSystem.four_mul_R_le_W	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.IncidenceSystem.neighbor_of_target_bounds	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.IncidenceSystem.invariant_step	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.IncidenceSystem.initConfig_at_origin	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.IncidenceSystem.initConfig_at_helper	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.IncidenceSystem.product_unsolvable_of_pile_lt	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.square48_base_exact_budget_loses	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.square48_base_plus_one_loses	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.square48_compact_plus_one_loses	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.pathPushEnd_eq_div_pow	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.fReachable_path_push	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.level_project	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.factor_internal_solvable	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.pole_concentration_s	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.pole_concentration_x	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.delivery_budget_win	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.factor_target_x_solvable	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.factor_target_s_solvable	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.factor_all_targets_solvable	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.factor_lower_bound_s	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.FactorSystem.general_weighted_incidence_square_disproof	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.graham_disproved_on_J48_square	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.dyadic_gridCount_bound	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.hyperbola_le_gridCells	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.gridCount_gap_all_ge_48	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.gridCount_gap_unbounded	Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.uniform_family_disproof_all_ge_48	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.unbounded_additive_gap_square_disproof	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.allMasks48_exact_length	Classical.choice,Quot.sound,propext
+B	CheckAxioms	IncidenceSquare.graham_disproved_on_J48_compact	Classical.choice,Quot.sound,propext
+C	CheckAllC	Inventory.arm	Quot.sound,propext
+C	CheckAllC	Inventory.sumOverArms	Quot.sound,propext
+C	CheckAllC	Inventory.mass	Quot.sound,propext
+C	CheckAllC	Inventory.conflict	Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.TkGraph_order	Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.TkGraph_connected	Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.TkGraph_diam_four	Classical.choice,Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.TkGraph_pi_upper	Classical.choice,Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.tkInitBoard_mass	Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.tkInitBoard_play_invariant	Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.tkInitBoard_not_delivers	Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.Tk_parametric_theorem	Classical.choice,Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.Tk_k400_theorem	Classical.choice,Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.Tk_k400_consecutive_increment_ge_17	Classical.choice,Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.Tk_mult5_excess	Classical.choice,Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.Tk_unbounded_additive_violation	Classical.choice,Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.refutes_HHH_Conj_3_7	Classical.choice,Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.refutes_HHH_Conj_3_6	Classical.choice,Quot.sound,propext
+C	CheckAllC	GraphPebbling.PaperC.subadditive_partition_upper_bound	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.coversDist_iff_flowCovers	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.flow_weighted_identity	Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_odd2pp_failure_structure_part1	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_odd2pp_failure_structure_part2	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_odd2pp_failure_structure_part3	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_odd2pp_failure_structure_part4	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_ecc_le_2_rooted_odd2pp	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_diam2_two_common_nbrs_class0	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_odd_tpp_peeling_ge4	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_odd2pp_even_composition	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_F0_barrier	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_pzl_hierarchy	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_connectivity_hole_bound	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_connectivity_mu_and_cmin	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_mu_odd_Kn_lift	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_Kn_lift	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_odd2pp_K13	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_signed_transfer_duality	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.L13_Graph_root1_price	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_L13_five_nonneighbor_failure	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.g16_order	Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.g16_degree_sum	Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.g16_true_twin_free	Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.g16_diam_eq_4	Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.g16_is_3_connected	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.g16_orbit_rep	Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.g16_global_class0	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_g16_refutes_odd2pp_and_2pp	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.lambda_order	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.lambda_true_twin_free	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.lambda_diam_eq_D	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.lambda_kappa_eq_min	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_lambda_canon_class0	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_lambda_trunc_exact	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_lambda_single_delivery_bound	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_lambda_high_conn_odd2pp_failure	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_lambda_linear_odd_defect	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_lambda_trunc_odd_failure	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_lambda_pzl_step_lower_bound	Classical.choice,Quot.sound,propext
+D	CheckAllD	GraphPebbling.PaperD.thm_lambda_full_pzl	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_square_private_ineq	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_square_S	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_square_J	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.blockTree_exact_price	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_block_transfer_TheoremA	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_block_full_S_J	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_block_tests_TheoremB	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_blockTree_clique_c4_product	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_clique_c4_product	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.L13_Graph_global_class0	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.L11_Graph_root0_price	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_universal_transfer_false	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_weakCover_rooted_upper	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_weakCover_global_upper	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_odd2pp_K2_closure	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_chung_hypercube_odd2pp	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_chung_hypercube_exact	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_odd2pp_Qd_closure	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.L10_Graph_order	Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.L10_Graph_edge_count	
+E	CheckAllE	GraphPebbling.PaperE.f_Q4_L10_weakCover	Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_L10_powers	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_L10_sq_256	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_L10_root0_all_k	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_L10_root0_exact	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_grids_exact	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_odd2pp_universal_root	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_odd2pp_star_center	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_odd2pp_Kn	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_odd2pp_C4	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_odd2pp_K1r_leaf	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_odd2pp_P3	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_C2P_class0_and_odd2pp	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_C2P_odd2pp	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_C2P_product	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_Cint_product	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_odd2pp_spanning_Krs	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_single_far_class0_product	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_L10_sq_le_144	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_K2m_odd2pp	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_Dm_odd2pp	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_D4_odd2pp	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_D4_sq_64	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_D4_Ws_bound	Classical.choice,Quot.sound,propext
+E	CheckAllE	GraphPebbling.PaperE.thm_D4_W_le_56	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.piDist_le_mass_mul_pi	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.tpc_exclusion_of_piK_eq_mul	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.piK_add_two_gap	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.piK_ge_n_add_2t_sub_2	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.piRooted_stack_lift	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.theta_degree_lower_bound	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.petersen_is_3regular	Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.petersen_diam_le_2	Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.petersen_pdll_disproof	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.grid2x2_pdll_disproof_and_exact_price	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.thm_dominating_support_master	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.cor_dominating_pair_tpc	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.dominating_of_supportSize_ge_order_sub_minDeg	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.cor_dominating_support_inductive	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.cor_minimal_tpc_counterexample_support	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.p4_dominance_not_hereditary	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.thm_cone_upper_bound	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.thm_cone_with_leaf_stc	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.thm_Kn_stc	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.thm_Kn_minus_matching_stc	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.menger_two_paths	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.delivers_two_restricted	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.diam2_no_le3_delivery	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.diam2_no_four_delivery	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.diam2_triple_raise_or_exceptional	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.thm_diam2_two_target	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.thm_diam2_plus4	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.thm_diam2_class1_piK	Classical.choice,Quot.sound,propext
+F	CheckAllF	GraphPebbling.PaperF.cor_diam2_prelim_closures	Classical.choice,Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.K73Graph_order	Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.K73Graph_four_regular	Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.K73Graph_connected_and_diam3	Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.K73_vertex_transitive	Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.single_tree_inequality	Classical.choice,Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.K73_key_inequality	Classical.choice,Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.K73_rooted_upper_35	Classical.choice,Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.K73_upper_35	Classical.choice,Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.singletonBoard34_mass	Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.singletonBoard34_not_solves	Classical.choice,Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.K73_exact_pebbling_number	Classical.choice,Quot.sound,propext
+G	CheckAllG	GraphPebbling.PaperG.K73_pi_eq_35	Classical.choice,Quot.sound,propext
+V	Audit	Five.conn	Classical.choice,Quot.sound,propext
+V	Audit	Five.global_bound	Classical.choice,Quot.sound,propext
+V	Audit	Five.loss	Classical.choice,Quot.sound,propext
+V	Audit	Five.prices	Classical.choice,Quot.sound,propext
+V	Audit	Five.separation	Classical.choice,Quot.sound,propext
+V	Audit	Five.exact_budget_failure	Classical.choice,Quot.sound,propext
+V	Audit	Five.counterexample	Classical.choice,Quot.sound,propext
+V	Audit	Five.refute_target	Classical.choice,Quot.sound,propext
+V	Audit	Five.refute_strong_target	Classical.choice,Quot.sound,propext
+V	ExactOrder	Five.exact_order	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.masks_complete	propext
+J	PaperJAudit	Prepub.K94.masks_distinct	
+J	PaperJAudit	Prepub.K94.graph_order	Quot.sound,propext
+J	PaperJAudit	Prepub.K94.transitive	Quot.sound,propext
+J	PaperJAudit	Prepub.K94.connected	Quot.sound,propext
+J	PaperJAudit	Prepub.Weight.normalize	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Weight.realize	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.side_bound	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.conservation	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.pivot_top	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.floor_five	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.quiet126	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.rank_bound	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.profile	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.off_profile	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.allowance	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.tiny	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.residual	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.charge_paths	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.pressure	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.one_forbidden	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.limited	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.upper127	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.trim	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.two_holes	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.terminal	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.local126	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.upper126	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.exact126	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.every_root	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.exact_price	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.at_every_root	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.K94.Packing.class_zero	Classical.choice,Quot.sound,propext
+J	PaperJAudit	GraphPebbling.PaperG.K73_upper_35	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Paired.bridge_price	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Paired.boundary_upper	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Paired.transport_zero	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Paired.triple_model	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Paired.kneser_three	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Paired.step_interval	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Paired.short_walk	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Paired.shell	Quot.sound,propext
+J	PaperJAudit	Prepub.Paired.radius_bound	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Paired.radius_three	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Paired.diameter_three	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Charge.first_degree	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Charge.second_degree	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Charge.regular_win	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Charge.regular_price	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Charge.transitive_price	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Batching.rounding	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Batching.legal_rounding	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.Batching.aggregate	Quot.sound,propext
+J	PaperJAudit	Prepub.Batching.unfold_levels	Quot.sound,propext
+J	PaperJAudit	Prepub.Batching.level_bound	Quot.sound,propext
+J	PaperJAudit	Prepub.Batching.order_control	Quot.sound,propext
+J	PaperJAudit	Prepub.KneserClassZero.weakStrategy_bound	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserClassZero.class_zero_of_constant_sum	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserClassZero.kneser_gate_overlap_count	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserClassZero.quad_implies_binom	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserClassZero.kneserWeight_valid	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserClassZero.kneserWeight_sum_const	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserClassZero.kneser_connected_of_weight	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserClassZero.kneser_class_zero_binom	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserClassZero.kneser_class_zero_quadratic	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserProd.weakStrategy_single_gate_t_bound	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserProd.kneser_deg_eq	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserProd.kneser_order_eq	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserProd.kneser_t_pebbling_bound	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserProd.kneser_cartesian_product_bound	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserProd.kneser_cartesian_exact_of_slack	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.KneserProd.kneser_deg_quarter_order	Quot.sound,propext
+J	PaperJAudit	Prepub.KneserProd.kneser_products_3_2	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.piRooted_le_of_weakCert	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.weakCert_of_constant_sum	Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.weakStrategy_gate_decay	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.weakCert_gate_distance_sum	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.weakCert_ecc_price_lower	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.no_class_zero_weakCert_of_deg_lt_pow	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.gateStrategy_hub_decay	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.gateCert_ecc_price_lower	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.no_class_zero_gateCert_of_deg_lt_pow	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.kneser_edge_overlap_bounds	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.kneser_walk_overlap_bounds	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.exists_kneser_overlap	Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.odd_graph_exists_dist_ge_k	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.odd_graph_weakCert_price_lower	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.odd_graph_no_class_zero_weakCert	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.odd_graph_k3_no_const_weakCert	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.odd_graph_gateCert_price_lower	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.odd_graph_no_class_zero_gateCert	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.kneser_exists_dist_ge	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.kneser_sparse_weakCert_price_lower	Classical.choice,Quot.sound,propext
+J	PaperJAudit	Prepub.WeightBarrier.kneser_sparse_no_class_zero_weakCert	Classical.choice,Quot.sound,propext
+K	PaperKAudit	ThreeOrder.order_bound	Classical.choice,Quot.sound,propext
+K	PaperKAudit	ThreeOrder.diameter_three	Classical.choice,Quot.sound,propext
+K	PaperKAudit	ThreeOrder.rooted_order_bound	Classical.choice,Quot.sound,propext
+K	PaperKAudit	ThreeOrder.every_board	Classical.choice,Quot.sound,propext
+K	PaperKAudit	ThreeOrder.simultaneous_hits	Classical.choice,Quot.sound,propext
+K	PaperKAudit	ThreeOrder.records	Classical.choice,Quot.sound,propext
+K	PaperKAudit	ThreeOrder.Shape.classification	Classical.choice,Quot.sound,propext
+K	PaperKAudit	ThreeOrder.settle_batch	Classical.choice,Quot.sound,propext
+K	PaperKAudit	ThreeOrder.five_paths	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.diameter	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.step	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.bounded	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.lower	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.upper	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.Small.all_roots	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.Small.improved	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.Small.witness34	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.Small.gap_family	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.concrete	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.unbounded	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.refutes_increment	Classical.choice,Quot.sound,propext
+K	PaperKAudit	TriGrowth.refutes_affine	Classical.choice,Quot.sound,propext
+K	PaperKAudit	Prepub.cheap3	Classical.choice,Quot.sound,propext
+K	PaperKAudit	Prepub.increment3	Classical.choice,Quot.sound,propext
+K	PaperKAudit	Prepub.stack_lower	Classical.choice,Quot.sound,propext
+K	PaperKAudit	Prepub.large_increment	Classical.choice,Quot.sound,propext
+K	PaperKAudit	Prepub.growth_window	Classical.choice,Quot.sound,propext
+K	PaperKAudit	Prepub.small_order_growth	Classical.choice,Quot.sound,propext
+K	PaperKAudit	Prepub.all_t_bound	Classical.choice,Quot.sound,propext
+H	PaperHAudit	BipartiteSquare.word_reverse	Classical.choice,Quot.sound,propext
+H	PaperHAudit	BipartiteSquare.word_forward	Classical.choice,Quot.sound,propext
+H	PaperHAudit	BipartiteSquare.inside_solve	Classical.choice,Quot.sound,propext
+H	PaperHAudit	BipartiteSquare.path_reserve	Quot.sound,propext
+H	PaperHAudit	BipartiteSquare.word_all_demands	Classical.choice,Quot.sound,propext
+H	PaperHAudit	WordBridge.exact_global	Classical.choice,Quot.sound,propext
+H	PaperHAudit	WordBridge.exact_one	Classical.choice,Quot.sound,propext
+H	PaperHAudit	WordBridge.standard	Classical.choice,Quot.sound,propext
+H	PaperHAudit	WordBridge.global_two	Classical.choice,Quot.sound,propext
+H	PaperHAudit	WordBridge.exact_square	Classical.choice,Quot.sound,propext
+H	PaperHAudit	WordBridge.simultaneous	Classical.choice,Quot.sound,propext
+H	PaperHAudit	WordBridge.unbounded	Classical.choice,Quot.sound,propext
+H	PaperHAudit	WordBridge.refutes_graham_for_global_two	Classical.choice,Quot.sound,propext
+H	PaperHAudit	CliqueLift.cover	Quot.sound,propext
+H	PaperHAudit	CliqueLift.connected	Classical.choice,Quot.sound,propext
+H	PaperHAudit	CliqueLift.lift_play	Quot.sound,propext
+H	PaperHAudit	LayerMoves.legal_sweep	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LayerMoves.Wide.fit_step	Quot.sound,propext
+H	PaperHAudit	LayerMoves.endpoint_obstruction	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LayerMoves.spine_target	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LayerMoves.side_target	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LayerMoves.Chain.Layout.ports	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LayerMoves.Chain.Layout.upper	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LayerMoves.Chain.Layout.chain_class_zero	Classical.choice,Quot.sound,propext
+H	PaperHAudit	Tower.fits	Quot.sound,propext
+H	PaperHAudit	Tower.order	Classical.choice,Quot.sound,propext
+H	PaperHAudit	Tower.arrangement	Classical.choice,Quot.sound,propext
+H	PaperHAudit	Tower.extremes	Classical.choice,Quot.sound,propext
+H	PaperHAudit	Tower.upper	Classical.choice,Quot.sound,propext
+H	PaperHAudit	Tower.class_zero	Classical.choice,Quot.sound,propext
+H	PaperHAudit	Tower.all_k	Classical.choice,Quot.sound,propext
+H	PaperHAudit	Tower.unbounded	Classical.choice,Quot.sound,propext
+H	PaperHAudit	Tower.simultaneous	Classical.choice,Quot.sound,propext
+H	PaperHAudit	Tower.refutes_graham_for_class_zero	Classical.choice,Quot.sound,propext
+H	PaperHAudit	FinalFlow.stacked	Classical.choice,Quot.sound,propext
+H	PaperHAudit	FinalFlow.silent	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LastSites.necessary_one	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LastSites.failure	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LastSites.lower_price	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LastSites.square_bonus	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LastSites.class_zero_bonus	Classical.choice,Quot.sound,propext
+H	PaperHAudit	LastSites.first_pair	Classical.choice,Quot.sound,propext
+H	PaperHAudit	TargetSaving.triangular	Classical.choice,Quot.sound,propext
+H	PaperHAudit	TargetSaving.strong_of_linear	Classical.choice,Quot.sound,propext
+H	PaperHAudit	TargetSaving.strong_obstruction	Classical.choice,Quot.sound,propext
+H	PaperHAudit	TargetSaving.ordinary_obstruction	Classical.choice,Quot.sound,propext
+H	PaperHAudit	TargetSaving.class_zero_strong	Classical.choice,Quot.sound,propext
+H	PaperHAudit	TargetSaving.word_strong	Classical.choice,Quot.sound,propext
+H	PaperHAudit	TargetSaving.strong_squares	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.ignore_one	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.interval_necessary	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.size_price	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.fund	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.interval_pile	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.shortcut	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.interval_tail	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.full_window	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.eventually_left	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.swap_price	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.finite_rectangle	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.eventual_cartesian	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.no_fixed_witness	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.interval_sufficient	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.tight_iff	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.eventually_tight_iff	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.product_intervals	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.product_tight_iff	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.record	Quot.sound,propext
+X	PaperXAudit	Prepub.Table.execute	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.light_table	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.optimal	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.sparse	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.drop_one	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.strip_large	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.strip_distant	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.drop_distant	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.near_hit	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.large_pile	Quot.sound,propext
+X	PaperXAudit	Prepub.Table.repeat_loss	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.fixed_source	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.later_upper	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.rooted_tail	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.global_witness	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Table.global_tail	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.block_size	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.drop_units	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.drop_block	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.exchange_stack	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.exchange_list	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.escape	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.maximal_pile	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.no_discount	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.same_costs	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.reverse_block	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.reverse_unit	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.extend_any	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.uniform_size	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.uniform_pile	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.uniform_witness	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.uniform_upper	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.uniform_ray	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.supporting_site	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.correction_eq	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.allocate	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.budget_upper	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.window	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.from_pile	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.add_large	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.linear_tail	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.distribution_tail	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.stack_floor	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.stack_window	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.stack_tail	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.cart_dist	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.cart_diam	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.tensor_mass	Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.tensor_bill	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.tensor_slope	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.product_tail	Classical.choice,Quot.sound,propext
+X	PaperXAudit	Prepub.Demand.stack_product_tail	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.broom_upper	Quot.sound,propext
+I	PaperIAudit	Prepub.edge_upper	Quot.sound,propext
+I	PaperIAudit	Prepub.loss	Quot.sound,propext
+I	PaperIAudit	Prepub.refutes_AHK44	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Twin.exact_twenty	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Tree.certificate_iff	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Tree.ordinary_iff	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Tree.to_plain	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Tree.exact	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Tree.increments	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Tree.Spider.price_lower	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Tree.Spider.product_lower	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Tree.Spider.arbitrary_gap	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Tree.Spider.beyond_conjecture	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Fibre.upper	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Fibre.strong_bound	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Fibre.clique_all	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Fibre.clique_product	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Fibre.class_zero	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Diagonal.rooted	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Diagonal.rooted_product	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Diagonal.product	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Diagonal.weak	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Diagonal.class_zero	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Diagonal.stacked	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Diagonal.global_stacked	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Diagonal.small_diameter	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Diagonal.necessary	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateRow.price	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateRow.one_side	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateRow.rooted	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateRow.global_order	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateRow.product	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateRow.necessary	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateRow.strategy_price	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateRow.strategy_product	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateRow.exclusions	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateRow.limit_cost	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.ecc_three_weighted_cover	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.ecc_three_strong_product_order_5_3	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.ecc_three_strong_product_5_3	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.ecc_three_strong_product_high_ratio	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.diam_three_strong_product_global_5_3	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.diam_three_strong_product_global_high_ratio	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.double_gate_ecc_three_cert	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.double_gate_ecc_three_strong_product	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.double_gate_diam_three_global	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongDom.exists_dominating_forest	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongDom.strong_star_affine_bound	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongDom.strong_domination_rooted	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongDom.strong_non_class0_7_4	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongDom.strong_both_non_class0_11_8	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongDom.strong_high_ratio_5_3	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongDom.strong_exact_of_affine_slack	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongDom.strong_global_non_class0_7_4	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongDom.strong_global_exact_of_affine_slack	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.diam_three_strong_product_5_4_rooted	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.diam_three_strong_product_5_4_global	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.diam_three_strong_product_exact_5_4_rooted	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.diam_three_strong_product_exact_5_4_global	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.diam_three_strong_product_3_2	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.diam_three_strong_product_7_4	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.diam_three_strong_product_uniform_39_20	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.ecc_three_two_conn_strong_rooted	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.ecc_three_two_conn_strong_exact	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.ecc_three_two_conn_strong_7_4	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.strong_shared_exact	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.StrongSharp.strong_shared_linear	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.G10_diam3_two_connected	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.G10_diam3_diam_three	Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.G10_diam3_dual	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.G10_diam3_cert_ge_13	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.GateSharp.G10_diam3_no_cert_of_le_12	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Returned.g10_all	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Returned.g10_exact	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.Returned.g10_gap	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.WeightBarrier.gateCert_ecc_price_lower	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.WeightBarrier.no_class_zero_gateCert_of_deg_lt_pow	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.WeightBarrier.odd_graph_gateCert_price_lower	Classical.choice,Quot.sound,propext
+I	PaperIAudit	Prepub.WeightBarrier.odd_graph_no_class_zero_gateCert	Classical.choice,Quot.sound,propext
+W	SevenGoalAudit	Seven.goal_unfolded	Classical.choice,Quot.sound,propext
+W	SevenGoalAudit	Seven.goal_holds	Classical.choice,Quot.sound,propext
+W	SevenGoalAudit	Seven.sixFull_holds	Classical.choice,Quot.sound,propext
+W	SevenGoalAudit	Seven.FFFs.delivers_two	Classical.choice,Quot.sound,propext
+W	SevenGoalAudit	Seven.FFHH.delivers_two	Classical.choice,Quot.sound,propext
+W	SevenGoalAudit	Seven.Sext.All.closed	Classical.choice,Quot.sound,propext
+W	SevenReadback	SevenReadback.equivalent	Classical.choice,Quot.sound,propext
+W	SevenReadback	SevenReadback.all_boards	Classical.choice,Quot.sound,propext
+W	SevenReadback	SevenReadback.prism_edges	Quot.sound,propext
+W	SevenReadback	Seven.goal_holds	Classical.choice,Quot.sound,propext
+W	SevenReadback	Seven.goal_unfolded	Classical.choice,Quot.sound,propext
+W	SevenReadback	Seven.goal_iff_tight	Classical.choice,Quot.sound,propext
+W	SevenReadback	Seven.manyTight_of_leafSix	Classical.choice,Quot.sound,propext
+W	SevenReadback	Seven.leafSix_of_six	Classical.choice,Quot.sound,propext
+W	SevenReadback	Seven.sixSpare_holds	Classical.choice,Quot.sound,propext
+W	SevenReadback	Seven.sixFull_holds	Classical.choice,Quot.sound,propext
+W	SevenReadback	Seven.Sext.All.closed	Classical.choice,Quot.sound,propext
+W	CheckExtra	Prepub.Zero.zero_loss	Classical.choice,Quot.sound,propext
+W	CheckExtra	Prepub.SmallPrice.receiver	Classical.choice,Quot.sound,propext
+W	CheckExtra	Prepub.SmallPrice.prism	Classical.choice,Quot.sound,propext
+W	CheckExtra	Prepub.Last.prism	Classical.choice,Quot.sound,propext
+W	CheckExtra	Prepub.Last.two_price	Classical.choice,Quot.sound,propext
+W	CheckExtra	Prepub.Last.four_odd	Classical.choice,Quot.sound,propext
+L	PaperLAudit	Prepub.Table.sparse	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Table.strip_large	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Table.rooted_tail	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Table.global_tail	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.redirect_sparse	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.sparse_heavy_bound	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.sparse_heavy_strong	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.sparse_large	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.stock_cover	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.strong_stock_iff	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.target_stock_iff	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.strong_core_iff	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.target_core_iff	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.dyadic_heavy_bound	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.dyadic_heavy_strong	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.dyadic_strong_large	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.dyadic_target_large	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.dyadic_strong_finite	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.dyadic_target_finite	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Demand.dyadic_eventual_all	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Vicinal.ordinary_iff	Classical.choice, Quot.sound, propext
+L	PaperLAudit	TargetSaving.first_hit	Classical.choice, Quot.sound, propext
+L	PaperLAudit	TargetSaving.hit_count	Classical.choice, Quot.sound, propext
+L	PaperLAudit	TargetSaving.triangular	Classical.choice, Quot.sound, propext
+L	PaperLAudit	TargetSaving.strong_of_deficit	Classical.choice, Quot.sound, propext
+L	PaperLAudit	TargetSaving.strong_of_linear	Classical.choice, Quot.sound, propext
+L	PaperLAudit	TargetSaving.strong_obstruction	Classical.choice, Quot.sound, propext
+L	PaperLAudit	TargetSaving.ordinary_obstruction	Classical.choice, Quot.sound, propext
+L	PaperLAudit	TargetSaving.class_zero_strong	Classical.choice, Quot.sound, propext
+L	PaperLAudit	TargetSaving.word_strong	Classical.choice, Quot.sound, propext
+L	PaperLAudit	TargetSaving.strong_squares	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.sep_root	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.sep_lower	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.strong_target	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.cones	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.shared_two	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.dense_shared	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.dense_two	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.kneser_shared	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.kneser_targets	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.kneser_two	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.four_global_large	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Stack.universal_lower	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Stack.connected_upper	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Stack.exact_stack	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Stack.all_stacks	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Stack.complete_price	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Stack.rooted_exact	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Stack.exact_demand_bound	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Reserve.distinct_price	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Reserve.strong_distinct	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Reserve.strong_unique	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Reserve.target_distinct	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.target_three	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.dense_target	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.strong_three	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.dense_strong	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.target_four	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.dense_target_four	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.incidence_target	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.dense_allowance	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.spread_dense_target	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.amplify	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.price_floor	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Payment.large_one	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Vicinal.chain_price	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Vicinal.strong_chain	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Vicinal.ignore_one	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Vicinal.exact_twins	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Vicinal.copy_price	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Vicinal.copy_global	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Vicinal.split_price	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Clone.price	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Clone.distinct_realization	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Clone.unit_iff	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Clone.exact_test	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.Clone.double_iff	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.TargetDiam.diam_chunk_target_bound	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.TargetDiam.near_full_support_ordinary_target	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.TargetDiam.full_support_strong_target_of_order_le_pow	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.TargetDiam.high_support_ordinary_target	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.TargetDiam.class_zero_high_support_ordinary_target	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.TargetDiam.missing_two_ordinary_target	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.TargetDiam.min_ordinary_counterexample_margin	Classical.choice, Quot.sound, propext
+L	PaperLAudit	Prepub.TargetDiam.min_strong_counterexample_margin	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.marked_bound	Quot.sound, propext
+M	PaperMAudit	WideAll.marked	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.sweep	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.all_roots	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.exact_profile	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.class_zero	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.constant_width	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.linear	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.fails	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.trim_star	Quot.sound, propext
+M	PaperMAudit	WideAll.connectivity	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.profile_exists	Quot.sound, propext
+M	PaperMAudit	WideAll.unbounded	Classical.choice, Quot.sound, propext
+M	PaperMAudit	StdAll.class_zero	Classical.choice, Quot.sound, propext
+M	PaperMAudit	StdAll.linear	Classical.choice, Quot.sound, propext
+M	PaperMAudit	StdAll.strong_target	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.AllSites.noninitial	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.AllSites.exactly	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.AllSites.uniform	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.AllSites.full	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.AllSites.global_odd	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.AllSites.prism_of_pzl	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.AllSites.prism	Classical.choice, Quot.sound, propext
+M	PaperMAudit	WideAll.AllSites.standard	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.exact_price	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.exact_scores	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.classification	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.canonical	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.truncated	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.extended_price	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.extended_scores	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.extended_classification	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.depth	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.extended_depth	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.rooted_depth	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.extended_rooted_depth	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.pzl	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.side_pzl	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.prism	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Occupied.extended_prism	Classical.choice, Quot.sound, propext
+M	PaperMAudit	PairWeight.mono	Quot.sound, propext
+M	PaperMAudit	PairWeight.product_lower	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Attach.steps	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Attach.general	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Attach.canonical	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Attach.wave_three	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Sharp.canonical	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Sharp.linear	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Sharp.standard	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Sharp.trunc	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Sharp.prism	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Sharp.side_cap	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Sharp.attached	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Sharp.wave_three	Classical.choice, Quot.sound, propext
+M	PaperMAudit	ZeroLift.mono	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Receiver.budget	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Donor.enough	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Donor.tight	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Donor.subset	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Donor.canonical	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Donor.truncated	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Blocks.steps	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Blocks.all_donors	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Blocks.canonical	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Blocks.truncated	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Blocks.standard	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.plan	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.steps	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.depth	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.canonical	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.trunc	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.standard	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.attached_steps	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.attached	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.potential	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.exact_depth	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.exact_trunc	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.exact_attached	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.wave_three	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Parity.unbounded	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Width.minimum	Quot.sound, propext
+M	PaperMAudit	Width.steps	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Width.upper	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Width.lower	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Width.exact_depth	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Width.canonical	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Width.attached	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Width.exact_attached	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Spectrum.raise_width	Quot.sound, propext
+M	PaperMAudit	Spectrum.realize	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Prepub.Far.four_far	Classical.choice, Quot.sound, propext
+M	PaperMAudit	Prepub.Far.degree_four	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Cartesian.affine	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Cartesian.bound_both	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Cartesian.linear	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Cartesian.finite_orders	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Cartesian.four	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Cartesian.shared_partner	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Cartesian.ratio_shared	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Cartesian.universal_envelope	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Cartesian.shared_uniform	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Cartesian.shared_large	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.cartesian_bipartite_bound	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.cartesian_odd_forcing	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.cartesian_even_7_4	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.strong_bipartite_bound	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.strong_even_7_4	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.cartesian_rich_poor_bound	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.cartesian_order_ratio_bound	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.strong_order_ratio_bound	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.cartesian_ratio_of_order_gap	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.strong_ratio_of_order_gap	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.cartesian_corner_concentration	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.affine_stack_product_bound	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.ecc_two_affine_stack	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.ecc_two_product_bound	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Product.ecc_two_ratio_7_4	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Barrier.ball_volume_tariff	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Barrier.ball_volume_lower	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Barrier.class_zero_ball_growth	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Barrier.class_zero_nonneighbor_deg_two	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Barrier.class_zero_dist_three_ball_two	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Barrier.outer_sphere_stacked_lower	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Barrier.ecc_three_level3_lower	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Barrier.cartesian_rich_count_gap	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Barrier.cartesian_corner_mass_forcing	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.Barrier.cartesian_disjoint_rich_9_5	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.both_sweeps	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.loss_budget	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.connected_budget	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.price_bound	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.any_root	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.involution	propext
+O	PaperOAudit	PrismRatio.global	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.test	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.within_three	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.diameter_three	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.unrestricted_partner	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.order_ratio	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismRatio.uniform_ratio	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.KneserProd.diam_three_prism_9_4_rooted	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.KneserProd.diam_three_prism_9_4_global	Classical.choice, Quot.sound, propext
+O	PaperOAudit	Prepub.KneserProd.ecc_three_two_conn_prism_plus_4	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PairWeight.mono	Quot.sound, propext
+O	PaperOAudit	PairWeight.replicated	Quot.sound, propext
+O	PaperOAudit	PairWeight.product_lower	Classical.choice, Quot.sound, propext
+O	PaperOAudit	LastSites.lower_price	Classical.choice, Quot.sound, propext
+O	PaperOAudit	LastSites.square_bonus	Classical.choice, Quot.sound, propext
+O	PaperOAudit	LastSites.class_zero_bonus	Classical.choice, Quot.sound, propext
+O	PaperOAudit	LastSites.one_bonus	Classical.choice, Quot.sound, propext
+O	PaperOAudit	LastSites.first_pair	Classical.choice, Quot.sound, propext
+O	PaperOAudit	LastSites.size_small	Quot.sound, propext
+O	PaperOAudit	LastSites.exponent_jump	Quot.sound, propext
+O	PaperOAudit	LastSites.order_gap	Quot.sound, propext
+O	PaperOAudit	LastSites.partner	Classical.choice, Quot.sound, propext
+O	PaperOAudit	LastSites.beats_all_later	Classical.choice, Quot.sound, propext
+O	PaperOAudit	SolePile.last_entry	
+O	PaperOAudit	SolePile.step_from_two	Quot.sound, propext
+O	PaperOAudit	SolePile.cost	Quot.sound, propext
+O	PaperOAudit	SolePile.inert	Classical.choice, Quot.sound, propext
+O	PaperOAudit	SolePile.even_payment	Classical.choice, Quot.sound, propext
+O	PaperOAudit	SolePile.bonus	Classical.choice, Quot.sound, propext
+O	PaperOAudit	PrismObstruction.edge_connected	Quot.sound, propext
+O	PaperOAudit	PrismObstruction.receive	Quot.sound, propext
+O	PaperOAudit	PrismObstruction.cross	Quot.sound, propext
+O	PaperOAudit	PrismObstruction.blocked	Quot.sound, propext
+O	PaperOAudit	PrismObstruction.Blocked.no_pzl	propext
+O	PaperOAudit	PrismObstruction.consequences	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.load_add	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.load_le	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.load_mono	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.all_sites	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.merge	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.diminish	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.flux	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.limit	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.necessary	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.common	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.expose	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.advance	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.discard	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.prepend	
+Q	PaperQCoreAudit	Prepub.CrossingCut.realize	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.exact_test	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.exact_zero	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.optimum	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.CrossingCut.receiver	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.count_in	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.balance	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.from_table	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.necessary	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.whole	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.part_add	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.split_cut	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.split_all	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.paid	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.direct	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.sufficient	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.exact_budget	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.exact_root	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.trim	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.realize	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.iff_test	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.defeat	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.part_scale	propext
+Q	PaperQCoreAudit	Prepub.VertexCut.part_order	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.discrepancy	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.shortage	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.double_loss	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.round_eq	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.outgoing	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.scaled_loss	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.odd_cut	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.obstruction_iff	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.stacks	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.target	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.ordinary	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.combine	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.at_demand_scale	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.root_test	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.amplified	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.cartesian	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.strong	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.prism	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.gather	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.class_zero_test	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.group_bound	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.two_price_test	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.nearest_round_covers	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.nearest_round_play	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.scale_two_one_odd	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.signed_cut_loss	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.balanced_split_exists	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.VertexCut.balanced_proper_cut	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.occWalk_pair_solves	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.occComp_root_zero_of_fail	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.occComp_le_one_of_fail	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.occComp_no_external_delivery	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.occComp_dist_tariff	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.boundary_zero_no_two_delivery	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.boundary_zero_neighbor_lt_four	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.boundary_zero_unique_pair_neighbor	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.k_connected_zero_lower	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.k_connected_order_pair_lower	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.cart_k_connected	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.strong_k_connected	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.cart_zero_lower	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.ZeroCascade.strong_zero_lower	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.Returned.path_three	Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.FreeSites.price	Classical.choice, Quot.sound, propext
+Q	PaperQCoreAudit	Prepub.FreeSites.gap	Classical.choice, Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealGapC7.C7_connected	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealGapC7.C7_charged_bound	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealGapC7.C7_charged_attained	
+Q	PaperQExtAudit	PaperQ.RealGapC7.board55_mass	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealGapC7.realFlow2_adj	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealGapC7.realFlow2_no_root_out	propext
+Q	PaperQExtAudit	PaperQ.RealGapC7.realFlow2_constraints	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealGapC7.solves_implies_reduced_flow	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealGapC7.C7_five_five_fails	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealGapC7.C7_pi_ge_eleven	Classical.choice, Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealEqualityCore.zero_surplus_cut_free	Classical.choice, Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealEqualityCore.dyadic_tightness_identity	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealEqualityCore.positive_surplus_split_cases	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealEqualityCore.zero_double_split_forces_K3	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealEqualityCore.edge_target_top_forces_K2_alpha0	Classical.choice, Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.RealEqualityCore.edge_forms_Q_and_push	Classical.choice, Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.UnitExcessStar.geom_two_sum	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.UnitExcessStar.unit_leaf_reduction	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.UnitExcessStar.unit_residual_excess_gt_D	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.UnitExcessStar.unit_path_distance_eq	Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.UnitExcessStar.unit_neighbor_helpers_fit	Classical.choice, Quot.sound, propext
+Q	PaperQExtAudit	PaperQ.AntichainCut.offpath_antichain_le_surplus	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.Grid.valid_stage	Quot.sound, propext
+N	PaperNAudit	Prepub.Grid.corner	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.Grid.two_arms	Quot.sound, propext
+N	PaperNAudit	Prepub.Grid.select_product	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.Grid.all_targets	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.Grid.global_three	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.TwoFar.price	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.TwoFar.seventeen	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.TwoFar.reduce_all	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.TwoFar.reduction	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.TwoFar.iff_square	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.Cycle.square25	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.Cycle.pent_square_exact	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.TwoFar.small_products	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.TwoFar.rooted	Classical.choice, Quot.sound, propext
+N	PaperNAudit	Prepub.TwoFar.global_product	Classical.choice, Quot.sound, propext
+N	PaperNExtAudit	PaperN.harvest	Classical.choice, Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.oddCount_le_supportSize	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.oddKPP_failure_implies_std_failure	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.not_stdKPP_of_not_oddKPP	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.weighted_potential_step	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.weighted_potential_reach	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.weighted_potential_no_deliver	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.additive_potential_step	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.additive_potential_reach	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.layerCapVertex_step	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.layer_capacity_potential_lt	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.layer_capacity_no_solve	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.pool_dominance_delivers	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.deficit_sum_eq	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.odd_score_excess_identity	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.phiCost_slope_bounds	Classical.choice, Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.clique_horiz_nondecreasing	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.phiCost_horiz_move	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.downward_move_nondecreasing	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.N5_clq3_stats	
+P	PaperPAudit	GraphPebbling.PaperP.N_D_clq3_odd3pp_score	Classical.choice, Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.K6star_stats	
+P	PaperPAudit	GraphPebbling.PaperP.K_D_star_odd4pp_score	Classical.choice, Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.K7_4_stats	
+P	PaperPAudit	GraphPebbling.PaperP.K_D_4_odd4pp_score	Classical.choice, Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.K8_5_stats	
+P	PaperPAudit	GraphPebbling.PaperP.K_D_5_odd5pp_score	Classical.choice, Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.K9_6_stats	
+P	PaperPAudit	GraphPebbling.PaperP.K_D_6_odd6pp_score	Classical.choice, Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.K10_7_stats	
+P	PaperPAudit	GraphPebbling.PaperP.K_D_7_odd7pp_score	Classical.choice, Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.all_five_deficit_conservation	
+P	PaperPAudit	GraphPebbling.PaperP.sparse_gap_root_weight	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.sparse_gap_bottom_bound	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.sparse_gap_heavy_base	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.sparse_gap_heavy_horiz	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.sparse_gap_heavy_root	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.sparse_gap_mass_gt_twoD	Classical.choice, Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.sparse_gap_pooling_budget	Classical.choice, Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.sparse_gap_base_eps_bound	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.sparse_gap_t9_concrete	
+P	PaperPAudit	GraphPebbling.PaperP.alt_doubling_tail_bound	
+P	PaperPAudit	GraphPebbling.PaperP.arm_potential_ineq	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.arm_nat_bound	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.arms_sum_bound	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.harvest_upper_all_k	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.arm_potential_ineq_unrestricted	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.arms_sum_bound_unrestricted	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.harvest_upper_all_k_unrestricted	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.harvest_triple_feasible	
+P	PaperPAudit	GraphPebbling.PaperP.H_small_exact	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.H_and_Bkp_max_avoid_all_k_ge_5	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.H_and_Bkp_attained_all_k_ge_5	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.B_max_avoid_all_k_ge_2	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.B_attained_all_k_ge_2	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.B_lower_witness_avoid_all_k_ge_2	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.H5_and_B5p_jump_12	
+P	PaperPAudit	GraphPebbling.PaperP.B5_jump_9	
+P	PaperPAudit	GraphPebbling.PaperP.H_and_Bkp_unbounded_excess	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.B_unbounded_excess	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.B5p_orbit2_gw_del_no_win	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.B5p_orbit4_wz_del_no_win	Quot.sound, propext
+P	PaperPAudit	GraphPebbling.PaperP.B5p_four_orbit_masses	
+R	PaperRAudit	RootCover.factor_pow	propext
+R	PaperRAudit	RootCover.positive	propext
+R	PaperRAudit	RootCover.wide_order	propext
+R	PaperRAudit	RootCover.Run.child	
+R	PaperRAudit	RootCover.Run.rest	
+R	PaperRAudit	RootCover.Step.bound	Quot.sound, propext
+R	PaperRAudit	RootCover.Run.bound	Quot.sound, propext
+R	PaperRAudit	RootCover.obstruction	Quot.sound, propext
+R	PaperRAudit	RootCover.extremal	Quot.sound, propext
+R	PaperRAudit	RootCover.Partition.raise	
+R	PaperRAudit	RootCover.Partition.join	
+R	PaperRAudit	RootCover.chains	Quot.sound, propext
+R	PaperRAudit	RootCover.ratio	Quot.sound, propext
+R	PaperRAudit	RootCover.Partition.estimate	Quot.sound, propext
+R	PaperRAudit	RootCover.depth_estimate	Quot.sound, propext
+R	PaperRAudit	RootCover.exp_strict	Quot.sound, propext
+R	PaperRAudit	RootCover.strict_bound	Quot.sound, propext
+R	PaperRAudit	RootCover.Step.projected	Quot.sound, propext
+R	PaperRAudit	RootCover.Run.projected	Quot.sound, propext
+R	PaperRAudit	RootCover.project_mass	propext
+R	PaperRAudit	RootCover.project_potential	propext
+R	PaperRAudit	RootCover.raise_stock	Quot.sound, propext
+R	PaperRAudit	RootCover.price_upper	Classical.choice, Quot.sound, propext
+R	PaperRAudit	RootCover.tree_and_cover	Classical.choice, Quot.sound, propext
+R	PaperRAudit	RootCover.cover_class_zero	Classical.choice, Quot.sound, propext
+R	PaperRAudit	RootCover.pairs_append	propext
+R	PaperRAudit	RootCover.parity_bound	Quot.sound, propext
+R	PaperRAudit	RootCover.select_site	Classical.choice, Quot.sound, propext
+R	PaperRAudit	RootCover.site_bound	Classical.choice, Quot.sound, propext
+R	PaperRAudit	RootCover.send_one	Quot.sound, propext
+R	PaperRAudit	RootCover.drain	Quot.sound, propext
+R	PaperRAudit	RootCover.harvest	Classical.choice, Quot.sound, propext
+R	PaperRAudit	RootCover.path_depth	Quot.sound, propext
+R	PaperRAudit	RootCover.spine_cost	Quot.sound, propext
+R	PaperRAudit	RootCover.side_stock	Quot.sound, propext
+R	PaperRAudit	RootCover.reverse_stock	Quot.sound, propext
+R	PaperRAudit	RootCover.weighted_reroot	Classical.choice, Quot.sound, propext

@@ -1,0 +1,703 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\definecolor{accent}{HTML}{8B2E2E}
+\definecolor{tint}{HTML}{EEF3F7}
+\definecolor{shade}{HTML}{F7ECEC}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Higher-Order Odd-Pebbling Counterexamples and Eccentricity-Three Growth},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\ecc}{\operatorname{ecc}}
+
+\title{\bfseries Higher-Order Odd-Pebbling Counterexamples\\and Eccentricity-Three Growth}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We construct $3$-connected, true-twin-free counterexamples to the rooted odd-$k$-pebbling property---and hence also to the stronger rooted standard $k$-pebbling property---unconditionally for each order $k\in\{3,4,5,6\}$, together with a candidate $k=7$ witness $\mathcal{K}_{10}^{(7)}$ whose upper bound $\pi(\mathcal{K}_{10}^{(7)},v_0)\le 1024$ rests on an external refined four-branch dynamic program. Each family scales to arbitrary depth $D\ge D_0(k)$ with unbounded excess $2^{D-D_0(k)+1}\to\infty$ above $k\,\pi(G,v_0)$. The minimal witnesses are the $30$-vertex graph $\mathcal{N}_5^{\mathrm{clq},3}$ ($k=3$), the $57$-vertex graph $\mathcal{K}_6^*$ and $96$-vertex graph $\mathcal{K}_7^{(4)}$ ($k=4$), the $195$-vertex graph $\mathcal{K}_8^{(5)}$ ($k=5$), the $394$-vertex graph $\mathcal{K}_9^{(6)}$ ($k=6$), and the conditional $793$-vertex witness $\mathcal{K}_{10}^{(7)}$ ($k=7$), all tight at $\pi(G,v_0)=2^D$. Every impossibility bound holds under unrestricted legal pebbling moves via a general Pool Dominance Lemma and an integer-flow convex-slope layer-lifting argument. We also prove an unconditional negative barrier on the naive recursive family $\mathcal{K}_{t+3}^{(t)}$: for every integer $t\ge 9$, an explicit sparse-gap configuration marking only the heavy chains of height $h\ge \lfloor t/2\rfloor+4$ forces $\pi(\mathcal{K}_{t+3}^{(t)},v_0)\ge 2^{t+3}+2^{\lceil t/2\rceil-3}-2>2^{t+3}$ (at $t=9$, $\pi\ge 4{,}098>4{,}096$), leaving universal odd-$k$-pebbling for $k\ge 8$ open.
+
+In the second half, we resolve rooted eccentricity-$3$ multi-pebbling growth---strictly distinct from global diameter~$3$---for three infinite families $H_k$, $B_k$, and $B_k^+$ ($\ecc(a)=3$, with $\diam\in\{4,5\}$ for $k\ge 2$ and $\diam=3$ at $k=1$). We determine the exact harvest $h_a(7\sum_{i=1}^k e_{x_i})=\lfloor k/3\rfloor$ for all $k\ge 1$ and the exact rooted pebbling numbers $\pi(H_k,a)=\pi(B_k^+,a)=4k+4$ and $\pi(B_k,a)=4k+7$ for all $k\ge 5$ (separating the small values $\pi(H_4,a)=\pi(B_4^+,a)=21$ and $\pi(B_4,a)=23$). Consequently, already at $t=2$, $\pi_2(H_5,a)\ge 36=\pi+12>\pi+8$ ($n=17$) and $\pi_2(B_5^+,a)\ge 36=\pi+12>\pi+8$ ($n=22$, 2-connected, bipartite, true-twin-free, and rooted edge-critical across all four edge orbits), while for $k=3m+2$ the affine-loss excess grows as at least $m+3\to\infty$.
+\end{abstract}
+
+\section{Introduction and conventions}\label{sec:intro}
+
+On a finite connected simple undirected graph $G=(V,E)$, a \emph{configuration} (or \emph{board}) $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns a nonnegative integer number of pebbles to each vertex. Its \emph{mass} is $|C|=\sum_{v\in V}C(v)$, its \emph{support} is $\supp(C)=\{v\in V:C(v)>0\}$ of size $s(C)=|\supp(C)|$, and its \emph{odd count} is $o(C)=|\{v\in V:C(v)\equiv 1\pmod 2\}|$. A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and adds one pebble to~$v$, leaving all other counts unchanged. Moves are unrestricted: no direction, acyclicity, or shortest-path hypothesis is imposed. Write $h_r(C)$ (or $h_r^G(C)$) for the maximum integer~$k$ such that some finite sequence of legal moves transforms~$C$ into a board~$E$ with $E(r)\ge k$, write $\pi_k(G,r)$ for the least integer~$p$ such that every board of mass at least~$p$ satisfies $h_r(C)\ge k$, and abbreviate $\pi(G,r)=\pi_1(G,r)$. Write $\dist_G(u,v)$ for graph distance, $\ecc_G(r)=\max_{u\in V}\dist_G(u,r)$ for the eccentricity of~$r$, $\diam(G)=\max_{r\in V}\ecc_G(r)$ for the diameter, and $\kappa(G)$ for the vertex connectivity. A graph is \emph{true-twin-free} if distinct vertices have distinct closed neighborhoods $N[u]\ne N[v]$.
+
+\begin{definition}[Rooted odd-$k$-pebbling and standard $k$-pebbling]\label{def:oddkpp}
+Let $(G,r)$ be a finite connected rooted graph, let $p\ge \pi(G,r)$, and let $k\ge 1$. The pair $(G,r)$ satisfies the \emph{rooted odd-$k$-pebbling property} at~$p$ if every configuration $B\colon V\to\mathbb{Z}_{\ge 0}$ with
+\begin{equation}\label{eq:oddkpp}
+  |B|+o(B) > k\,p \qquad\text{(equivalently, } |B|+o(B)\ge k\,p+1\text{)}
+\end{equation}
+satisfies $h_r(B)\ge k$. It satisfies the \emph{rooted standard $k$-pebbling property} at~$p$ if every~$B$ with $|B|+s(B)>k\,p$ satisfies $h_r(B)\ge k$. Setting $p=\pi(G,r)$ defines the respective properties at~$(G,r)$.
+\end{definition}
+
+Because every odd pile is nonempty, $o(B)\le s(B)\le |B|$ holds on every graph. Thus the rooted odd-$k$-pebbling property~\eqref{eq:oddkpp} is strictly weaker than standard $k$-pebbling, and any counterexample to~\eqref{eq:oddkpp} automatically refutes standard $k$-pebbling as well. This matches the exact odd-score convention of Chung~\cite{chung}, Pachter--Snevily--Voxman~\cite{psv}, Cusack--Bekmetjev--Powers~\cite{cbp}, and~\cite{d}.
+
+\paragraph{Relation to neighboring papers.}
+Paper~D~\cite{d} refutes rooted odd-$2$-pebbling on a $16$-vertex, $3$-connected, true-twin-free Class~0 graph and on a constant-width layered family. The companion layered-graphs preprint~\cite{m} studies Class~0 layered profiles $\Lambda_D(s)$ (order $N=2+S+6m$), exact zero-loss depth, and odd-$2$-pebbling thresholds. The present paper investigates higher orders $k\in\{3,4,5,6,7\}$ on non-Class-0 clique-tower graphs with $\pi(G,v_0)=2^D$, together with the all-$t\ge 9$ sparse-gap barrier against a naive recursive induction. In a second, independent direction, the companion diameter-three preprint~\cite{k} resolves Herscovici--Hester--Hurlbert's Conjectures~3.6--3.8~\cite{hhh} for \emph{global} diameter $\diam(G)\le 3$, disproving $\pi_{t+1}-\pi_t\le 8$ on a $34$-vertex diameter-$3$ graph via $\pi_3-\pi_1\ge 17$. Our Section~\ref{sec:ecc3} instead treats \emph{rooted eccentricity~$3$} ($\ecc_G(a)=3$) on graphs of diameter~$4$ or~$5$, where $\pi_2(G,a)-\pi(G,a)\ge 12>8$ occurs already at $t=2$ on orders $n=17$ and $n=22$.
+
+\paragraph{Summary of results.}
+Table~\ref{tab:oddk-summary} summarizes the four unconditional higher-order odd-$k$-pebbling refutations ($k\in\{3,4,5,6\}$) and the conditional $k=7$ proposition established in Part~I, carefully separating each order rather than claiming an all-$k$ theorem. We also prove:
+\begin{itemize}
+  \item For every integer $t\ge 9$, the naive recursive clique tower $\mathcal{K}_{t+3}^{(t)}$ fails $\pi(\mathcal{K}_{t+3}^{(t)},v_0)=2^{t+3}$: an explicit sparse-gap configuration forces $\pi(\mathcal{K}_{t+3}^{(t)},v_0)\ge 2^{t+3}+2^{\lceil t/2\rceil-3}-2>2^{t+3}$ (Theorem~\ref{thm:sparse-gap}).
+  \item For rooted eccentricity~$3$, the connected bipartite true-twin-free families $H_k$ ($n=3k+2$; $\diam=4$ for $k\ge 2$), $B_k$ ($n=4k+2$; $2$-connected with $\diam=5$ for $k\ge 2$), and $B_k^+$ ($n=4k+2$; $2$-connected with $\diam=4$ for $k\ge 2$; all three have $\diam=3$ and $\kappa=1$ at $k=1$) satisfy $h_a(7\sum_{i=1}^k e_{x_i})=\lfloor k/3\rfloor$ for all $k\ge 1$, exact prices $\pi(H_k,a)=\pi(B_k^+,a)=4k+4$ and $\pi(B_k,a)=4k+7$ for all $k\ge 5$ (with $\pi(H_4,a)=\pi(B_4^+,a)=21$ and $\pi(B_4,a)=23$), jump $\pi_2(G,a)\ge \pi(G,a)+12$ on $H_5$ and $B_5^+$, and unbounded affine-loss excess for $k=3m+2$ (Theorems~\ref{thm:harvest}--\ref{thm:ecc3-jump}).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}clcccrc@{}}
+\toprule
+$k$ & Minimal witness (family) & $D_0$ & $n$ & $m$ & Donor $q_x$ & $|B_k|+o(B_k)$ vs.\ $k\cdot 2^{D_0}$ \\
+\midrule
+$3$ & $\mathcal{N}_5^{\mathrm{clq},3}$ ($\mathcal{N}_D^{\mathrm{clq},3}$, $D\ge 5$) & $5$ & $30$ & $166$ & $67$ & $98$ vs.\ $96$ ($+2Q$) \\
+$4$ & $\mathcal{K}_6^*$ ($\mathcal{K}_D^*$, $D\ge 6$) & $6$ & $57$ & $521$ & $205$ & $258$ vs.\ $256$ ($+2Q$) \\
+$4$ & $\mathcal{K}_7^{(4)}$ ($\mathcal{K}_D^{(4)}$, $D\ge 7$) & $7$ & $96$ & $1{,}524$ & $419$ & $514$ vs.\ $512$ ($+2Q$) \\
+$5$ & $\mathcal{K}_8^{(5)}$ ($\mathcal{K}_D^{(5)}$, $D\ge 8$) & $8$ & $195$ & $6{,}150$ & $1{,}091$ & $1{,}282$ vs.\ $1{,}280$ ($+2Q$) \\
+$6$ & $\mathcal{K}_9^{(6)}$ ($\mathcal{K}_D^{(6)}$, $D\ge 9$) & $9$ & $394$ & $24{,}730$ & $2{,}691$ & $3{,}074$ vs.\ $3{,}072$ ($+2Q$) \\
+$7^{\dagger}$ & $\mathcal{K}_{10}^{(7)}$ ($\mathcal{K}_D^{(7)}$, $D\ge 10$) & $10$ & $793$ & $99{,}202$ & $6{,}403$ & $7{,}170$ vs.\ $7{,}168$ ($+2Q$) \\
+\bottomrule
+\end{tabular}
+\caption{Individual higher-order rooted odd-$k$-pebbling counterexamples ($Q=2^{D-D_0}$). Every witness is $3$-connected, true-twin-free, satisfies $\ecc(v_0)=\ecc(x)=D_0$, and has donor $B_k=q_x e_x+\mathbf{1}_{L_{D-1}}$ with $h_{v_0}(B_k)=k-1$ and $h_{v_0}(B_k+e_x)=k$. $^{\dagger}$For $k=7$, structural invariants and the exact $B_7$ odd score (together with component slope and deficit inequalities in Lean) are verified directly in \texttt{verify.py} and the Lean package, the arbitrary-move bound $h_{v_0}(B_7)\le 6$ follows from the written flow-telescoping proof of Lemma~\ref{lem:convex-slope}, and the upper bound $\pi(\mathcal{K}_{10}^{(7)},v_0)\le 1024$ relies on the external 4-branch certificate recorded in Section~\ref{sec:k7}.}
+\label{tab:oddk-summary}
+\end{table}
+
+\section{Arbitrary-move lemmas for layered clique towers}\label{sec:lemmas}
+
+All counterexamples in Part~I are \emph{tree-layered clique towers} of depth $D\ge 5$: vertex set $V=L_0\sqcup L_1\sqcup\cdots\sqcup L_{D-1}\sqcup L_D$ where
+\begin{itemize}
+  \item $L_0=\{v_0\}$ (the root) and $L_D=\{x\}$ (the apex);
+  \item $L_1,\dots,L_{D-t-2}$ are independent sets (for a tower of height~$t$, with $s_1=|L_1|=3$ and $|L_j|=2^j$ for $2\le j\le D-t-2$), with complete bipartite joins between consecutive layers $L_{j-1}$ and $L_j$ for $1\le j\le D-t-1$;
+  \item each layer $L_j$ with $D-t-1\le j\le D-2$ induces a complete clique $K_{|L_j|}$;
+  \item the tree edges between $L_{j}$ and $L_{j+1}$ ($D-t-1\le j\le D-2$) partition $L_{j+1}$ into nonempty private child sets, one per vertex of~$L_j$;
+  \item $L_{D-1}$ is complete multipartite across the private parts assigned to distinct parents in~$L_{D-2}$, and $x$ is adjacent to every vertex of~$L_{D-1}$.
+\end{itemize}
+There are no other edges. In particular, every edge lies within a single layer or connects consecutive layers, so $\dist_G(v_0,v)=j$ for all $v\in L_j$ and $\ecc_G(v_0)=\ecc_G(x)=\diam(G)=D$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.0cm,y=1.0cm,font=\small,>=Latex,line cap=round]
+  \node[circle,fill=ink,inner sep=2.2pt,label=below:$v_0$] (v0) at (0,0) {};
+  \draw[rounded corners=3pt,fill=tint,draw=teal] (1.1,-0.9) rectangle (1.9,0.9);
+  \node[teal,align=center] at (1.5,0) {$L_1$\\[-2pt]{\scriptsize $3$}};
+
+  \draw[rounded corners=3pt,fill=shade,draw=accent] (2.9,-1.05) rectangle (3.9,1.05);
+  \node[accent,align=center] at (3.4,0) {$K_3$\\[-2pt]{\scriptsize $L_2$}};
+
+  \draw[rounded corners=3pt,fill=shade,draw=accent] (5.0,-1.35) rectangle (6.1,1.35);
+  \node[accent,align=center] at (5.55,0) {$K_7$\\[-2pt]{\scriptsize $L_3$}};
+
+  \draw[rounded corners=3pt,fill=tint,draw=teal] (7.1,-1.6) rectangle (9.3,1.6);
+  \node[teal,align=center] at (8.2,0) {$L_4$ ($15$)\\[-1pt]{\scriptsize parts:}\\[-1pt]{\scriptsize $(3,3,1)^2,\,(1)$}};
+
+  \node[circle,fill=ink,inner sep=2.2pt,label=below:$x$] (x) at (10.4,0) {};
+
+  \draw[thick,teal!80!black] (v0) -- (1.1,0.55);
+  \draw[thick,teal!80!black] (v0) -- (1.1,0);
+  \draw[thick,teal!80!black] (v0) -- (1.1,-0.55);
+  \draw[thick,teal!80!black] (1.9,0.55) -- (2.9,0.55);
+  \draw[thick,teal!80!black] (1.9,-0.55) -- (2.9,-0.55);
+  \draw[thick,teal!80!black] (1.9,0.55) -- (2.9,-0.55);
+  \draw[thick,teal!80!black] (1.9,-0.55) -- (2.9,0.55);
+
+  % Tree edges K3 -> K7
+  \draw[thick,accent!80!black] (3.9,0.65) -- (5.0,0.85);
+  \draw[thick,accent!80!black] (3.9,0.65) -- (5.0,0.45);
+  \draw[thick,accent!80!black] (3.9,0.0) -- (5.0,0.1);
+  \draw[thick,accent!80!black] (3.9,0.0) -- (5.0,-0.35);
+  \draw[thick,accent!80!black] (3.9,-0.65) -- (5.0,-0.95);
+
+  % Tree edges K7 -> L4
+  \draw[thick,teal!80!black] (6.1,0.95) -- (7.1,1.1);
+  \draw[thick,teal!80!black] (6.1,0.2) -- (7.1,0.25);
+  \draw[thick,teal!80!black] (6.1,-0.95) -- (7.1,-1.05);
+
+  % Apex join
+  \draw[thick,ink!80] (9.3,1.1) -- (x);
+  \draw[thick,ink!80] (9.3,0.4) -- (x);
+  \draw[thick,ink!80] (9.3,-0.4) -- (x);
+  \draw[thick,ink!80] (9.3,-1.1) -- (x);
+
+  \node[font=\footnotesize,below=3pt] at (1.5,-0.9) {indep.};
+  \node[font=\footnotesize,below=3pt] at (3.4,-1.05) {clique};
+  \node[font=\footnotesize,below=3pt] at (5.55,-1.35) {clique};
+  \node[font=\footnotesize,below=3pt] at (8.2,-1.6) {comp.\ multipartite};
+\end{tikzpicture}
+\caption{Architecture of the $30$-vertex, $3$-connected, true-twin-free odd-$3$-pebbling counterexample $\mathcal{N}_5^{\mathrm{clq},3}$ ($166$ edges, $\ecc(v_0)=\ecc(x)=\diam=5$, $\pi(\mathcal{N}_5^{\mathrm{clq},3},v_0)=32$). Higher-order towers $\mathcal{K}_D^{(t)}$ extend the clique stack recursively via $M_j=[M_{j-1},M_{j-1},T_{j-1}]$, $T_j=[T_{j-1}]$, and $L_2=(T_t,M_t,M_t)$.}
+\label{fig:tower}
+\end{figure}
+
+We collect five completely general lemmas that hold under \emph{arbitrary legal moves} (no layer-decreasing restriction).
+
+\newpage
+\begin{lemma}[Pool Dominance Lemma]\label{lem:pool-dom}
+Let $G=(V,E)$ be a finite simple graph, let $r,u,x\in V$ with $u\ne r$, $x\ne r$, $xr\notin E$, and $xu\in E$. Suppose every neighbor $v\in N(x)$ satisfies either $uv\in E$ or $N(v)\subseteq N(u)$. Then for every configuration~$C$ with $C(u)\ge 2$ and every $k\ge 0$,
+\[
+  h_r\bigl(C-2e_u+2e_x\bigr) \le h_r(C).
+\]
+In particular, on any tree-layered clique tower of depth $D\ge 5$, moving every pair from~$L_{D-1}$ onto the apex~$x$ (yielding $C^{(1)}(x)=C(x)+2\sum_{v\in L_{D-1}}\lfloor C(v)/2\rfloor$ and binary residuals on~$L_{D-1}$) can only make reaching~$v_0$ harder.
+\end{lemma}
+
+\begin{proof}
+We simulate any legal sequence of moves starting from $S_0=C-2e_u+2e_x$ on $R_0=C$ while maintaining one of three invariants between the simulated board~$S$ and the real board~$R$:
+\begin{enumerate}
+  \item[(I)] $S\le R$ pointwise;
+  \item[(II)] $R(u)\ge 2$ and $S\le R-2e_u+2e_x$ pointwise;
+  \item[(III)] $R(u)\ge 2$ and there exists $v\ne r$ with $N(v)\subseteq N(u)$ such that $S\le R-2e_u+e_v$ pointwise.
+\end{enumerate}
+Initially (II) holds. Under a move $a\to b$ on~$S$: in case~(I), monotonicity replays the move on~$R$. In case~(II), if $a\ne x$, or if $a=x$ and $(R-2e_u)(x)\ge 2$, the move replays directly on~$R$ preserving~(II). Otherwise $a=x$ consumes at least one of the two reserved red pebbles at~$x$. Since $xr\notin E$, we have $b\ne r$. If $ub\in E$, firing the reserved pair $u\to b$ on~$R$ establishes~(I) (the remaining pebble at~$x$, if any, is dominated by~$R(x)$). If instead $N(b)\subseteq N(u)$, we take no step on~$R$ and transition to~(III) with $v=b$ (still $S'\le R-2e_u+e_b$ because $S'(x)=S(x)-2\le R(x)$ and $S'(b)=S(b)+1\le (R-2e_u)(b)+1$). In case~(III), if $a\ne v$ or $(R-2e_u)(v)\ge 2$, the move replays directly preserving~(III). Otherwise $a=v$ consumes the single red pebble at~$v$; since $vb\in E$ and $N(v)\subseteq N(u)$, we have $ub\in E$, so firing the reserved pair $u\to b$ on~$R$ restores~(I). When~$S$ finally satisfies $S(r)\ge k$, all three invariants imply $R(r)\ge k$ because $r\notin\{u,x,v\}$.
+
+On a tree-layered clique tower, $x$ is adjacent only to~$L_{D-1}$, and any $u,v\in L_{D-1}$ either lie in distinct parts (so $uv\in E$) or lie in the same part (so $N(v)=N(u)$). Iterating over all pairs in~$L_{D-1}$ proves the claim.
+\end{proof}
+
+\begin{lemma}[Universal Layer-Capacity Law]\label{lem:layer-cap}
+Let $G$ be a finite connected graph with root~$r$, apex~$x$ at distance~$D\ge 2$, and BFS layers $L_j=\{v:\dist_G(r,v)=j\}$. Then for every $1\le j\le D-1$,
+\[
+  \pi(G,r) \ge 2^{D-1}+|L_j|.
+\]
+\end{lemma}
+
+\begin{proof}
+Define the vertexwise-additive potential $\widetilde\Phi_j(C)=\sum_{v\in V}\psi(\dist_G(r,v),C(v))$, where
+\[
+  \psi(i,a)=\begin{cases}
+    a\cdot 2^{D-i} & i<j,\\
+    \lfloor a/2\rfloor\cdot 2^{D-j+1} & i=j,\\
+    a\cdot 2^{D-i+1} & i>j.
+  \end{cases}
+\]
+Every edge connects vertices whose distances differ by at most~$1$. Checking all adjacent pairs $(i,i')$ shows $\psi(i,a-2)+\psi(i',b+1)\le\psi(i,a)+\psi(i',b)$ for every $a\ge 2$ and $b\ge 0$: the drop at~$i$ is $2^{D-i+1}$ (if $i\le j$) or $2^{D-i+2}$ (if $i>j$), while the gain at~$i'$ is at most $2^{D-i'}$ (if $i'<j$) or $2^{D-i'+1}$ (if $i'\ge j$), and in every case the gain is at most the drop. The board $A=\mathbf{1}_{L_j}+(2^{D-1}-1)e_x$ has mass $2^{D-1}-1+|L_j|$ and potential $\widetilde\Phi_j(A)=2(2^{D-1}-1)=2^D-2<2^D=\widetilde\Phi_j(e_r)$, so $h_r(A)=0$.
+\end{proof}
+
+\begin{lemma}[Convex-Slope Layer-Lifting Lemma]\label{lem:convex-slope}
+Consider any tree-layered clique tower~$G$ of depth~$D\ge 5$ with independent upper layers $L_1,\dots,L_r$ ($r\ge 1$), clique layers $K_{L_{r+1}},\dots,K_{L_{D-2}}$, complete multipartite~$L_{D-1}$, and apex $L_D=\{x\}$. Let $B=q_x e_x+B_{\mathrm{leaf}}$ be a configuration supported on $\{x\}\cup L_{D-1}$ with binary leaf occupancies $B_{\mathrm{leaf}}(c)\in\{0,1\}$ for all $c\in L_{D-1}$, and write $s_b=\sum_{c\in\mathrm{ch}(b)}B_{\mathrm{leaf}}(c)$ for each $b\in L_{D-2}$. Define recursively on the tree skeleton from~$L_{D-2}$ up to~$L_{r+1}$ the discrete-convex cost functions $g_u\colon\mathbb{Z}_{\ge 0}\to\mathbb{Z}_{\ge 0}$ (with $M_j=2^{D-1-j}$):
+\begin{itemize}
+  \item For $b\in L_{D-2}$, set $\varphi(s_b,m)=\max(m,2m-s_b)$ and $g_b(u)=\varphi(s_b,2u)$. Its marginal increments $\Delta g_b(u)=g_b(u)-g_b(u-1)$ are nondecreasing and lie in $\{2,3,4\}=[M_{D-2},2M_{D-2}]$.
+  \item For $u\in L_j$ ($r+1\le j\le D-3$) with children $\mathrm{ch}(u)\subseteq L_{j+1}$, define the infimal convolution $h_u(A)=\min\bigl\{\sum_{c\in\mathrm{ch}(u)}g_c(u_c):\sum_{c\in\mathrm{ch}(u)}u_c=A\bigr\}$ and set $g_u(w)=h_u(2w)$. Then $h_u$ is discrete-convex with marginal increments in $[M_{j+1},2M_{j+1}]$, and $g_u$ is discrete-convex with marginal increments in $[M_j,2M_j]$.
+\end{itemize}
+Then under \emph{arbitrary legal pebbling moves} (including all horizontal clique transfers in $K_{L_j}$ and $L_{D-1}$ and all downward transfers):
+\begin{enumerate}
+  \item \emph{(Localized layer lifting.)} More generally, for any fixed clique layer index $j_0\in\{r+1,\dots,D-2\}$ and any board~$B$ with $B(x)=q_x$, binary leaf occupancies $B(c)\in\{0,1\}$ on $L_{D-1}$, and $B(v)=0$ on $L_{j_0}\cup\cdots\cup L_{D-2}$ (allowing arbitrary pebbles on $L_0\cup\cdots\cup L_{j_0-1}$), every legal move sequence on~$G$ starting from~$B$ (with induced integer pebbling flow $y\in\mathbb{Z}_{\ge 0}^{\vec{E}(G)}$) satisfies, for every $j\in\{j_0,\dots,D-2\}$,
+  \begin{equation}\label{eq:flow-inv}
+    \frac{1}{2}q_x \;\ge\; \sum_{u\in L_j}\bigl(g_u(u_u)-M_j\,d_u^{\mathrm{in}}\bigr),
+  \end{equation}
+  where $u_u$ is the total upward flow from $u\in L_j$ to $L_{j-1}$ and $d_u^{\mathrm{in}}$ is the total downward flow from $L_{j-1}$ to~$u$.
+  \item If $B$ is supported on $\{x\}\cup L_{D-1}$ and the sequence delivers $k$ pebbles to~$v_0$, then $q_x\ge 2c_k^{(r)}$, where $c_k^{(r)}=\min\bigl\{\sum_{u\in L_{r+1}}g_u(u_u):\sum_{u\in L_{r+1}}u_u=2^r k\bigr\}$ is the sum of the $2^r k$ smallest marginal increments across~$L_{r+1}$. In particular, for a base tower ($r=1$) with $B_{\mathrm{leaf}}=\mathbf{1}_{L_{D-1}}$, delivering $k$ pebbles to~$v_0$ requires $q_x\ge 2c_k$, where $c_k=\sum_{i=1}^{2k}\mathrm{inc}_i$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Any legal move sequence starting from~$B$ induces a nonnegative integer pebbling flow $y\in\mathbb{Z}_{\ge 0}^{\vec{E}(G)}$ obeying vertex conservation $B(v)+\operatorname{in}_y(v)\ge 2\operatorname{out}_y(v)$ at every $v\in V$ (and $\operatorname{in}_y(v_0)-2\operatorname{out}_y(v_0)\ge k$ if $k$ pebbles reach~$v_0$). Notice that the induction for~(1) from $L_{D-1}$ up to $L_{j_0}$ invokes vertex conservation only on $\{x\}\cup L_{D-1}\cup\cdots\cup L_{j_0}$, treating all edges between $L_{j_0-1}$ and $L_{j_0}$ purely as boundary flows $(u_u,d_u^{\mathrm{in}})$ without constraining $B$ on $L_0\cup\cdots\cup L_{j_0-1}$.
+
+\emph{Base layer ($L_{D-1}$ and~$x$).} For each leaf $c\in L_{D-1}$, conservation $B_{\mathrm{leaf}}(c)+\operatorname{in}_y(c)\ge 2\operatorname{out}_y(c)$ with $B_{\mathrm{leaf}}(c)\in\{0,1\}$ and $\operatorname{out}_y(c)\in\mathbb{Z}_{\ge 0}$ implies both $\operatorname{in}_y(c)\ge\operatorname{out}_y(c)$ and $\operatorname{in}_y(c)\ge 2\operatorname{out}_y(c)-B_{\mathrm{leaf}}(c)$. Summing over all $c\in\mathrm{ch}(b)$ ($b\in L_{D-2}$) yields $I_b\ge\varphi(s_b,O_b)$, where $I_b=F_b+H_b^{\mathrm{in}}+D_b^{\mathrm{in}}$ (inflows from~$x$, horizontally within~$L_{D-1}$, and downward from~$b$) and $O_b=U_b+H_b^{\mathrm{out}}+D_b^{\mathrm{out}}$ (outflows upward to~$b$, horizontally within~$L_{D-1}$, and downward to~$x$). Because every unit increment of $\varphi(s_b,\cdot)$ is at least~$1$, we have $\varphi(s_b,O_b)\ge\varphi(s_b,U_b)+H_b^{\mathrm{out}}+D_b^{\mathrm{out}}$, whence
+\[
+  F_b + (H_b^{\mathrm{in}}-H_b^{\mathrm{out}}) + (D_b^{\mathrm{in}}-D_b^{\mathrm{out}}) \ge \varphi(s_b,U_b).
+\]
+Summing over $b\in L_{D-2}$ cancels $\sum_b(H_b^{\mathrm{in}}-H_b^{\mathrm{out}})=0$ identically. At the apex~$x$, conservation $q_x+\sum_b D_b^{\mathrm{out}}\ge 2\sum_b F_b$ yields $\sum_b(F_b-D_b^{\mathrm{out}})\le \tfrac{1}{2}q_x-\tfrac{1}{2}\sum_b D_b^{\mathrm{out}}\le \tfrac{1}{2}q_x$, giving
+\[
+  \frac{1}{2}q_x \ge \sum_{b\in L_{D-2}}\bigl(\varphi(s_b,U_b)-D_b^{\mathrm{in}}\bigr).
+\]
+
+\emph{Layer $L_{D-2}$ (clique $K_{L_{D-2}}$).} At each $b\in L_{D-2}$ ($B(b)=0$), conservation gives $\Delta_b:=U_b-2u_b\ge 2H_b^{\mathrm{out}}+2D_b^{\mathrm{in}}-H_b^{\mathrm{in}}-d_b^{\mathrm{in}}$ (where $H_b^{\mathrm{out}},H_b^{\mathrm{in}}$ are horizontal flows in $K_{L_{D-2}}$ and $d_b^{\mathrm{in}}$ is downward inflow from $L_{D-3}$). Because every unit increment of $\varphi(s_b,\cdot)$ lies in $[1,2]$, both signs of $\Delta_b$ satisfy
+\[
+  \varphi(s_b,U_b)-g_b(u_b) = \varphi(s_b,U_b)-\varphi(s_b,2u_b) \ge 2(H_b^{\mathrm{out}}-H_b^{\mathrm{in}}) + 2D_b^{\mathrm{in}} - 2d_b^{\mathrm{in}}:
+\]
+if $\Delta_b\ge 0$ we use $\varphi(s_b,U_b)-\varphi(s_b,2u_b)\ge \Delta_b$ together with $H_b^{\mathrm{in}},d_b^{\mathrm{in}}\ge 0$, and if $\Delta_b<0$ we use $\varphi(s_b,U_b)-\varphi(s_b,2u_b)\ge 2\Delta_b$ together with $H_b^{\mathrm{out}},D_b^{\mathrm{in}}\ge 0$. Summing over $b\in L_{D-2}$ cancels $\sum_b 2(H_b^{\mathrm{out}}-H_b^{\mathrm{in}})=0$ and uses $2D_b^{\mathrm{in}}-D_b^{\mathrm{in}}=D_b^{\mathrm{in}}\ge 0$, establishing~\eqref{eq:flow-inv} at $j=D-2$ ($M_{D-2}=2$).
+
+\emph{Inductive step ($j+1\to j$ for $r+1\le j\le D-3$).} Assume~\eqref{eq:flow-inv} holds at $j+1$. Grouping children under each parent $u\in L_j$ gives $\sum_{c\in\mathrm{ch}(u)}g_c(u_c)\ge h_u(A_u)$ (where $A_u=\sum_{c\in\mathrm{ch}(u)}u_c$) and $\sum_{c\in\mathrm{ch}(u)}d_c^{\mathrm{in}}=D_u^{\mathrm{out}}$ (downward outflow from~$u$ to~$L_{j+1}$). Conservation at~$u$ ($B(u)=0$) reads $\Delta_u:=A_u-2u_u\ge 2H_u^{\mathrm{out}}+2D_u^{\mathrm{out}}-H_u^{\mathrm{in}}-d_u^{\mathrm{in}}$. Since every unit increment of~$h_u$ lies in $[M_{j+1},2M_{j+1}]$, checking $\Delta_u\ge 0$ (slope $\ge M_{j+1}$) and $\Delta_u<0$ (slope $\le 2M_{j+1}$) identically yields
+\[
+  h_u(A_u)-g_u(u_u) = h_u(A_u)-h_u(2u_u) \ge 2M_{j+1}(H_u^{\mathrm{out}}-H_u^{\mathrm{in}}) + 2M_{j+1}D_u^{\mathrm{out}} - 2M_{j+1}d_u^{\mathrm{in}}.
+\]
+Summing over $u\in L_j$ cancels horizontal flows, uses $2M_{j+1}D_u^{\mathrm{out}}-M_{j+1}D_u^{\mathrm{out}}=M_{j+1}D_u^{\mathrm{out}}\ge 0$, and replaces $2M_{j+1}=M_j$, proving~\eqref{eq:flow-inv} at~$j$. This completes~(1).
+
+\emph{Upper independent layers ($L_0,\dots,L_r$).} Since $B=0$ on $L_0\cup\cdots\cup L_r$ and $L_1,\dots,L_r$ are independent sets, multiplying vertex conservation at each $v\in L_i$ ($0\le i\le r$) by $2^{r-i}$ and summing over $0\le i\le r$ cancels all internal upward edges ($-2\cdot 2^{r-i}+2^{r-i+1}=0$) and assigns every internal downward edge a nonpositive coefficient ($-2\cdot 2^{r-i+1}+2^{r-i}=-3\cdot 2^{r-i}\le 0$). Only boundary edges between $L_{r+1}$ and~$L_r$ survive, giving
+\[
+  \sum_{u\in L_{r+1}}u_u - 2\sum_{u\in L_{r+1}}d_u^{\mathrm{in}} \ge 2^r k.
+\]
+Put $D_{\mathrm{top}}=\sum_{u\in L_{r+1}}d_u^{\mathrm{in}}\ge 0$. Because every marginal increment of every $g_u$ ($u\in L_{r+1}$) is at least $M_{r+1}$, increasing the total upward flow from $2^r k$ to $2^r k+2D_{\mathrm{top}}$ raises $\sum_{u\in L_{r+1}}g_u(u_u)$ by at least $2M_{r+1}D_{\mathrm{top}}$. Applying~\eqref{eq:flow-inv} at $j=r+1$ therefore gives
+\[
+  \frac{1}{2}q_x \ge \sum_{u\in L_{r+1}}g_u(u_u) - M_{r+1}D_{\mathrm{top}} \ge c_k^{(r)} + M_{r+1}D_{\mathrm{top}} \ge c_k^{(r)},
+\]
+so $q_x\ge 2c_k^{(r)}$, proving~(2).
+\end{proof}
+
+\begin{lemma}[Deficit Conservation and Increment Counting]\label{lem:deficit}
+On a base tree-layered clique tower ($r=1$) of depth $D\ge 5$ with $M=2^{D-2}$, all leaves occupied ($B_{\mathrm{leaf}}=\mathbf{1}_{L_{D-1}}$), and $|L_{D-1}|=L$, let $\mathrm{inc}_1\le\mathrm{inc}_2\le\cdots$ be the sorted marginal increments of the functions $g_u$ ($u\in L_2$) at $L_2\to L_1$ (padded with~$M$). Then $\sum_{i\ge 1}(M-\mathrm{inc}_i)=L$. Consequently, for $c_k=\sum_{i=1}^{2k}\mathrm{inc}_i$ and $B_k=(2c_k-1)e_x+\mathbf{1}_{L_{D-1}}$,
+\begin{equation}\label{eq:excess}
+  |B_k|+o(B_k) - k\cdot 2^D = 2\sum_{i>2k}(M-\mathrm{inc}_i).
+\end{equation}
+In particular, $B_k$ refutes rooted odd-$k$-pebbling (assuming $\pi(G,v_0)=2^D$) if and only if at least $2k+1$ increments at $L_2\to L_1$ are strictly smaller than~$M$.
+\end{lemma}
+
+\begin{proof}
+At $L_{D-2}$, each leaf-parent with $s$ occupied leaves has stream $[1]^s,[2]^\infty$; pairing consecutive terms yields total deficit $\sum(4-\mathrm{inc}_i)=s$, since each term~$1$ in $[1]^s$ contributes $2-1=1$ below $2+2=4$. Summing over $L_{D-2}$ yields total deficit~$L$; at every higher level, pairing $(a,b)\mapsto a+b$ satisfies $(2M'-(a+b))=(M'-a)+(M'-b)$, conserving the total deficit inductively up to~$L_2$. Therefore $\sum_{i=1}^{2k}(M-\mathrm{inc}_i)+\sum_{i>2k}(M-\mathrm{inc}_i)=L$, so $c_k+L=2kM+\sum_{i>2k}(M-\mathrm{inc}_i)$. Substituting $|B_k|=(2c_k-1)+L$ and $o(B_k)=L+1$ (since $2c_k-1$ is odd) yields~\eqref{eq:excess}.
+\end{proof}
+
+\begin{lemma}[$Q$-Leaf Lifting]\label{lem:q-lift}
+Let $G_0$ be a $3$-connected, true-twin-free base tree-layered clique tower of depth $D_0\ge 5$ with $|L_1(G_0)|=3$, $|L_2(G_0)|\ge 3$, $|L_{D_0-2}(G_0)|\ge 3$, and base block $B^{(0)}=L_2(G_0)\cup\cdots\cup L_{D_0-1}(G_0)$. Suppose $G_0$ satisfies the per-block additive routing envelope
+\begin{equation}\label{eq:block-env}
+  \beta(0)\le 2^{D_0}-5,\qquad \beta(1)\le 2^{D_0}-5,\qquad \beta(2)\le 2^{D_0}-4,
+\end{equation}
+where for $b\in\{0,1,2\}$ we define
+\[
+  \beta(b) := \max_{C'\in\{0,1\}^{B^{(0)}}} \min_{y:\,\sum_{u\in L_2(G_0)} y_u = b}
+    \Bigl(m(C') + \max\bigl(F_1(C';y),\,F_2(C';y)\bigr) - 2b\Bigr)
+\]
+using the additive $(F_1,F_2)$ token-donor functions of Section~\ref{sec:f12} (note $\beta(0)=|B^{(0)}|$). Suppose also that $G_0$ has donor $B_k=(2c_k-1)e_x+\mathbf{1}_{L_{D_0-1}}$ with $h_{v_0}(B_k)=k-1$, $h_{v_0}(B_k+e_x)=k$, and deficit tail $\delta=\sum_{i>2k}(2^{D_0-2}-\mathrm{inc}_i)$. Then for every $D\ge D_0$ with $Q=2^{D-D_0}$, the $Q$-replicated tower~$G_D$ (obtained by replacing $B^{(0)}$ with $Q$ disjoint copies $B^{(1)},\dots,B^{(Q)}$ beneath independent layers $L_1,\dots,L_{D-D_0+1}$ of sizes $3,4,\dots,2Q$ joined completely between consecutive layers and completely from $L_{D-D_0+1}$ to $L_{D-D_0+2}$, while keeping each layer $L_{D-D_0+2},\dots,L_{D-2}$ a single global clique, $L_{D-1}$ complete multipartite across all leaf parts, and $x$ joined to all of $L_{D-1}$) satisfies:
+\begin{enumerate}
+  \item $G_D$ is $3$-connected, true-twin-free, and has $\ecc(v_0)=\ecc(x)=\diam(G_D)=D$;
+  \item $\pi(G_D,v_0)=2^D$;
+  \item $B_k^{(Q)}=(2Qc_k-1)e_x+\mathbf{1}_{L_{D-1}}$ satisfies $h_{v_0}(B_k^{(Q)})=k-1$, $h_{v_0}(B_k^{(Q)}+e_x)=k$, and $|B_k^{(Q)}|+o(B_k^{(Q)})=k\cdot 2^D+2Q\delta$.
+\end{enumerate}
+(The same proof applies verbatim whenever $(F_1,F_2)$ is replaced by any finite family of additive same-routing upper-bound functions obeying pool reduction.)
+\end{lemma}
+
+\begin{proof}
+For $D=D_0$ ($Q=1$), part~(1) is given by hypothesis and part~(2) is the $Q=1$ specialization of the argument below. Assume $D\ge D_0$ and set $r=D-D_0+1$, so $Q=2^{r-1}$.
+
+\emph{Part~(1).} For $Q\ge 2$, every independent layer $L_1,\dots,L_r$ has size at least~$3$ (sizes $3,4,\dots,2Q$) with complete bipartite joins between consecutive layers; every clique layer $L_j$ ($r+1\le j\le D-2$) has size $Q|L_{j-r+1}(G_0)|\ge 3Q\ge 6$; $L_{D-1}$ is complete multipartite with $Q|L_{D_0-2}(G_0)|\ge 6$ nonempty parts; and $x$ joins all of $L_{D-1}$. Deleting any two vertices $u,w$ leaves at least one vertex in every layer $L_1,\dots,L_r$ (connected to $v_0$ and joined completely to all surviving vertices of adjacent layers), leaves $L_{r+1}\setminus\{u,w\}$ connected (since $|L_{r+1}|\ge 6$) and joined completely to every surviving vertex of~$L_r$, leaves every subsequent clique layer $L_j\setminus\{u,w\}$ ($r+2\le j\le D-2$) connected (since $|L_j|\ge 6$) with at least four surviving parents in $L_{j-1}\setminus\{u,w\}$ each retaining a surviving private child in $L_j\setminus\{u,w\}$ (since $|L_{j-1}|\ge 6$, their private child sets in~$L_j$ are pairwise disjoint and nonempty, and at most two vertices in $L_{j-1}\cup L_j$ are deleted), leaves at least $4$ parts in $L_{D-1}$ (so $L_{D-1}\setminus\{u,w\}$ is connected and still adjacent to~$x$ and to~$L_{D-2}\setminus\{u,w\}$), and keeps every surviving leaf connected either directly to its parent or via another part of $L_{D-1}$. Hence $G_D$ is $3$-connected. For true-twin freedom, distinct vertices in different layers cannot share closed neighborhoods (because $G_D$ has diameter $D\ge 5$ and every layer $L_1,\dots,L_r$ is independent); within an independent layer $L_j$ ($1\le j\le r$), distinct vertices are nonadjacent; within $L_{D-1}$, same-part vertices are nonadjacent while different-part vertices have distinct parents in~$L_{D-2}$; and within any clique layer $L_j$ ($r+1\le j\le D-2$), distinct vertices have disjoint nonempty child sets in $L_{j+1}$, so $N[u]\ne N[v]$. Distance-layer structure gives $\ecc(v_0)=\ecc(x)=\diam(G_D)=D$.
+
+\emph{Part~(2).} The board $(2^D-1)e_x$ avoids~$v_0$, so $\pi(G_D,v_0)\ge 2^D$. Conversely, let $C$ be any configuration on $G_D$ with $h_{v_0}(C)=0$. Split $V_{\mathrm{up}}=L_1\cup\cdots\cup L_r$ (mass $M_{\mathrm{up}}$) and $V_{\mathrm{bot}}=L_{r+1}\cup\cdots\cup L_D$ (mass $M_{\mathrm{bot}}$). We first show by induction on $r\ge 1$ ($Q=2^{r-1}$) that avoiding~$v_0$ implies some integer arrival target $N\ge 1$ into $L_r$ (sufficient to solve~$v_0$ using $V_{\mathrm{up}}$) satisfying either
+\begin{align*}
+  \text{(Case~A)}\quad & 1\le N\le 2Q \quad\text{and}\quad M_{\mathrm{up}}+2N\le 4Q, \\
+  \text{or}\qquad\text{(Case~B)}\quad & 1\le N\le Q \quad\text{and}\quad M_{\mathrm{up}}+2N\le 4Q+1.
+\end{align*}
+For $r=1$ ($Q=1$, $|L_1|=3$): if $C(L_1)=0$, then $N=2$ satisfies Case~A ($M_{\mathrm{up}}+2N=4$); if $1\le C(L_1)\le 3$, then $N=1$ arrival into an occupied vertex of~$L_1$ wins, satisfying Case~B ($M_{\mathrm{up}}+2N\le 5$). For $r\to r+1$ ($Q'=2Q$, appending independent layer $L_{r+1}'$ of size $4Q$ joined completely to $L_r$): by induction, $L_1\cup\cdots\cup L_r$ needs $N_{\mathrm{prev}}$ arrivals into $L_r$ obeying Case~A or~B. Writing $C(L_{r+1}')=2p'+o'$ with $p'$ pairs and $o'\le 4Q$ odd sites, avoiding~$v_0$ forces $p'<N_{\mathrm{prev}}$, so $k':=N_{\mathrm{prev}}-p'\ge 1$ additional arrivals into $L_r$ win, which are supplied by $N':=\max(k',2k'-o')\le 2k'\le 2N_{\mathrm{prev}}$ arrivals into $L_{r+1}'$. If $o'\ge k'$, then $N'=k'\le N_{\mathrm{prev}}$ and $M_{\mathrm{up}}'+2N'=(M_{\mathrm{up}}+2N_{\mathrm{prev}})+o'\le (4Q\text{ or }4Q+1)+4Q=4Q'\text{ or }4Q'+1$; if $o'<k'$, then $N'=2k'-o'$ and $M_{\mathrm{up}}'+2N'=(M_{\mathrm{up}}+2N_{\mathrm{prev}})+2k'-o'\le (4Q+4Q\text{ in Case~A, or }(4Q+1)+2Q\text{ in Case~B})\le 4Q'\text{ or }4Q'+1$, completing the induction.
+
+Now partition $N=\sum_{i=1}^Q N_i$ across the $Q$ copies $B^{(1)},\dots,B^{(Q)}$ with $N_i\in\{0,1,2\}$ in Case~A (possible since $N\le 2Q$) and $N_i\in\{0,1\}$ in Case~B (possible since $N\le Q$). Apply Pool Dominance (Lemma~\ref{lem:pool-dom}) to move all $L_{D-1}$ pairs to~$x$ and decompose each global clique layer $L_j$ ($r+1\le j\le D-2$) into binary residuals $C'=(C'_1,\dots,C'_Q)$ plus pair pool~$P_j$. On each copy~$i$, choose an optimal routing $y_i^*$ delivering $N_i$ pebbles out of $B^{(i)}$ into $L_r$, achieving $m(C'_i)+\max(F_1(C'_i;y_i^*),F_2(C'_i;y_i^*))\le \beta(N_i)+2N_i$. Their union $y^*=(y_1^*,\dots,y_Q^*)$ is a valid global routing delivering $N$ pebbles into $L_r$, with $F_\ell(C';y^*)=\sum_{i=1}^Q F_\ell(C'_i;y_i^*)$ ($\ell=1,2$). By Section~\ref{sec:f12}'s Pool-Reduction inequality~\eqref{eq:pool-red} (since $C$ fails to deliver $N$ pebbles to $L_r$) and subadditivity of $\max$,
+\begin{align*}
+  M_{\mathrm{bot}}+1
+  &\le \sum_{i=1}^Q m(C'_i) + \max\bigl(F_1(C';y^*),F_2(C';y^*)\bigr) \\
+  &\le \sum_{i=1}^Q \Bigl(m(C'_i)+\max\bigl(F_1(C'_i;y_i^*),F_2(C'_i;y_i^*)\bigr)\Bigr)
+  \le 2N+\sum_{i=1}^Q \beta(N_i).
+\end{align*}
+Adding $M_{\mathrm{up}}$ gives $|C|+1\le (M_{\mathrm{up}}+2N)+\sum_{i=1}^Q \beta(N_i)$. Using~\eqref{eq:block-env}: in Case~A, $|C|+1\le 4Q+Q(2^{D_0}-4)=2^D$; in Case~B, $|C|+1\le (4Q+1)+Q(2^{D_0}-5)=2^D-Q+1\le 2^D$. Thus $|C|\le 2^D-1$, proving $\pi(G_D,v_0)=2^D$.
+
+\emph{Part~(3).} In $G_D$, each marginal increment at $L_2(G_0)$ repeats $Q$ times across $L_{r+1}$, so the sum of the $2^r k = 2Qk$ smallest increments across $L_{r+1}$ is $c_k^{(r)}=Qc_k$. By Lemma~\ref{lem:convex-slope}(2), delivering $k$ pebbles to~$v_0$ from $q_x e_x+\mathbf{1}_{L_{D-1}}$ requires $q_x\ge 2Qc_k$, so $h_{v_0}(B_k^{(Q)})\le k-1$. Conversely, on $B_k^{(Q)}+e_x$, allocating $2c_k$ apex pebbles to each of the $Q$ copies and executing the $B_k+e_x$ delivery on each copy delivers $2Qk=2^r k$ pebbles to $L_r$ (yielding $k$ at $v_0$). On $B_k^{(Q)}$, allocating $2c_k$ apex pebbles to $Q-1$ copies (delivering $2k$ arrivals each) and the remaining $2c_k-1$ apex pebbles to the final copy (executing the $B_k$ delivery for $2k-2$ arrivals, using total apex stock $2(Q-1)c_k+(2c_k-1)=2Qc_k-1$) delivers $2(Q-1)k+(2k-2)=2Qk-2=2^r k-2\ge 2^r(k-1)$ pebbles to $L_r$, yielding $k-1$ at $v_0$. Finally, Lemma~\ref{lem:deficit} scaled by~$Q$ gives $|B_k^{(Q)}|+o(B_k^{(Q)})=k\cdot 2^D+2Q\delta$.
+\end{proof}
+
+\section{Individual odd-\texorpdfstring{$k$}{k}-pebbling counterexamples (\texorpdfstring{$k=3,4,5,6,7$}{k=3,4,5,6,7})}\label{sec:oddk}
+
+We treat each order $k\in\{3,4,5,6,7\}$ separately, distinguishing the minimal explicit counterexample, all admissible depths $D\ge D_0$, and the exact status of each upper bound $\pi(G,v_0)\le 2^D$.
+
+Define the recursive tree-layered blocks starting at height $t=3$ by
+\[
+  M_3=[(3,3,1),(3,1)],\qquad T_3=[(1,)],\qquad
+  M_j=[M_{j-1},M_{j-1},T_{j-1}],\qquad T_j=[T_{j-1}],
+\]
+and let $\mathcal{K}_{t+3}^{(t)}$ be the depth-$D$ ($D=t+3$) tree-layered clique tower whose layer~$L_2$ consists of the three branches $(T_t,M_t,M_t)$ joined completely to $|L_1|=3$, with complete cliques $K_{L_2},\dots,K_{L_{D-2}}$, complete multipartite~$L_{D-1}$, and apex $L_D=\{x\}$. Note that each recursive step merges $2s+1$ sub-maximal increments into $s+1$ (Lemma~\ref{lem:deficit}), so $\mathcal{K}_{t+3}^{(t)}$ has exactly $2t+1$ sub-maximal increments at $L_2\to L_1$.
+
+\subsection{Exact \texorpdfstring{$K_{L_{D-2}}$}{K\_L(D-2)} token-donor upper bound}\label{sec:f12}
+
+To prove $\pi(G_0,v_0)\le 2^{D_0}$ and the per-block envelope~\eqref{eq:block-env} under arbitrary legal moves for $\mathcal{N}_5^{\mathrm{clq},3}$, $\mathcal{K}_6^*$, and $\mathcal{K}_{t+3}^{(t)}$ ($t\in\{3,4,5,6\}$), let $G$ be any tree-layered clique tower with independent upper layers $L_1,\dots,L_r$ ($r\ge 1$) and clique layers $K_{L_{r+1}},\dots,K_{L_{D-2}}$. Apply Lemma~\ref{lem:pool-dom} to push all pairs from~$L_{D-1}$ onto~$x$, and decompose each clique layer $L_j$ ($r+1\le j\le D-2$) into a binary residual $C'(v)\in\{0,1\}$ plus a pair pool $P_j=\sum_{v\in L_j}\lfloor C(v)/2\rfloor$, so that
+\[
+  |C| = M_{\mathrm{up}} + m(C') + 2\sum_{j=r+1}^{D-2} P_j + C^{(1)}(x),
+\]
+where $M_{\mathrm{up}}=\sum_{j=1}^r C(L_j)$ and $m(C')=\sum_{j=r+1}^{D-1}\sum_{v\in L_j}C'(v)$.
+
+For a target arrival count $N\ge 1$ into~$L_r$, a \emph{valid tree routing} $y=(y_u)_{u\in L_{r+1}\cup\cdots\cup L_{D-2}}\in\mathbb{Z}_{\ge 0}$ specifies the upward deliveries $y_u$ from each clique vertex~$u$ to its parent (or into~$L_r$ for $u\in L_{r+1}$) obeying $\sum_{u\in L_{r+1}}y_u=N$ and $\sum_{c\in\mathrm{ch}(u)}y_c=\max(0,2y_u-C'(u))$ for every $u\in L_j$ ($r+1\le j\le D-3$). For each $v\in L_{D-2}$ with residual $c_v=C'(v)\in\{0,1\}$, occupied leaf count $s_v=\sum_{w\in\mathrm{ch}(v)}C'(w)$, and demand $y_v\ge 0$, set $m_v=\max(0,2y_v-c_v)$ and $f_{\mathrm{raw}}(c_v,s_v,y_v)=2\max(m_v,2m_v-s_v)$. Every unused vertex $v\in L_{D-2}$ with $y_v=0$, $c_v=1$, and $s_v\ge 1$ is a \emph{$K_{L_{D-2}}$ token donor}: shipping~$2$ pebbles from~$x$ through an occupied leaf of~$v$ delivers a horizontal pebble across $K_{L_{D-2}}$ to any active $w\in L_{D-2}$ at cost~$2$, replacing a cost-$4$ empty-leaf pebble and saving~$2$. Letting $D_2(y)=|\{v\in L_{D-2}:y_v=0,\,c_v=1,\,s_v\ge 1\}|$ be the donor count and $O_2(y)=\sum_w\max(0,m_w-s_w)$ the total leaf overflow, routing~$y$ legally delivers $N$ pebbles into~$L_r$ from $C'+q e_x$ whenever $q\ge F_{K_{L_{D-2}}}(C';y)$, where
+\begin{equation}\label{eq:f12}
+  F_{K_{L_{D-2}}}(C';y) = F_{\mathrm{raw}}(C';y)-2\min\bigl(D_2(y),O_2(y)\bigr)
+  = \max\bigl(F_1(C';y),\,F_2(C';y)\bigr),
+\end{equation}
+and both $F_1(C';y)=\sum_{v\in L_{D-2}}\bigl(f_{\mathrm{raw}}(c_v,s_v,y_v)-2\cdot\mathbf{1}_{y_v=0,c_v=1,s_v\ge 1}\bigr)$ and $F_2(C';y)=\sum_{v\in L_{D-2}}2m_v$ are purely additive across~$L_{D-2}$ for the \emph{same} routing~$y$.
+
+\emph{Pool reduction.} Now suppose $C^{(1)}$ fails to deliver $N$ pebbles into~$L_r$. We show by induction on $\sum_{j=r+1}^{D-2} P_j$ that for \emph{every} valid tree routing~$y$ delivering $N$ pebbles into~$L_r$,
+\begin{equation}\label{eq:pool-red}
+  2\sum_{j=r+1}^{D-2} P_j + C^{(1)}(x) + 1 \;\le\; \max\bigl(F_1(C';y),\,F_2(C';y)\bigr).
+\end{equation}
+When $\sum P_j=0$, failure of $C'+C^{(1)}(x)e_x$ forces $C^{(1)}(x)\le F_{K_{L_{D-2}}}(C';y)-1$, giving~\eqref{eq:pool-red}. If $\sum P_j\ge 1$, pick a pair $2e_w$ at the highest clique layer~$j$ with $P_j\ge 1$. Because $C'(v)\in\{0,1\}$ and $\sum_{u\in L_{r+1}}y_u=N\ge 1$, every active layer obeys $\sum_{u\in L_j}\max(0,2y_u-C'(u))\ge 1$; pick an active $u\in L_j$ with $2y_u-C'(u)\ge 1$ and deliver~$1$ pebble to~$u$ (directly if $u=w$, or via the clique edge $wu\in E(K_{L_j})$ if $u\ne w$). If $j=D-2$, reducing $m_u$ by~$1$ lowers $f_{\mathrm{raw}}$ by~$4$ and $O_2$ by~$1$ when $m_u>s_u$ (lowering $F_{\mathrm{raw}}-2\min(D_2,O_2)$ by~$4$ or~$2$), or lowers $f_{\mathrm{raw}}$ by~$2$ with $O_2,D_2$ unchanged when $1\le m_u\le s_u$ (lowering $F_{K_{L_{D-2}}}$ by~$2$). If $j<D-2$, reducing a child demand $y_c\ge 1$ by~$1$ propagates downward to $L_{D-2}$ (since $2y_a-C'(a)$ drops by at least~$1$ whenever $y_a$ drops by~$1$), lowering $\sum_{v\in L_{D-2}}m_v$ by at least~$1$ while only possibly increasing~$D_2$. Repeating across all $\sum P_j$ pairs either exhausts all remaining demands at $L_{D-2}$ (delivering $N$ pebbles with $0$ pebbles from~$x$, contradicting avoidance) or lowers the required $x$-cost by at least $2\sum P_j$, yielding~\eqref{eq:pool-red}.
+
+Adding $M_{\mathrm{up}}+m(C')$ to~\eqref{eq:pool-red} shows that any avoiding board~$C$ obeys
+\begin{equation}\label{eq:avoid-ub}
+\begin{aligned}
+  |C| + 1
+  &\le M_{\mathrm{up}} + m(C') + \min_{y}\max\bigl(F_1(C';y),\,F_2(C';y)\bigr) \\
+  &\le M_{\mathrm{up}} + m(C') + \max\bigl(F_1(C';y^*),\,F_2(C';y^*)\bigr)
+\end{aligned}
+\end{equation}
+for \emph{any} chosen valid routing $y^*=y^*(C',N)$. Consequently, certifying that for every binary residual~$C'$ \emph{there exists} a valid routing~$y^*$ satisfying $m(C')+\max(F_1(C';y^*),F_2(C';y^*))\le 2^{D_0}-3$ at $N=1$ (hence $\beta(1)\le 2^{D_0}-5$) and $\le 2^{D_0}$ at $N=2$ (hence $\beta(2)\le 2^{D_0}-4$), together with $|B^{(0)}|\le 2^{D_0}-5$ ($\beta(0)\le 2^{D_0}-5$), proves both $\pi(G_0,v_0)\le 2^{D_0}$ (setting $r=1$: $M_{\mathrm{up}}=C(L_1)\le 3$ at $N=1$, $M_{\mathrm{up}}=0$ at $N=2$) and the per-block hypothesis~\eqref{eq:block-env} of Lemma~\ref{lem:q-lift} for all $D\ge D_0$. In our verifier \texttt{verify.py}, two zero-pruning sound dynamic programs realize this bound: exact Pareto minimization of $(F_1(C';y),F_2(C';y))$ on $\mathcal{N}_5^{\mathrm{clq},3}$, and the faster $F_1$-minimizing routing (breaking ties by \emph{maximizing} $F_2$ when merging states with identical marginal delta $\Delta=f_1(1)-f_1(0)$) on $\mathcal{K}_6^{(3)},\mathcal{K}_7^{(4)},\mathcal{K}_8^{(5)},\mathcal{K}_9^{(6)}$.
+
+\subsection{Order \texorpdfstring{$k=3$}{k=3}: odd-\texorpdfstring{$3$}{3}-pebbling counterexample}\label{sec:k3}
+
+\begin{theorem}[Odd-$3$-pebbling counterexample]\label{thm:odd3}
+For every $D\ge 5$ (with $Q=2^{D-5}$), the $3$-connected, true-twin-free graph $\mathcal{N}_D^{\mathrm{clq},3}$ of order $n=29Q+1$ and $\ecc(v_0)=\ecc(x)=\diam=D$ (minimal witness $\mathcal{N}_5^{\mathrm{clq},3}$: $n=30$, $m=166$, layers $[1,3,3,7,15,1]$, Figure~\ref{fig:tower}) satisfies
+\[
+  \pi(\mathcal{N}_D^{\mathrm{clq},3},v_0)=32Q=2^D,
+\]
+and the donor $B_3=(68Q-1)e_x+\mathbf{1}_{L_{D-1}}$ satisfies $h_{v_0}(B_3)=2<3$ and $h_{v_0}(B_3+e_x)=3$, while
+\[
+  |B_3|+o(B_3)=98Q=3\,\pi(\mathcal{N}_D^{\mathrm{clq},3},v_0)+2^{D-4}.
+\]
+Thus rooted odd-$3$-pebbling (and standard $3$-pebbling) fails on $3$-connected, true-twin-free graphs with unbounded excess $2^{D-4}\to\infty$.
+\end{theorem}
+
+\begin{proof}
+The base graph $\mathcal{N}_5^{\mathrm{clq},3}$ has two big branches of leaf structure $(3,3,1)$ and one small branch $(1,)$ in~$L_2=K_3$ ($|L_3|=7$, $|L_4|=15$, base-block order $|B^{(0)}|=25\le 27=2^5-5$). Direct verification confirms $n=30$, $m=166$, $\kappa=3$ (every vertex-pair deletion remains connected), distinct closed neighborhoods for all $30$ vertices, and $\ecc(v_0)=\ecc(x)=\diam=5$. To prove $\pi(\mathcal{N}_5^{\mathrm{clq},3},v_0)\le 32$ and verify~\eqref{eq:block-env}, we apply Section~\ref{sec:f12} via exact zero-pruning Pareto minimization of $(F_1(C';y),F_2(C';y))$ over all $2\cdot 8\cdot 8\cdot 4=512$ occupancy-aggregated binary configurations of a big $(3,3,1)$ branch (representing all $2^{11}=2{,}048$ labelled binary configurations modulo permutation of interchangeable leaves within each part, collapsing losslessly into $79$ Pareto-minimal branch types) and all $8$ binary configurations of the small $(1,)$ branch. Evaluating $\max_{C'}\bigl(m(C')+\min_y\max(F_1(C';y),F_2(C';y))\bigr)$ over all $79\times 79\times 8$ triples in \texttt{verify.py} yields exact maxima $25$ at $N=0$ ($\beta(0)=25\le 27$), $27$ at $N=1$ ($\beta(1)=25\le 27$), and $32$ at $N=2$ ($\beta(2)=28\le 28$). By~\eqref{eq:avoid-ub}, every avoiding board on $\mathcal{N}_5^{\mathrm{clq},3}$ has mass at most~$31$, while $31e_x$ avoids~$v_0$, proving $\pi(\mathcal{N}_5^{\mathrm{clq},3},v_0)=32$. The sorted marginal increments at $L_2\to L_1$ are $[4,4,6,6,7,7,7]$ (deficit sum $\sum(8-\mathrm{inc}_i)=15=|L_4|$), giving $c_3=4+4+6+6+7+7=34$ and $q_x=2c_3-1=67$. Lemma~\ref{lem:convex-slope} proves $h_{v_0}(B_3)\le 2$ under arbitrary legal moves, while explicit legal-move replays on the $30$-vertex graph confirm $h_{v_0}(B_3)\ge 2$ ($50$~moves) and $h_{v_0}(B_3+e_x)\ge 3$ ($79$~moves, $0$ pebbles left at~$x$). Lemma~\ref{lem:q-lift} extends the theorem to all $D\ge 5$ with $Q=2^{D-5}$ and excess $2Q=2^{D-4}$.
+\end{proof}
+
+\begin{remark}
+The height-$3$ recursive tower $\mathcal{K}_6^{(3)}$ ($n=47$, $m=377$, $\kappa=3$, true-twin-free, $\ecc=\diam=6$) also refutes odd-$3$-pebbling with $\pi=64$ and $B_3=147e_x+\mathbf{1}_{23}$ ($|B_3|+o(B_3)=194=3\cdot 64+2$); our sound zero-pruning $F_{12}$ DP verifies $N=1\colon 47\le 61$ and $N=2\colon \max(64,59)=64\le 64$.
+\end{remark}
+
+\subsection{Order \texorpdfstring{$k=4$}{k=4}: odd-\texorpdfstring{$4$}{4}-pebbling counterexample}\label{sec:k4}
+
+\begin{theorem}[Odd-$4$-pebbling counterexample]\label{thm:odd4}
+For every $D\ge 7$ (with $Q=2^{D-7}$), the $3$-connected, true-twin-free graph $\mathcal{K}_D^{(4)}$ of order $n=95Q+1$ and $\ecc(v_0)=\ecc(x)=\diam=D$ (minimal witness $\mathcal{K}_7^{(4)}$: $n=96$, $m=1{,}524$, layers $[1,3,3,7,11,23,47,1]$) satisfies
+\[
+  \pi(\mathcal{K}_D^{(4)},v_0)=128Q=2^D,
+\]
+and the donor $B_4=(420Q-1)e_x+\mathbf{1}_{L_{D-1}}$ satisfies $h_{v_0}(B_4)=3<4$ and $h_{v_0}(B_4+e_x)=4$, while
+\[
+  |B_4|+o(B_4)=514Q=4\,\pi(\mathcal{K}_D^{(4)},v_0)+2^{D-6}.
+\]
+\end{theorem}
+
+\begin{proof}
+Exact checking on $\mathcal{K}_7^{(4)}$ confirms $n=96$, $m=1{,}524$, $\kappa=3$ (all $\binom{96}{2}$ pair deletions leave a connected graph), true-twin freedom, and $\ecc(v_0)=\ecc(x)=\diam=7$. By Section~\ref{sec:f12}, our zero-pruning sound $(F_1,F_2)$ dynamic program over all $31$ delta states of~$M_4$ certifies $m(C')+\max(F_1,F_2)\le 125$ for $N=1$ (actual maximum~$98$) and $m(C')+F_1\le 128$, $m(C')+F_2\le 122$ for $N=2$, proving $\pi(\mathcal{K}_7^{(4)},v_0)=128$. The sorted increments are $[18,18,26,26,30,30,31,31,31]$ (deficit sum $47=|L_6|$), giving $c_4=210$ and $q_x=419$. Lemma~\ref{lem:convex-slope} gives $h_{v_0}(B_4)\le 3$ under arbitrary moves, and legal-move replays achieve $h_{v_0}(B_4)\ge 3$ ($337$~moves) and $h_{v_0}(B_4+e_x)\ge 4$ ($462$~moves, $0$ left at~$x$). Lemma~\ref{lem:q-lift} lifts to all $D\ge 7$.
+\end{proof}
+
+\begin{remark}[Smaller $57$-vertex witness $\mathcal{K}_6^*$]
+A compact $4$-branch variant $\mathcal{K}_6^*$ ($L_2=K_4$ with branches $(T,M_1,M_2,S)$ where $T=[(1,)]$, $M_i=[(3,1),(3,3,1)]$, $S=[(1,),(1,),(1,)]$) gives $n=57$, $m=521$, $\kappa=3$, true-twin-free, $\ecc=\diam=6$, and donor $B_4=205e_x+\mathbf{1}_{26}$ ($c_4=103$, $|B_4|+o(B_4)=258=4\cdot 64+2$, literal replays $166$ and $227$ moves). Its exact zero-pruning $4$-branch Pareto $(F_1,F_2)$ block DP in \texttt{verify.py} yields $\beta=(52,52,60)$ and $\pi(\mathcal{K}_D^*,v_0)=64Q$ for all $D\ge 6$, while Theorem~\ref{thm:odd4} gives a uniform $3$-branch $F_{12}$ verification matching the higher-order recursive towers.
+\end{remark}
+
+\subsection{Order \texorpdfstring{$k=5$}{k=5}: odd-\texorpdfstring{$5$}{5}-pebbling counterexample}\label{sec:k5}
+
+\begin{theorem}[Odd-$5$-pebbling counterexample]\label{thm:odd5}
+For every $D\ge 8$ (with $Q=2^{D-8}$), the $3$-connected, true-twin-free graph $\mathcal{K}_D^{(5)}$ of order $n=194Q+1$ and $\ecc(v_0)=\ecc(x)=\diam=D$ (minimal witness $\mathcal{K}_8^{(5)}$: $n=195$, $m=6{,}150$, layers $[1,3,3,7,15,23,47,95,1]$) satisfies
+\[
+  \pi(\mathcal{K}_D^{(5)},v_0)=256Q=2^D,
+\]
+and the donor $B_5=(1092Q-1)e_x+\mathbf{1}_{L_{D-1}}$ satisfies $h_{v_0}(B_5)=4<5$ and $h_{v_0}(B_5+e_x)=5$, while
+\[
+  |B_5|+o(B_5)=1282Q=5\,\pi(\mathcal{K}_D^{(5)},v_0)+2^{D-7}.
+\]
+\end{theorem}
+
+\begin{proof}
+The graph $\mathcal{K}_8^{(5)}$ has $n=195$, $m=6{,}150$, $\delta\ge 3$, true-twin freedom, and $\ecc(v_0)=\ecc(x)=\diam=8$; $3$-connectivity follows structurally because deleting any two vertices preserves at least one of the three paths through~$L_1$, every intermediate layer $L_2,\dots,L_6$ is a clique of size at least~$3$, $L_7$ is complete multipartite with at least~$47$ parts, and $x$ joins all of~$L_7$. By Section~\ref{sec:f12}, our zero-pruning sound $(F_1,F_2)$ DP over all $63$ delta states of~$M_5$ certifies $N=1\colon 201\le 253$ and $N=2\colon F_1=256,\,F_2=249\le 256$, proving $\pi(\mathcal{K}_8^{(5)},v_0)=256$. The sorted increments are $[36,36,52,52,60,60,62,62,63,63,63]$ (deficit sum $95=|L_7|$), giving $c_5=546$ and $q_x=1{,}091$. Lemma~\ref{lem:convex-slope} gives $h_{v_0}(B_5)\le 4$ under arbitrary moves; legal-move replays achieve $h_{v_0}(B_5)\ge 4$ ($928$~moves) and $h_{v_0}(B_5+e_x)\ge 5$ ($1{,}181$~moves, $0$ left at~$x$). Lemma~\ref{lem:q-lift} lifts to all $D\ge 8$.
+\end{proof}
+
+\subsection{Order \texorpdfstring{$k=6$}{k=6}: odd-\texorpdfstring{$6$}{6}-pebbling counterexample}\label{sec:k6}
+
+\begin{theorem}[Odd-$6$-pebbling counterexample]\label{thm:odd6}
+For every $D\ge 9$ (with $Q=2^{D-9}$), the $3$-connected, true-twin-free graph $\mathcal{K}_D^{(6)}$ of order $n=393Q+1$ and $\ecc(v_0)=\ecc(x)=\diam=D$ (minimal witness $\mathcal{K}_9^{(6)}$: $n=394$, $m=24{,}730$, layers $[1,3,3,7,15,31,47,95,191,1]$) satisfies
+\[
+  \pi(\mathcal{K}_D^{(6)},v_0)=512Q=2^D,
+\]
+and the donor $B_6=(2692Q-1)e_x+\mathbf{1}_{L_{D-1}}$ satisfies $h_{v_0}(B_6)=5<6$ and $h_{v_0}(B_6+e_x)=6$, while
+\[
+  |B_6|+o(B_6)=3074Q=6\,\pi(\mathcal{K}_D^{(6)},v_0)+2^{D-8}.
+\]
+\end{theorem}
+
+\begin{proof}
+Direct checks on $\mathcal{K}_9^{(6)}$ confirm $n=394$, $m=24{,}730$, $\delta\ge 3$, true-twin freedom across all $394$ vertices, and $\ecc(v_0)=\ecc(x)=\diam=9$; $3$-connectivity holds by the same clique/multipartite layer argument as in Theorem~\ref{thm:odd5}. Remarkably, $K_{L_{D-2}}$ token donors alone suffice at $k=6$: our zero-pruning sound $(F_1,F_2)$ DP (Section~\ref{sec:f12}) over all $127$ delta states of~$M_6$ executes in pure Python in under two seconds and certifies $N=1\colon 408\le 509$ and $N=2\colon F_1=512,\,F_2=504\le 512$, proving $\pi(\mathcal{K}_9^{(6)},v_0)=512$. (Note that ignoring $K_{L_{D-2}}$ donors leaves a $+25$ excess in $F_{\mathrm{raw}}$ on $\mathcal{K}_9^{(6)}$, confirming that the horizontal clique donor transfers are essential.) The sorted increments are $[72,72,104,104,120,120,124,124,126,126,127,127,127]$ (deficit sum $191=|L_8|$), giving $c_6=1{,}346$ and $q_x=2{,}691$. Lemma~\ref{lem:convex-slope} gives $h_{v_0}(B_6)\le 5$ under arbitrary moves; legal-move replays achieve $h_{v_0}(B_6)\ge 5$ ($2{,}367$~moves) and $h_{v_0}(B_6+e_x)\ge 6$ ($2{,}876$~moves, $0$ left at~$x$). Lemma~\ref{lem:q-lift} lifts to all $D\ge 9$.
+\end{proof}
+
+\subsection{Order \texorpdfstring{$k=7$}{k=7}: status and partial verification}\label{sec:k7}
+
+For $k=7$, the minimal tower $\mathcal{K}_{10}^{(7)}$ ($D_0=10$, layers $[1,3,3,7,15,31,63,95,191,383,1]$) has been checked directly in our independent script for all structural and donor properties: $n=793$, $m=99{,}202$, $\delta\ge 3$, true-twin freedom across all $793$ vertices, $\ecc(v_0)=\ecc(x)=\diam=10$, exact sorted increments $[144,144,208,208,240,240,248,248,252,252,254,254,255,255,255]$ (deficit sum $383=|L_9|$), $c_7=3{,}202$, $q_x=6{,}403$, and odd score $|B_7|+o(B_7)=7{,}170=7\cdot 1024+2$. By Lemma~\ref{lem:convex-slope}, $h_{v_0}(B_7)\le 6$ holds unconditionally under arbitrary moves.
+
+Unlike $k\in\{3,4,5,6\}$, $K_{L_{D-2}}$ donors alone do not close $\pi(\mathcal{K}_{10}^{(7)},v_0)\le 1024$. A refined $4$-branch same-routing certificate combining $K_{L_{D-2}}$, $K_{L_{D-3}}$, and $K_{L_{D-4}}$ token donors (separating cheap donors $c_d\le 8,4,2$ from moderate donors $c_d\in\{10,12\}$ and $c_d=6$, with capped fallback branches $F_{\mathrm{cap}14}$ and $F_{\mathrm{cap}6}$) certifies $N=1\colon 815\le 1021$ and $\max(F_1,F_{\mathrm{cap}14},F_{\mathrm{cap}6},F_2)=1024\le 1024$ in an external C++ computation, together with literal $5{,}758$- and $6{,}779$-move replays for $B_7$ and $B_7+e_x$. Our pure-Python verifier independently confirms that every one of the six $T_4$ donor patterns with $c_d\le 12$ saves at least~$2$ apex pebbles per $P_2$-pair (one available pair in the $L_{D-2}$ clique $K_{L_{D-2}}$ supplying one arriving pebble at the designated $L_{D-2}$ base vertex of~$T_4$ via a horizontal move, reducing its required $L_{D-2}$ arrivals~$m_2$ by~$1$), so pair-pool reduction applies to used $D_4$ donors as well as unreplaced active slots. We nevertheless state $k=7$ as a proposition below rather than a fully self-verified theorem, because the $4$-branch C++ DP itself is not re-executed inside the standalone pure-Python verifier and its formal Lean proof of pool reduction with three simultaneous donor layers remains pending.
+
+\begin{proposition}[Odd-$7$-pebbling counterexample, conditional on the $4$-branch certificate]\label{prop:odd7}
+Conditional on the external $4$-branch same-routing certificate giving $\pi(\mathcal{K}_{10}^{(7)},v_0)\le 1024$ (and its arbitrary-move pool reduction across $K_{L_{D-2}},K_{L_{D-3}},K_{L_{D-4}}$), for every $D\ge 10$ ($Q=2^{D-10}$) the $3$-connected, true-twin-free graph $\mathcal{K}_D^{(7)}$ of order $n=792Q+1$ satisfies $\pi(\mathcal{K}_D^{(7)},v_0)=2^D$, while $B_7=(6404Q-1)e_x+\mathbf{1}_{L_{D-1}}$ has $h_{v_0}(B_7)=6<7$ and $|B_7|+o(B_7)=7\cdot 2^D+2^{D-9}$.
+\end{proposition}
+
+\section{The all-\texorpdfstring{$t\ge 9$}{t>=9} sparse-gap obstruction}\label{sec:sparse-gap}
+
+It is natural to ask whether the single recursive family $\mathcal{K}_{t+3}^{(t)}$ satisfies $\pi(\mathcal{K}_{t+3}^{(t)},v_0)=2^{t+3}$ for all $t\ge 3$. We prove unconditionally that it does \emph{not}: starting at $t=9$, even retaining all clique layers $K_{L_2},\dots,K_{L_{D-2}}$ and complete multipartite~$L_{D-1}$ cannot prevent an explicit configuration of mass strictly above $2^{t+3}$ from avoiding~$v_0$.
+
+\begin{theorem}[All-$t\ge 9$ Sparse-Gap $T$-Chain Obstruction]\label{thm:sparse-gap}
+For every integer $t\ge 9$ (with $D=t+3$), set $h_0=\lfloor t/2\rfloor+4$ (so $d_0:=h_0-4=\lfloor t/2\rfloor\ge 4$ and $8\le h_0\le t-1$), and let $\mathcal{H}=\{T_h:h_0\le h\le t\}$ be the collection of $R:=|\mathcal{H}|=\sum_{h=h_0}^t 2^{t-h}=2^{\lceil t/2\rceil-3}-1\ge 3$ heavy chains of height at least~$h_0$ in $\mathcal{K}_{t+3}^{(t)}$. Define the binary configuration $C_{\mathrm{gap}}^{(t)}$ on $\mathcal{K}_{t+3}^{(t)}$ by placing:
+\begin{itemize}
+  \item $1$ pebble on a single $L_{D-1}$ leaf of each of the $2^{t-2}$ copies of~$M_3$ inside the two $M_t$ branches ($2^{t-2}$ pebbles);
+  \item $1$ pebble on the unique $L_{D-1}$ leaf of each of the $2^{t-2}-1$ chains $T_3,\dots,T_t$ ($2^{t-2}-1$ pebbles);
+  \item $1$ additional pebble on the $L_{D-5}$ vertex $p_{D-5}^{(h)}$ of each of the $R$ heavy chains $T_h\in\mathcal{H}$ ($R$ pebbles);
+  \item $0$ pebbles on all other vertices of $V\setminus\{x\}$.
+\end{itemize}
+Then the configuration $C^*=(2^{t+3}-2^{t-1}-1)e_x+C_{\mathrm{gap}}^{(t)}$ has mass
+\[
+  |C^*| = 2^{t+3}+2^{\lceil t/2\rceil-3}-3 \ge 2^{t+3}+1
+\]
+and satisfies $h_{v_0}(C^*)=0$ under unrestricted legal moves on the full graph $\mathcal{K}_{t+3}^{(t)}$. Consequently,
+\[
+  \pi\bigl(\mathcal{K}_{t+3}^{(t)},v_0\bigr) \ge 2^{t+3}+2^{\lceil t/2\rceil-3}-2 > 2^{t+3}\qquad\text{for all }t\ge 9.
+\]
+In particular, at $t=9$ ($D=12$, $2^{12}=4{,}096$, $h_0=8$, $R=3$), $|C^*|=3{,}839+258=4{,}097$ avoids~$v_0$, forcing $\pi(\mathcal{K}_{12}^{(9)},v_0)\ge 4{,}098$.
+\end{theorem}
+
+\begin{proof}
+\emph{Mass.} Since $2^{t-1}=2\cdot 2^{t-2}$ and $\lceil t/2\rceil-3\ge 2$ for all $t\ge 9$, we have $R=2^{\lceil t/2\rceil-3}-1\ge 3$ and
+\[
+  |C^*| = (2^{t+3}-2^{t-1}-1)+2^{t-2}+(2^{t-2}-1)+R = 2^{t+3}+2^{\lceil t/2\rceil-3}-3 \ge 2^{t+3}+1.
+\]
+
+\emph{Unrestricted-move impossibility ($h_{v_0}(C^*)=0$).} Suppose for contradiction that some finite sequence of unrestricted legal moves transforms $C^*$ into a board with at least~$1$ pebble at~$v_0$, and let $y\in\mathbb{Z}_{\ge 0}^{\vec{E}(\mathcal{K}_{t+3}^{(t)})}$ be its induced integer pebbling flow obeying $C^*(v)+\operatorname{in}_y(v)-2\operatorname{out}_y(v)\ge\mathbf{1}_{v=v_0}$ at every $v\in V$.
+
+\emph{Step~1 (Bottom-4 flow reduction).} Every vertex of $L_{D-4}\cup L_{D-3}\cup L_{D-2}$ is empty under~$C^*$, and every $u\in L_{D-4}$ has exactly one occupied leaf in its bottom-$4$ subtree. By Lemma~\ref{lem:deficit}, $g_u(w)=16w-\mathbf{1}_{w\ge 1}$ for every $u\in L_{D-4}$. Applying the localized form of Lemma~\ref{lem:convex-slope}(1) at $j_0=D-4$ (which permits the pebbles of $C^*$ on $L_{D-5}$ and arbitrary downward boundary inflows $d_u^{\mathrm{in}}$, with $M_{D-4}=8$) and multiplying by~$2$ gives
+\begin{equation}\label{eq:sg-b4}
+  C^*(x) \;\ge\; \sum_{u\in L_{D-4}}\bigl(32u_u - 2\mathbf{1}_{u_u\ge 1} - 16d_u^{\mathrm{in}}\bigr),
+\end{equation}
+where $u_u$ is upward flow from~$u$ to $\mathrm{par}(u)\in L_{D-5}$ and $d_u^{\mathrm{in}}$ is downward flow from $\mathrm{par}(u)$ to~$u$.
+
+\emph{Step~2 (Base-vertex integer inequality for marked chains).} For each heavy chain $T_h\in\mathcal{H}$, denote its upper vertices by $p_j^{(h)}\in L_j$ ($D-1-h\le j\le D-5$), its unique $L_{D-4}$ child by $u_h$, and the parent set of its top vertex $p_{D-1-h}^{(h)}$ in $L_{D-2-h}$ by $\mathrm{Par}(T_h)$: for every interior chain $h_0\le h\le t-1$ (where $D-1-h\ge 3$), $\mathrm{Par}(T_h)$ is a singleton, whereas for the outermost chain $T_t$ ($h=t$, whose top vertex $p_2^{(t)}$ lies in $L_2$), $\mathrm{Par}(T_t)=L_1$ consists of all three vertices of~$L_1$. Partition $L_0\cup\cdots\cup L_{D-5}$ into $\bigcup_{T_h\in\mathcal{H}}V(T_h)$ and $V_{\mathrm{out}}$, noting that $v_0\in V_{\mathrm{out}}$, $\mathrm{Par}(T_h)\subseteq V_{\mathrm{out}}\cap L_{D-2-h}$ for every $T_h\in\mathcal{H}$, and $C^*(v)=0$ on $V_{\mathrm{out}}$.
+
+At the base $p=p_{D-5}^{(h)}$ of any $T_h\in\mathcal{H}$, let $X_h=U_h+H_h^{\mathrm{out}}+d_{u_h}^{\mathrm{in}}$ be its total outflow (upward to $p_{D-6}^{(h)}$, horizontally across $K_{L_{D-5}}$, and downward to~$u_h$), and let $H_h^{\mathrm{in}},D_h^{\mathrm{in}}$ be its horizontal inflow in $K_{L_{D-5}}$ and downward inflow from $p_{D-6}^{(h)}$. Conservation reads $1+u_{u_h}+H_h^{\mathrm{in}}+D_h^{\mathrm{in}}\ge 2X_h$. We claim that for every real $\varepsilon\in[0,2]$,
+\begin{equation}\label{eq:sg-base}
+  (32u_{u_h}-2\mathbf{1}_{u_{u_h}\ge 1}) + (30+\varepsilon)(H_h^{\mathrm{in}}+D_h^{\mathrm{in}})
+  \;\ge\; (30+\varepsilon)X_h - \varepsilon.
+\end{equation}
+Indeed: if $X_h=0$ the left-hand side is nonnegative; if $X_h=1$, then either $u_{u_h}\ge 1$ (giving $32u_{u_h}-2\ge 30=(30+\varepsilon)-\varepsilon$) or $H_h^{\mathrm{in}}+D_h^{\mathrm{in}}\ge 1$ (giving at least $30+\varepsilon$); and if $X_h\ge 2$, then using $32u-2\mathbf{1}_{u\ge 1}\ge (30+\varepsilon)u-\varepsilon$ for all $u\in\mathbb{Z}_{\ge 0}$ (since $\varepsilon\le 2$) gives a lower bound of $(30+\varepsilon)(2X_h-1)-\varepsilon=(30+\varepsilon)X_h+(30+\varepsilon)(X_h-1)-\varepsilon\ge (30+\varepsilon)X_h+30$. Likewise, multiplying conservation directly by $30+\varepsilon$ and applying the same bound on $u_{u_h}$ yields
+\begin{equation}\label{eq:sg-base-full}
+  (32u_{u_h}-2\mathbf{1}_{u_{u_h}\ge 1}) + (30+\varepsilon)(H_h^{\mathrm{in}}+D_h^{\mathrm{in}})
+  \;\ge\; 2(30+\varepsilon)X_h - (30+2\varepsilon).
+\end{equation}
+
+\emph{Step~3 (Global flow weighting including all mixed horizontal injections).} Let $A_{\mathrm{up}}\subseteq\mathcal{H}$ be the set of heavy chains $T_h\in\mathcal{H}$ having at least one positive exit arc leaving $V(T_h)$ from $\{p_j^{(h)}:j\le D-6\}$ (either a root upward exit $p_{D-1-h}^{(h)}\to q$ for some $q\in\mathrm{Par}(T_h)$---including any of the three arcs $p_2^{(t)}\to q\in L_1$ when $h=t$---or a horizontal exit $p_j^{(h)}\to q\notin V(T_h)$ at $j\le D-6$). Set $\varepsilon=0$ if $A_{\mathrm{up}}=\varnothing$, and set $\varepsilon=2^{5-d_0}\in(0,2]$ if $A_{\mathrm{up}}\ne\varnothing$. Assign weights to every vertex in $L_0\cup\cdots\cup L_{D-5}$ (writing $d=(D-5)-j$ for $v\in L_j$):
+\begin{itemize}
+  \item $\omega(v)=30\cdot 2^d$ for every $v\in V_{\mathrm{out}}\cap L_j$;
+  \item $\tilde\omega(p_j^{(h)})=(30+\varepsilon)\cdot 2^d$ for $T_h\in A_{\mathrm{up}}$ and $j\le D-6$;
+  \item $\hat\omega(p_j^{(h)})=\frac{1}{2}(30+\varepsilon)\cdot 2^d$ for $T_h\in\mathcal{H}\setminus A_{\mathrm{up}}$ and $j\le D-6$.
+\end{itemize}
+Form the combined inequality by starting from~\eqref{eq:sg-b4}, subtracting $\omega(v)(\operatorname{in}_y(v)-2\operatorname{out}_y(v))$ for every $v\in V_{\mathrm{out}}$, subtracting $\tilde\omega(p_j^{(h)})(\operatorname{in}_y-2\operatorname{out}_y)$ for $T_h\in A_{\mathrm{up}}$ ($j\le D-6$) and $\hat\omega(p_j^{(h)})(\operatorname{in}_y-2\operatorname{out}_y)$ for $T_h\in\mathcal{H}\setminus A_{\mathrm{up}}$ ($j\le D-6$), and substituting~\eqref{eq:sg-base-full} at $p_{D-5}^{(h)}$ for $T_h\in A_{\mathrm{up}}$ and~\eqref{eq:sg-base} at $p_{D-5}^{(h)}$ for $T_h\in\mathcal{H}\setminus A_{\mathrm{up}}$. Since $\operatorname{in}_y(v)-2\operatorname{out}_y(v)\ge\mathbf{1}_{v=v_0}$ at every vertex where $C^*(v)=0$, this yields $C^*(x)-\omega(v_0)\ge\mathcal{S}$, where $\mathcal{S}$ collects all arc coefficients and constant terms:
+\begin{itemize}
+  \item \emph{Non-heavy $u\in L_{D-4}$ ($\mathrm{par}(u)\in V_{\mathrm{out}}$):} $(32u_u-2\mathbf{1}_{u_u\ge 1})-30u_u=2u_u-2\mathbf{1}_{u_u\ge 1}\ge 0$, and downward $d_u^{\mathrm{in}}$ has coefficient $60-16=+44\ge 0$.
+  \item \emph{Internal arcs of $V_{\mathrm{out}}$ and of each $T_h\in\mathcal{H}$:} every upward arc cancels identically ($2w_d-w_{d+1}=0$); horizontal arcs inside $V_{\mathrm{out}}$ have coefficient $+30\cdot 2^d\ge 0$; downward arcs into height $d=(D-5)-j$ have strictly positive coefficients: $+90\cdot 2^d$ inside $V_{\mathrm{out}}$ ($d\ge 0$), $+3(30+\varepsilon)2^d$ inside $T_h\in A_{\mathrm{up}}$ ($d\ge 0$, including $p_{D-6}^{(h)}\to p_{D-5}^{(h)}$), $+\tfrac{3}{2}(30+\varepsilon)2^d$ within the upper portion $j\le D-6$ ($d\ge 1$) of $T_h\in\mathcal{H}\setminus A_{\mathrm{up}}$, and $+(30+\varepsilon)$ on the base-adjacent arc $p_{D-6}^{(h)}\to p_{D-5}^{(h)}$ ($d=0$) of $T_h\in\mathcal{H}\setminus A_{\mathrm{up}}$. At $p_{D-5}^{(h)}\to p_{D-6}^{(h)}$, both $T_h\in A_{\mathrm{up}}$ ($2(30+\varepsilon)-(30+\varepsilon)\cdot 2=0$) and $T_h\in\mathcal{H}\setminus A_{\mathrm{up}}$ ($(30+\varepsilon)-\tfrac{1}{2}(30+\varepsilon)\cdot 2=0$) cancel identically; downward $p_{D-5}^{(h)}\to u_h$ has coefficient at least $(30+\varepsilon)-16\ge 14>0$.
+  \item \emph{All horizontal arcs at $L_{D-5}$:} $V_{\mathrm{out}}\to T_h$ has coefficient $60-(30+\varepsilon)=30-\varepsilon\ge 28$; $T_h\to V_{\mathrm{out}}$ has coefficient at least $(30+\varepsilon)-30=\varepsilon\ge 0$; inter-chain $T_h\to T_{h'}$ has coefficient at least $(30+\varepsilon)-(30+\varepsilon)=0$.
+  \item \emph{All injections into $\{p_j^{(h)}:j\le D-6\}$ from $V_{\mathrm{out}}$:} horizontal injections have coefficient at least $60\cdot 2^d-(30+\varepsilon)2^d=(30-\varepsilon)2^d>0$; every downward injection $q\to p_{D-1-h}^{(h)}$ from any parent $q\in\mathrm{Par}(T_h)$ (all of which lie in $V_{\mathrm{out}}\cap L_{D-2-h}$ with equal weight $\omega(q)=60\cdot 2^d$, including all three parents in $L_1$ when $h=t$) has coefficient at least $120\cdot 2^d-(30+\varepsilon)2^d=(90-\varepsilon)2^d>0$.
+  \item \emph{Exits from $\{p_j^{(h)}:j\le D-6\}$:} chains in $\mathcal{H}\setminus A_{\mathrm{up}}$ have zero such exits by definition. Each chain $T_h\in A_{\mathrm{up}}$ has at least one such exit: any horizontal exit at $d\ge 1$ (to $V_{\mathrm{out}}$ or to any other heavy chain) carries net coefficient at least $2(30+\varepsilon)2^d-(30+\varepsilon)2^d=(30+\varepsilon)2^d\ge 60+2\varepsilon$; any root upward exit $p_{D-1-h}^{(h)}\to q$ to any $q\in\mathrm{Par}(T_h)$ ($d=h-4\ge d_0$, with $\omega(q)=60\cdot 2^d$, including each of the three upward arcs into $L_1$ when $h=t$) carries net coefficient $2(30+\varepsilon)2^d-60\cdot 2^d=2\varepsilon\cdot 2^d\ge 2\cdot 2^{5-d_0}\cdot 2^{d_0}=64\ge 60+2\varepsilon$ (since $\varepsilon\le 2$).
+\end{itemize}
+Every non-exit arc thus has nonnegative coefficient. If $A_{\mathrm{up}}=\varnothing$, then $\varepsilon=0$ and every constant term vanishes, so $\mathcal{S}\ge 0$. If $A_{\mathrm{up}}\ne\varnothing$, then $|A_{\mathrm{up}}|\ge 1$ and comparing the exit surplus against the constants from~\eqref{eq:sg-base}--\eqref{eq:sg-base-full} gives
+\[
+  \mathcal{S} \;\ge\; |A_{\mathrm{up}}|(60+2\varepsilon) - |A_{\mathrm{up}}|(30+2\varepsilon) - (R-|A_{\mathrm{up}}|)\varepsilon
+  \;\ge\; 30|A_{\mathrm{up}}| - R\varepsilon \;\ge\; 30 - R\cdot 2^{5-d_0}.
+\]
+Because $R=2^{\lceil t/2\rceil-3}-1$ and $d_0=\lfloor t/2\rfloor$, we have $R\cdot 2^{5-d_0}<2^{\lceil t/2\rceil-\lfloor t/2\rfloor+2}\le 8<30$, so $\mathcal{S}>0$. In both cases $C^*(x)\ge\omega(v_0)=30\cdot 2^{t-2}=2^{t+3}-2^{t-1}>C^*(x)$, a contradiction.
+\end{proof}
+
+\begin{remark}[Why a growing height cutoff is needed]
+Marking $p_{D-5}$ on \emph{all} chains $T_8,\dots,T_t$ (the fixed cutoff $h_0=8$, ignoring inter-chain pooling) works for $t\in\{9,10,11\}$ ($R\in\{3,7,15\}\le 16$), but fails starting at $t=12$ ($R=31$): pooling $30$ heavy chains horizontally across $K_{L_{D-5}}$ into a single $T_8$ base (together with $T_8$'s own leaf and $C^*(p_{D-5})=1$) produces $32$ pebbles at $p_{D-5}$ for $x$-cost $31\cdot 30=930<960$, delivering a pebble to $\mathrm{par}(T_8)$ at a saving of~$30$ and legally solving~$v_0$ from $C^*(x)=2^{t+3}-2^{t-1}-1$. Thus the fixed cutoff $h_0=8$ cannot succeed uniformly for all~$t$. Raising the marked cutoff to $h_0=\lfloor t/2\rfloor+4$ is sufficient for every $t\ge 9$ (giving the uniform margin $30-R\varepsilon>22$), although smaller individual cutoffs can still suffice at specific~$t$ (for example, at $t=12$ the choice $h_0=9$, $d_0=5$, $R=15$, $\varepsilon=1$ already satisfies $30-R\varepsilon=15>0$).
+\end{remark}
+
+\begin{remark}[Alternating doubling and open frontier for $k\ge 8$]
+In $\mathcal{K}_{t+3}^{(t)}$, the binary recursion $M_j=[M_{j-1},M_{j-1},T_{j-1}]$ produces a complete binary tree over $N$ active $M_3$ leaves with $N-1$ attached $T$-chains, so the ratio of $T$-chains to active $M_3$ leaves approaches $1{:}1$ as $t\to\infty$. Replacing that recursion by alternating pure-doubling steps $P_{2r}=[M_{2r-1},M_{2r-1}]$ and branching steps $M_{2r+1}=[P_{2r},P_{2r},T_{2r}]$ produces a $4$-ary tree of $N=4^s$ active $M_3$ leaves with $(N-1)/3$ attached $T$-chains, reducing the limiting $T$-chain-to-$M_3$ ratio to $1{:}3$ as $s\to\infty$. As a heuristic motivation (not proved here), if an alternating-doubling variant admitted a sequence of unblocked $T$-chain layers at doubly exponential heights whose successive weight ratios relative to the baseline leaf stock decayed like $4^{-(2^{m-1}-1)}$ per $T$-chain, the resulting limiting excess-mass ratio would be bounded by
+\[
+  \sum_{m=1}^\infty \frac{1}{3}\cdot 4^{-(2^{m-1}-1)}
+  = \frac{1}{3}+\frac{1}{12}+\frac{1}{192}+\frac{1}{49{,}152}+\cdots
+  < \frac{16{,}384+4{,}096+256+1+1}{49{,}152} < 0.422 < 1,
+\]
+where the first four terms sum to $(16{,}384+4{,}096+256+1)/49{,}152$, consecutive term ratios for $m\ge 5$ are at most $4^{-16}$ so the remainder satisfies $\sum_{m=5}^\infty \frac{1}{3}\cdot 4^{-(2^{m-1}-1)} \le \frac{1}{3\cdot 4^{15}(1-4^{-16})} < \frac{1}{49{,}152}$, and the final finite integer inequality $16{,}384+4{,}096+256+1+1 < \lfloor 49{,}152\cdot 422/1000\rfloor$ is checked in Lean (\texttt{GraphPebbling.PaperP.alt\_doubling\_tail\_bound}) and \texttt{verify.py}. Whether any such alternating-doubling or growing-depth multi-layer clique construction actually achieves $\pi=2^D$ for all $k\ge 8$, together with the knife-edge height $t=8$ ($\mathcal{K}_{11}^{(8)}$), remains open. We do not claim a universal all-$k$ refutation of rooted odd-$k$-pebbling.
+\end{remark}
+
+\section{Rooted eccentricity-three multi-pebbling growth}\label{sec:ecc3}
+
+We now turn to the growth of $\pi_t(G,a)$ at a root~$a$ of eccentricity $\ecc_G(a)=3$, emphasizing again that for $k\ge 2$ these graphs have diameter~$4$ or~$5$ and therefore lie strictly outside the global diameter-$3$ theorem of~\cite{k}. For any integer $k\ge 1$, define three rooted graph families with root~$a$ and hub~$z$:
+\begin{itemize}
+  \item $H_k$ (order $n=3k+2$, $4k$ edges, $\ecc_{H_k}(a)=3$, bipartite, true-twin-free; $\diam(H_k)=4$ for $k\ge 2$ and $\diam(H_1)=3$): root~$a$, hub~$z$, and $k$ disjoint paths $a-g_i-w_i-x_i$ ($i=1,\dots,k$) with edges $w_i z$.
+  \item $B_k$ (order $n=4k+2$, $6k$ edges, $\ecc_{B_k}(a)=3$, bipartite, true-twin-free; $2$-connected with $\diam(B_k)=5$ for $k\ge 2$, and $\kappa(B_1)=1$, $\diam(B_1)=3$): replace each arm by a $4$-cycle $g_i-w_{i,1}-x_i-w_{i,2}-g_i$ joined to~$a$ via $ag_i$, with single port edge $w_{i,1}z$.
+  \item $B_k^+$ (order $n=4k+2$, $7k$ edges, $\ecc_{B_k^+}(a)=3$, bipartite, true-twin-free; $2$-connected with $\diam(B_k^+)=4$ for $k\ge 2$, and $\kappa(B_1^+)=1$, $\diam(B_1^+)=3$): add the symmetric port edge $w_{i,2}z$ on every arm $i=1,\dots,k$.
+\end{itemize}
+Figure~\ref{fig:ecc3} illustrates one arm of each family.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.0cm,y=1.0cm,font=\small,>=Latex,line cap=round]
+  % H_k arm
+  \begin{scope}[shift={(0,0)}]
+    \node[circle,fill=ink,inner sep=2.2pt,label=below:$a$] (a1) at (0,0) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.2pt,label=below:$g_i$] (g1) at (1.3,0) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.2pt,label=above:$w_i$] (w1) at (2.6,0) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.2pt,label=right:$x_i$] (x1) at (3.9,0) {};
+    \node[circle,fill=ink,inner sep=2.2pt,label=below:$z$] (z1) at (2.6,-1.15) {};
+    \draw[thick] (a1)--(g1)--(w1)--(x1);
+    \draw[thick,accent] (w1)--(z1);
+    \node[font=\footnotesize] at (2.0,-1.85) {$H_k$ arm ($\diam=4$ for $k\ge 2$)};
+  \end{scope}
+
+  % B_k / B_k^+ arm
+  \begin{scope}[shift={(6.2,0)}]
+    \node[circle,fill=ink,inner sep=2.2pt,label=below:$a$] (a2) at (0,0) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.2pt,label=below:$g_i$] (g2) at (1.25,0) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.2pt,label=above:$w_{i,1}$] (w21) at (2.5,0.75) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.2pt,label=below left:$w_{i,2}$] (w22) at (2.5,-0.75) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.2pt,label=right:$x_i$] (x2) at (3.75,0) {};
+    \node[circle,fill=ink,inner sep=2.2pt,label=below:$z$] (z2) at (5.0,-0.75) {};
+    \draw[thick] (a2)--(g2)--(w21)--(x2)--(w22)--(g2);
+    \draw[thick,accent] (w21) to[out=25,in=115] (z2);
+    \draw[thick,accent,dashed] (w22)--(z2);
+    \node[font=\footnotesize] at (2.5,-1.85) {$B_k$ (solid) and $B_k^+$ (with dashed edge)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Single arm ($i=1,\dots,k$) of the rooted eccentricity-$3$ families $H_k$, $B_k$, and $B_k^+$ ($k\ge 1$). All $k$ arms share only the root~$a$ and the hub~$z$. For $k\ge 2$, adding the dashed edge $w_{i,2}z$ turns $B_k$ ($\pi=4k+7$, $\diam=5$) into the double-port graph $B_k^+$ ($\pi=4k+4$ for $k\ge 5$, $\diam=4$), which is rooted edge-critical at $k=5$.}
+\label{fig:ecc3}
+\end{figure}
+
+\begin{theorem}[Exact harvest for all $k\ge 1$]\label{thm:harvest}
+Simultaneously for $G\in\{H_k,B_k,B_k^+\}$ ($k\ge 1$), the configuration $C=7\sum_{i=1}^k e_{x_i}$ of mass $7k$ satisfies
+\[
+  h_a(C) = \left\lfloor\frac{k}{3}\right\rfloor
+\]
+under unrestricted legal pebbling moves.
+\end{theorem}
+
+\begin{proof}
+Write $W_i=\{w_i\}$ (for~$H_k$) or $W_i=\{w_{i,1},w_{i,2}\}$ (for $B_k,B_k^+$). In any unrestricted legal play delivering $h$ pebbles to~$a$, let $d_i$ be the moves $g_i\to a$, let $b_i$ be the moves $a\to g_i$ leaving the root, let $s_i$ be the moves from~$W_i$ to~$z$, and let $r_i$ be the moves from~$z$ to~$W_i$. Since $a$ starts empty, root balance gives $h=\sum_{i=1}^k(d_i-2b_i)$. On arm~$i$, the potential $\Phi_i(C')=4C'(g_i)+2C'(W_i)+C'(x_i)$ starts at~$7$, is nonincreasing on every internal move of arm~$i$ (including moves in either direction along $x_i w_{i,j}$ or $w_{i,j} g_i$), drops by~$8$ per move $g_i\to a$, rises by~$4$ per move $a\to g_i$, drops by~$4$ per move $W_i\to z$, and rises by~$2$ per arrival $z\to W_i$. Therefore
+\[
+  8d_i + 4s_i \le 7 + 2r_i + 4b_i \qquad (i=1,\dots,k).
+\]
+In integers, this implies $s_i+3(d_i-2b_i)\le 2r_i+1$ for every~$i$: if $b_i=0$ and $d_i=0$, then $4s_i\le 7+2r_i\implies s_i\le 2r_i+1$; if $b_i=0$ and $d_i\ge 1$, then $4s_i+8d_i\le 7+2r_i\implies 3d_i+s_i\le 2r_i+1$ (checking $d_i=1,s_i=0\colon 1\le 2r_i$, and adding $1$ to $s_i$ or $d_i$ raises the left by $1$ or $3$ while requiring $2r_i$ to grow by at least~$4$ or~$8$); and if $b_i\ge 1$, then
+\[
+  8(s_i+3d_i) \le 3(4s_i+8d_i) \le 3(7+2r_i+4b_i) = 21+6r_i+12b_i < 8+16r_i+48b_i = 8(2r_i+6b_i+1)
+\]
+because $10r_i+36b_i\ge 36>13$. Conservation at the initially empty hub~$z$ gives $2\sum_{i=1}^k r_i\le\sum_{i=1}^k s_i$. Summing over $i=1,\dots,k$ yields
+\[
+  \sum_{i=1}^k s_i + 3h = \sum_{i=1}^k\bigl(s_i+3(d_i-2b_i)\bigr) \le 2\sum_{i=1}^k r_i + k \le \sum_{i=1}^k s_i + k,
+\]
+so $3h\le k$ and $h_a(C)\le\lfloor k/3\rfloor$. Equality holds by grouping $\lfloor k/3\rfloor$ disjoint triples of arms: in each triple, arms $1$ and~$2$ execute $6@x_j\to 3@w_{j,1}\to 1@z$, and then $z$ fires $2@z\to 1@w_{3,1}$ to join $6@x_3\to 3@w_{3,1}$, producing $4@w_{3,1}\to 2@g_3\to 1@a$.
+\end{proof}
+
+\newpage
+\begin{theorem}[Exact rooted pebbling numbers of $H_k$, $B_k$, and $B_k^+$]\label{thm:ecc3-pi}
+For every integer $k\ge 2$, the exact rooted pebbling numbers at~$a$ are:
+\begin{align*}
+  \pi(H_k,a) = \pi(B_k^+,a) &= \begin{cases} 15 & k=2,\\ 18 & k=3,\\ 21 & k=4,\\ 4k+4 & k\ge 5, \end{cases}
+  &
+  \pi(B_k,a) &= 4k+7 \quad (k\ge 2).
+\end{align*}
+Moreover, $B_5^+$ is \emph{rooted edge-critical}: deleting any edge from any of its four edge orbits ($ag_i$, $g_i w_{i,j}$, $w_{i,j}x_i$, or $w_{i,j}z$) strictly raises $\pi$ from~$24$ to at least~$25$.
+\end{theorem}
+
+\begin{proof}
+For any arm configuration $C_i$ on arm~$i$ that cannot deliver~$1$ pebble to~$a$ on its own, let $s_i^{\max}\ge 0$ be the maximum number of pebbles arm~$i$ can send to~$z$ with zero input from~$z$, and let $r_i^{\mathrm{need}}\ge 1$ be the minimum number of pebbles~$z$ must send to~$W_i$ so that arm~$i$ delivers~$1$ pebble to~$a$. Let $T=C(z)+\sum_{i=1}^k s_i^{\max}$. If $C$ avoids~$a$, then $C(z)\le 7$ (else $z$ sends~$4$ pebbles to any arm and reaches~$a$) and every arm~$i$ must satisfy $T-s_i^{\max}<2r_i^{\mathrm{need}}$, i.e., $s_i^{\max}+2r_i^{\mathrm{need}}\ge T+1$: otherwise, the arms $j\ne i$ (being vertex-disjoint outside $\{a,z\}$) deliver $\sum_{j\ne i}s_j^{\max}$ pebbles to~$z$, which fires $r_i^{\mathrm{need}}$ moves into arm~$i$ and completes a legal delivery to~$a$. This upper bound holds under unrestricted legal pebbling moves, including arbitrary bidirectional port moves and hub relays.
+
+Exhaustive bidirectional arm-state BFS over all $64$ states of~$H_k$ and all $256$ labelled states each of~$B_k$ and~$B_k^+$ ($C(g_i)\le 1$, $C(w_{i,j})\le 3$, $C(x_i)\le 7$; all $53$ high-mass labelled states with $m\ge 10$ on each of $B_k$ and $B_k^+$, i.e.\ $106$ combined, win~$a$ directly) yields the exact Pareto maximum masses for $(s^{\max},r^{\mathrm{need}})$:
+\begin{center}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Family & $(0,1)$ & $(0,2)$ & $(0,3)$ & $(0,4)$ & $(1,1)$ & $(1,2)$ \\
+\midrule
+$H_k$ and $B_k^+$ & $4$ & $3$ (resp.\ $2$ for $H_k$) & $3$ & $1$ & $7$ & $5$ \\
+$B_k$ (single port) & $4$ & $4$ & $3$ & $2$ & $7$ & $5$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+(No avoiding arm has $s^{\max}\ge 2$ or $r^{\mathrm{need}}\ge 5$; notice that $m_0(T)=\max\{m(0,r):2r\ge T+1\}$ equals $(4,4,3,3,3,3,1,1)$ for $T=0,\dots,7$ on both $H_k$ and $B_k^+$---even though $(0,2)$ is~$2$ on $H_k$ and~$3$ on $B_k^+$, it is dominated by $(0,3)$ of mass~$3$ whenever $2r\ge T+1\le 6$!---and equals $(4,4,4,4,3,3,2,2)$ on~$B_k$, while $m_1(T)=\max\{m(1,r):2r\ge T\}$ equals $(7,7,7,5,5)$ for $T=0,\dots,4$ on all three families.)
+
+Let $S:=\sum_{i=1}^k s_i^{\max}$. Because every avoiding arm has $s_i^{\max}\in\{0,1\}$, the integer~$S$ counts the arms with $s_i^{\max}=1$ (leaving $k-S$ arms with $s_i^{\max}=0$), and the hub holds $C(z)=T-S\le 7$, with $0\le S\le\min(k,T)$. Moreover, every avoiding arm with $s_i^{\max}=1$ has $r_i^{\mathrm{need}}\le 2$, so $S\ge 1$ forces $T\le 2r_i^{\mathrm{need}}\le 4$; equivalently, $m_1(T)$ is infeasible for $T\ge 5$, so any avoiding board with $T\ge 5$ must have $S=0$ and hence $T=C(z)\le 7$. Maximizing $(T-S)+S\,m_1(T)+(k-S)\,m_0(T)$ over all $T\in\{0,\dots,7\}$ and $0\le S\le\min(k,T)$ with $T-S\le 7$ and ($S=0$ whenever $T\ge 5$) yields:
+\begin{itemize}
+  \item On $H_k$ and $B_k^+$: for $k\in\{2,3,4\}$, the maximum is attained at $(T,S)=(2,2)$ giving $2\cdot 7+3(k-2)=3k+8$, i.e., $14,17,20$ (hence $\pi\le 15,18,21$). For $k\ge 5$, the maximum is attained at $(T,S)=(1,1)$ giving $7+4(k-1)=4k+3$ (checking all $T\in\{0,\dots,7\}$: $T=0$ gives $4k$; $T=2$ gives $3k+8\le 4k+3$ since $k\ge 5$; $T=3$ gives $3+S+3k\le 3k+6<4k+3$; $T=4$ gives $4+S+3k\le 3k+8\le 4k+3$ since $S\le 4$ and $k\ge 5$; and $T\ge 5$ forces $S=0$ and at most $7+3k<4k+3$).
+  \item On $B_k$: for every $k\ge 2$, the maximum is attained at $(T,S)=(2,2)$ giving $2\cdot 7+4(k-2)=4k+6$ (since $T\in\{0,1\}$ gives at most $4k+3$; $T=3$ gives $3+4k$; $T=4$ gives $4+S+3k\le 4k+4$; $T\ge 5$ forces $S=0$ and at most $7+3k\le 4k+5$).
+\end{itemize}
+For the matching lower bounds, truncating any hypothetical winning play at the first arrival at~$a$ ensures no move ever leaves~$a$ ($b_i=0$) and $\sum_i d_i\ge 1$. Alongside the root-distance potential $\Phi_i$ (giving $8d_i+4s_i\le \Phi_i^{\mathrm{init}}+2r_i$) and hub conservation $\sum_{i=1}^k(2r_i-s_i)\le 0$, we use the port-distance potential $\Psi_i(C')=4C'(W_i)+2C'(g_i)+2C'(x_i)$ on $H_k$ and $B_k^+$, which is nonincreasing on all internal arm edges, drops by~$8$ on $W_i\to z$, drops by~$4$ on $g_i\to a$, and rises by~$4$ on $z\to W_i$, yielding $8s_i+4d_i\le \Psi_i^{\mathrm{init}}+4r_i$. Every explicit board below avoids~$a$ under arbitrary moves (including arbitrary hub feedback):
+\begin{itemize}
+  \item For $H_k$ and $B_k^+$ at $k\ge 5$: $7e_{x_1}+\sum_{i=2}^k(e_{g_i}+3e_{x_i})$ has mass $4k+3$. On arm~$1$, $\Phi_1=7$ gives $s_1-2r_1\le 1$ when $d_1=0$ and $2r_1-s_1\ge 2$ when $d_1\ge 1$. On each arm $i\ge 2$, $\Phi_i=7$ gives $2r_i-s_i\ge 2$ when $d_i\ge 1$; if $d_i=0$ and $r_i=0$, then $x_i$ fires at most once into empty~$W_i$, so $s_i=0\le 2r_i$; if $d_i=0$ and $r_i\ge 1$, then $\Psi_i=8$ gives $8s_i\le 8+4r_i$, so $2s_i\le 2+r_i\le 4r_i$ and again $s_i-2r_i\le 0$. By hub conservation $\sum_{i=1}^k(2r_i-s_i)\le 0$, any winning arm~$j$ forces $\sum_{i=1}^k(2r_i-s_i)\ge 2$ (if $j=1$) or $\ge 2-1=1$ (if $j\ge 2$), a contradiction.
+  \item For $H_k$ and $B_k^+$ at $k\in\{2,3,4\}$: $7e_{x_1}+7e_{x_2}+\sum_{i=3}^k 3e_{x_i}$ has mass $3k+8$ ($14,17,20$). On arms $i\in\{1,2\}$, $\Phi_i=7$ gives $s_i-2r_i\le 1$ when $d_i=0$ and $2r_i-s_i\ge 2$ when $d_i\ge 1$. On each arm $i\ge 3$, $\Phi_i=3$ gives $8d_i+4s_i\le 3+2r_i$, forcing $s_i-2r_i\le 0$ when $d_i=0$ and $2r_i-s_i\ge 5$ when $d_i\ge 1$. By hub conservation, any winning arm~$j$ forces $\sum_{i=1}^k(2r_i-s_i)\ge 2-1=1$ (if $j\in\{1,2\}$) or $\ge 5-2=3$ (if $j\ge 3$), a contradiction.
+  \item For $B_k$ at $k\ge 2$: $7e_{x_1}+7e_{x_2}+\sum_{i=3}^k(e_{w_{i,2}}+3e_{x_i})$ has mass $4k+6$. On each arm $i\in\{1,2\}$, $\Phi_i=7$ gives $8d_i+4s_i\le 7+2r_i$, so $s_i-2r_i\le 1$ when $d_i=0$ and $2r_i-s_i\ge 2$ when $d_i\ge 1$. On each arm $i\ge 3$, $\Phi_i=5$ gives $8d_i+4s_i\le 5+2r_i$ (forcing $2r_i-s_i\ge 4$ whenever $d_i\ge 1$), while the port-distance potential $\Theta_i(C')=4C'(w_{i,1})+2C'(g_i)+2C'(x_i)+C'(w_{i,2})$ (nonincreasing on all internal arm edges, dropping by~$8$ on $w_{i,1}\to z$, dropping by~$4$ on $g_i\to a$, and rising by~$4$ on $z\to w_{i,1}$, with initial value $\Theta_i=7$) gives $8s_i+4d_i\le 7+4r_i$, i.e.\ $2s_i+d_i\le 1+r_i$, which forces $s_i-2r_i\le 0$ whenever $d_i=0$. By hub conservation $\sum_{i=1}^k(2r_i-s_i)\le 0$, if any arm~$j$ achieved $d_j\ge 1$ then $\sum_{i=1}^k(2r_i-s_i)\ge 2-1=1$ (for $j\in\{1,2\}$) or $\ge 4-2=2$ (for $j\ge 3$), a contradiction.
+\end{itemize}
+Finally, for rooted edge-criticality of~$B_5^+$ ($\pi=24$), deleting one edge from each of the four orbits yields an explicit mass-$24$ board avoiding~$a$ under arbitrary moves via the same net-flow bounds $s_i-2r_i$ and hub conservation $\sum_{i=0}^4(2r_i-s_i)\le 0$:
+\begin{itemize}
+  \item $ag_0$ deleted: $(e_{g_0}+7e_{x_0})+\sum_{i=1}^4(e_{g_i}+3e_{x_i})$ ($8+16=24$). Arm~$0$ has $d_0=0$ (edge $ag_0$ absent); at $r_0=0$, every move $W_0\to z$ drops $\Psi_0$ by~$8$, every backward move $W_0\to\{g_0,x_0\}$ drops $\Psi_0$ by~$6$, and every forward move $\{g_0,x_0\}\to W_0$ preserves $\Psi_0$, so from $\Psi_0^{\mathrm{init}}=16$ any play with $s_0\ge 2$ would force zero backward moves and $\Psi_0^{\mathrm{final}}=0$, impossible because $g_0$ and $x_0$ start with odd counts ($1$ and~$7$) and therefore remain at least~$1$ (hence $\Psi_0^{\mathrm{final}}\ge 4$), proving $s_0\le 1$. For $r_0\ge 1$, $\Psi_0=16$ gives $8s_0\le 16+4r_0$, hence $s_0-2r_0\le 1$ for all $r_0\ge 0$. Arms $1,\dots,4$ satisfy $s_i-2r_i\le 0$ when $d_i=0$ and $2r_i-s_i\ge 2$ when $d_i\ge 1$ (as in the $k\ge 5$ bound above), so any winning arm $j\ge 1$ forces $\sum_{i=0}^4(2r_i-s_i)\ge 2-1=1>0$, a contradiction.
+  \item $g_0w_{0,1}$ deleted: $(e_{w_{0,1}}+5e_{x_0})+\sum_{i=1}^3 5e_{x_i}+3e_{x_4}$ ($6+15+3=24$). Here $\Phi_0=7$, $\Phi_1=\Phi_2=\Phi_3=5$, and $\Phi_4=3$, so $s_i-2r_i\le 1$ on $i\in\{0,1,2,3\}$ and $s_4-2r_4\le 0$ whenever $d_i=0$. Because $g_0w_{0,1}$ is absent, arm~$0$ requires $r_0\ge 2$ to achieve $d_0\ge 1$ (checked by BFS in \texttt{verify.py}), which together with $\Phi_0=7$ forces $2r_0-s_0\ge 4$; likewise $d_i\ge 1$ forces $2r_i-s_i\ge 4$ on $i\in\{1,2,3\}$ and $2r_4-s_4\ge 5$ on arm~$4$. Thus if $j\in\{0,1,2,3\}$ wins then $\sum_{i=0}^4(2r_i-s_i)\ge 4-3=1>0$, and if $j=4$ wins then $\sum_{i=0}^4(2r_i-s_i)\ge 5-4=1>0$ (formalized in \texttt{B5p\_orbit2\_gw\_del\_no\_win}).
+  \item $w_{0,1}x_0$ deleted: $(e_{g_0}+e_{w_{0,1}}+3e_{x_0})+7e_{x_1}+\sum_{i=2}^4(e_{g_i}+3e_{x_i})$ ($5+7+12=24$). On arm~$0$, arm BFS confirms $d_0=s_0=0$ when $r_0=0$; for $r_0\ge 1$, $\Psi_0=12$ gives $8s_0\le 12+4r_0$, so $2s_0\le 3+r_0\le 4r_0$ and hence $s_0-2r_0\le 0$, while $d_0\ge 1$ forces $r_0\ge 1$ and $\Phi_0=9$ gives $8+4s_0\le 9+2r_0$, forcing $2r_0-s_0\ge 2$. Arm~$1$ satisfies $s_1-2r_1\le 1$ ($d_1=0$) and $2r_1-s_1\ge 2$ ($d_1\ge 1$), while arms $2,3,4$ satisfy $s_i-2r_i\le 0$ ($d_i=0$) and $2r_i-s_i\ge 2$ ($d_i\ge 1$). Thus any winning arm~$j$ forces $\sum_{i=0}^4(2r_i-s_i)\ge 2-1=1>0$, a contradiction.
+  \item $w_{0,1}z$ deleted: $(e_{w_{0,1}}+3e_{x_0})+7e_{x_1}+7e_{x_2}+3e_{x_3}+3e_{x_4}$ ($4+14+6=24$). Here $\Phi_0=5$, $\Phi_1=\Phi_2=7$, and $\Phi_3=\Phi_4=3$. At $r_0=0$, arm BFS confirms $s_0=0$, and for $r_0\ge 1$, $\Phi_0=5$ gives $4s_0\le 5+2r_0\le 8r_0$, so $s_0-2r_0\le 0$ whenever $d_0=0$; likewise $s_3-2r_3,s_4-2r_4\le 0$ and $s_1-2r_1,s_2-2r_2\le 1$ when $d_i=0$. Meanwhile $d_j\ge 1$ forces $2r_j-s_j\ge 2$ for $j\in\{1,2\}$, $\ge 4$ for $j=0$, and $\ge 5$ for $j\in\{3,4\}$, giving $\sum_{i=0}^4(2r_i-s_i)\ge 2-1=1$ (for $j\in\{1,2\}$) or $\ge 4-2=2$ (for $j\in\{0,3,4\}$), a contradiction (formalized in \texttt{B5p\_orbit4\_wz\_del\_no\_win}). \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{corollary}[Refutation of eccentricity-$3$ price-$8$ growth]\label{thm:ecc3-jump}
+Rooted eccentricity~$3$ violates $\pi_2(G,a)\le \pi(G,a)+2^{\ecc_G(a)}=\pi(G,a)+8$:
+\begin{enumerate}
+  \item On $H_5$ ($n=17$, $\ecc(a)=3$, $\diam=4$): $\pi(H_5,a)=24$ and $C=7\sum_{i=1}^5 e_{x_i}$ has $|C|=35$ with $h_a(C)=1$, so $\pi_2(H_5,a)\ge 36=\pi(H_5,a)+12$.
+  \item On $B_5$ ($n=22$, $2$-connected, bipartite, true-twin-free, $\ecc(a)=3$, $\diam=5$): $\pi(B_5,a)=27$ and $|C|=35$ has $h_a(C)=1$, so $\pi_2(B_5,a)\ge 36=\pi(B_5,a)+9$.
+  \item On $B_5^+$ ($n=22$, $2$-connected, bipartite, true-twin-free, rooted edge-critical, $\ecc(a)=3$, $\diam=4$): $\pi(B_5^+,a)=24$ and $|C|=35$ has $h_a(C)=1$, so $\pi_2(B_5^+,a)\ge 36=\pi(B_5^+,a)+12$.
+  \item For every integer $m\ge 1$ and $k=3m+2$, the affine-loss quantity $L(G,a)=\max\{|D|-8h_a(D):h_a(D)\ge 0\}$ satisfies
+  \[
+    L(H_{3m+2},a)-(\pi-1)\ge m+3,\quad
+    L(B_{3m+2},a)-(\pi-1)\ge m,\quad
+    L(B_{3m+2}^+,a)-(\pi-1)\ge m+3,
+  \]
+  all diverging to $+\infty$ as $m\to\infty$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+Immediate from Theorems~\ref{thm:harvest} and~\ref{thm:ecc3-pi}: for $k=3m+2$, the board $C=7\sum_{i=1}^k e_{x_i}$ has $|C|=7k=21m+14$ and $h_a(C)=m$, so $L(G,a)\ge (21m+14)-8m=13m+14$. Subtracting $\pi-1=12m+11$ (for $H_{3m+2}$ and $B_{3m+2}^+$) yields $m+3$, and subtracting $\pi-1=12m+14$ (for $B_{3m+2}$) yields~$m$.
+\end{proof}
+
+\begin{remark}[Open sharp price at eccentricity~$3$]
+Corollary~\ref{thm:ecc3-jump} establishes that the best universal rooted eccentricity-$3$ two-pebbling price satisfies $s(3)\ge 12$ (and $s_{\mathrm{2\text{-}conn}}(3)\ge 12$ on $B_5^+$). Whether $s(3)$ is finite or unbounded, and the exact scaling of $s(e)$ for $e\ge 4$, remain open.
+\end{remark}
+
+\section{Formalization and verification}\label{sec:verify}
+
+The companion package provides both a zero-Mathlib Core Lean~4.34.1 formalization (\texttt{lean/}) and an independent read-only Python verifier (\texttt{verify.py}). Table~\ref{tab:status} records the verification scope of each result across the Lean formalization, written proofs, and independent script.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.95}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Lean~4.34.1 package & Written / \texttt{verify.py} \\
+\midrule
+Odd-$k$ vs.\ std-$k$ \& potentials & Complete (\texttt{OddPebblingCore}) & Inventory, imports, token scan \\
+Pool Dominance Lemma~\ref{lem:pool-dom} & Complete (\texttt{OddPebblingCore}) & Used in Section~\ref{sec:f12} \\
+Layer-Capacity Law~\ref{lem:layer-cap} & Complete (\texttt{OddPebblingCore}) & Verified by potential \\
+Deficit~\ref{lem:deficit} \& slope lemmas & Component inequalities (\texttt{TowerBounds}) & Flow proof written; $k=3,\dots,7$ \\
+$k=3$ ($\mathcal{N}_D^{\mathrm{clq},3}$, Thm~\ref{thm:odd3}) & Scores + slopes (\texttt{TowerBounds}) & Graph, $\kappa=3$, Pareto $F_{12}$ DP, replays \\
+$k=4$ ($\mathcal{K}_D^{(4)},\mathcal{K}_6^*$, Thm~\ref{thm:odd4}) & Scores + slopes (\texttt{TowerBounds}) & Graph, $\kappa=3$, $F_{12}$ DP, replays \\
+$k=5,6$ (Thms~\ref{thm:odd5}--\ref{thm:odd6}) & Scores + slopes (\texttt{TowerBounds}) & Graph, $\kappa=3$, $F_{12}$ DP, replays \\
+$k=7$ ($\mathcal{K}_D^{(7)}$, Prop~\ref{prop:odd7}) & Scores + slopes (\texttt{TowerBounds}) & Graph, $\kappa=3$, $T_4$; DP external \\
+Sparse-gap $t\ge 9$ (Thm~\ref{thm:sparse-gap}) & Mass + pooling bounds (\texttt{TowerBounds}) & Flow proof written; $t=9,\dots,20$ \\
+Ecc.-3 (Thms~\ref{thm:harvest}--\ref{thm:ecc3-jump}) & Core proofs (\texttt{EccThreeGrowth}) & Full 576-state BFS, replays, 4-orbit \\
+\bottomrule
+\end{tabular}
+\caption{Verification coverage across Core Lean~4.34.1 modules, written proofs, and \texttt{verify.py}. All five Lean modules compile cleanly in Core Lean~4.34.1 without Mathlib, \texttt{sorry}, or custom axioms, and pass fresh \texttt{leanchecker --fresh} kernel replay across all $62$ audited declarations.}
+\label{tab:status}
+\end{table}
+
+\verification{The accompanying five-module Core Lean~4.34.1 package (\texttt{PebblingCore}, \texttt{OddPebblingCore}, \texttt{TowerBounds}, \texttt{EccThreeGrowth}, and \texttt{PaperPAudit}, pinned in \texttt{SOURCES.sha256}) uses no Mathlib, \texttt{sorry}, or \texttt{native\_decide}. A standalone Core Lean~4.34.1 build compiled all five modules, verified all $62$ axiom declarations in \texttt{PaperPAudit.lean} (including the unrestricted root-departure harvest bound in \texttt{EccThreeGrowth.lean}) strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}, and passed fresh kernel replay (\texttt{leanchecker --fresh}). The accompanying read-only pure-Python script (\texttt{verify.py}) independently checks the Lean import closure, every finite graph invariant (including exact vertex connectivity $\kappa=3$ via certified spanning subgraphs across all six minimal towers $\mathcal{N}_5^{\mathrm{clq},3},\mathcal{K}_6^*,\mathcal{K}_7^{(4)},\dots,\mathcal{K}_{10}^{(7)}$), the exact zero-pruning Pareto $(F_1,F_2)$ dynamic programs on $\mathcal{N}_5^{\mathrm{clq},3}$ and $\mathcal{K}_6^*$ and sound $F_{12}$ dynamic programs on $\mathcal{K}_6^{(3)},\dots,\mathcal{K}_9^{(6)}$, legal-move replays for $k\in\{3,4,5,6\}$, sparse-gap pooling arithmetic ($t=9,\ldots,20$), the exhaustive bidirectional arm-state BFS Pareto tables ($576$ labelled arm states across $H_k$, $B_k$, and $B_k^+$), exact global avoidance on $B_3$, and all four edge-orbit deletions of $B_5^+$. The graph-level flow telescoping of Lemma~\ref{lem:convex-slope} and Theorem~\ref{thm:sparse-gap} are written proofs whose component slope, deficit, mass, and pooling inequalities are formalized in \texttt{TowerBounds.lean}. As documented in Table~\ref{tab:status} and Proposition~\ref{prop:odd7}, the $k=7$ upper bound $\pi(\mathcal{K}_{10}^{(7)},v_0)\le 1024$ rests on an external refined four-branch dynamic program rather than \texttt{verify.py} or Lean.}
+
+\vspace{-4pt}
+{\small
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+}
+
+\end{document}

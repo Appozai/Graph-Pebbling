@@ -1,0 +1,490 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\definecolor{softbg}{HTML}{F5F6F8}
+\definecolor{softteal}{HTML}{EBF1F6}
+\definecolor{softwarn}{HTML}{F8ECEE}
+\definecolor{warnink}{HTML}{8B2635}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={The Pebbling Number of K(9,4) and Class 0 Ranges for Kneser Graphs},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\diam}{diam}
+\DeclareMathOperator{\ecc}{ecc}
+
+\title{\bfseries The Pebbling Number of $K(9,4)$ and\\Class~0 Ranges for Kneser Graphs}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove that the pebbling number of the odd graph $K(9,4)$ equals its order, $126$, at every root; hence $K(9,4)$ is Class~0. This closes the interval $126\le\pi(K(9,4))\le 139$ reported by Akdogan and Yerger. We then establish three general Class~0 and product results for Kneser graphs $K(n,k)$: (i)~every Kneser graph of radius at most~$3$ (equivalently, $5k\le 2n+1$ when $n\ge 2k$) is Class~0, which together with $K(9,4)$ settles every connected $K(n,4)$; (ii)~writing $n=2k+s$, $K(2k+s,k)$ is Class~0 whenever $k\ge 1$, $s\ge 3$, and $4\binom{M}{s}\le\binom{M+s}{s}$ for $M=\lfloor\max(0,k-s+1)/2\rfloor$---in particular for all $1\le k\le s^2+s-1$, a regime of unbounded diameter; and (iii)~in the subrange $3\le s\le k$, we derive the multi-pebbling bound $\pi_t(K(2k+s,k))\le |V|+2(t-1)\binom{k+s}{s}$ and prove $\pi(G\square H)<\frac{3}{2}\pi(G)\pi(H)$ and $\pi(G\boxtimes H)<\frac{3}{2}\pi(G)\pi(H)$ for every nonempty connected graph~$H$. We also prove that every connected regular graph of diameter at most~$2$ is Class~0 and record a general discrete rounding inequality for multi-level pair routing. Finally, we prove exponential price gaps showing that standard Hurlbert weight-function certificates cannot prove Class~0 for any hypercube $Q_d$ ($d\ge 3$), any odd graph $K(2k+1,k)$ ($k\ge 4$), or sufficiently sparse Kneser graphs, and that constant-sum weight certificates already fail on $K(7,3)$. All headline theorems are formalized in Core Lean~4.34.1 without Mathlib.
+\end{abstract}
+
+\section{Introduction and main results}
+On a finite connected simple undirected graph $G=(V,E)$, a \emph{configuration} $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns a nonnegative integer number of pebbles to each vertex; its \emph{mass} is $|C|=\sum_{v\in V}C(v)$. A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and adds one pebble to~$v$, leaving all other counts unchanged. A configuration~$C$ \emph{solves} a target~$r\in V$ with multiplicity $t\ge 1$ if some finite sequence of legal moves yields a configuration~$E$ with $E(r)\ge t$. Write $\pi(G,r,t)$ for the least integer~$m$ such that every configuration of mass at least~$m$ delivers $t$ pebbles to~$r$, and write $\pi_t(G)=\max_{r\in V}\pi(G,r,t)$, abbreviating $\pi(G)=\pi_1(G)$ and $\pi(G,r)=\pi(G,r,1)$. Since placing one pebble on every vertex other than~$r$ cannot reach~$r$, one always has $\pi(G,r)\ge |V(G)|$. A connected graph is \emph{Class~0} if $\pi(G)=|V(G)|$, which forces $\pi(G,r)=|V(G)|$ at every root~$r$.
+
+For integers $n\ge k\ge 1$, the \emph{Kneser graph} $K(n,k)$ has as vertices all $k$-element subsets of an $n$-element ground set, with two vertices adjacent precisely when they are disjoint. Thus $|V(K(n,k))|=\binom{n}{k}$ and $K(n,k)$ is vertex-transitive and regular of degree $\binom{n-k}{k}$. For $n=2k+s$ with $s\ge 1$, the graph is connected with order $\binom{2k+s}{k}$, degree $\binom{k+s}{s}$, and exact diameter $\lceil(k-1)/s\rceil+1$~\cite{valenciapabonvera2005}. The special case $s=1$ gives the \emph{odd graphs} $O_{k+1}=K(2k+1,k)$: $K(5,2)$ is the Petersen graph, $K(7,3)$ is a $35$-vertex graph of diameter~$3$, and $K(9,4)$ is a $126$-vertex, $5$-regular graph of diameter~$4$.
+
+Adauto et al.~\cite[Theorem~7]{adauto2024} proved $35\le \pi(K(7,3))\le 36$. Subsequently, a four-tree optional-leaf argument established $\pi(K(7,3))=35$ with a Core Lean~4.34.1 proof~\cite{appozaiG}. In a contemporary preprint, Akdogan and Yerger~\cite[p.~15]{akdoganyerger2026} also establish $\pi(K(7,3))=35$ and report the interval $126\le\pi(K(9,4))\le 139$. Our lead theorem determines the exact value for $K(9,4)$.
+
+\begin{theorem}[Exact pebbling number of $K(9,4)$]\label{thm:k94}
+The Kneser graph $K(9,4)$ is connected, vertex-transitive of order~$126$, and satisfies
+\[
+  \pi(K(9,4),r) = \pi(K(9,4)) = 126
+\]
+for every vertex $r\in V(K(9,4))$. In particular, $K(9,4)$ is Class~0.
+\end{theorem}
+
+The proof of Theorem~\ref{thm:k94} combines five root-centered weight projections with an ordered switch-forest theorem (Lemma~\ref{lem:switch}), a $K_4$ minimum forest rank inequality, and explicit disjoint route families checked over the $126$-vertex bitmask model, yielding the exact value directly without an exceptional-label case split.
+
+We then establish three general families of positive results in the abstract incidence model of $K(n,k)$, where vertices biject with all $k$-element subsets of a finite $n$-element ground set and adjacency is disjointness.
+
+\begin{theorem}[Radius at most three]\label{thm:rad3}
+Let $k\ge 1$ and $G\cong K(n,k)$. If some vertex $r\in V(G)$ lies at distance at most~$3$ from every vertex of~$G$---in particular, if $\diam(G)\le 3$---then $G$ is connected and Class~0 at every root and globally. More generally, whenever $k\ge 1$ and $5k\le 2n+1$, the graph $K(n,k)$ is connected and Class~0 at every root and globally.
+\end{theorem}
+
+In the case $k=4$, the condition $5k\le 2n+1$ holds for every $n\ge 10$. Together with Theorem~\ref{thm:k94} (which uses the explicit $126$-vertex bitmask representation), this determines $\pi(K(n,4))=\binom{n}{4}$ for every nontrivial connected $K(n,4)$ (all $n\ge 9$, alongside the trivial singleton $K(4,4)$). (For $n=7,k=3$, Theorem~\ref{thm:rad3} transports the formal proof of~\cite{appozaiG} via an explicit isomorphism between the sorted-triple model and the incidence model.)
+
+\begin{theorem}[Binomial and quadratic Class~0 ranges]\label{thm:binom}
+Let $k\ge 1$, $s\ge 3$, and $M=\lfloor \max(0,k-s+1)/2\rfloor$. If
+\begin{equation}\label{eq:binom}
+  4\binom{M}{s} \le \binom{M+s}{s},
+\end{equation}
+then $G=K(2k+s,k)$ is connected and Class~0 at every root and globally. In particular, this holds whenever $1\le k\le s^2+s-1$ (allowing both $s\le k$ and $s>k$, and encompassing graphs of arbitrarily large diameter).
+\end{theorem}
+
+Notice that $M=0$ whenever $k<s$, making~\eqref{eq:binom} trivial in that range. For $s=3,4,\ldots,10$, direct evaluation shows that~\eqref{eq:binom} holds up to $k=15,26,39,56,77,98,125,152$, respectively, extending past the clean quadratic sufficient condition $k\le s^2+s-1$ (which gives $k\le 11,19,29,41,55,71,89,109$).
+
+\begin{theorem}[Multi-pebbling and product bounds]\label{thm:prod}
+Let $G=K(2k+s,k)$ satisfy $k\ge 1$, $s\ge 3$, and~\eqref{eq:binom}. Then:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item For every $t\ge 1$, $\pi_t(G)\le |V(G)|+2(t-1)\binom{k+s}{s}$.
+\item For every nonempty connected graph~$H$, the Cartesian product $G\square H$ satisfies
+\[
+  \pi(G\square H) \le |V(H)|(|V(G)|-1) + 2\binom{k+s}{s}(\pi(H)-1) + 1.
+\]
+In particular, $\pi(G\square H)\le \pi(G)\pi(H)$ holds whenever
+\[
+  2\binom{k+s}{s}(\pi(H)-1)\le (\pi(H)-|V(H)|)(|V(G)|-1).
+\]
+\item If in addition $s\le k$, then $4\binom{k+s}{s}\le\binom{2k+s}{k}=|V(G)|$, and for every nonempty connected graph~$H$ (including Class~0 graphs of arbitrary diameter),
+\[
+  2\,\pi(G\square H) < 3\,\pi(G)\pi(H)
+  \qquad\text{and}\qquad
+  2\,\pi(G\boxtimes H) < 3\,\pi(G)\pi(H),
+\]
+where $G\boxtimes H$ denotes the strong product.
+\end{enumerate}
+\end{theorem}
+
+Note the strict distinction between Theorems~\ref{thm:binom} and~\ref{thm:prod}(3): Theorem~\ref{thm:binom} allows $s>k$, whereas the $3/2$ product bounds require $3\le s\le k$.
+
+\begin{center}
+\begin{tikzpicture}[x=1.34cm,y=0.33cm,font=\small,>=Latex]
+  % Radius <= 3: k <= 2s+1
+  \fill[softteal] (1,1) -- (1,3) -- (6,13) -- (6,1) -- cycle;
+  % Quadratic range s >= 3, 1 <= k <= s^2 + s - 1 (exact clip at y = 24: s = (-1+sqrt(101))/2 ≈ 4.525)
+  \fill[teal!20] (3,1) -- (3,11) -- plot[domain=3:4.525,samples=30] (\x,{\x*\x+\x-1}) -- (6,24) -- (6,1) -- cycle;
+  % Odd graph line s = 1
+  \draw[warnink,thick,dashed] (1,4) -- (1,24);
+  % Region boundaries
+  \draw[teal,thick] (1,3) -- node[pos=0.72,sloped,above=1pt,font=\scriptsize,teal,fill=softteal,inner sep=0.8pt] {$5k=2n+1$} (6,13);
+  \draw[ink,thick] (3,1) -- (3,11) -- plot[domain=3:4.525,samples=30] (\x,{\x*\x+\x-1});
+  \draw[ink!60,thin,dotted] (3,3) -- node[pos=0.55,sloped,above=0.5pt,font=\scriptsize,ink!70] {$k=s$} (6,6);
+  % Axes
+  \draw[->,ink] (0.5,0) -- (6.5,0) node[right] {$s=n-2k$};
+  \draw[->,ink] (0.5,0) -- (0.5,25.5) node[above] {$k$};
+  \foreach \x in {1,2,3,4,5,6}{\draw[ink] (\x,0.35)--(\x,-0.35) node[below] {$\x$};}
+  \foreach \y in {1,5,10,15,20}{\draw[ink] (0.43,\y)--(0.57,\y) node[left=2pt] {$\y$};}
+  % Key points and labels
+  \fill[ink] (1,2) circle (2.2pt);
+  \node[right=3pt,font=\scriptsize] at (1.02,1.85) {$K(5,2)$};
+  \fill[ink] (1,3) circle (2.2pt);
+  \node[right=3pt,font=\scriptsize] at (1.08,2.95) {$K(7,3)$};
+  \fill[teal] (1,4) circle (2.5pt);
+  \draw[teal!80,thin] (1.05,4.2) -- (1.30,7.3);
+  \node[right=1pt,font=\scriptsize,teal] at (1.30,7.45) {$K(9,4)=126$};
+  \fill[warnink] (1,5) circle (2.2pt);
+  \draw[warnink!80,thin] (1.04,5.25) -- (1.25,9.7);
+  \node[right=1pt,font=\scriptsize,warnink] at (1.25,9.85) {$K(11,5)$ open};
+  % Region labels
+  \node[ink,font=\scriptsize,align=center] at (5.05,19.0) {Thm.~\ref{thm:binom}\\Class~0};
+  \node[teal,font=\scriptsize] at (4.85,2.4) {Thm.~\ref{thm:rad3}};
+  \node[warnink,font=\scriptsize,rotate=90,anchor=north] at (1.12,17.8) {\texttt{WeakCert} fails ($s=1,\,k\ge 4$)};
+\end{tikzpicture}
+\end{center}
+\noindent{\footnotesize\textbf{Figure 1.} Formalized Kneser parameter regions in $(s,k)$ coordinates ($n=2k+s$). The dotted diagonal $k=s$ marks the lower boundary of Theorem~\ref{thm:prod}(3). The exact binomial criterion~\eqref{eq:binom} extends strictly above the drawn quadratic curve $k=s^2+s-1$ (for example to $k=15$ at $s=3$ and $k=26$ at $s=4$).}
+
+\medskip
+We also record two companion structural theorems used in our framework: every finite connected regular graph of diameter at most~$2$ is Class~0 (Section~5), and a general legal-move rounding theorem controls the discrete parity loss when routing pairs across multiple levels (Section~5). Finally, in Section~6 we prove universal exponential lower bounds on the price required by two standard certificate frameworks---Hurlbert weight-function certificates (\texttt{WeakCert}) and strong-product gate-cover certificates (\texttt{GateRow})---explaining rigorously why naive weight-function methods stall on hypercubes $Q_d$, on odd graphs $K(2k+1,k)$ starting at $k=4$ (and on $K(7,3)$ for constant-sum certificates), and on sparse Kneser graphs.
+
+\section{The exact pebbling number of \texorpdfstring{$K(9,4)$}{K(9,4)}}
+We represent $K(9,4)$ concretely as the $126$ nine-bit masks of Hamming weight~$4$, with adjacency given by zero bitwise intersection. Two explicit permutations---cyclic rotation of the nine coordinates and transposition of coordinates $0$ and~$1$---are graph automorphisms generating a transitive action on all $126$ vertices, so it suffices to prove that every configuration of mass at least~$126$ solves a fixed root~$A$.
+
+\subsection{Coordinates and gate projections}
+Write $A$ for the root ($4$-element set) and $I$ for its $5$-element complement. Let $a\in A$, $i\in I$, $e\subset A$ with $|e|=2$, and $Q\subset I$ with $|Q|=2$. The remaining $125$ vertices partition into four layers by intersection size with~$A$:
+\begin{center}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Layer & Subset form & $|v\cap A|$ & Count \\
+\midrule
+Gate & $I\setminus\{i\}$ & $0$ & $5$ \\
+$X$ & $(A\setminus\{a\})\cup\{i\}$ & $3$ & $20$ \\
+$Y$ & $\{a\}\cup(I\setminus Q)$ & $1$ & $40$ \\
+$Z$ & $(A\setminus e)\cup Q$ & $2$ & $60$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+A gate $g_i=I\setminus\{i\}$ is adjacent to~$A$ and to the four $X$-vertices of index~$i$. Each $Y$-vertex $\{a\}\cup(I\setminus Q)$ is adjacent to the two $X$-vertices $(A\setminus\{a\})\cup\{i\}$ with $i\in Q$. Each $Z$-vertex $(A\setminus e)\cup Q$ is adjacent to the two $Y$-vertices $\{a\}\cup(I\setminus Q)$ with $a\in e$, and to three other $Z$-vertices having complementary label pair $A\setminus e$ and disjoint index pair in~$I\setminus Q$.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,ink,>=Latex]
+  \node[draw,ink,fill=softteal,rounded corners=2pt,minimum width=1.4cm,minimum height=0.7cm] (R) at (0,0) {Root $A$};
+  \node[draw,ink,fill=softbg,rounded corners=2pt,minimum width=1.6cm,minimum height=0.7cm] (G) at (2.7,0) {Gate (5)};
+  \node[draw,ink,fill=softbg,rounded corners=2pt,minimum width=1.6cm,minimum height=0.7cm] (X) at (5.4,0) {$X$ (20)};
+  \node[draw,ink,fill=softbg,rounded corners=2pt,minimum width=1.6cm,minimum height=0.7cm] (Y) at (8.1,0) {$Y$ (40)};
+  \node[draw,ink,fill=softbg,rounded corners=2pt,minimum width=1.6cm,minimum height=0.7cm] (Z) at (10.8,0) {$Z$ (60)};
+  % Pebbling flow arrows toward root A
+  \draw[->,thick,teal] (G) -- (R);
+  \draw[->,thick,teal] (X) -- (G);
+  \draw[->,thick,teal] (Y) -- (X);
+  \draw[->,thick,teal] (Z) -- (Y);
+  \draw[->,thick,teal] (Z.north east) .. controls (12.15,0.45) and (12.15,-0.45) .. (Z.south east) node[right,midway,font=\scriptsize,xshift=2pt]{$1\to 2$};
+  % Vertex weights w_i directly above each shell
+  \node[font=\scriptsize,ink!75] at (0,0.60) {target};
+  \node[font=\scriptsize,teal] at (2.7,0.60) {$w_i=16$ ($g_i$)};
+  \node[font=\scriptsize,teal] at (5.4,0.60) {$w_i=8$};
+  \node[font=\scriptsize,teal] at (8.1,0.60) {$w_i=4$};
+  \node[font=\scriptsize,teal] at (10.8,0.60) {$w_i\in\{1,2\}$};
+  % Intersection sizes below each shell
+  \node[font=\scriptsize,teal] at (0,-0.62) {$|v\cap A|=4$};
+  \node[font=\scriptsize,teal] at (2.7,-0.62) {$0$};
+  \node[font=\scriptsize,teal] at (5.4,-0.62) {$3$};
+  \node[font=\scriptsize,teal] at (8.1,-0.62) {$1$};
+  \node[font=\scriptsize,teal] at (10.8,-0.62) {$2$};
+  \node[font=\scriptsize,ink] at (5.6,-1.10) {For fixed gate $i\in I$: $Z$ splits into \emph{off} ($i\notin Q$, $w_i=1$) and \emph{on} ($i\in Q$, $w_i=2$); participating $Y$ have $i\in Q$ ($w_i=4$).};
+\end{tikzpicture}
+\end{center}
+\noindent{\footnotesize\textbf{Figure 2.} The five distance shells of $K(9,4)$ viewed from the root $A$ and the weight assignment $w_i$ centered at gate~$i$.}
+
+\medskip
+Suppose $C$ is a losing configuration at~$A$ of mass $m=|C|\ge 126$. Then $C(A)=0$. For each $Z$-vertex~$v$, let $p(v)=\lfloor C(v)/2\rfloor$, and set $P=\sum_{v\in Z}p(v)$ and $H=|\{v\in Z : p(v)\ge 1\}|$. Write $z$ and $y$ for the numbers of even $Z$- and $Y$-stocks (including zeros), and $g=\sum_{i\in I}C(g_i)$ for total gate stock.
+
+For each $i\in I$, define a weight function $w_i$ assigning $16$ to $g_i$, $8$ to the four $X$-vertices of index~$i$, $4$ to the $Y$-vertices with $i\in Q$, $2$ to the $Z$-vertices with $i\in Q$ (\emph{on}), $1$ to the $Z$-vertices with $i\notin Q$ (\emph{off}), and $0$ elsewhere. Each off vertex has two on neighbors, and each on vertex has two participating $Y$-neighbors leading to distinct $X$-vertices of index~$i$.
+
+Sweep every pair at a participating $Y$-vertex into its $X$-parent of index~$i$; call the resulting four $X$-stocks the \emph{projection} at~$i$. Let $T_i$ be the sum of those four stocks plus $2g_i$. Since a projected pair at~$X$ together with either another projected pair or a pebble at $g_i$ delivers two pebbles to~$g_i$ and hence one to~$A$, every losing configuration satisfies
+\[
+  T_i \le 6,
+\]
+with equality forcing all four projected $X$-stocks to be odd. Setting the slack $s_i=6-T_i+g_i\ge 0$ and $S=\sum_{i\in I}s_i$, observe that each $X$-vertex counts once, each $Y$-vertex counts in two projections (contributing $2\lfloor C/2\rfloor$ to $\sum T_i$, so its parity deficit adds to~$y$), and the $Z$-mass satisfies $\sum_{v\in Z}C(v)=60-z+2P$. Summing over $i\in I$ gives the exact accounting identity
+\begin{equation}\label{eq:k94book}
+  S + y + z + m = 130 + 2P.
+\end{equation}
+
+\subsection{Saturation, the no-pair bound, and the five-unit floor}
+Define a multigraph on~$I$ by placing one edge between $i$ and $j$ for each even $Y$-vertex with $Q=\{i,j\}$, and let $d_i$ be the degree of~$i$ in this multigraph.
+
+\begin{lemma}[Saturation and degree bound]\label{lem:k94deg}
+For every losing configuration~$C$ and every $i\in I$,
+\[
+  3 \le d_i + S + 3s_i,
+  \qquad\text{and hence}\qquad
+  15 \le 2y + 8S.
+\]
+\end{lemma}
+\begin{proof}[Proof idea]
+If $s_i=s_j=s_k=0$ for three distinct indices and neither $ij$ nor $ik$ carries an even $Y$-vertex, then any losing play leaving the positive-weight vertices of~$w_j$ untouched forbids any pair at an $X$-vertex of index~$i$ (such a pair could send a pebble through the odd $Y$-vertex linking $i$ to~$j$ and push $T_j$ above~$6$), and similarly for~$k$. Running the $Y$-sweep at~$i$ while replaying each move in whichever of the two parallel plays ($j$-preserving or $k$-preserving) assigns weight~$0$ to its source bounds every projected $X$-stock by the sum of two copies that contain no pair, hence at most~$2$, forcing $g_i=0$ and all projected stocks odd, contradicting $T_i=6$. Thus at most one of the four neighbors of~$i$ can simultaneously have zero slack and no even $Y$-edge to~$i$, yielding $3\le d_i+S+3s_i$. Summing over $i\in I$ and using $\sum_i d_i\le 2y$ gives $15\le 2y+8S$.
+\end{proof}
+
+When $P=0$ (no $Z$-pair exists), any losing configuration satisfies $S+y+z\ge 5$: if $S+y+z\le 4$, then Lemma~\ref{lem:k94deg} leaves at most two even $Y$- or $Z$-vertices combined and forces some $i\in I$ to have $s_i=0$. Every eligible source ($Y$, $Z$, or $X$ outside~$i$) has three internally disjoint routes to participating $Y$-vertices of~$i$ with distinct $X$-parents (all $580$ source--gate pairs are verified in Lean). At least one route has odd stocks at every vertex after the source---both along its interior and at its participating $Y$-destination---so pushing a pair along this route raises $T_i$ or alters the odd parity of the destination's $X$-parent at equality, a contradiction. Hence all $Y,Z$ and outside-$X$ stocks are at most~$1$, forcing $T_j\le 4+2g_j$ for all $j\ne i$, so some $j\ne i$ has $T_j=6$ and forbids pairs at the $X$-vertices of~$i$, contradicting $T_i=6$. By~\eqref{eq:k94book}, $m\ge 126$ and $P=0$ is impossible.
+
+\subsection{Switch forests and active far piles}
+To eliminate large $P$ and large individual $Z$-piles, we prove a general ordered switch-forest lemma for legal pebbling sweeps.
+
+\begin{lemma}[Ordered switch realization]\label{lem:switch}
+Let $w\colon V\to\mathbb{Z}_{\ge 0}$ be a weight strategy toward~$r$, meaning every vertex $x$ with $w(x)\ge 1$ has a neighbor~$y$ with $y=r$ or $w(y)=2w(x)$. Call a triple $(u,v,R)$ a \emph{usable fork} if $u\ne v$, $1<w(u)=w(v)$, $R$ has weight $w(u)$, $R$ is even on all weight-$1$ vertices, and $R$ can legally reach the singleton configuration $e_u$ and separately can legally reach the singleton configuration $e_v$. Say a vertex~$z$ \emph{precedes} a fork $(u,v,R)$ if $w(z)\le w(u)$ and $z\notin\{u,v\}$, and say a list of usable forks $(u_1,v_1,R_1),\dots,(u_m,v_m,R_m)$ is \emph{ordered} if whenever $i<j$ the left endpoint $u_i$ precedes $(u_j,v_j,R_j)$ (that is, $w(u_i)\le w(u_j)$ and $u_i\notin\{u_j,v_j\}$). Given an ordered list of usable forks, if $C+\sum_{i=1}^m R_i$ fails to solve~$r$, then a single legal move sequence transforms $C+\sum_{i=1}^m R_i$ into a weight-preserving configuration~$B$ that is stable ($B(x)\le 1$ on all positive-weight vertices), satisfies $B(u_i)=0$ for every fork's left endpoint $u_i$, and satisfies $B(z)\equiv C(z)\pmod 2$ at every vertex~$z$ that precedes every fork and satisfies initial stability below~$z$ (meaning $C(y)\le 1$ for every $y$ with $0<w(y)<w(z)$; formalized as \texttt{Prepub.\allowbreak Weight.\allowbreak realize} in \texttt{SwitchForest.lean}).
+\end{lemma}
+\begin{proof}
+Induct on the list of forks. For the empty list (\texttt{Prepub.\allowbreak Weight.\allowbreak normalize}), repeatedly push pairs from positive-weight vertices along parent edges; no move can hit~$r$ (since $C$ loses), so every move doubles weight across the edge, preserving total weight and reducing mass by~$1$ until a stable configuration~$B$ is reached. If $C$ is initially stable below~$z$, no vertex $y$ with $0<w(y)<w(z)$ ever holds a pair, so no pebble is pushed into~$z$ and any pair pushed out of~$z$ changes the stock at~$z$ by~$2$, preserving $B(z)\equiv C(z)\pmod 2$.
+
+Given a first fork $(u,v,R)$ followed by a tail of remaining forks, since $C$ also fails to solve~$r$, normalize $C$ to a stable, weight-preserving configuration~$A$ while leaving all fork reserves untouched. Deliver $R$'s single pebble to~$v$ if $A(u)=0$, and to~$u$ if $A(u)\ge 1$ (since $A$ is stable and $w(u)>0$, we have $A(u)\in\{0,1\}$), obtaining $D=A+e_x$ ($x\in\{u,v\}$) without touching the tail reserves. Then $D$ preserves total weight, $D(u)$ is even ($0$ or~$2$), and because $A$ is stable and $w(x)=w(u)$, every vertex $y$ with $0<w(y)<w(u)$ satisfies $y\ne x$ and hence $D(y)=A(y)\le 1$. Thus every vertex $z$ with $w(z)\le w(u)$ satisfies initial stability below~$z$ in~$D$. Apply the induction hypothesis to $D$ and the tail forks to reach a stable, weight-preserving configuration~$B$ with $B(u_j)=0$ for all tail forks. Because the list is ordered, $u$ precedes every tail fork and satisfies initial stability below~$u$ in~$D$, so the induction hypothesis gives $B(u)\equiv D(u)\equiv 0\pmod 2$; final stability $B(u)\le 1$ therefore forces $B(u)=0$. Finally, for any vertex~$z$ satisfying initial stability below~$z$ in~$C$ and preceding all forks, $z\notin\{u,v\}$ gives $z\ne x$, so $D(z)=A(z)\equiv C(z)\pmod 2$; since $w(z)\le w(u)$, $z$ also satisfies initial stability below~$z$ in~$D$ and precedes every tail fork, whence $B(z)\equiv D(z)\equiv C(z)\pmod 2$.
+\end{proof}
+
+At each gate $i\in I$, the sum of weights of one pebble at every positive-weight vertex is $196$. Summing the five differences $196-\mathrm{tally}_i$ (where $\mathrm{tally}_i$ is initial weight plus the number of even weight-$1$ sites) gives
+\begin{equation}\label{eq:k94tally}
+  8m + 4z + 8g + \sum_{i\in I}(196-\mathrm{tally}_i) = 1040 + 2P.
+\end{equation}
+Within each gate, pairs in $Z$ choose between two destinations one weight level higher. These pairs partition into $K_4$-blocks on four vertices with at most one source per edge. The minimum forest rank $r(k)$ of a $k$-edge subgraph of~$K_4$ (checked across all $64$ subsets in Lean) is:
+\begin{center}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Active edges $k$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ \\
+\midrule
+Guaranteed forest size $r(k)$ & $0$ & $1$ & $2$ & $2$ & $3$ & $3$ & $3$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Applying Lemma~\ref{lem:switch} to one reserved pair per forest edge yields a guaranteed loss of $2F+8R$, where $F$ sums $r(k)$ over the off blocks of the five gates and $R$ sums $r(k)$ over the ten on blocks grouped by~$Q$ (with $U$ counting nonempty groups). Writing $J\ge 0$ for the remaining margin sum and using $m\ge 126$ in~\eqref{eq:k94tally}, we obtain
+\begin{equation}\label{eq:k94cut}
+  4z + 2F + 8R + J \le 32 + 2P,
+\end{equation}
+subject to the incidence inequalities $H\le 2R$, $2H+3U\le 5R$, $3H+5U\le 8R$, $U\le H\le 6U$, $3H\le 2F$, $F=3H$ when $U\le 2$, $F\ge 2H$ when $U=3$, and $R\ge 2$ when $H\ge 2$.
+
+A reserve delivering one pebble to either of two $X$-vertices adds $8$ units of bonus loss. In particular, an on site with $\ge 4$ (resp.\ $\ge 6$) pebbles yields $4$ (resp.\ $8$) extra units; an off site with $\ge 8$ pebbles yields $6$ extra units, and one with $\ge 6$ pebbles yields $6$ if it has an odd on neighbor (forcing $J\ge 34$ for any $Z$-pile $\ge 8$, and $J+4z\ge 28$ for any $Z$-pile $\ge 6$). Moreover, at most two $Z$-piles reach~$8$ (no two can share an index in~$Q$) and none reaches~$16$, so $P\le 3H+4b$ with $b\le\min(2,H)$. Substituting into~\eqref{eq:k94cut} rules out all $Z$-piles of size $\ge 6$, yielding $H\le P\le 2H$ with $J\ge 8$ whenever $P>H$, and restricting $(H,P,z)$ to the exact table:
+\begin{center}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+$(H,P)$ & $(1,1)$ & $(1,2)$ & $(2,2)$ & $(2,3)$ & $(2,4)$ & $(3,3)$ & $(3,5)$ or $(3,6)$ \\
+\midrule
+Upper bound on $z$ & --- & $3$ & $2$ & $0$ & $1$ & $1$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Finishing the proof of Theorem~\ref{thm:k94}}
+If $H\ge 1$, then for every integer $k\ge 0$ with $z+k\le 3$,
+\begin{equation}\label{eq:k94press}
+  10k \le kS + y.
+\end{equation}
+Indeed, at each gate~$i$ set $t_i=\max(T_i-4,0)$. Any active on site requires at least $t_i$ even sites among its two $Y$-destinations (at $T_i=6$, an odd destination raises the score; at $T_i=5$, two odd destinations change parity at distinct $X$-sites). Every $(Z\text{-source},\text{gate})$ pair ($300$ pairs checked in Lean, \texttt{GateBranch.lean}) has three trails through~$Z$, vertex-disjoint after their common source, each containing at least two on sites (six on sites in total across the three trails, whose $Y$-exits are $12$ distinct $Y$-destinations). Since $z+k\le 3$, at least $k$ trails avoid all even $Z$-vertices, activating their two on sites each and yielding at least $2kt_i$ even $Y$-sites per gate. Summing over~$i$, using $t_i+s_i\ge 2$ and the fact that each $Y$-site appears at two gates, gives~\eqref{eq:k94press}.
+
+Now compare~\eqref{eq:k94book}, \eqref{eq:k94press}, and Lemma~\ref{lem:k94deg}:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item If $P\in\{1,2\}$ and $z\le 2$, then~\eqref{eq:k94press} with $k=1$ gives $10\le S+y$, contradicting~\eqref{eq:k94book} ($S+y\le 8$).
+\item If $P=1$ and $z\ge 3$, then~\eqref{eq:k94book} gives $S+y\le 3$; either $y+z\le 3$ (four disjoint exits from the active site give $s_i\ge 1$ at every gate, impossible) or $S\le 2$ (where $d_i+s_i\ge 1$ yields $5\le S+2y$, forcing $S\le 1$, contradicting $15\le 2y+8S$).
+\item If $P=2$ and $z\ge 3$, the table forces a single $Z$-site with at least $4$ pebbles; every gate activates an on site (directly or via both pairs), giving $10\le S+2y$ alongside $S+y\le 5$, forcing $S=0,y=5$, contradicting $15\le 2y+8S$.
+\item If $P\in\{3,4\}$, then $z\le 1$. Repeatedly sending a $Z$-pair to an adjacent $Y$-vertex preserves loss, reduces $m$ and $P$ by~$1$ each, and preserves~$z$. Spending down to $P=1$ leaves $m\ge 123$, $z\le 1$, and $S+y\le 9$ by~\eqref{eq:k94book}, contradicting~\eqref{eq:k94press} at $k=1$.
+\item If $P\in\{5,6\}$, then $z=0$. Spend down to $P=3$ (so $m\ge 123$, $z=0$). Since every $Z$-stock is below~$6$, at least two distinct $Z$-sites $x_1,x_2$ hold pairs; their $2$-element $Y$-exit sets $\{u_1,v_1\}$ and $\{u_2,v_2\}$ are distinct, so choose $u_1\in\{u_1,v_1\}\setminus\{u_2,v_2\}$ and either exit $u_2\in\{u_2,v_2\}$ (so $u_1\notin\{u_2,v_2\}$). Spend one pair from $x_1$ to $u_1$ if $u_1$ is odd, or to $v_1$ if $u_1$ is already even (leaving $u_1$ even in both cases; formalized as \texttt{Prepub.K94.Packing.force\_even} in \texttt{GateSpend.lean}), and then spend one pair from $x_2$ to $u_2$ if $u_2$ is odd, or to $v_2$ if $u_2$ is already even (making $u_2$ even without modifying $u_1$). This yields a losing board with $m\ge 121$, $P=1$, $z=0$, and $y\ge 2$. By~\eqref{eq:k94book}, $S+y\le 11$, while~\eqref{eq:k94press} with $k=3$ gives $30\le 3S+y$, forcing $2y\le 3$ and hence $y\le 1$, a contradiction.
+\end{itemize}
+Therefore every configuration of mass at least~$126$ solves~$A$. By vertex-transitivity, $\pi(K(9,4),r)=126$ for every root~$r$. \hfill$\square$
+
+\section{Kneser graphs of radius at most three}
+In the remaining sections for Kneser graphs, we work in the abstract incidence model: a finite graph $G$ together with an $n$-element ground set~$U$ and a bijection $x\mapsto S_x$ from $V(G)$ onto all $k$-element subsets of~$U$ such that $xy\in E(G)\iff S_x\cap S_y=\emptyset$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:rad3}]
+For any fixed root $r\in V(G)$ and vertex $x\in V(G)$, write $j(x)=|S_x\setminus S_r|$. Along any edge $xy\in E(G)$, disjointness implies $S_x\cup S_y\subseteq U$ and $S_x\cap S_y=\emptyset$, so
+\[
+  k \le j(x) + j(y) \le n - k.
+\]
+By induction on walk length $d\le 3$ from~$r$: $d=0\Rightarrow j(x)=0$; $d=1\Rightarrow j(x)=k$; $d=2\Rightarrow j(x)\le n-2k$; and $d=3\Rightarrow j(x)\ge 3k-n$. If $n<2k$, no edges exist, so the radius-$\le 3$ hypothesis forces $G$ to be a single vertex, trivially Class~0. If $n\ge 2k$ and $5k>2n+1$, then $t=n-2k+1$ satisfies $0\le t\le k$ and $k+t\le n$, so some vertex $x$ has $j(x)=n-2k+1$; none of the conditions for $d\le 3$ can hold, contradicting radius at most~$3$. Thus $5k\le 2n+1$.
+
+It remains to prove Class~0 whenever $k\ge 1$ and $5k\le 2n+1$. The range $5k\le 2n$ is handled by the direct paired-neighbor argument (and for $k=1$, by the dense-graph case). At the boundary $5k=2n+1$, write $n=2k+s$ with $k=2s+1$. When $s=1$, we have $K(7,3)$, where an explicit bijection from sorted triples of a $7$-element set transports the Class~0 proof of~\cite{appozaiG} to the incidence model.
+
+For $s\ge 2$, fix a root $r$ with $A=S_r$ and $I=U\setminus A$ ($|I|=k+s$). Associate to each gate $g$ its omitted $s$-subset $Q_g=I\setminus S_g$, and form the private group of vertices whose outside part $S_x\cap I$ equals~$Q_g$ (and hence $|S_x\cap A|=s+1$). Because $2(s+1)>|A|=2s+1$, any two private vertices share at least one element of~$A$ and are never directly adjacent. Call every remaining vertex $x\notin\{r\}\cup\bigcup_g \text{group}(g)$ \emph{loose}.
+
+We mark two gates for each loose vertex~$x$ (setting $j=|S_x\cap I|$) so that their omitted $s$-sets intersect and one legal move sends a pebble into each gate's group:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item If $j<s$, select two distinct gates disjoint from $S_x$; both omitted $s$-sets contain $S_x\cap I\ne\emptyset$.
+\item If $s<j<k$, select two $s$-subsets of $I\setminus S_x$ sharing a fixed element (possible since $|I\setminus S_x|=k+s-j\ge s+1$ and $s\ge 2$). For each omitted set~$Q$, choose a private neighbor with outside part~$Q$ and $s+1$ elements of $A\setminus S_x$ (possible since $|A\setminus S_x|=j\ge s+1$).
+\end{itemize}
+Compare two gates $g,h$ whose omitted sets $Q,R\subset I$ are disjoint. Because the two marks of any loose vertex have intersecting omitted sets, no loose vertex marks both $g$ and~$h$. Hence all marked loose pairs can be swept simultaneously into the two groups in a single legal play, leaving every loose vertex with its original parity.
+
+Let $q$ be the size of each group (including its gate). In a losing board, no local group stock exceeds $q+1$; excess~$1$ forces the gate empty, one private vertex with~$3$ pebbles, and all others single. Set $T=I\setminus(Q\cup R)$ ($|T|=s+1$). For any private vertex $x$ of~$g$, the loose vertex $z$ with outside part~$T$ and inside part $A\setminus S_x$ is adjacent to~$x$ and to the matching private vertex $y$ of~$h$ with $S_y\cap A=S_x\cap A$. Suppose all such intermediates~$z$ are odd (so each holds at least~$1$ pebble after the simultaneous sweep), and suppose for contradiction that group~$g$ has projected stock $q+1$ while group~$h$ has projected stock at least~$q$ (as in \texttt{Prepub.Paired.below}). First, every private vertex $y$ of~$h$ must hold at most~$1$ pebble: if $y$ held at least~$2$ pebbles, pushing a pair $y\to z$ onto its occupied intermediate~$z$ and then $z\to x$ into the matching private vertex of~$g$ would add a pebble into the already-full group~$g$ (of stock $q+1$), solving~$r$. Since gate~$h$ is adjacent to~$r$, it also holds at most~$1$ pebble; hence every vertex of group~$h$ holds at most~$1$ pebble, so projected stock at least~$q$ forces every vertex of group~$h$ (gate~$h$ and every private vertex~$y$) to hold exactly~$1$ pebble. Now pick the private vertex $x$ of~$g$ holding~$3$ pebbles; pushing $x\to z\to y$ onto the occupied intermediate~$z$ and matching private vertex~$y$ places~$2$ pebbles at~$y$, and pushing $y\to h\to r$ (using the single pebble at~$h$) solves~$r$, a contradiction. Thus when all intermediates are odd, stock $q+1$ on one group forces stock at most $q-1$ on the other, so the two projected group scores sum to at most $2q$; when some intermediate is even, the local bound $q+1$ per group gives sum at most $2q+2$.
+
+By double counting, each gate has a constant positive number~$d$ of disjoint-omission partners, and each loose vertex $z$ can serve as an intermediate in at most~$d$ ordered comparisons $(g,h)$ (since $Q\subseteq I\setminus S_z$, a set of size $2s<k$, so every such $Q$ pairs with~$z$, and $R$ is then determined). Write $S_{\mathrm{tot}}$ for the sum of all group scores, $B$ for the sum of group quotas, $F$ for the number of loose vertices, and $E$ for the number of even loose vertices. Summing the comparison bounds gives $2d S_{\mathrm{tot}}\le 2dB+2dE$, so $S_{\mathrm{tot}}\le B+E$. Since each loose pair is counted by two marks, any losing configuration of mass~$m$ satisfies $m+E\le S_{\mathrm{tot}}+F$, hence $m\le B+F=|V(G)|-1$. Connectivity follows directly from the two-step paths of the marking.
+\end{proof}
+
+\section{Binomial Class~0 ranges and product bounds}
+We now extend Class~0 proofs to Kneser graphs $G=K(2k+s,k)$ of \emph{arbitrarily large diameter}. The tool is a single-gate weak weight strategy~\cite{hurlbert2017} rooted at~$r$ and centered at a single gate $g\in N(r)$: a function $w\colon V(G)\to\mathbb{Z}_{\ge 0}$ with $w(r)=0$ such that every vertex $x$ with $w(x)\ge 1$ has a neighbor~$y$ with either $y=r$ or $w(y)\ge 2w(x)$.
+
+\begin{lemma}[Single-gate weak strategy bound]\label{lem:weak}
+If $w$ is a weak strategy rooted at~$r$ with $w(r)=0$, and $C$ fails to solve~$r$, then $\sum_v w(v)C(v)\le\sum_v w(v)$. Consequently, if a finite list $L$ of weak strategies satisfies $\sum_{w\in L}w(v)=D>0$ for every $v\ne r$, then $\pi(G,r)=|V(G)|$.
+Moreover, if $g\in N(r)$ is the unique vertex allowed to push directly to~$r$ (every $x\ne g$ with $w(x)\ge 1$ has a neighbor $y\ne r$ with $w(y)\ge 2w(x)$), then for every $t\ge 1$ and every $C$ failing to deliver $t$ pebbles to~$r$,
+\[
+  \sum_{v\in V} w(v)C(v) \le \sum_{v\in V} w(v) + 2(t-1)\,w(g).
+\]
+\end{lemma}
+\begin{proof}
+For the first assertion ($t=1$, general weak strategy~$w$), we induct on~$|C|$ (\texttt{Prepub.\allowbreak KneserClassZero.\allowbreak weakStrategy\_bound}). If some vertex~$x$ with $w(x)\ge 1$ holds $C(x)\ge 2$, choose its doubling neighbor~$y$: since $C$ fails to solve~$r$, we have $y\ne r$ (otherwise moving $x\to r$ solves~$r$), so $2w(x)\le w(y)$. Executing $x\to y$ preserves loss, strictly decreases~$|C|$ by~$1$, and does not decrease $\sum_v w(v)C(v)$, so the induction hypothesis gives $\sum_v w(v)C(v)\le\sum_v w(v)$. Otherwise every vertex with $w(v)\ge 1$ holds $C(v)\le 1$, yielding $\sum_v w(v)C(v)\le\sum_v w(v)$ directly. For a constant-sum list~$L$, since $C(r)=0$, summing over $w\in L$ gives $D|C|\le D(|V|-1)$, forcing $|C|\le |V|-1$.
+
+For the single-gate multi-pebble bound ($t\ge 1$), repeatedly push pairs from vertices $x\ne g$ with $w(x)\ge 1$ to their nonroot neighbor~$y$ with $w(y)\ge 2w(x)$. Each move preserves failure to deliver~$t$ pebbles to~$r$, reduces total mass by~$1$, and does not decrease $\sum_v w(v)C(v)$. When this stops, every vertex $v\ne g$ with $w(v)\ge 1$ holds at most~$1$ pebble, $w(r)C(r)=0$, and $C(g)\le 2t-1$ (otherwise $g$ sends $t$ pebbles directly to~$r$). Thus $\sum_v w(v)C(v)\le \sum_{v\ne g}w(v)+(2t-1)w(g)=\sum_v w(v)+2(t-1)w(g)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:binom}]
+Fix a root $r$ and a gate $g\in N(r)$. For any vertex $v\notin\{r,g\}$, let
+\[
+  a = |S_v\cap S_r|,\qquad b = |S_v\cap S_g|.
+\]
+Put $M=\lfloor\max(0,k-s+1)/2\rfloor$, and choose a positive integer common denominator~$D$ divisible by $2$ and by every nonzero integer among $\binom{x}{k}$, $2\binom{x}{s}$, and $2\binom{x}{s-1}y$ for $1\le x,y\le k+s$ (equivalently taking $\max(1,\cdot)$ of each factor, as in the Lean formalization). Define $w_g(r)=0$, $w_g(g)=D$, $w_g(v)=0$ for every other gate $v\in N(r)\setminus\{g\}$ (where $a=0$), and for every non-gate $v\notin N[r]$ (where $1\le a<k$) set $w_g(v)$ by the six-case overlap ladder:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Regime & Condition on $(a,b)$ & Weight $w_g(v)$ \\
+\midrule
+High & $a\ge 1$, $k<a+s$, $b=0$ & $D/\binom{a+s}{k}$ \\
+Pivot & $a\ge 1$, $a+s=k$, $b=0$ & $D/2$ \\
+Even (pivot) & $1\le a\le M$, $a+s=k$, $b=k-a$ & $D/\bigl(2\binom{a+s}{s}\bigr)$ \\
+Even (non-pivot) & $1\le a\le M$, $a+s<k$, $b=k-a$ & $D/\binom{a+s}{s}$ \\
+Odd-0 & $M<a$, $a+s<k$, $b=k-a-s$ & $D/\bigl(2\binom{k-a}{s}\bigr)$ \\
+Odd-1 & $M<a$, $a+s\le k$, $b=k-a-s+1$ & $D/\bigl(2\binom{k-a}{s-1}(a+s)\bigr)$ \\
+Other & all remaining $(a,b)$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\emph{Constant sum.} For any $v\ne r$ with $a=|S_v\cap S_r|$, the number of gates $g\in N(r)$ having overlap $b=|S_g\cap S_v|$ is $\binom{k-a}{b}\binom{a+s}{k-b}$ (choose $b$ elements of $S_v\setminus S_r$ and $k-b$ elements of $U\setminus(S_v\cup S_r)$). Summing $w_g(v)$ over all $g\in N(r)$ cancels every binomial denominator directly: the high regime sums to $D$; the pivot regime splits as $D/2+D/2=D$; the even non-pivot regime sums to $D$; and the odd regime splits as $D/2+D/2=D$ using $\binom{k-a}{k-a-s+1}\binom{a+s}{a+s-1}=\binom{k-a}{s-1}(a+s)$. For a gate $v\in N(r)$ ($a=0$), only $w_v(v)=D$ is nonzero. Thus $\sum_{g\in N(r)}w_g(v)=D$ for every $v\ne r$.
+
+\emph{Validity of the doubling condition.} For any positive vertex $v\notin\{r,g\}$, we exhibit a neighbor $y$ (constructed with prescribed overlaps $(a',b',c')$ against the partition $(S_r,S_g,U\setminus(S_r\cup S_g))$) satisfying $2w_g(v)\le w_g(y)$:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item \emph{High:} choose $(a',b',c')=(0,k,0)$, so $y=g$ and $2w_g(v)\le D$ because $\binom{a+s}{k}\ge 2$ when $a+s>k\ge 1$.
+\item \emph{Pivot:} choose $y=g$, giving $2(D/2)=D$.
+\item \emph{Even ($1\le a\le M$):}
+  \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+  \item If $a\le s$, choose $(a',b',c')=(k-s,0,s)$, reaching the pivot with weight $D/2$. Since $s\ge 3$ and $a\ge 1$, $\binom{a+s}{s}\ge\binom{s+1}{s}=s+1\ge 4$, so $2w_g(v)\le 2D/\binom{a+s}{s}\le D/2=w_g(y)$ (and even smaller when $a+s=k$).
+  \item If $s<a\le M$, then $a+s<k$ and $k-a>M$; choose $(a',b',c')=(k-a,a-s,s)$, reaching the Odd-0 layer with weight $D/\bigl(2\binom{a}{s}\bigr)$. The doubling condition $2w_g(v)\le w_g(y)$ reduces to $4\binom{a}{s}\le\binom{a+s}{s}$, which follows from~\eqref{eq:binom} because $\binom{x+s}{s}/\binom{x}{s}$ is positive and nonincreasing in~$x$ for $x\ge s$.
+  \end{itemize}
+\item \emph{Odd-0:} move to the even vertex $(b,k-b,0)$, where $w_g(y)=D/\binom{k-a}{s}=2w_g(v)$ exactly.
+\item \emph{Odd-1:} move to the even vertex $(b,k-b,0)$, where the required inequality $\binom{k-a+1}{s}\le\binom{k-a}{s-1}(a+s)$ follows from $s\binom{k-a+1}{s}=(k-a+1)\binom{k-a}{s-1}$ and $k-a+1\le s(a+s)$ (using $M<a$ and $s\ge 3$).
+\end{itemize}
+Connectivity follows from following parent edges to~$r$, and Lemma~\ref{lem:weak} yields Class~0 at every root and globally. Finally, suppose $s\ge 3$ and $2M\le s^2$ (in particular when $k\le s^2+s-1$, since $2M\le\max(0,k-s+1)\le s^2$). If $M<s$ (including $M=0$), then $\binom{M}{s}=0$ and~\eqref{eq:binom} holds trivially. If $M\ge s$, then $M\ge 3$ and $\binom{M}{s}\ge 1$; expanding the first three terms of $(M+s)^s$ gives $(M+s)^s\ge M^s+s^2M^{s-1}+\binom{s}{2}s^2M^{s-2}\ge M^s+2M^s+\frac{2(s-1)}{s}M^s>4M^s$, which together with $\binom{M+s}{s}/\binom{M}{s}=\prod_{i=0}^{s-1}\frac{M+s-i}{M-i}\ge ((M+s)/M)^s>4$ proves~\eqref{eq:binom}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:prod}]
+For~(1), apply Lemma~\ref{lem:weak} to every gate strategy $w_g$ ($g\in N(r)$) of Theorem~\ref{thm:binom}, noting that $w_g(g)=D$ and no vertex $x\ne g$ with $w_g(x)>0$ is adjacent to~$r$ (since $a=0$ gives $w_g(x)=0$). Peeling off any initial pebbles $C(r)$ at the root and summing over all $|N(r)|=\binom{k+s}{s}$ gates gives
+\[
+  D|C'| + D \le D|V(G)| + 2(t-C(r)-1)\binom{k+s}{s}D.
+\]
+Canceling $D>0$ and using $C(r)\le 2C(r)\binom{k+s}{s}$ yields $\pi_t(G)\le |V(G)|+2(t-1)\binom{k+s}{s}$.
+
+For~(2), suppose a configuration $C$ on $G\square H$ fails to solve $(r,t)$, and let $Y(u)\ge 0$ be the maximum number of pebbles that fibre~$u\in V(H)$ can deliver to $(r,u)$ using only moves within its copy of~$G$. Then $Y$ must fail to solve~$t$ in~$H$ (otherwise delivering $Y(u)$ pebbles to each $(r,u)$ and replaying the $H$-solution inside $\{r\}\times V(H)$ would solve $(r,t)$), so $|Y|\le\pi(H)-1$. Meanwhile, fibre~$u$ cannot deliver $Y(u)+1$ pebbles to $(r,u)$, so its mass is at most $\pi(G,r,Y(u)+1)-1\le (p-1)+a\,Y(u)$ (with $p=|V(G)|$ and $a=2\binom{k+s}{s}$ from~(1)). Summing over $u\in V(H)$ gives
+\[
+  |C| \le |V(H)|(p-1) + a|Y| \le |V(H)|(p-1) + a(\pi(H)-1),
+\]
+proving the stated bound. The exact Graham inequality follows immediately by rearranging terms using $|V(H)|\le\pi(H)$.
+
+For~(3), assume $3\le s\le k$. At $k=s=3$, $4\binom{6}{3}=80\le 84=\binom{9}{3}$. For $k\ge 4$, induction on $j\le k$ using $3(s+j+1)\le 2(k+s+j+1)$ gives $3^j\binom{s+j}{j}\le 2^j\binom{k+s+j}{j}$; setting $j=k$ and using $4\cdot 2^k\le 3^k$ (valid for all $k\ge 4$) yields $4\binom{k+s}{s}\le\binom{2k+s}{k}=|V(G)|$. Substituting this into~(2) gives
+\[
+  2\,\pi(G\square H) \le 2|V(H)|(|V(G)|-1) + |V(G)|(\pi(H)-1) + 2 < 3\,\pi(G)\pi(H),
+\]
+since $|V(G)|\le\pi(G)$, $|V(H)|\le\pi(H)$, and $|V(G)|\ge 4$. Because every legal Cartesian move is also legal in the strong product, $\pi(G\boxtimes H)\le\pi(G\square H)$, giving the second inequality.
+\end{proof}
+
+\section{Regular graphs of diameter two and multi-level batch rounding}
+We record two further general Core Lean theorems in our suite.
+
+\begin{proposition}[Regular diameter-$\le 2$ graphs are Class~0]\label{prop:reg2}
+Every finite connected regular graph $G$ of diameter at most~$2$---and hence every finite connected vertex-transitive graph of diameter at most~$2$---is Class~0 at every root and globally.
+\end{proposition}
+\begin{proof}[Proof idea]
+Suppose a configuration $B$ of mass $|V(G)|$ fails to solve~$r$. A standard diameter-$2$ reduction yields a vertex $x$ with $B(x)=3$ at distance~$2$ from~$r$, sharing a common neighbor~$u$ with~$r$. Let $\mathbf{1}_{N(v)}$ denote the indicator of the neighbor set $N(v)$ of~$v$. If every neighbor $y\ne u$ of~$x$ is adjacent to~$u$, then $\mathbf{1}_{N(x)}+e_r+e_x\le\mathbf{1}_{N(u)}+e_u$ pointwise, forcing $\deg(x)<\deg(u)$, contradicting regularity. Otherwise some neighbor $y\ne u$ of~$x$ is nonadjacent to~$u$. Then $y\ne r$ and $r\not\sim y$ (else $y,u$ are two common neighbors of $x,r$), $B(y)=0$, and $y$ is the unique empty nonneighbor of~$r$ (\texttt{just\_one}). Moreover, the mass-$|V(G)|$ allocation yields an \emph{outlying} vertex $t\ne x$ with $B(t)=3$ adjacent to~$y$ (\texttt{outlying}; in particular $t\ne r$, $r\not\sim t$, and $x\not\sim t$). As proved in \texttt{Prepub.Charge.second\_degree} (\texttt{RegularDiameter.lean}), we have the pointwise multiplicity inequality
+\[
+  \mathbf{1}_{N(x)} + \mathbf{1}_{N(r)} + 2e_x + e_r + e_t \;\le\; \mathbf{1}_{N(u)} + \mathbf{1}_{N(y)} + 2e_u + e_y
+\]
+at every $z\in V(G)$: at $z\in\{x,r,t,u,y\}$ it holds directly from $u\sim x,r$ and $y\sim x,t$; any other $z\sim x$ satisfies $z\not\sim r$ and $z\sim u$ (else $B(z)=0$, forcing $z=y$); and any other $z\sim r$ with $z\not\sim x,u$ shares a common neighbor $j\ne u$ with~$x$ via $\diam(G)\le 2$, forcing $B(j)=0$ and hence $j=y$, so $z\sim y$. Summing over $z\in V(G)$ gives $\deg(x)+\deg(r)+4\le\deg(u)+\deg(y)+3$, i.e., $\deg(x)+\deg(r)<\deg(u)+\deg(y)$, again contradicting regularity.
+\end{proof}
+
+\begin{proposition}[Legal rounding and multi-level telescoping]\label{prop:batch}
+Let $G=(V,E)$ be a finite graph, $W\subseteq E$ a directed set of allowed moves, $B,C\colon V\to\mathbb{Z}_{\ge 0}$ configurations, and $m\ge 1$ an integer such that every vertex $x$ with $B(x)>0$ has out-degree at least~$m$ in~$W$. Then there exists an arrival configuration~$D$ such that $C+D$ is reachable from $C+2B$ by legal moves along~$W$ (moving only pebbles from~$2B$), every vertex $z\in\operatorname{supp}(D)$ is reachable in one $W$-step from $\operatorname{supp}(B)$, and
+\[
+  m\bigl(|B| + 2p(C)\bigr) \le 2m\,p(C+D) + \mathrm{budget}_W(B,C),
+\]
+where $p(X)=\sum_{v\in V}\lfloor X(v)/2\rfloor$ counts pairs and $\mathrm{budget}_W(B,C)$ counts even vertices of~$C$ lying in the $W$-out-neighborhood of $\operatorname{supp}(B)$.
+\end{proposition}
+\begin{proof}
+Induct on $|B|$. Remove one unit from some $x$ with $B(x)>0$, leaving $A$. If some $W$-neighbor $z$ of~$x$ is also reachable in one $W$-step from some $y$ with $A(y)>0$, remove one unit from~$y$, recurse, and send both pairs to~$z$: this creates a guaranteed new pair ($+1$ to $p$) at zero even-site cost. Otherwise, recurse on~$A$ to obtain~$F$. If some $W$-neighbor $z$ of~$x$ has $C(z)$ odd, send the pair to~$z$ to create a new pair ($+1$ to $p$) with no budget loss. Otherwise every $W$-neighbor of~$x$ has $C(z)$ even; since $x$ has at least~$m$ such neighbors, the unique-target budget increases by at least~$m$, absorbing the deficit $m\cdot 1$ in the inequality.
+\end{proof}
+
+In the formal library, \texttt{BatchLevels.lean} pairs Proposition~\ref{prop:batch} with inductive level-aggregation lemmas (\texttt{aggregate}, \texttt{unfold\_levels}, \texttt{level\_bound}, \texttt{order\_control}) that telescope per-level pair losses across arbitrary finite depth~$n$ by a factor of $2^i$ per level against the initial even-site count divided by~$m$.
+
+\section{Exponential barriers for weight-function certificates}
+To clarify why Theorem~\ref{thm:k94} and Theorem~\ref{thm:binom} cannot be pushed to arbitrary odd graphs or sparse Kneser graphs by standard weight certificates, we formalize exact necessary conditions on two certificate systems.
+
+Define a \emph{Hurlbert weight certificate} $\mathrm{WeakCert}(G,r,p)$ to be a finite list~$L$ of weak strategies rooted at~$r$ and an integer scale $u>0$ such that $\sum_{w\in L}w(v)\ge u$ for all $v\ne r$ and $\sum_{v\in V}\sum_{w\in L}w(v)\le u(p-1)$. Such a certificate implies $\pi(G,r)\le p$ (when $p\ge 1$), and every constant-sum family of weak strategies with sum $M>0$ yields $\mathrm{WeakCert}(G,r,|V(G)|)$.
+
+Similarly, define a \emph{gate-cover certificate} $\mathrm{GateCert}(G,r,p)$ (used for strong products) to be a finite list~$L$ of strategies~$T$, each equipped with a hub $h_T\in N[r]$, nonnegative integer weights~$T.w$ bounded by $T.w(h_T)$, and an adjacent doubling parent $y\sim x$ ($2\,T.w(x)\le T.w(y)$) for every $x\notin N[h_T]$ with $T.w(x)>0$, together with scale~$u$ such that $\sum_{T\in L}T.w(x)\ge u$ for all $x\in V$, $\sum_x\sum_T T.w(x)\le u\,p$, and positive root-hub credit $\sum_{T\in L:\,h_T=r}T.w(h_T)>0$ (which forces $u>0$).
+
+\begin{theorem}[Universal eccentricity--degree barriers]\label{thm:barrier}
+Let $G$ be a finite connected graph, $r\in V(G)$, and $v\in V(G)$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item If $\dist(v,r)\ge 1$ and $\mathrm{WeakCert}(G,r,p)$ holds, then
+\[
+  |V(G)| + 2^{\dist(v,r)-1} \le p + \deg(r).
+\]
+Hence no $\mathrm{WeakCert}$ proves Class~0 whenever $\deg(r)<2^{\dist(v,r)-1}$ (for example, on any hypercube $Q_d$ with $d\ge 3$, where $\deg(r)=d=\ecc(r)$).
+\item If $\dist(v,r)\ge 2$ and $\mathrm{GateCert}(G,r,p)$ holds, then
+\[
+  |V(G)| + 2^{\dist(v,r)-2} \le p + \deg(r) + 1.
+\]
+Hence no $\mathrm{GateCert}$ proves Class~0 whenever $\deg(r)+1<2^{\dist(v,r)-2}$ (for example, on any hypercube $Q_d$ with $d\ge 5$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), induction along parent edges in any weak strategy $w\in L$ produces a walk of length~$m$ from~$v$ to some gate $g\in N(r)$ with $2^m w(v)\le w(g)$. The triangle inequality forces $m\ge \dist(v,r)-1$. Summing over $w\in L$ gives $2^{\dist(v,r)-1}u\le \sum_{g\in N(r)}S(g)$, where $S(x)=\sum_{w\in L}w(x)$. Every vertex outside $N[r]$ contributes at least~$u$ to~$S$, so
+\[
+  2^{\dist(v,r)-1}u + (|V|-1-\deg(r))u \le \sum_{x\in V}S(x) \le u(p-1).
+\]
+Dividing by $u>0$ gives~(1).
+
+For~(2), positive root-hub credit gives $0<\sum_{T\in L:\,h_T=r}T.w(r)\le \sum_{x\in V}\sum_{T\in L}T.w(x)\le up$, forcing $u>0$. Fix the given vertex~$v$ ($\dist(v,r)\ge 2$) and any strategy $T\in L$. If $T.w(v)=0$, then trivially $2^{\dist(v,r)-2}T.w(v)=0\le \sum_{h\in N[r]}T.w(h)$. If $T.w(v)>0$, induction along adjacent doubling parents produces a walk of length~$m$ from~$v$ to some $z\in N[h_T]$ with $2^m T.w(v)\le T.w(z)\le T.w(h_T)$. Since $z\in N[h_T]$ and $h_T\in N[r]$, the triangle inequality gives $m\ge \dist(v,r)-2$, so $2^{\dist(v,r)-2}T.w(v)\le T.w(h_T)\le \sum_{h\in N[r]}T.w(h)$. Summing over $T\in L$ gives $2^{\dist(v,r)-2}u\le \sum_{h\in N[r]}S(h)$, where $S(x)=\sum_{T\in L}T.w(x)$. Since every $x\notin N[r]$ satisfies $S(x)\ge u$, partitioning $V$ into $N[r]$ and $V\setminus N[r]$ yields $2^{\dist(v,r)-2}u+(|V|-\deg(r)-1)u\le \sum_{x\in V}S(x)\le up$; dividing by $u>0$ proves~(2).
+\end{proof}
+
+Combining Theorem~\ref{thm:barrier} with the Kneser edge-overlap inequality $k-s\le |S_v\cap S_y|+|S_v\cap S_z|\le k$ yields exact distance lower bounds and certificate obstructions for odd and sparse Kneser graphs.
+
+\begin{corollary}[Odd-graph and sparse-Kneser barriers]\label{cor:kneserbar}
+Let $G=K(2k+s,k)$ be connected and $r\in V(G)$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item For every odd graph $K(2k+1,k)$ ($s=1$): there exists $v$ with $\dist(v,r)\ge k$; every $\mathrm{WeakCert}(G,r,p)$ ($k\ge 1$) satisfies $|V|+2^{k-1}\le p+k+1$, so $\mathrm{WeakCert}$ fails to prove Class~0 for all $k\ge 4$ (in particular $K(9,4)$ and $K(11,5)$); and every $\mathrm{GateCert}(G,r,p)$ ($k\ge 2$) satisfies $|V|+2^{k-2}\le p+k+2$, so $\mathrm{GateCert}$ fails for all $k\ge 5$.
+\item Even at $k=3$ ($K(7,3)$), no \emph{constant-sum} list of weak strategies ($\sum_{w\in L}w(x)=M>0$ for all $x\ne r$) exists.
+\item For general $K(2k+s,k)$ with $s\ge 1$ and $2s\le k$, put $q=\lfloor\lfloor k/2\rfloor/s\rfloor$. Then some $v$ satisfies $\dist(v,r)\ge 2q$, every $\mathrm{WeakCert}(G,r,p)$ satisfies $|V|+2^{2q-1}\le p+\binom{k+s}{s}$, and hence $\mathrm{WeakCert}$ cannot prove Class~0 whenever $\binom{k+s}{s}<2^{2q-1}$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+For any vertex $v$ with $|S_v\cap S_r|=\lfloor k/2\rfloor$, induction along walks of length~$m$ shows that $k\le |S_v\cap S_w|+(m/2)s$ for even~$m$ and $|S_v\cap S_w|\le (m/2)s$ for odd~$m$, forcing $m\ge k$ when $s=1$ and $m\ge 2q$ in general. Substituting $\deg(r)=\binom{k+s}{s}$ into Theorem~\ref{thm:barrier} proves~(1) and~(3). For~(2), take $v$ with $|S_v\cap S_r|=1$ in $K(7,3)$; each of the four gates $g\in N(r)$ satisfies $|S_v\cap S_g|\in\{1,2\}$, with exactly two gates of each overlap. A walk from~$v$ to~$g$ has length at least~$3$ when overlap is~$1$ and at least~$2$ when overlap is~$2$, forcing $8w(v)\le \sum_{|S_v\cap S_g|=1}w(g)+\sum_{|S_v\cap S_g|=2}2w(g)$. Summing over a constant-sum list yields $8M\le (2\cdot 1+2\cdot 2)M=6M$, a contradiction.
+\end{proof}
+
+We emphasize that Theorem~\ref{thm:barrier} and Corollary~\ref{cor:kneserbar} constrain the \emph{certificate systems} only; they do not prove that any graph fails to be Class~0. Indeed, Theorem~\ref{thm:k94} demonstrates that $K(9,4)$ is Class~0 despite failing $\mathrm{WeakCert}$ by an additive gap of at least $2^3-5=3$.
+
+\section{Scope, limitations, and open questions}
+\begin{center}\small\renewcommand{\arraystretch}{0.90}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Parameters / Hypotheses & Status \\
+\midrule
+$\pi(K(9,4))=126$ (all roots) & Explicit $126$-vertex bitmask model & Lean~4.34.1 \\
+Radius-$\le 3$ Kneser Class~0 & $k\ge 1$, radius $\le 3$ (or $5k\le 2n+1$) & Lean~4.34.1 \\
+Binomial / quadratic Class~0 & $k\ge 1$, $s\ge 3$,~\eqref{eq:binom} (incl.\ $k\le s^2+s-1$) & Lean~4.34.1 \\
+$t$-pebbling \& $3/2$ products & $3\le s\le k$,~\eqref{eq:binom}, nonempty connected $H$ & Lean~4.34.1 \\
+Regular diam-$\le 2$ Class~0 & Connected regular / transitive, $\diam\le 2$ & Lean~4.34.1 \\
+Batch rounding \& level sum & General digraph $W$, out-degree $\ge m\ge 1$ & Lean~4.34.1 \\
+Certificate barriers & \texttt{WeakCert} / \texttt{GateRow} (method bounds) & Lean~4.34.1 \\
+\midrule
+$K(11,5)$ and higher odd graphs & $s=1$, $k\ge 5$ & Open \\
+All connected Kneser graphs & $s\ge 1$, $k$ beyond proved ranges & Open \\
+\bottomrule
+\end{tabular}
+\end{center}
+Two clear boundaries merit note. First, while the Lean proofs certify Theorem~\ref{thm:k94} for the explicit $126$-vertex bitmask model and Theorem~\ref{thm:rad3} for the abstract incidence model, combining them into the mathematical statement ``every connected $K(n,4)$ is Class~0'' identifies the two isomorphic models of $K(9,4)$ outside the single Lean module. Second, our formalized Kneser Class~0 theorems do not yet cover all diameter-$4$ Kneser graphs, nor do they resolve $K(11,5)$, higher odd graphs $K(2k+1,k)$ ($k\ge 5$), or the conjecture that every connected Kneser graph is Class~0. Closing the gap between the positive quadratic range $k=O(s^2)$ in Theorem~\ref{thm:binom} and the weight-function barrier $k\gtrsim 2s^2\log_2 s$ in Corollary~\ref{cor:kneserbar}(3)---and developing non-weight-function methods beyond $K(9,4)$ for higher odd graphs---remain central open problems.
+
+\vspace{-5pt}
+\verification{The accompanying Core Lean~4.34.1 package (no Mathlib) consolidates the transitive closure of 188 imported modules in \texttt{PaperJAudit.lean} (plus 3 original standalone audit files, 191 files total, pinned in the accompanying archive manifest \texttt{SOURCES.sha256}), auditing 94 headline declarations covering Theorems~\ref{thm:k94}--\ref{thm:barrier}, Propositions~\ref{prop:reg2}--\ref{prop:batch}, and Corollary~\ref{cor:kneserbar}. Every cited theorem belongs to the Core Lean~4.34.1 modules (\texttt{Gate126Audit}, \texttt{BridgeAudit}, \texttt{BatchAudit}, \texttt{RegularDiameter}, \texttt{KneserClassZero}, \texttt{KneserProducts}, and \texttt{WeightFunctionBarrier}), verified with only \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}; a fresh standalone build compiled all 188 modules cleanly and passed \texttt{leanchecker --fresh -v PaperJAudit}. An independent Python script (\texttt{verify.py}) cross-checks the $K(9,4)$ graph parameters ($126$ vertices, $315$ edges, degree~$5$, diameter~$4$, root-shell sizes), the $K_4$ minimum forest rank table, Kneser diameter and binomial/quarter-order inequalities, and certificate-barrier arithmetic. Full theorem-to-declaration traceability is given in \texttt{PROOF.md}.}
+\begingroup\small
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

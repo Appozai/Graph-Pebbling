@@ -1,0 +1,679 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=0.96in,right=0.96in,top=0.90in,bottom=0.90in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\definecolor{accent}{HTML}{8B2E2E}
+\definecolor{tint}{HTML}{EEF3F7}
+\definecolor{shade}{HTML}{F7ECEC}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Layered Graphs, Exact Zero-Loss Depth, and Two-Pebbling Thresholds},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\odd}{odd}
+
+\title{\bfseries Layered Graphs, Exact Zero-Loss Depth,\\and Two-Pebbling Thresholds}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine the exact pebbling thresholds, two-pebbling phase transitions, and zero-loss depth formulas for a broad family of layered graphs and their independent extensions. On every canonical layered profile $\Lambda_D(s)$ of order $N$ with $m=2^{D-3}$ triple and singleton groups, every root has one-pebble price $N$ (Class~0) and satisfies full arbitrary-donor PZL two-pebbling; every noninitial root satisfies odd two-pebbling, global odd two-pebbling holds precisely when $N\ge 9m$, the uniform minimum zero-loss depth is $\max(0,m-2(N-8m))$, and every rooted price of the prism $\Lambda_D(s)\square K_2$ equals $2N$. At the designated initial root $v_0$, we resolve all truncations $H(s,l)$ ($0\le l\le m$) and all independent extensions by $t$ vertices attached solely to $v_0$ or to the first layer: the rooted price is $a=\max(n,8m)$ (plus~$t$), the maximum failed odd and support scores both equal $2\max(n,8m+l)$ (plus~$2t$), ordinary and odd rooted two-pebbling coincide and hold precisely when $l=0$ or $n\ge 8m+l$, the exact donor delivery cutoff for $q\ge 2m$ is $q+b\ge 5m$, and the exact zero-loss depth at budget $p\ge a$ (respectively $p+t$ on an extension by $t$ vertices) is $\max(0,l-2(p-8m))$. In particular, canonical profiles with $17m\le 2N<18m$ exhibit zero-loss depth~$0$ while still failing odd two-pebbling, and every even depth $2b$ occurs at arbitrarily high vertex connectivity with linear stacked prices and Strong Target. Finally, we prove a sharp complementary threshold outside the layered family: every connected graph and root with at most four nonneighbors satisfies rooted odd two-pebbling, sharp at five nonneighbors. All theorems in this paper are formalized in Core Lean~4.34.1 without Mathlib.
+\end{abstract}
+
+\section{Introduction and main results}\label{sec:intro}
+
+On a finite connected simple undirected graph $G=(V,E)$, a \emph{configuration} is a function $C\colon V\to\mathbb{Z}_{\ge 0}$ with \emph{mass} $|C|=\sum_{v\in V}C(v)$. A \emph{pebbling move} along an edge $uv\in E$ subtracts~$2$ from~$u$ and adds~$1$ to~$v$. Write $\supp(C)=\{v\in V : C(v)>0\}$ for the support, $s(C)=|\supp(C)|$ for the support size, $o(C)=|\{v\in V : C(v)\equiv 1\pmod 2\}|$ for the number of odd piles, and
+\[
+  P(C)=\sum_{v\in V}\left\lfloor\frac{C(v)}{2}\right\rfloor,\qquad
+  \lceil C\rceil=\sum_{v\in V}\left\lceil\frac{C(v)}{2}\right\rceil
+\]
+for the pair count and ceiling-half mass. Note the exact identities $|C|+o(C)=2\lceil C\rceil$ and $\lceil C\rceil=P(C)+o(C)$. Write $\lfloor C/2\rfloor$ for the configuration $v\mapsto\lfloor C(v)/2\rfloor$.
+
+A configuration $C$ \emph{delivers $k$ pebbles} to a root $r\in V$ if some finite sequence of legal moves transforms~$C$ into a configuration with at least~$k$ pebbles at~$r$; we say $C$ \emph{solves}~$r$ when $k=1$. For a demand $D\colon V\to\mathbb{Z}_{\ge 0}$, $\pi(G,D)$ is the least integer such that every configuration of at least that mass reaches a configuration dominating~$D$ pointwise. The \emph{rooted $k$-pebbling price} is $\pi(G,r,k)=\pi(G,ke_r)$, the \emph{global $k$-pebbling price} is $\pi_k(G)=\max_{r\in V}\pi(G,r,k)$, and $\pi(G)=\pi_1(G)$. A graph $G$ is \emph{Class~0} if $\pi(G)=|V|$.
+
+A root~$r$ satisfies \emph{rooted ordinary two-pebbling} (2PP) at parameter~$p$ if every configuration~$B$ with $|B|+s(B)>2p$ delivers two pebbles to~$r$; it satisfies \emph{rooted odd two-pebbling} (odd-2PP) at~$p$ if every~$B$ with $|B|+o(B)>2p$ (equivalently $\lceil B\rceil>p$) delivers two pebbles to~$r$. Setting $p=\pi(G,r,1)$ defines rooted 2PP and rooted odd-2PP at~$r$; setting $p=\pi(G)$ for all~$r$ defines global 2PP and global odd-2PP. The distinction between ordinary and odd two-pebbling originates with Chung~\cite{chung} and Pachter--Snevily--Voxman~\cite{psv} and was separated strictly by Cusack, Bekmetjev, and Powers~\cite{cbp}; see also~\cite{hhh}.
+
+A pebbling move $u\to v$ is \emph{zero-loss} if the destination~$v$ currently holds an odd number of pebbles, so that the move preserves the total pair count $P(\cdot)$ and transfers one unit of $\lfloor\cdot/2\rfloor$ from~$u$ to~$v$. Write $B\rightsquigarrow_n F$ if $F$ is reachable from~$B$ by at most~$n$ zero-loss moves, and $B\rightsquigarrow F$ if $B\rightsquigarrow_n F$ for some~$n$. A graph $G$ satisfies \emph{$k$-step PZL two-pebbling} at root~$r$ and parameter~$p$ if, for all configurations $A,B$ such that
+\begin{equation}\label{eq:pzl-hyp}
+  \neg\mathrm{Delivers}(B,r,2),\quad |B|+o(B)>2p,\quad A(r)=0,\quad |A|+|B|=2p,
+\end{equation}
+there exists $F$ with $B\rightsquigarrow_k F$ such that $A+\lfloor F/2\rfloor$ solves~$r$. Dropping the step bound~$k$ defines \emph{full PZL two-pebbling} (PZL-2PP) at $(G,r,p)$. Here \emph{PZL} stands for ``post-zero-loss'' delivery: after taking at most~$k$ zero-loss steps in the failing donor~$B$, halving~$B$ and combining with the complementary receiver~$A$ yields a single pebble at~$r$. The \emph{minimum zero-loss depth} at $(G,r,p)$ is the least $k\ge 0$ for which $k$-step PZL-2PP holds.
+
+\paragraph{Relation to prior work.}
+In~\cite{d}, a 16-vertex, 3-connected, true-twin-free Class~0 graph was constructed that fails both ordinary and odd 2PP, together with a constant-width layered family proving unbounded vertex connectivity with Class~0 price at a \emph{designated root~$v_0$} and a restricted donor PZL-2PP theorem for donors of the special form $B(q,S)$ below. The present paper expands this theory along four axes:
+\begin{enumerate}
+  \item \emph{All-root canonical theory.} On every qualifying canonical layered profile $\Lambda_D(s)$, Class~0, full arbitrary-donor PZL-2PP, exact uniform zero-loss depth, and exact prism prices $2N$ hold at \emph{every} root, not merely~$v_0$.
+  \item \emph{General truncations, extensions, and donor cutoffs at~$v_0$.} For every singleton count $0\le l\le m$ and every independent extension by~$t$ vertices, we obtain the exact rooted price, exact maximum failed odd and support scores, exact coincidence of ordinary and odd rooted 2PP, the sharp donor delivery cutoff $q+b\ge 5m$, and full arbitrary-donor PZL-2PP (halving the initial $2\delta$ step bound to~$\delta$).
+  \item \emph{Exact zero-loss depth and phase transitions.} We determine the exact minimum zero-loss depth $\max(0,l-2(p-8m))$ for all qualifying upper widths, settling the canonical band $8m<N<9m$, uncovering the zero-depth odd-2PP failure window $17m\le 2N<18m$, and realizing every even depth $2b$ at arbitrary vertex connectivity.
+  \item \emph{Small nonneighborhood threshold.} Outside the layered family, we prove that every connected graph and root with at most four nonneighbors satisfies rooted odd-2PP, which is sharp at five nonneighbors~\cite{d}.
+\end{enumerate}
+Note that rooted prisms of general $2$-connected graphs at eccentricity at most~$3$ are established separately in~\cite{w}; the layered graphs studied here have diameter~$D\ge 4$ and include cut-free profiles with arbitrarily high connectivity.
+
+\paragraph{The layered families.}
+Fix an integer $D\ge 4$, let $m=2^{D-3}$, and fix $l\in\{0,1,\ldots,m\}$. An upper-width vector $s=(s_0,s_1,\ldots,s_{D-4})\in\mathbb{Z}^{D-3}$ is \emph{qualifying} if $s_j\ge 2$ for every~$j$ and it satisfies the subset-width condition
+\begin{equation}\label{eq:star}
+  \sum_{j\in T} s_j \ge 2^{|T|+1}-2
+  \qquad\text{for every nonempty } T\subseteq\{0,1,\ldots,D-4\}.
+\end{equation}
+Write $S=\sum_{j=0}^{D-4}s_j$. Define the layered graph $H(s,l)$ on $n=2+S+4m+2l$ vertices as follows:
+\begin{itemize}
+  \item Layer~$0$ is a single \emph{initial root} $v_0$.
+  \item Layers $1,\ldots,D-3$ are independent sets $U_0,\ldots,U_{D-4}$ of sizes $s_0,\ldots,s_{D-4}$.
+  \item Layer $D-2$ is a clique of $m+l$ \emph{middle} vertices $M_0,\ldots,M_{m+l-1}$.
+  \item Layer $D-1$ consists of $m+l$ pairwise disjoint \emph{bottom groups} $G_0,\ldots,G_{m+l-1}$: the first $m$ groups have size~$3$ (\emph{triple groups}) and the remaining $l$ groups have size~$1$ (\emph{singleton groups}). All edges between distinct bottom groups are present (so Layer~$D-1$ is complete multipartite).
+  \item Layer~$D$ is a single \emph{apex} vertex $v_x$.
+\end{itemize}
+Between consecutive layers we place complete joins for $(v_0,U_0)$, $(U_j,U_{j+1})$, $(U_{D-4},\{M_i\})$, and $(G_i,v_x)$, while each middle vertex $M_i$ ($0\le i<m+l$) is joined solely to its own bottom group~$G_i$. There are no other edges.
+
+Three specializations recur throughout:
+\begin{itemize}
+  \item \emph{Canonical graphs} $\Lambda_D(s)=H(s,m)$, of order $N=2+S+6m$.
+  \item \emph{Standard widths} $s^{\mathrm{std}}_j=2^{j+1}$, giving $2+S=2m$. Write $\Lambda_D=\Lambda_D(s^{\mathrm{std}})$ (order $8m=2^D$) and $\Lambda_D^{(u)}=H(s^{\mathrm{std}},m-u)$ for $0\le u\le m$ (order $8m-2u$).
+  \item \emph{Independent extensions} $\mathrm{Ext}(s,l,\sigma)$ for a mask $\sigma\colon\{1,\ldots,t\}\to\{0,1\}$: add $t$ pairwise nonadjacent vertices $w_1,\ldots,w_t$ to $H(s,l)$, joining $w_r$ solely to~$v_0$ if $\sigma(r)=0$, and solely to every vertex of~$U_0$ if $\sigma(r)=1$. More generally, an \emph{admissible supergraph} $J$ on the same vertex set keeps all edges of $H(s,l)$ and all required incidences of $w_r$ while allowing extra edges not creating adjacencies among $\{w_r\}$ or forbidden incidences between $w_r$ and layers $\ge 2$.
+\end{itemize}
+For brevity write $p(s)=2+S+6m$ (so $p(s)=N$ when $l=m$, and $p(s^{\mathrm{std}})=2^D=8m$ for every $l$). By~\eqref{eq:star} with $T=\{0,\ldots,D-4\}$, we always have $2+S\ge 2m$, so $p(s)\ge 8m$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=Latex,line cap=round]
+  % Layer boxes
+  \node[circle,fill=ink,inner sep=2.2pt,label=below:$v_0$] (v0) at (0,0) {};
+  \draw[rounded corners=3pt,fill=tint,draw=teal] (1.3,-0.95) rectangle (2.1,0.95);
+  \node[teal] at (1.7,0) {$U_0$};
+  \node[font=\footnotesize,below=2pt] at (1.7,-0.95) {$s_0$};
+
+  \draw[rounded corners=3pt,fill=tint,draw=teal] (3.0,-1.15) rectangle (3.8,1.15);
+  \node[teal] at (3.4,0) {$U_j$};
+  \node[font=\footnotesize,below=2pt] at (3.4,-1.15) {$s_j$};
+
+  \node at (2.55,0) {$\cdots$};
+  \node at (4.35,0) {$\cdots$};
+
+  \draw[rounded corners=3pt,fill=tint,draw=teal] (4.9,-1.35) rectangle (5.8,1.35);
+  \node[teal] at (5.35,0) {$U_{D-4}$};
+  \node[font=\footnotesize,below=2pt] at (5.35,-1.35) {$s_{D-4}$};
+
+  % Middle clique
+  \draw[rounded corners=3pt,fill=shade,draw=accent] (6.68,-1.55) rectangle (7.82,1.55);
+  \node[accent,align=center] at (7.25,0) {$K_{m+l}$\\[-2pt]{\scriptsize middles}};
+  \node[font=\footnotesize,below=2pt] at (7.25,-1.55) {$m+l$};
+
+  % Matching middles to groups
+  \draw[accent,thick] (7.82,1.15) -- (8.7,1.15) (7.82,0.55) -- (8.7,0.55);
+  \draw[accent,thick,dashed] (7.82,-0.45) -- (8.7,-0.45) (7.82,-1.15) -- (8.7,-1.15);
+
+  % Bottom groups
+  \draw[rounded corners=3pt,fill=tint,draw=teal] (8.7,0.15) rectangle (10.35,1.55);
+  \node[teal,align=center,font=\scriptsize] at (9.525,0.85) {$m$ triples\\(size $3$)};
+  \draw[rounded corners=3pt,fill=white,draw=teal,dashed] (8.7,-1.45) rectangle (10.35,-0.15);
+  \node[teal,align=center,font=\scriptsize] at (9.525,-0.80) {$l$ singletons\\($0\le l\le m$)};
+  \node[font=\footnotesize,below=2pt] at (9.525,-1.45) {$3m+l$};
+
+  % Apex
+  \node[circle,fill=ink,inner sep=2.2pt,label=below:$v_x$] (vx) at (11.55,0) {};
+
+  % Complete joins
+  \draw[teal,thick] (v0) -- (1.3,0.65) (v0) -- (1.3,0) (v0) -- (1.3,-0.65);
+  \draw[teal] (2.1,0.5) -- (3.0,0.5) (2.1,-0.5) -- (3.0,-0.5);
+  \draw[teal] (3.8,0.6) -- (4.9,0.6) (3.8,-0.6) -- (4.9,-0.6);
+  \draw[teal] (5.8,0.8) -- (6.68,0.8) (5.8,0) -- (6.68,0) (5.8,-0.8) -- (6.68,-0.8);
+
+  % Groups to apex
+  \draw[teal,thick] (10.35,1.15) -- (vx) (10.35,0.55) -- (vx) (10.35,-0.45) -- (vx) (10.35,-1.15) -- (vx);
+
+  % Extension vertices
+  \node[circle,draw=accent,fill=white,thick,inner sep=2pt,label=above:{$\sigma(r)=0$}] (w0) at (0,1.55) {};
+  \node[circle,draw=accent,fill=white,thick,inner sep=2pt,label=above:{$\sigma(r)=1$}] (w1) at (1.7,1.85) {};
+  \draw[accent,densely dotted,thick] (w0) -- (v0);
+  \draw[accent,densely dotted,thick] (w1) -- (1.45,0.95) (w1) -- (1.7,0.95) (w1) -- (1.95,0.95);
+
+  % Layer indices along bottom
+  \node[font=\footnotesize,color=ink!75] at (0,-2.35) {Layer $0$};
+  \node[font=\footnotesize,color=ink!75] at (1.7,-2.35) {$1$};
+  \node[font=\footnotesize,color=ink!75] at (3.4,-2.35) {$j+1$};
+  \node[font=\footnotesize,color=ink!75] at (5.35,-2.35) {$D-3$};
+  \node[font=\footnotesize,color=ink!75] at (7.25,-2.35) {$D-2$};
+  \node[font=\footnotesize,color=ink!75] at (9.525,-2.35) {$D-1$};
+  \node[font=\footnotesize,color=ink!75] at (11.55,-2.35) {$D$};
+\end{tikzpicture}
+\caption{The layered graph $H(s,l)$ and its independent extension $\mathrm{Ext}(s,l,\sigma)$. Solid edges between consecutive upper layers and from bottom groups to~$v_x$ are complete joins; bottom groups form a complete multipartite graph; each middle vertex joins solely to its own group. When $l=m$ we obtain the canonical graph $\Lambda_D(s)$ of order $N=2+S+6m$. Extension vertices (dotted) attach exclusively to~$v_0$ ($\sigma(r)=0$) or to all of~$U_0$ ($\sigma(r)=1$).}
+\label{fig:layered}
+\end{figure}
+
+Table~\ref{tab:summary} summarizes the main theorems proved in this paper, keeping all-root canonical conclusions strictly distinct from designated-root conclusions for truncations and extensions.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Result & Family and root & Exact statement & Sec. \\
+\midrule
+Thm.~\ref{thm:wide-all} & $\Lambda_D(s)$, every root & $\pi(r)=N$ (Class~0); $\pi_k=kN$ if $2+S=2m$ & \ref{sec:all-roots} \\
+Thm.~\ref{thm:all-sites} & $\Lambda_D(s)$, every root & odd-2PP if $r\ne v_0$; global iff $N\ge 9m$; & \ref{sec:all-roots} \\
+ & & PZL-2PP $\forall r$; depth $\max(0,m-2(N-8m))$; prism $2N$ & \\
+Thm.~\ref{thm:occupied} & $H(s,l)$ / $\mathrm{Ext}$, $v_0$ & $\pi=a(+t)$; max odd/supp.\ score $2b(+2t)$; & \ref{sec:pzl} \\
+ & & 2PP $\iff$ odd-2PP $\iff l=0$ or $n\ge 8m+l$; prism $2a(+2t)$ & \\
+Thm.~\ref{thm:donor-cutoff} & $H(s,l)$, $B(q,S)$, $v_0$ & for $q\ge 2m$, $\mathrm{Delivers}_2\iff q+b\ge 5m$ & \ref{sec:pzl} \\
+Thm.~\ref{thm:parity} & $H(s,l)$ / $\mathrm{Ext}$, $v_0$ & $\le\delta$ zero-loss steps; depth $l$ when $p(s)=2^D$ & \ref{sec:pzl} \\
+Thm.~\ref{thm:width-exact} & $H(s,l)$ / $\mathrm{Ext}$, $v_0$ & at $p(+t)$, depth $\max(0,l-2(p-8m))$; canon.\ $\max(0,17m-2N)$ & \ref{sec:depth} \\
+Thm.~\ref{thm:spectrum} & $K$-conn.\ Class~0, $v_0$ & exact even depth $2b$; score $\frac{36}{17}(N+b)$; prism $2N$ & \ref{sec:depth} \\
+Thm.~\ref{thm:four-far} & $(G,r)$, $|V\setminus N[r]|\le 4$ & rooted odd-2PP (global if $\Delta(\bar G)\le 4$) & \ref{sec:four-far} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of main results ($D\ge 4$, $m=2^{D-3}$, $a=\max(n,8m)$, $b=\max(n,8m+l)$, qualifying~$s$, $0\le l\le m$). Every theorem is backed by a formal declaration in Core Lean~4.34.1.}
+\label{tab:summary}
+\end{table}
+
+\section{Canonical layered graphs at every root}\label{sec:all-roots}
+
+We begin with the all-root Class~0 theorem for canonical layered graphs $\Lambda_D(s)$ of arbitrary qualifying widths, followed by the full all-root classification of odd-2PP, PZL-2PP, zero-loss depth, and prism prices.
+
+\subsection{All-root Class~0 and unbounded connectivity}
+
+A graph is \emph{true-twin-free} if no two distinct vertices have identical closed neighborhoods. For any prefix of layers of total size~$L$, let $M$ denote the initial mass in the prefix and $q$ the number of arrivals it can send to any single chosen vertex of the next layer.
+
+\begin{lemma}[Marked forward sweep]\label{lem:marked-fwd}
+Let $s$ be qualifying and process the initial root~$v_0$ followed by $U_0,\ldots,U_{D-4}$. At a layer of width~$w$ holding $p$ pairs and $a$ odd piles, incoming count~$q$ yields outgoing count
+\[
+  q' = p + \min\!\bigl(q,\lfloor(q+a)/2\rfloor\bigr)
+\]
+to any prescribed vertex of the next layer by legal moves. Mark the layer whenever $q>a$. If $b$ layers are marked with total width~$W$, then the prefix of total size~$L$ and mass~$M$ satisfies
+\begin{equation}\label{eq:marked-fwd}
+  M + 2 + W \le L + 2^{b+1}(q+1).
+\end{equation}
+In particular, after processing all upper layers ($\{v_0\}\cup U_0\cup\cdots\cup U_{D-4}$, of total size $1+S$), $U\le 1+S+2mq_{\mathrm{mid}}$, where $U$ is the total upper mass and $q_{\mathrm{mid}}$ is the number of arrivals available at any chosen middle vertex.
+\end{lemma}
+
+\begin{proof}
+At $v_0$ ($L=1$, $b=W=0$, $q=\lfloor M/2\rfloor$), we have $M+2\le 1+2(\lfloor M/2\rfloor+1)$. For the inductive step, set $c=2^{b+1}\ge 2$ and assume $M+2+W\le L+c(q+1)$. Directing the $q$ incoming arrivals to odd piles first creates $\min(q,\lfloor(q+a)/2\rfloor)$ new pairs; combining with the $p$ existing pairs sends $q'$ pebbles forward legally.
+\begin{itemize}
+  \item If $q\le a$, the layer is unmarked and $q'=p+q$. Since $a\le w$ and $c\ge 2$, we have $2p+a\le cp+w$, so $(M+2p+a)+2+W\le (L+w)+c(q'+1)$.
+  \item If $q>a$, the layer is marked and $q'=p+\lfloor(q+a)/2\rfloor$. Both sides gain~$w$ from $W$ and $L$, and $q+a\le 2\lfloor(q+a)/2\rfloor+1$ gives
+  \[
+    c(q+1)+2p+a \le c(2\lfloor(q+a)/2\rfloor+2)+2p \le 2c(q'+1),
+  \]
+  again using $c\ge 2$.
+\end{itemize}
+At the end of the upper part, $L=1+S$, while~\eqref{eq:star} implies $2^{b+1}\le W+2$ (which also holds trivially when $b=W=0$) and $2^{b+1}\le 2^{D-2}=2m$. Substituting these bounds into $U+2+W\le (1+S)+2^{b+1}q_{\mathrm{mid}}+2^{b+1}$ and cancelling $W+2$ yields $U\le 1+S+2mq_{\mathrm{mid}}$.
+\end{proof}
+
+\begin{theorem}[All-root Class~0 and unbounded connectivity]\label{thm:wide-all}
+Let $D\ge 4$, $m=2^{D-3}$, and let $s$ be any qualifying upper-width vector. Then the canonical graph $\Lambda_D(s)$ of order $N=2+S+6m$ satisfies:
+\begin{enumerate}
+  \item Every root $r\in V(\Lambda_D(s))$ has $\pi(\Lambda_D(s),r,1)=N$, so $\Lambda_D(s)$ is Class~0.
+  \item If $2+S=2m$ (so $N=2^D$), then for every $k\ge 0$, $\pi_k(\Lambda_D(s))=kN$, and every demand~$B$ satisfies the Strong Target bound $\pi(\Lambda_D(s),B)+s(B)\le\pi_{|B|}(\Lambda_D(s))+1$.
+  \item For every integer $K\ge 0$, there exists $D\ge \max(4,K)$ and a true-twin-free, $K$-vertex-connected Class~0 graph $H=\Lambda_D(s)$ of order $N=2^D$ with $\pi(H,r,1)=N$ for all~$r$, $\pi_k(H)=kN$ for all~$k\ge 0$, Strong Target for all demands, and a configuration~$B$ at~$v_0$ failing two deliveries with
+  \[
+    4(|B|+o(B))=9N.
+  \]
+  In particular, $H$ fails both global odd-2PP and global ordinary 2PP with excess $N/4$ over $2\pi(H)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $\pi(G,r,1)\ge |V|$ holds for every connected graph, it suffices for~(1) to prove $\pi(\Lambda_D(s),r,1)\le N$ for every~$r$. The initial root~$v_0$ is bounded by~\cite{d} (and independently by Theorem~\ref{thm:occupied} below).
+
+For a root~$r$ in the lower block (middle clique, bottom groups, or apex), suppose for contradiction that a configuration of mass~$N=2+S+6m$ fails to reach~$r$. Write $U$ for the upper mass and $L_{\mathrm{low}}$ for the lower mass, so $U+L_{\mathrm{low}}=N$. By Lemma~\ref{lem:marked-fwd}, for any chosen middle vertex we can legally deliver $y$ arrivals with $U\le 1+S+2my$, which forces $L_{\mathrm{low}}+2my\ge 6m+1$. However, a short local case analysis shows that failure forces $L_{\mathrm{low}}+2my\le 6m$, a contradiction:
+\begin{itemize}
+  \item \emph{Apex $r=v_x$.} Every bottom vertex holds at most~$1$, and every middle holds at most $3-y$. For $y\ge 2$ all bottoms are empty, giving $L_{\mathrm{low}}\le 2m(3-y)\le 6m-2my$. For $y=1$, a middle pair forces all bottoms empty (sending the arrival and a pair to any other middle reaches~$v_x$), leaving at most $4m$; without a middle pair, each occupied middle forces its own group empty, again giving at most $4m$. For $y=0$, either all middles hold at most~$2$ (each middle plus group holds at most $|G_i|+1$, totaling at most $6m$), or some middle holds~$3$ (all other middles hold at most~$1$ and occupied ones force their groups empty, totaling at most $4m+2\le 6m$).
+  \item \emph{Middle $r=M_i$.} Then $y=0$ and $M_i$ is empty. Fix a vertex $q\in G_i$; $q$ is adjacent to every potential lower pair source. A pair anywhere forces $q$ empty, forbids any second pair, and holds at most~$3$. If the pair is in another group~$G_j$, its middle~$M_j$ is also empty; if it is at~$v_x$, pick a vertex of another group and its middle, at least one of which must be empty. Together with~$M_i$, three empty sites offset the at most~$2$ surplus pebbles among the $6m+1$ lower vertices, giving $L_{\mathrm{low}}\le (6m+1)-3+2=6m$.
+  \item \emph{Bottom $r\in G_i$.} Here $y\le 1$. If $y=0$, the same argument using $M_i$ as the common neighbor bounds $L_{\mathrm{low}}\le 6m$ (a sibling pair in~$G_i$ also empties a vertex of another group, and a pair at another middle empties a vertex in its own group). If $y=1$, then $M_i$ is empty, no lower pair exists (every source sees~$M_i$), and each occupied other middle forces its group empty via the arrival, leaving at most $4m$.
+\end{itemize}
+For an interior upper root $r\in U_j$, layer~$U_j$ separates the graph into two sides whose opposite endpoints ($v_0$ and~$v_x$) both have rooted price at most~$N$. We apply a general separator lemma: if a configuration fails to reach~$r\in U_j$, pad either side with singletons outside it (leaving the opposite endpoint empty); a first crossing solves the original root, so each side holds at most its own size. Moreover $U_j$ holds at most one pair (two pairs meet at an outside neighbor and reach~$r$), and if it holds one pair, directing it separately to either side forces a deficit of at least~$1$ on each side. Together with $r$ empty, total mass is at most $N-1$.
+
+For~(2), when $2+S=2m$ we have $N=8m=2^D$. The dyadic distance potential $w(v)=2^{D-\mathrm{layer}(v)}$ from~$v_0$ to~$v_x$ satisfies $w(u)\le 2w(v)$ along every edge, yielding $\pi_k(\Lambda_D(s))\ge k\cdot 2^D=kN$, while subadditivity and~(1) give $\pi_k(\Lambda_D(s))\le kN$. Any connected graph with $\pi_k(G)=k\pi_1(G)$ satisfies Strong Target automatically: by the universal triangular support-saving inequality $\pi(G,B)+\binom{s(B)}{2}\le |B|\pi_1(G)$, one obtains $\pi(G,B)+s(B)\le |B|\pi_1(G)+1=\pi_{|B|}(G)+1$ since $s(B)\le \binom{s(B)}{2}+1$ for all $s(B)\ge 0$. (This is formally derived in \texttt{TargetSaving.strong\_of\_linear}, included in the verification package.)
+
+For~(3), given $K\ge 0$, set $d=2^{K+2}$, $D=d+3$, and $k=2^{d+1-(K+2)}$. Then $dk=2m$ and $k\ge d\ge 2K+4$. Take $d-1$ layers of width~$k$ and one layer of width $k-2$. For every $1\le b\le d$, monotonicity of $2^b/b$ implies $bk\ge 2^{b+1}$, so deleting~$2$ from one layer still satisfies~\eqref{eq:star}, and $2+S=2+(dk-2)=2m$. Every width and $2m$ is at least~$K$, so the connectivity formula of~\cite{d} yields $K$-connectivity; true-twin freedom holds by~\cite{d}. Placing $10m-1$ pebbles at~$v_x$ and~$1$ at each of the $4m$ bottom sites gives mass $14m-1$, odd count $4m+1$, and score $18m=9N/4$; by~\cite{d}, this board fails two deliveries to~$v_0$, refuting both global odd-2PP and global ordinary 2PP.
+\end{proof}
+
+Note that the standard widths $s^{\mathrm{std}}$ satisfy $2+S=2m$, so Theorem~\ref{thm:wide-all}(1)--(2) applies directly to $\Lambda_D$ (formalized separately as \texttt{StdAll.class\_zero}, \texttt{StdAll.linear}, and \texttt{StdAll.strong\_target}).
+
+\subsection{All-root odd-2PP, PZL-2PP, depth, and prisms}
+
+Theorem~\ref{thm:wide-all} places every root of $\Lambda_D(s)$ at price~$N$. We next analyze every hypothetical minimum-mass odd-2PP failure at any noninitial root $r\ne v_0$, establishing that \emph{none exist}.
+
+\begin{lemma}[Bidirectional rounded sweep]\label{lem:bidir-sweep}
+Let $B$ be a configuration with rounded sum $M(X)=\sum_{v\in X}\lceil B(v)/2\rceil$. Suppose a layer of width~$w$ holds $p$ pairs and $a$ odd piles, and receives $q$ freely aimed arrivals. It legally sends $y=p+\min(q,\lfloor(q+a)/2\rfloor)$ pebbles to the next layer with freely chosen destinations. Mark the layer when $q>a$. After processing a prefix of upper layers of total size~$L$ with $b$ marked layers of total width~$W$,
+\begin{equation}\label{eq:marked-round}
+  M + 1 + W \le L + 2^b(y+1).
+\end{equation}
+In particular, if $y\le 1$ then $M\le L+y$, and across the entire upper side (including~$v_0$) we have $M\le L+1+m\max(0,y-1)$.
+\end{lemma}
+
+\begin{proof}
+At a layer of width~$w$ with $p$ pairs and $a$ odd piles, the rounded sum increases by $p+a$ and $L$ increases by~$w$. Assume $M+1+W\le L+c(y+1)$ with $c=2^b\ge 1$.
+\begin{itemize}
+  \item If $q\le a$, the layer is unmarked, $y'=p+q$, and $p+a\le cp+w$, preserving the inequality.
+  \item If $q>a$, the layer is marked, $y'=p+\lfloor(q+a)/2\rfloor$, and both sides gain~$w$. Since $q+a\le 2\lfloor(q+a)/2\rfloor+1$ and $c\ge 1$,
+  \[
+    c(y+1)+p+a = c(q+1)+p+a \le c(2\lfloor(q+a)/2\rfloor+2)+2p \le 2c(y'+1).
+  \]
+\end{itemize}
+By~\eqref{eq:star}, $2^{b+1}\le W+2$ (including $b=0$), so $2^b\le W+1$ (immediate for $b=0$, and for $b\ge 1$ we have $2^b=2^{b+1}/2\le W/2+1\le W+1$). When $y=0$, this gives $M+1+W\le L+W+1$, hence $M\le L$. When $y=1$, we get $2^b(y+1)=2^{b+1}\le W+2$, hence $M\le L+1$. For the full upper side, $2^b\le 2^{D-3}=m$ gives $M\le L+1+m(y-1)$ for $y\ge 1$, and $M\le L$ for $y=0$.
+\end{proof}
+
+\begin{theorem}[All-root odd-2PP, PZL-2PP, depth, and prisms]\label{thm:all-sites}
+Let $D\ge 4$, $m=2^{D-3}$, and let $s$ be any qualifying upper-width vector. On the canonical graph $\Lambda_D(s)$ of order $N=2+S+6m$:
+\begin{enumerate}
+  \item Every noninitial root $r\ne v_0$ satisfies rooted odd-2PP (at its price~$N$).
+  \item Global odd-2PP holds if and only if $N\ge 9m$.
+  \item Every root $r\in V(\Lambda_D(s))$ satisfies full arbitrary-donor PZL-2PP at price~$N$.
+  \item The minimum zero-loss depth at root~$r$ is~$0$ when $r\ne v_0$, and $\max(0,m-2(N-8m))$ when $r=v_0$. Hence the uniform minimum zero-loss depth over all roots is $\max(0,m-2(N-8m))$.
+  \item The global $1$-price and every rooted $1$-price of the Cartesian prism $\Lambda_D(s)\square K_2$ equal $2N$.
+  \item For the standard graph $\Lambda_D$ (order $2^D$), every root satisfies full PZL-2PP at $2^D$, the uniform minimum zero-loss depth is exactly $m=2^{D-3}$, and the global and every rooted $1$-price of $\Lambda_D\square K_2$ equal $2^{D+1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Suppose $B$ is a minimum-mass odd-2PP failure at $r\ne v_0$. By minimality (Lemma~\ref{lem:far-core} in Section~\ref{sec:four-far}, proved for arbitrary graphs), $M(V)\ge N+1$, every positive pile of~$B$ is odd, $B(r)=0$, every neighbor of~$r$ holds at most~$1$, and every vertex at distance~$2$ from~$r$ holds at most~$1$ (otherwise sending a pair to an empty neighbor reduces mass while keeping $M(V)$, and an occupied neighbor enables a cheap first delivery).
+
+\emph{Interior root $r\in U_j$.} Split the graph strictly below and above layer~$U_j$. The root layer contributes at most $|U_j|-1$ to~$M(V)$. On the lower side, simultaneous group activation yields up to~$m$ pairs at the middle clique; either the lower output toward~$U_j$ is at least~$m$ (whence repeated halving supplies at least $2^k\ge 2$ arrivals at layer~$k$, delivering two pebbles to~$r$), or its rounded sum is at most $6m+1$ plus its outgoing count. Running Lemma~\ref{lem:bidir-sweep} on both sides with disjoint stocks and noting that their combined output into~$r$ is at most~$1$ gives $M(V)\le N$, a contradiction.
+
+\emph{Lower-block root.} Write $B_{\mathrm{low}}$ for the restriction of~$B$ to the middle clique, bottom groups, and apex. Every site of this block lies within distance~$2$ of~$r$, so every site holds~$0$ or~$1$ and $|B_{\mathrm{low}}|=M(B_{\mathrm{low}})\le 6m$. If the upper part delivers $y$ arrivals to chosen middle vertices, Lemma~\ref{lem:bidir-sweep} gives
+\begin{equation}\label{eq:all-sites-low}
+  6m+1 \le |B_{\mathrm{low}}| + m(y-1),
+\end{equation}
+forcing $y\ge 2$. If $r$ is a middle vertex, two arrivals sent directly to~$r$ solve immediately.
+
+For a bottom or apex root, we apply a \emph{reservation bound}: suppose a first delivery uses a subboard $W\le B_{\mathrm{low}}$ together with $k\ge 1$ upper arrivals at a single middle, where $2k\le y$. Under failure, the remaining board $B_{\mathrm{low}}-W$ plus $y-k$ arrivals at any single middle must fail to deliver one pebble. The one-hit bounds imply $|B_{\mathrm{low}}|-|W|+2m(y-k)\le 6m$. Subtracting~\eqref{eq:all-sites-low} yields
+\[
+  |W| \ge 1 + m(y-2k+1) \ge 3.
+\]
+Hence no first delivery can use $2k\le y$ arrivals together with at most~$2$ local pebbles!
+\begin{itemize}
+  \item At a bottom root $r\in G_i$, four arrivals suffice (two pairs meeting via a middle/group path), so $y\le 3$. Thus $M_i$ must be empty (otherwise $k=1$ and the singleton at~$M_i$ deliver one pebble with $|W|=1\le 2$), and in every other group $G_j$ an occupied $M_j$ forces all of $G_j$ empty. Counting the vacant root cancels the possible apex singleton, so $|B_{\mathrm{low}}|\le 4m$, which by~\eqref{eq:all-sites-low} forces $y\ge 4$, a contradiction.
+  \item At the apex $r=v_x$, the same group count first gives $|B_{\mathrm{low}}|\le 4m$, forcing $y\ge 4$. Then $k=2$ arrivals plus any occupied bottom site deliver one pebble ($|W|=1$), so all bottoms are empty, giving $|B_{\mathrm{low}}|\le 2m$ and forcing $y\ge 6$. Next $k=3$ arrivals plus any occupied middle deliver one pebble, so all middles are empty, giving $|B_{\mathrm{low}}|=0$ and forcing $y\ge 8$. Finally $k=4$ arrivals deliver one pebble with $|W|=0$, contradicting $y\ge 8$.
+\end{itemize}
+This proves~(1). Parts~(2)--(4) follow immediately by combining~(1) with the exact classification and depth at~$v_0$ proved in Theorem~\ref{thm:occupied} and Theorem~\ref{thm:width-exact} below (noting that a root with no failing donor vacuously satisfies $0$-step PZL-2PP).
+
+For~(5), full PZL-2PP at rooted price $N$ implies that $\Lambda_D(s)\square K_2$ has rooted price at most $2N$ at $(r,0)$ for every~$r$ by the standard prism hierarchy~\cite{d}. Applying the involution $(r,b)\mapsto (r,1-b)$ extends this upper bound to $(r,1)$ for every~$r$. Since $|\Lambda_D(s)\square K_2|=2N$, the order lower bound matches at every root and globally. Part~(6) specializes~(3)--(5) to $N=2^D=8m$.
+\end{proof}
+
+\section{Thresholds, arbitrary-donor PZL, and depth bounds at \texorpdfstring{$v_0$}{v0}}\label{sec:pzl}
+
+We now turn to the full two-parameter family $H(s,l)$ ($0\le l\le m$) and its independent extensions $\mathrm{Ext}(s,l,\sigma)$, working throughout this section at the designated initial root~$v_0$ (and at $(v_0,0)$ on the Cartesian prism).
+
+\subsection{Exact prices, scores, ordinary versus odd 2PP, and prisms}
+
+For $H(s,l)$ of order $n=2+S+4m+2l$, define
+\[
+  a = \max(n,8m),\qquad b = \max(n,8m+l).
+\]
+Notice that $n=p(s)-2(m-l)$ and $8m\le p(s)=2+S+6m$. For canonical graphs ($l=m$), $a=n=p(s)$ and $b=\max(n,9m)$. For standard truncated graphs $\Lambda_D^{(u)}$ ($2+S=2m$, $l=m-u$), $n=8m-2u$, $a=8m=2^D$, and $b=8m+l=9m-u$.
+
+\begin{lemma}[General marked Cartesian lower bound]\label{lem:pair-weight}
+Let $G$ and $J$ be finite graphs with $G\square J$ connected, let $r,x\in V(G)$ and $i\ne j\in V(J)$, and let $f\colon V(G)\to\mathbb{Z}_{\ge 0}$ satisfy $f(r)=0$, $f(x)=D$, and $f(u)\le f(v)+1$ for every edge $uv\in E(G)$. Let $Z\subseteq V(G)\setminus\{r,x\}$ be a set of \emph{marked} vertices such that every edge incident with~$Z$ has equal endpoint heights $f(u)=f(v)$. Then for every $k\ge 1$,
+\[
+  \pi(G\square J,(r,i),k) \ge k\cdot 2^{D+1} + |V(J)|\cdot |Z|.
+\]
+\end{lemma}
+
+\begin{proof}
+Define a base weight $\beta(u)=2^{D-f(u)}$ and a product weight on $V(G)\times V(J)$ by
+\[
+  w(u,y) = \begin{cases}
+    2\beta(u) & \text{if } u\in Z \text{ or } y=i,\\
+    \beta(u) & \text{otherwise.}
+  \end{cases}
+\]
+Value each configuration~$C$ by $\Phi(C)=\sum_{(u,y)} \phi(u,y;C)w(u,y)$, where $\phi(u,y;C)=\lfloor C(u,y)/2\rfloor$ when $u\in Z$ and $\phi(u,y;C)=C(u,y)$ otherwise. We verify that $\Phi$ is nonincreasing under every legal move $(u,y)\to(u',y')$:
+\begin{itemize}
+  \item Leaving a marked vertex removes~$1$ from $\phi(u,y)$ (loss $w(u,y)$) and adds at most~$1$ to $\phi(u',y')$ (gain at most $w(u',y')$). Since edges incident with~$Z$ are flat, $\beta(u')=\beta(u)$, and $w(u,y)=2\beta(u)\ge w(u',y')$.
+  \item Leaving an unmarked vertex removes~$2$ from $\phi(u,y)$ (loss $2w(u,y)$) and adds at most~$1$ to $\phi(u',y')$. If $u'\in Z$, then $\beta(u')=\beta(u)$ and $w(u',y')=2\beta(u)\le 2w(u,y)$; if $u'\notin Z$, then $f(u)\le f(u')+1$ gives $\beta(u')\le 2\beta(u)$ and $w(u',y')\le 2w(u,y)$ (preserving fiber~$i$ if $y=y'=i$).
+\end{itemize}
+Place $k\cdot 2^{D+1}-1$ pebbles at $(x,j)$ and~$1$ pebble at every $(z,y)\in Z\times V(J)$. Its total mass is $k\cdot 2^{D+1}-1+|V(J)|\cdot|Z|$, and its potential is $\Phi=k\cdot 2^{D+1}-1$ (the singletons at~$Z$ have zero floor-half). Reaching~$k$ pebbles at $(r,i)$ would require potential at least $k\cdot w(r,i)=k\cdot 2^{D+1}$, a contradiction.
+\end{proof}
+
+\begin{theorem}[Prices, scores, ordinary versus odd 2PP, and prisms]\label{thm:occupied}
+Let $D\ge 4$, $m=2^{D-3}$, $0\le l\le m$, and let $s$ be qualifying. Set $n=|V(H(s,l))|$, $a=\max(n,8m)$, and $b=\max(n,8m+l)$. Let $\sigma\colon\{1,\ldots,t\}\to\{0,1\}$ be any mask ($t\ge 0$). Then at the designated root~$v_0$ of $H(s,l)$ and $\mathrm{Ext}(s,l,\sigma)$ (and at $(v_0,0)$ on their Cartesian prisms):
+\begin{enumerate}
+  \item The exact rooted $1$-price is $a$ on $H(s,l)$ and $a+t$ on $\mathrm{Ext}(s,l,\sigma)$.
+  \item Over all configurations~$B$ failing two deliveries, the maxima of both $|B|+o(B)$ and $|B|+s(B)$ equal $2b$ on $H(s,l)$ and $2(b+t)$ on $\mathrm{Ext}(s,l,\sigma)$, and both maxima are attained simultaneously by a single configuration.
+  \item Rooted ordinary 2PP and rooted odd-2PP coincide and hold if and only if
+  \[
+    l=0 \quad\text{or}\quad n\ge 8m+l
+  \]
+  (on both $H(s,l)$ and $\mathrm{Ext}(s,l,\sigma)$, using the core order~$n$). In particular, on $\Lambda_D(s)$ this criterion is $2+S\ge 3m$, and on $\Lambda_D^{(u)}$ it is $u\ge m$ (i.e.\ $l=0$).
+  \item The exact rooted $1$-price of the Cartesian prism at $(v_0,0)$ is $2a$ on $H(s,l)\square K_2$ and $2(a+t)$ on $\mathrm{Ext}(s,l,\sigma)\square K_2$.
+  \item On $H(s^{\mathrm{std}},l)$ ($a=8m=2^D$, no extension vertices), for every $k\ge 0$ the exact rooted $k$-prices at $v_0$ and $(v_0,0)$ are $k\cdot 2^D$ and $k\cdot 2^{D+1}$, respectively.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof outline]
+For the upper score bound in~(2), run the upper-layer requirement recurrence starting at $R_0=2-B(v_0)$: across a layer holding $p_j$ pairs and $c_j$ odd sites, replace $R$ by $\max(R-p_j,2R-2p_j-c_j)$ (truncated at~$0$). Let $U_{\mathrm{occ}}$ be the sum of mass and support size on layers $0,\ldots,D-3$, and let $R$ be the final requirement. Tracking the two terms of the recurrence yields $U_{\mathrm{occ}}+2R\le 4+2S$, and whenever $R>m$ every step must take its doubling branch, yielding the tighter width-independent bound $U_{\mathrm{occ}}+2R\le 4m$.
+
+Let $B_{\mathrm{core}}$ and $B_{\mathrm{ext}}$ be the restrictions of~$B$ to the core $H(s,l)$ and to the $t$ extension vertices, respectively. Let $h$ be the number of middle pairs and $c$ the credit from pairs at extension vertices; set $u=R-h-c\ge 1$. Group each triple with at most one singleton into $m$ \emph{rows}, letting $O$ and $I$ denote total odd count and support size across these rows (including middles) and $P$ the pool of pairs on bottoms and apex. Any plan purchasing~$u$ activations costs at least $P+1$. Writing $e_i\in\{0,1\}$ for the presence of a singleton in row~$i$:
+\begin{itemize}
+  \item If $R\le m$, exclude the at most $h$ rows whose triple has a middle pair, leaving at least~$u$ rows. Selecting~$u$ of them gives $O+I+2P+2\le 8m+4l+2u$, bounding $|B_{\mathrm{core}}|+s(B_{\mathrm{core}})+2c\le 2n$.
+  \item If $R>m$ and $u\le m$, the standard one-activation bound yields $O+I+2P+2\le 12m+2u$, which with $U_{\mathrm{occ}}+2R\le 4m$ bounds $|B_{\mathrm{core}}|+s(B_{\mathrm{core}})+2c\le 16m$.
+  \item If $u>m$, activate every row once and $u-m$ rows twice, bounding each group's occupancy by $\min(|G_i|,\text{pairs}+\text{odds})$. This yields $O+I+2P+2\le 8m+2l+4u+h$; since $R\le 2m$, $|B_{\mathrm{core}}|+s(B_{\mathrm{core}})+2c\le 16m+2l$.
+\end{itemize}
+In all three cases $|B_{\mathrm{core}}|+s(B_{\mathrm{core}})+2c\le 2b$. Since each extension vertex contributes at most twice its pair count plus~$2$ to the support score, $|B_{\mathrm{ext}}|+s(B_{\mathrm{ext}})\le 2c+2t$; adding the two bounds cancels $2c$ and yields $|B|+s(B)\le 2(b+t)$ (and since $o(B)\le s(B)$, the same bound holds for $|B|+o(B)$). Lower bounds come from two purely odd witnesses: placing~$1$ pebble on every vertex of $H(s,l)$ gives $\lceil B\rceil=n$ and fails two deliveries (no move is legal from all-ones), yielding score $2n$, while the apex donor $B_0$ with $10m-1$ at~$v_x$ and~$1$ on every bottom site gives mass $13m+l-1$, odd count $3m+l+1$, and score $2(8m+l)$, failing two deliveries by~\cite{d}. Putting~$1$ on each extension vertex raises both scores by~$2t$ and preserves failure by the external restriction lemma: deleting one pebble from a play loses at most one delivered pebble, so any play on $\mathrm{Ext}(s,l,\sigma)$ delivering~$q$ restricts to a play on $H(s,l)$ delivering at least $q-\sum_r\lfloor B(w_r)/2\rfloor$, which equals~$q$ when every extension vertex holds~$1$ pebble.
+
+For~(1), the receiver dichotomy (Lemma~\ref{lem:dichotomy} in Section~\ref{sec:depth}) gives upper price~$a$ (plus~$t$ for extensions). Lower bounds match the order~$n(+t)$ and the dyadic bound $8m(+t)$ from Lemma~\ref{lem:pair-weight} (setting $Z=\{w_1,\ldots,w_t\}$ with height $f(w_r)=\sigma(r)$ and $k=1$ gives $2^{D+1}+2t$ on the prism; the single-graph dyadic potential gives $8m+t$ at~$v_0$). Part~(3) follows immediately by comparing $2b$ with $2a$ since $o(B)\le s(B)$ and both maxima are attained by the same configuration. Part~(4) combines the prism upper bound $2a(+2t)$---obtained via full PZL-2PP at the true price $p=a$ (resp.\ $a+t$) from Theorem~\ref{thm:width-exact}(1)--(2) (\texttt{Occupied.prism} and \texttt{Occupied.extended\_prism})---with Lemma~\ref{lem:pair-weight} and the order lower bound $2(n+t)$. Part~(5) follows from subadditivity and the dyadic potential.
+\end{proof}
+
+As a concrete illustration of how using the true rooted price $a$ matters, take $D=5$, $s=(4,4)$, and $l=2$. Then $m=4$, $S=8$, $n=30$, $a=32$, and $b=34$. At the unrefined budget $p(s)=34$ the zero-loss depth is~$0$, whereas at the actual rooted price $a=32$ the depth is~$2$, both rooted 2PP properties fail, and the prism price is~$64$. Keeping $s=(4,4)$ and setting $l=4$ (canonical) gives $n=a=34$ and $b=36$: here rooted 2PP fails even though the depth at the price~$34$ is~$0$.
+
+\subsection{Exact donor cutoff and arbitrary-donor PZL-2PP}
+
+For $q\ge 0$ and a subset $S_{\mathrm{bot}}$ of bottom vertices of size $b=|S_{\mathrm{bot}}|$, write $B(q,S_{\mathrm{bot}})$ for the donor configuration placing $2q+1$ pebbles at~$v_x$, $1$ at every bottom vertex, an additional~$1$ at each vertex of~$S_{\mathrm{bot}}$, and~$0$ elsewhere.
+
+\begin{theorem}[Sharp donor threshold and zero-loss monotonicity]\label{thm:donor-cutoff}
+Let $D\ge 4$, $m=2^{D-3}$, $0\le l\le m$, and let $s$ be qualifying.
+\begin{enumerate}
+  \item \emph{Zero-loss monotonicity.} On any finite graph~$G$, root~$r$, and receiver~$A$, if $B\le B'$ pointwise and $B$ wins the zero-loss game against~$A$ (i.e.\ $B\rightsquigarrow F$ with $A+\lfloor F/2\rfloor$ solving~$r$), then so does~$B'$.
+  \item \emph{Sharp donor cutoff.} If $q+b\ge 5m$, then $B(q,S_{\mathrm{bot}})$ delivers two pebbles to~$v_0$ in $H(s,l)$. Conversely, whenever $q\ge 2m$,
+  \[
+    \mathrm{Delivers}\bigl(H(s,l),B(q,S_{\mathrm{bot}}),v_0,2\bigr) \iff q+b\ge 5m.
+  \]
+  \item \emph{Restricted-donor PZL.} If $q\ge 3m+l$ and $|A|+q\ge 2+S+4m+l$ with $A(v_0)=0$, then $B(q,\emptyset)$ wins the zero-loss game against~$A$. Consequently, for every failing odd-2PP donor $B(q,S_{\mathrm{bot}})$ at parameter $p\ge\max(8m,p(s))$ (in particular on $\Lambda_D(s)$ at~$N$ and $\Lambda_D^{(u)}$ at~$2^D$), $B(q,S_{\mathrm{bot}})$ wins the zero-loss game against every complementary~$A$ with $A(v_0)=0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), simulate the winning zero-loss sequence from~$B$ on~$B'$ step by step, maintaining pointwise dominance $E\le E'$. For a zero-loss move $u\to v$ from~$E$ (where $E(u)\ge 2$ and $E(v)$ is odd), if $E'(v)$ is already strictly larger than $E(v)$, then $E'(v)\ge E(v)+1$ while $E'(u)\ge E(u)\ge E(u)-2$, so skipping the move keeps $E\le E'$. Otherwise $E'(v)=E(v)$ is odd, so the move $u\to v$ is also zero-loss from~$E'$ and preserves $E\le E'$. At the end we obtain $F'$ with $B'\rightsquigarrow F'$ and $F\le F'$, whence $\lfloor F/2\rfloor\le\lfloor F'/2\rfloor$ and $A+\lfloor F'/2\rfloor$ solves~$r$.
+
+For~(2), pair each singleton group with a distinct triple group. Fill each paired block's four bottom sites from~$v_x$ to heights $(2,2,2,3)$ at cost $5$ minus the number of already doubled sites; moving the third triple pair to the singleton gives~$4$ there, sending $2$ pairs to the triple middle and $2$ pebbles to the singleton middle, yielding $2$ pebbles at any chosen vertex of $U_{D-4}$. For each unpaired triple, fill to $(4,2,2)$ at cost $5$ minus its doubled sites, sending $2$ pebbles via its middle to the same chosen vertex of $U_{D-4}$. Thus $q+b\ge 5m$ places $2m=2^{D-2}$ pebbles at one vertex of~$U_{D-4}$, delivering~$2$ to~$v_0$. The converse for $q\ge 2m$ is the single-delivery bound of~\cite{d}.
+
+For~(3), run the upper-layer recurrence on~$A$ assuming failure, letting $h\in[1,m]$ be the additional middle pairs needed. Select $h$ triple groups and push from~$v_x$ to every odd bottom site of~$A$ and enough even sites to absorb~$2-w_i$ pairs per selected group (all landing on singleton donor piles). A failing result contradicts the activation lemma; applying~(1) extends the win from $B(q,\emptyset)$ to every $B(q,S_{\mathrm{bot}})$.
+\end{proof}
+
+We now pass from restricted donors $B(q,S_{\mathrm{bot}})$ to \emph{arbitrary} failing donors. For a configuration~$B$ with $\lceil B\rceil=p+\delta$ ($\delta\ge 1$), the initial paired-group argument (\texttt{Blocks.steps}) proved at most $2\delta$ zero-loss moves, and the extension argument (\texttt{Attach.general}) preserved this bound for every admissible supergraph~$J$ of $\mathrm{Ext}(s,l,\sigma)$. The parity-collision refinement below halves the step bound from $2\delta$ to~$\delta$, which is sharp.
+
+\begin{theorem}[Halved step bound and exact standard depth]\label{thm:parity}
+Let $D\ge 4$, $m=2^{D-3}$, $0\le l\le m$, and let $s$ be qualifying.
+\begin{enumerate}
+  \item \emph{Reusable zero-loss potential.} On any finite graph~$J$ with height function $f\colon V(J)\to\{0,\ldots,D\}$ satisfying $f(r)=0$, $f(x)=D$, and $f(u)\le f(v)+1$ for every edge $uv\in E(J)$, suppose $B$ is supported on $\{y : f(y)\ge D-1\}$, $B\rightsquigarrow_n F$, and $a e_x+\lfloor F/2\rfloor$ solves~$r$. Then
+  \begin{equation}\label{eq:zl-potential}
+    2^D + \left\lfloor\frac{B(x)}{2}\right\rfloor \le a + 2P(B) + n.
+  \end{equation}
+  \item \emph{General upper bound ($\le\delta$ steps).} For every admissible supergraph~$J$ of $\mathrm{Ext}(s,l,\sigma)$ (including $H(s,l)$ at $t=0$) and any $A,B$ satisfying~\eqref{eq:pzl-hyp} at root~$v_0$ and parameter $p=p(s)+t$ with $\delta=\lceil B\rceil-p\ge 1$, there exists $F$ with $B\rightsquigarrow_\delta F$ such that $A+\lfloor F/2\rfloor$ solves~$v_0$. In particular, $H(s,l)$ satisfies $\max(0,\,8m+l-p(s))$-step PZL-2PP at $(v_0,p(s))$ (with $0$ steps whenever $p(s)\ge 8m+l$, where no odd-2PP failure occurs; and $\mathrm{Ext}(s,l,\sigma)$ satisfies $l$-step PZL-2PP at $p(s)+t$ when $p(s)=2^D$).
+  \item \emph{Sharpness at $p(s)=2^D$.} Whenever $p(s)=2^D$,
+  \[
+    \mathrm{HasKStepPZL2PP}(H(s,l),v_0,2^D,k) \iff l \le k.
+  \]
+  In particular, for every standard truncation $\Lambda_D^{(u)}$ ($0\le u\le m$), the minimum zero-loss depth at $(v_0,2^D)$ is $2^{D-3}-u$, and for every independent extension $\mathrm{Ext}(s,l,\sigma)$ of a canonical profile ($l=m$) with $p(s)=2^D$, the minimum zero-loss depth at $(v_0,2^D+t)$ is exactly~$m$.
+  \item \emph{Unbounded connectivity.} For every $K\ge 0$, there exists $D\ge\max(4,K)$ and a true-twin-free, $K$-connected Class~0 graph $H=\Lambda_D(s)$ of order $N=2^D$ satisfying $\pi(H,r,1)=N$ for all~$r$, $\pi_k(H)=kN$ for all~$k$, Strong Target, failure of global odd and ordinary 2PP, maximum failed score $18\cdot 2^{D-3}$ at~$v_0$, full PZL-2PP at~$v_0$, exact zero-loss depth $N/8$ at~$v_0$, and exact rooted $k$-prices $k\cdot 2N$ on $H\square K_2$ at $(v_0,0)$ for all~$k\ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), zero-loss moves cannot populate an empty site, so $F$ remains supported on $\{y : f(y)\ge D-1\}$, while $P(F)=P(B)$ and $\lfloor B(x)/2\rfloor\le\lfloor F(x)/2\rfloor+n$ (each move removes at most one pair from~$x$). Weighting $ae_x+\lfloor F/2\rfloor$ by $w(y)=2^{D-f(y)}$ gives $w(x)=1$ and $w(y)\le 2$ for every other site in $\supp(F)$. Hence
+\[
+  2^D \le \sum_{y} (ae_x+\lfloor F/2\rfloor)(y)\,w(y)
+  \le a + \lfloor F(x)/2\rfloor + 2\sum_{y\ne x}\lfloor F(y)/2\rfloor
+  = a + 2P(F) - \lfloor F(x)/2\rfloor.
+\]
+Substituting $P(F)=P(B)$ and $\lfloor B(x)/2\rfloor\le\lfloor F(x)/2\rfloor+n$ yields~\eqref{eq:zl-potential}.
+
+For~(2), donor accounting in the paired-group framework gives at least $\delta$ \emph{good} rows (paired triples whose three bottom sites are all odd on~$B$) and at least $2\delta+1$ pairs in the bottom pool (including~$v_x$); moreover, if there are exactly~$\delta$ good rows, then $B(v_x)$ is odd. Select $\delta$ good rows and designate one outside odd destination (an unselected good triple if available, otherwise~$v_x$), forming $\delta+1$ labels. On the receiver $C=A+\lfloor F/2\rfloor$, each selected row has cost estimate $\gamma\le 8$, and $\gamma\le 7$ whenever its total receiver mass is \emph{odd}. Thus it suffices to flip the parity of every initially even selected row using at most~$\delta$ zero-loss moves (each move spends one donor pair at its source label and sends it to a distinct odd destination of another label, flipping both parities; the outside parity is unconstrained).
+
+Form the list of initially even selected rows, appending the outside label if needed to make its length~$k$ even. Then $k\le \delta+1$ and we hold at least $\delta+k$ tokens across $\delta+1$ labels. As long as $k\ge 2$, the pigeonhole principle gives a label with at least~$2$ tokens:
+\begin{itemize}
+  \item If that label is on the list, spend~$1$ token from it to hit another listed label, clearing~$2$ requests in~$1$ move (decreasing the token count by~$1$ and~$k$ by~$2$, leaving at least $\delta+(k-2)+1$ tokens; even discarding one unused token preserves the invariant with $\delta-1$ remaining moves).
+  \item If that label is not on the list, spend~$2$ tokens from it to hit two distinct listed labels, clearing~$2$ requests in~$2$ moves without changing its own parity.
+\end{itemize}
+If $k=\delta+1$, all labels start on the list, so the very first step uses~$1$ move; thereafter at most~$1$ move per cleared request is charged, totaling at most~$\delta$ moves. For extensions, zero-loss moves stay inside the core and external credits preserve both bounds.
+
+For~(3), when $p(s)=2^D=8m$, pair the losing apex donor $B_0=B(5m-1,\emptyset)$ (mass $13m+l-1$, odd count $3m+l+1$, $P(B_0)=5m-1$) with the complementary apex stack $A=(3m-l+1)e_{v_x}$. Then~\eqref{eq:zl-potential} with $a=3m-l+1$ and $\lfloor B_0(v_x)/2\rfloor=5m-1$ gives
+\[
+  8m + (5m-1) \le (3m-l+1) + 2(5m-1) + n,
+\]
+forcing $n\ge l$. For extensions, putting~$1$ pebble on each extension vertex prevents any extension vertex from participating in a zero-loss play (its neighbors remain empty or unfireable), and the external restriction lemma reduces directly back to~\eqref{eq:zl-potential}. Part~(4) applies~(3) to the family of Theorem~\ref{thm:wide-all}(3) together with Theorem~\ref{thm:occupied}(5).
+\end{proof}
+
+\section{Exact zero-loss depth for all upper widths and the even-depth spectrum}\label{sec:depth}
+
+Theorem~\ref{thm:parity} settled the exact zero-loss depth when $p(s)=2^D=8m$, leaving open the intermediate band $8m<N<9m$ for canonical graphs and more generally $8m<p<8m+l/2$ for $H(s,l)$. We now determine the exact minimum zero-loss depth for \emph{every} qualifying upper width and \emph{every} budget $p\ge a=\max(n,8m)$.
+
+\begin{lemma}[Local row inequality and receiver dichotomy]\label{lem:dichotomy}
+Let $D\ge 4$, $m=2^{D-3}$, $0\le l\le m$, and let $s$ be qualifying. For any board~$B$ on $H(s,l)$ and any group $j\in\{0,\dots,m+l-1\}$ with middle odd bit $w_j=B(\text{mid }j)\bmod 2\in\{0,1\}$ and bottom ceiling-half mass $t_j=\sum_{v\in G_j}\lceil B(v)/2\rceil$, define the general $k$-activation fee ($k\in\mathbb{Z}_{\ge 0}$) using truncated subtraction $x\mathbin{\dot{-}}y=\max(0,x-y)$ by
+\[
+  \mathrm{fee}_B(j,k) = (2k\mathbin{\dot{-}}w_j) + \bigl((2k\mathbin{\dot{-}}w_j)\mathbin{\dot{-}}t_j\bigr),
+\]
+and abbreviate $\mathrm{need}(w_j,t_j)=\mathrm{fee}_B(j,1)=(2-w_j)+((2-w_j)\mathbin{\dot{-}}t_j)$ and $\mathrm{twice}(w_j,t_j)=\mathrm{fee}_B(j,2)=(4-w_j)+((4-w_j)\mathbin{\dot{-}}t_j)$.
+\begin{enumerate}
+  \item \emph{Local donor row inequality.} For each row~$i$ of a configuration~$B$ (a triple group with parameters $(w,t)$, optionally paired with a singleton group of parameters $(v,u)$, indicated by $e_i\in\{0,1\}$), let $O_i$ be its total odd count (including middle vertices), let $L_i$ be the sum over its group(s) of $\min(|G_g|,\sum_{x\in G_g}\lfloor B(x)/2\rfloor)$, and let $F_i$ be the two-activation plan cost given by $F_i=\min\bigl(\mathrm{need}(w,t)+\mathrm{need}(v,u),\,\mathrm{twice}(w,t)\bigr)$ if row~$i$ is paired (the cheaper of activating both groups once or the triple group twice) and $F_i=\mathrm{twice}(w,t)$ if row~$i$ is unpaired. Then
+  \begin{equation}\label{eq:local-row}
+    O_i + L_i + 6(F_i+O_i) \le 52 + 6e_i.
+  \end{equation}
+  \item \emph{Transfer debit bound.} If $B\rightsquigarrow_\nu F$ and $C=A+\lfloor F/2\rfloor$, then
+  \begin{equation}\label{eq:debit}
+    P_{\mathrm{bot}}(B) \le 2P_{\mathrm{bot}}(C) + \sum_{i=1}^m L_i + 1 + \nu,
+  \end{equation}
+  where $P_{\mathrm{bot}}(\cdot)$ denotes the bottom-plus-apex pair count.
+  \item \emph{Receiver dichotomy.} For each row~$i$ of~$C$ (a triple group with middle odd bit $w\in\{0,1\}$, bottom ceiling-half mass~$t$, and bottom odd count~$o$, optionally paired with a singleton group of parameters $(v,u,b)$), define the \emph{cheap activation cost} $F_i^{\mathrm{cheap}}=\mathrm{need}(w,t)$ (unpaired) or $\min(\mathrm{need}(w,t),\mathrm{need}(v,u))$ (paired), define the row cost estimate $\gamma_i=O_i+2F_i^{\mathrm{cheap}}$, and call row~$i$ \emph{improved} if it is \emph{paired} and satisfies $\gamma_i\le 7$; write $\mathrm{imp}(C)$ for the number of improved paired rows. Suppose $C$ fails to solve~$v_0$ and obeys the \emph{activation-affordability hypothesis} at external pair credit $\mathrm{bank}\ge 0$: for every allocation $f\colon\{0,\dots,m+l-1\}\to\mathbb{Z}_{\ge 0}$ with $\mathrm{upperReq}(C)\le P_{\mathrm{mid}}(C)+\sum_j f_j+\mathrm{bank}$, one has $P_{\mathrm{bot}}(C)<\sum_j\mathrm{fee}_C(j,f_j)$. Then either
+  \[
+    |C|+2\,\mathrm{bank}+\mathrm{imp}(C)<n \quad\text{and}\quad |C|+2\,\mathrm{bank}+2P_{\mathrm{bot}}(C)+3 \le n+m+2(m-l),
+  \]
+  or $|C|+2\,\mathrm{bank}+\mathrm{imp}(C)<8m$. In particular, if $p\le |C|+2\,\mathrm{bank}+d$ for a budget $p=8m+q\ge\max(n,8m)$ ($q\ge 0$), then either
+  \[
+    2P_{\mathrm{bot}}(C) + 3 \le m + d + 2(m-l) \quad\text{or}\quad \mathrm{imp}(C) + q < d
+  \]
+  (with the $2(m-l)$ offset vanishing in the canonical case $l=m$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Inequality~\eqref{eq:local-row} is verified by finite integer arithmetic over the middle odd bits and group parities/pair counts using the two specified plans defining~$F_i$ (note that a clean paired row with $F_i+O_i=9$ has no bottom pairs and at most four odd sites, while $F_i+O_i\le 8$ gives $O_i+L_i\le 10$ plus the singleton slack). For~\eqref{eq:debit}, across a $\nu$-step zero-loss play, the sum of per-vertex pair debits $\mathrm{debit}(v)=\lfloor B(v)/2\rfloor\mathbin{\dot{-}}\lfloor F(v)/2\rfloor$ over bottom and apex sites is at most~$\nu$ (each move debits at most one pair at its source). At each site~$v$, since $C(v)\ge\lfloor F(v)/2\rfloor$ gives $\lfloor F(v)/2\rfloor\le 2\lfloor C(v)/2\rfloor+1$, we have $\lfloor B(v)/2\rfloor\le 2\lfloor C(v)/2\rfloor+\mathrm{debit}(v)+1$. Summing over $v\in G_g$ yields $\sum_{v\in G_g}\lfloor B(v)/2\rfloor\le 2\sum_{v\in G_g}\lfloor C(v)/2\rfloor+\sum_{v\in G_g}\mathrm{debit}(v)+|G_g|$ (\texttt{Width.group\_pool}); combining with the trivial upper bound $\sum_{v\in G_g}\lfloor B(v)/2\rfloor\le 2\sum_{v\in G_g}\lfloor C(v)/2\rfloor+\sum_{v\in G_g}\mathrm{debit}(v)+\sum_{v\in G_g}\lfloor B(v)/2\rfloor$ bounds each group's extra term by $\min(|G_g|,\sum_{v\in G_g}\lfloor B(v)/2\rfloor)$ (summing to $L_i$ on row~$i$), while the apex contributes at most~$+1$ via $\lfloor B(v_x)/2\rfloor\le 2\lfloor C(v_x)/2\rfloor+\mathrm{debit}(v_x)+1$.
+
+For~(3), let $u=\mathrm{upperReq}(C)-(P_{\mathrm{mid}}(C)+\mathrm{bank})$ be the remaining upper requirement (which is positive by the affordability hypothesis at $f\equiv 0$ and satisfies $u\le m$). If $2u\le m$, test two disjoint sets of~$u$ rows using their cheap activation plans; by affordability each set costs strictly more than $P_{\mathrm{bot}}(C)$, while the remaining $m-2u$ rows contribute at least~$1$ each, yielding $2P_{\mathrm{bot}}(C)+2+m\le \sum_i F_i^{\mathrm{cheap}}+2u$. Combining this with the upper-layer telescoping bound, the per-row bounds $\sum_i(O_i+2F_i^{\mathrm{cheap}}+\mathrm{imp}_i)\le 8m$ and $\sum_i(O_i+F_i^{\mathrm{cheap}}+\mathrm{imp}_i)\le 5m+2l$, and the order formula $n=2+S+4m+2l$ yields the first alternative. If $2u>m$, every step of the upper requirement recurrence uses its doubling term, eliminating the width slack and forcing the second alternative. Substituting $p=8m+q\ge n$ and $p\le |C|+2\,\mathrm{bank}+d$ yields the budget specialization immediately.
+\end{proof}
+
+\begin{theorem}[Exact zero-loss depth for all upper widths]\label{thm:width-exact}
+Let $D\ge 4$, $m=2^{D-3}$, $0\le l\le m$, and let $s$ be qualifying. Set $n=|V(H(s,l))|$, $a=\max(n,8m)$, and write truncated subtraction $x\mathbin{\dot{-}}y=\max(0,x-y)$.
+\begin{enumerate}
+  \item For every integer $p\ge a$ and every $k\ge 0$,
+  \[
+    \mathrm{HasKStepPZL2PP}(H(s,l),v_0,p,k) \iff l \mathbin{\dot{-}} 2(p-8m) \le k.
+  \]
+  In particular, at the true rooted price~$a$, the exact minimum zero-loss depth is $l\mathbin{\dot{-}} 2(n\mathbin{\dot{-}}8m)$.
+  \item For every $t\ge 0$, every mask $\sigma\colon\{1,\ldots,t\}\to\{0,1\}$, every $p\ge a$, and every $k\ge 0$,
+  \[
+    \mathrm{HasKStepPZL2PP}(\mathrm{Ext}(s,l,\sigma),v_0,p+t,k) \iff l \mathbin{\dot{-}} 2(p-8m) \le k.
+  \]
+  Moreover, for any admissible supergraph~$J$ of $\mathrm{Ext}(s,l,\sigma)$, the upper bound holds at budget $p(s)+t$ with $l\mathbin{\dot{-}} 2(p(s)-8m)$ moves.
+  \item For every canonical graph $\Lambda_D(s)$ of order~$N$, the exact minimum zero-loss depth at $(v_0,N)$ (and uniformly across all roots, by Theorem~\ref{thm:all-sites}) is
+  \[
+    17m \mathbin{\dot{-}} 2N = m \mathbin{\dot{-}} 2(N-8m).
+  \]
+  In particular, whenever $17m\le 2N<18m$, the graph $\Lambda_D(s)$ has \emph{zero-loss depth~$0$} even though it fails both ordinary and odd 2PP at~$v_0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Write $q=p-8m\ge 0$. For the upper bound, treat the base graph $H(s,l)$ (with $t=0$) and any admissible supergraph~$J$ of an extension $\mathrm{Ext}(s,l,\sigma)$ by $t$ vertices uniformly: take $A,B$ satisfying~\eqref{eq:pzl-hyp} at budget $p+t$, and set $d=\lceil B\rceil-(p+t)\ge 1$ and $E=q+d\ge 1$. Project $(A,B)$ onto the core $H(s,l)$ as $(A_{\mathrm{core}},B_{\mathrm{core}})$ with external pair credit $\mathrm{bank}_B=P_{\mathrm{ext}}(B)$ (zero when $t=0$). Since $\lceil B\rceil\le\lceil B_{\mathrm{core}}\rceil+\mathrm{bank}_B+t$, we have $p+d\le\lceil B_{\mathrm{core}}\rceil+\mathrm{bank}_B$, so $\lceil B_{\mathrm{core}}\rceil+\mathrm{bank}_B\ge 8m+E$ and strictly exceeds~$n$.
+
+On the core donor $B_{\mathrm{core}}$, failing two deliveries implies the two-delivery activation-affordability hypothesis at credit $\mathrm{bank}_B$ and forces $u=\mathrm{req}_2(B_{\mathrm{core}})-(P_{\mathrm{mid}}(B_{\mathrm{core}})+\mathrm{bank}_B)$ to satisfy $m+E\le u\le 2m$ together with the sparse score bound $6m+u+E\le P_{\mathrm{bot}}(B_{\mathrm{core}})+\sum_i O_i+(B_{\mathrm{core}}(v_x)\bmod 2)$. In particular, $B_{\mathrm{core}}$ has at least~$E$ bonus rows (with $E\le l$), at least $2E+1$ bottom pairs, and if it has \emph{exactly}~$E$ bonus rows then $B_{\mathrm{core}}(v_x)$ is odd. Moreover, choosing an activation plan that activates $u-m$ rows twice (each at fee~$F_i$) and the remaining $2m-u$ rows once (each at fee at most $F_i-1$) gives total fee at most $\sum_i F_i-(2m-u)$; since affordability forces $P_{\mathrm{bot}}(B_{\mathrm{core}})+1\le\sum_j\mathrm{fee}(j,f_j)$, we obtain $P_{\mathrm{bot}}(B_{\mathrm{core}})+1+(2m-u)\le\sum_i F_i$. Summing~\eqref{eq:local-row} over all~$m$ rows ($l$ of which have $e_i=1$) gives $7\sum_i O_i+6\sum_i F_i+\sum_i L_i\le 52m+6l$. Taking $6$ times $P_{\mathrm{bot}}(B_{\mathrm{core}})+1+2m-u\le\sum_i F_i$ plus $7$ times $6m+u+E\le P_{\mathrm{bot}}(B_{\mathrm{core}})+1+\sum_i O_i$, canceling $6(P_{\mathrm{bot}}(B_{\mathrm{core}})+1)$, and using $m+E\le u$ yields
+\[
+  3m + 8E + \sum_{i=1}^m L_i \le P_{\mathrm{bot}}(B_{\mathrm{core}}) + 1 + 6l.
+\]
+
+Now set $k=\min(d,l\mathbin{\dot{-}}2q)\le E$ and apply the parity-collision schedule of Theorem~\ref{thm:parity} on $(A_{\mathrm{core}},B_{\mathrm{core}})$ to obtain $F_{\mathrm{core}}$ with $B_{\mathrm{core}}\rightsquigarrow_\nu F_{\mathrm{core}}$, $\nu\le k$, and $\mathrm{imp}(C_{\mathrm{core}})\ge k$ on $C_{\mathrm{core}}=A_{\mathrm{core}}+\lfloor F_{\mathrm{core}}/2\rfloor$. Lifting this zero-loss play to~$J$ leaves external sites untouched and produces $C=A+\lfloor F/2\rfloor$ with $|C|+d=p+t$ and external pair credit $\mathrm{bank}_C=P_{\mathrm{ext}}(C)$ satisfying $|C|\le |C_{\mathrm{core}}|+2\,\mathrm{bank}_C+t$, hence $p\le |C_{\mathrm{core}}|+2\,\mathrm{bank}_C+d$.
+
+Assume for contradiction that $C$ fails to solve~$v_0$. Then $C_{\mathrm{core}}$ fails to solve~$v_0$ and satisfies the activation-affordability hypothesis at credit $\mathrm{bank}_C$. Notice $d\le k+q$ (whether $k=d$ or $k=l\mathbin{\dot{-}}2q$), so $\mathrm{imp}(C_{\mathrm{core}})+q\ge k+q\ge d$ rules out the second alternative of Lemma~\ref{lem:dichotomy}(3). Hence the first alternative holds:
+\[
+  |C_{\mathrm{core}}|+2\,\mathrm{bank}_C+\mathrm{imp}(C_{\mathrm{core}})<n
+  \qquad\text{and}\qquad
+  2P_{\mathrm{bot}}(C_{\mathrm{core}})+3 \le m + d + 2(m-l).
+\]
+The first inequality forces $\mathrm{imp}(C_{\mathrm{core}})<d$ (since $n\le p\le |C_{\mathrm{core}}|+2\,\mathrm{bank}_C+d$), so $k<d$, whence $k=l\mathbin{\dot{-}}2q$ and $2E=2(q+d)>l+d$. Combining $3m+8E+\sum_i L_i\le P_{\mathrm{bot}}(B_{\mathrm{core}})+1+6l$ with the transfer debit bound~\eqref{eq:debit} gives $3m+8E\le 2P_{\mathrm{bot}}(C_{\mathrm{core}})+2+6l+\nu$. Substituting $2P_{\mathrm{bot}}(C_{\mathrm{core}})+3\le 3m+d-2l$ and $\nu\le k\le d$ yields
+\[
+  8E \le 4l + 2d - 1,
+\]
+contradicting $2E>l+d$. Thus $C$ solves~$v_0$.
+
+For the lower bound, if $2q<l$, pair the losing apex donor $B_0=B(5m-1,\emptyset)$ with the complementary apex stack $A=(3m-l+1+2q)e_{v_x}$. Then $|A|+|B_0|=2(8m+q)=2p$ and $\lceil B_0\rceil=8m+l>p$. Applying~\eqref{eq:zl-potential} to any $\nu$-step zero-loss play gives
+\[
+  8m + (5m-1) \le (3m-l+1+2q) + 2(5m-1) + \nu,
+\]
+forcing $\nu\ge l-2q$. For extensions, filling each added vertex with~$1$ pebble on both boards preserves failure and prevents any move involving the added vertices, reducing to~\eqref{eq:zl-potential} as in Theorem~\ref{thm:parity}. Part~(3) sets $l=m$ and $p=N$.
+\end{proof}
+
+Figure~\ref{fig:phase} displays the resulting three-regime phase diagram for canonical layered graphs $\Lambda_D(s)$ as the normalized order $N/m$ varies from~$8$ upward.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=6.8cm,y=2.6cm,font=\small,>=Latex]
+  % Shaded zero-depth failure window
+  \fill[shade] (0.5,0) rectangle (1.0,1.18);
+  % Axes
+  \draw[->,thick] (0,0) -- (1.62,0) node[right] {$N/m$};
+  \draw[->,thick] (0,0) -- (0,1.25) node[above] {depth $/ m$};
+  % Ticks
+  \foreach \x/\lab in {0/$8$,0.5/$8.5$,1.0/$9$,1.5/$9.5$}{
+    \draw[thick] (\x,0.03) -- (\x,-0.03) node[below=2pt] {\lab};
+  }
+  \foreach \y/\lab in {0/$0$,0.5/$0.5$,1.0/$1$}{
+    \draw[thick] (0.015,\y) -- (-0.015,\y) node[left=2pt] {\lab};
+  }
+  % Vertical regime separators
+  \draw[dashed,accent] (0.5,0) -- (0.5,1.18);
+  \draw[dashed,teal] (1.0,0) -- (1.0,1.18);
+  % Exact depth curve
+  \draw[very thick,teal] (0,1.0) -- (0.5,0.0) -- (1.58,0.0);
+  \fill[teal] (0,1.0) circle (2.2pt);
+  \fill[accent] (0.5,0.0) circle (2.2pt);
+  \fill[teal] (1.0,0.0) circle (2.2pt);
+  % Regime labels
+  \node[font=\footnotesize,align=center,teal] at (0.29,0.92) {depth $>0$\\odd-2PP fails};
+  \node[font=\footnotesize,align=center,accent] at (0.75,0.58) {zero-depth\\odd-2PP failure\\window\\($17m\le 2N<18m$)};
+  \node[font=\footnotesize,align=center,teal] at (1.30,0.58) {odd-2PP holds\\everywhere\\($N\ge 9m$)};
+  \node[font=\footnotesize,below left,teal,inner sep=1.5pt] at (0.26,0.44) {$17-2N/m$};
+\end{tikzpicture}
+\caption{Exact uniform zero-loss depth $m\mathbin{\dot{-}}2(N-8m)=17m\mathbin{\dot{-}}2N$ for canonical layered graphs $\Lambda_D(s)$ of order~$N$. Standard widths sit at $N/m=8$ with depth~$m$. The shaded region $8.5\le N/m<9$ separates zero-step PZL-2PP from odd-2PP: every failing donor already succeeds after halving with zero moves.}
+\label{fig:phase}
+\end{figure}
+
+\begin{theorem}[Arbitrary even depth at arbitrary connectivity]\label{thm:spectrum}
+For every pair of integers $K\ge 0$ and $b\ge 0$, there exist a finite connected true-twin-free $K$-vertex-connected Class~0 graph~$J$ and a root $r\in V(J)$ such that:
+\begin{enumerate}
+  \item $\pi(J,x,1)=|V(J)|$ for every $x\in V(J)$, and $\pi_1(J)=|V(J)|$.
+  \item For every $k\ge 0$, $\mathrm{HasKStepPZL2PP}(J,r,|V(J)|,k)\iff 2b\le k$.
+  \item The prism $J\square K_2$ has exact rooted $1$-price $2|V(J)|$ at $(r,0)$.
+  \item $J$ fails both global odd-2PP and global ordinary 2PP, and there exists a configuration~$B$ failing two deliveries to~$r$ that simultaneously attains the maximum failed odd and support scores, with
+  \[
+    17\bigl(|B|+o(B)\bigr) = 17\bigl(|B|+s(B)\bigr) = 36\bigl(|V(J)|+b\bigr).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Apply Theorem~\ref{thm:wide-all}(3) with connectivity parameter $K+4b$ to obtain a tight canonical profile $s_0$ at some $D\ge 4$ with $2+S(s_0)=2m$ ($m=2^{D-3}=2\cdot 2^{D-4}$), every width at least $K+4b$, and $2m\ge K+4b$. Set $q=2^{D-4}-b\ge 0$, and form~$s$ by increasing the first upper width by~$q$. Clearly $s$ remains qualifying and still satisfies all width lower bounds for $K$-connectivity. Its order is $N=8m+q$, so $17m-2N=m-2q=2b$. Applying Theorems~\ref{thm:wide-all}, \ref{thm:occupied}, and~\ref{thm:width-exact} yields~(1)--(3) and the maximum failed odd and support score $2\max(N,9m)=18m$. Since $2N=16m+2q=17m-2b$, we have $17m=2(N+b)$, and hence $17\cdot 18m=36(N+b)$.
+\end{proof}
+
+In particular, setting $b=0$ in Theorem~\ref{thm:spectrum} shows that zero-step PZL-2PP does not imply odd-2PP (or ordinary 2PP) even at arbitrarily high vertex connectivity among true-twin-free Class~0 graphs.
+
+\paragraph{Remark on linear stacked prices.}
+Recall from Theorem~\ref{thm:wide-all}(2)--(3) that for tight canonical profiles ($2+S=2m$), the stacked global prices are exactly linear, $\pi_k(H)=k\pi_1(H)$ for all $k\ge 0$, and every demand satisfies the Strong Target bound, yet both ordinary and odd 2PP fail sharply. Thus neither exact linearity of stacked prices nor Strong Target implies two-pebbling.
+
+\section{Four missing neighbors suffice for rooted odd two-pebbling}\label{sec:four-far}
+
+We conclude with a sharp threshold outside the layered family. For a graph~$G$ and root~$r$, write $F=V(G)\setminus N[r]$ for the set of nonneighbors of~$r$ distinct from~$r$, call neighbors of~$r$ \emph{gates}, and call a vertex of~$F$ adjacent to a gate a \emph{boundary} vertex. Call a pile with at least~$2$ pebbles \emph{active}.
+
+\begin{theorem}[Four missing neighbors]\label{thm:four-far}
+Let $G$ be a finite connected simple graph and $r\in V(G)$. If $|V(G)\setminus N[r]|\le 4$, then $r$ satisfies rooted odd-2PP (at its rooted price $\pi(G,r,1)$). Consequently, if $\Delta(\bar G)\le 4$, then $G$ satisfies rooted odd-2PP at every root and global odd-2PP.
+\end{theorem}
+
+The bound~$4$ is sharp: in~\cite{d}, an $8$-vertex connected graph with $13$ edges and root~$1$ having neighborhood $\{0,2\}$ (so $|V\setminus N[1]|=5$) admits a configuration of mass~$13$ and odd count~$5$ ($9$ at vertex~$4$ and~$1$ at each of $3,5,6,7$) whose score $18$ exceeds $2\pi(G,1,1)=16$ yet fails to deliver two pebbles to~$1$.
+
+\begin{lemma}[Minimum-mass odd-2PP failure]\label{lem:far-core}
+Let $G$ be any finite connected simple graph, $r\in V(G)$, and let $B$ be a minimum-mass configuration failing two deliveries to~$r$ with $\lceil B\rceil\ge \pi(G,r,1)+1$. Then:
+\begin{enumerate}
+  \item Every positive pile of~$B$ is odd, and every neighbor of an active pile is occupied.
+  \item $B(r)=0$, every gate holds at most~$1$ pebble, and every active pile lies in~$F$ off the boundary.
+  \item Writing $g$ for the number of occupied gates, $s$ for the number of occupied vertices of~$F$, and $P=P(B)$, we have $g+s+P\ge\pi(G,r,1)+1$ and $|B|=g+s+2P$.
+  \item Any subboard $A\le B$ solving~$r$ has mass $|A|\ge P+2$; in particular, $P\ge 3$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Subtracting~$1$ from a positive even pile, or pushing one pair from an active pile to an empty neighbor, strictly reduces mass while preserving $\lceil B\rceil$ and failure of two deliveries, proving~(1). Properties~(2) and~(3) follow directly from the odd-2PP failure structure in~\cite{d} together with~(1) and the identity $|B|=g+s+2P$ (since every positive pile is odd). For~(4), if a subboard $A\le B$ of mass $|A|\le P+1$ solved~$r$, then the complementary board $B-A$ would have mass $|B|-|A|\ge g+s+P-1\ge\pi(G,r,1)$, delivering a second pebble to~$r$ and contradicting failure. In particular, if $P\le 2$, then since $|B|+s(B)\ge |B|+o(B)=2\lceil B\rceil\ge 2\pi(G,r,1)+2$, the vertex-split routing lemma (\texttt{Prepub.root\_routing}, which delivers two pebbles to~$r$ on any connected graph whenever $|B|+s(B)\ge 2\pi(G,r,1)+1$ and $P(B)\le 2$---here $B(r)=0$ and $s(B)\le |V|-1\le \pi(G,r,1)-1$ immediately force $P=2$, $|V|=\pi(G,r,1)$, and every non-root vertex occupied, so two disjoint occupied paths route both pairs to~$r$) yields two deliveries directly, contradicting failure. Hence $P\ge 3$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:four-far}]
+Suppose $B$ is a minimum-mass odd-2PP failure at~$r$ with $|F|\le 4$. We bound $\pi(G,r,1)$ from below using \emph{separate gate potentials}: stop any play at the first instant a pair lands on a gate. Before that instant only vertices of~$F$ can fire. Fix a potential first gate~$v$, assign it a positive linear weight $w(v)$, assign~$0$ to all other gates, and assign each vertex $u\in F$ a positive weight $w(u)$ together with either a \emph{linear} charge $w(u)n$ or a \emph{rounded} charge $2w(u)\lfloor n/2\rfloor$ for a pile of size~$n$. Define the \emph{incoming rate}
+\[
+  \operatorname{rate}(y) = \begin{cases} w(y) & \text{if } y \text{ is linear},\\ 2w(y) & \text{if } y \text{ is rounded}. \end{cases}
+\]
+Because removing two pebbles from~$x$ drops its energy by exactly $2w(x)$ (whether linear or rounded) while adding one pebble to~$y$ increases its energy by at most $\operatorname{rate}(y)$, requiring $\operatorname{rate}(y)\le 2w(x)$ on every edge $xy$ with $x\in F$ guarantees that total energy is nonincreasing under all legal moves before a gate fires; if initial energy is strictly below $2w(v)$, no pair can ever reach~$v$.
+
+\emph{Step 1: $P+s\ge 9$ and equality structure.}
+Let $x\in F$ be active (which exists since $P\ge 3$). Note first that no neighbor $y\in F$ of~$x$ touches an occupied gate~$g$: otherwise $2e_x+e_y+e_g$ solves~$r$ at cost $4<5\le P+2$ (as $B(y)\ge 1$ by Lemma~\ref{lem:far-core}(1)). Keep the $g$ gate singletons and put~$7$ pebbles at~$x$ (mass $g+7$). Assign linear weights: $1$ to~$x$, $2$ to neighbors of~$x$ in~$F$, $4$ elsewhere in~$F$, and at a candidate gate~$v$ assign linear weight~$4$ if $v$ is empty (threshold~$8$, initial energy $7<8$) or linear weight~$8$ if $v$ is occupied (threshold~$16$, initial energy $7+8=15<16$; every $u\in F$ adjacent to an occupied gate~$v$ is nonadjacent to~$x$ by the exclusion above, so $w(u)=4$ and $\operatorname{rate}(v)=8\le 2w(u)$). Thus this board cannot solve~$r$, so $\pi(G,r,1)\ge g+8$, forcing $P+s\ge 9$ and (since $s\le 4$) $P\ge 5$.
+
+If $P+s=9$, the $7$-stack cannot absorb one extra singleton at any $y\in F\setminus\{x\}$ without enabling a solution. Using rounded weights on~$y$ yields three consequences:
+\begin{enumerate}
+  \item[(a)] Only~$x$ is active.
+  \item[(b)] No occupied vertex $y\in F$ touches an occupied gate~$g$. Indeed, $y$ cannot be adjacent to~$x$ (above) nor at distance~$2$ from~$x$ via a common neighbor~$u$ (every neighbor $u$ of~$x$ lies in~$F$ by Lemma~\ref{lem:far-core}(2) and is occupied by Lemma~\ref{lem:far-core}(1), so $2e_x+e_u+e_y+e_g$ would solve~$r$ at cost $5<7\le P+2$ since $P\ge 5$). Hence $\operatorname{dist}(x,y)\ge 3$; putting $7$ at~$x$, $1$ at~$y$, and all $g$ gate singletons (mass $g+8$) with linear weights $1$ at~$x$, $2$ at $N(x)\cap F$, $4$ on $F\setminus(\{x,y\}\cup N(x))$, rounded weight~$4$ at~$y$ (incoming rate $8\le 2\cdot 4$ from non-neighbors of~$x$, initial energy~$0$), and linear weight~$4$ (empty) or~$8$ (occupied) at candidate gate~$v$ gives initial energy $7<8$ or $15<16$, forcing $\pi(G,r,1)\ge g+9$ and contradicting $P+s=9$.
+  \item[(c)] Every other occupied vertex $y\in F$ is adjacent to~$x$ and either lies on the boundary or has a neighbor touching an occupied gate. Otherwise, adding~$1$ pebble at~$y$ to the $7$-stack (mass $g+8$) and assigning linear~$1$ at~$x$, rounded~$1$ (if $y\sim x$) or rounded~$2$ (if $y\not\sim x$) at~$y$, linear~$4$ to vertices of $F\setminus\{x,y\}$ touching an occupied gate and linear~$2$ to remaining vertices of $F\setminus\{x,y\}$, and linear~$4$ (empty) or~$8$ (occupied) at~$v$ satisfies $\operatorname{rate}\le 2w$ everywhere with initial energy $7<8$ or $15<16$, contradicting $P+s=9$.
+\end{enumerate}
+
+\emph{Step 2: Excluding $P=5$.}
+If $P=5$, then $s=4$, so all four vertices of~$F$ are occupied; the three vertices other than~$x$ are all adjacent to~$x$ and lie on the boundary. If two of them share a gate~$v$, two pairs from~$x$ through their singletons place~$2$ pebbles on~$v$ (reaching~$r$ with one delivery), and the remaining three pairs through the third singleton place~$2$ pebbles on another (or the same) gate, solving twice. If their exits are pairwise disjoint, keep the $g$ gate singletons, place~$1$ pebble at every vertex of~$F$, and add~$4$ at~$x$ (total mass $g+8$). For any gate~$v$ adjacent to a unique vertex $y\in F$, assign $y$ linear weight~$2$, every other vertex of~$F$ rounded weight~$1$ (rate $2\le 2\cdot 1$), and $v$ linear weight~$4$ (requiring energy~$8$ to place a pair on~$v$). Since $x$ holds~$5$ pebbles (rounded energy $2\lfloor 5/2\rfloor=4$), $y$ holds~$1$ (linear energy~$2$), and all other vertices of~$F$ hold~$1$ (rounded energy~$0$), the initial energy is $4+2=6<8$; untouched gates cannot receive a first pair. Hence $\pi(G,r,1)\ge g+9$, contradicting $P+s=9$. Thus $P\ge 6$.
+
+\emph{Step 3: Excluding $P+s<17$.}
+First record the general $15$-stack test: given an active $x\in F$ and a subboard~$L$ of occupied gates missing $j\in\{0,1\}$ gate singletons (mass $g-j+15$ after adding $15e_x$), if no neighbor of~$x$ lies on the boundary and no vertex at distance~$2$ from~$x$ touches a gate of~$L$, then assigning linear weights $1$ to~$x$, $2$ to $N(x)\cap F$, $8$ to vertices of $F\setminus(\{x\}\cup N(x))$ touching a gate of~$L$, $4$ elsewhere in~$F$, and linear weight~$8$ (empty in~$L$, threshold~$16$, energy $15<16$) or~$16$ (occupied in~$L$, threshold~$32$, energy $15+16=31<32$, with every adjacent $u\in F$ having $w(u)=8$ and $16\le 2w(u)$) to candidate gate~$v$ proves $\pi(G,r,1)\ge g-j+16$, hence $P+s+j\ge 17$.
+
+Now choose a maximum pile~$x$; it holds at least~$2$ pairs. First, if every pile had at most~$2$ pairs, then since $|F|\le 4$, $P\ge 6$, and a boundary vertex~$z$ exists with~$0$ pairs, the other three sites of~$F$ each hold~$2$ pairs (giving $P=6$) and each must be adjacent to~$z$ (otherwise the $15$-stack test at $j=0$ applies to one of them, forcing $P+s\ge 17$). Since $z$ borders an active site, $B(z)\ge 1$. Picking two distinct active sites $x,y\in F\setminus\{z\}$, pooling three pairs ($4e_x+2e_y+e_z$, mass~$7$) into the common occupied boundary vertex~$z$ yields $4$ pebbles at~$z$, which send $2$ to a gate and $1$ to~$r$ at cost $7<8\le P+2$, a contradiction.
+
+Thus $x$ holds at least~$3$ pairs ($B(x)\ge 6$). No neighbor $y$ of~$x$ lies on the boundary (else $6e_x+e_y$ solves~$r$ at cost~$7$, forcing $P+2\le 7$ and contradicting $P\ge 6$). Suppose some vertex~$z$ at distance~$2$ from~$x$ ($x\sim y\sim z$) touches an occupied gate~$g$. Then $B(z)=0$ by the cost-$5$ route $2e_x+e_y+e_z+e_g$, while the subboard $6e_x+e_y+e_g$ (mass~$8$: $6$ at~$x$ sends $3$ to~$y$, combining with $e_y$ to send $2$ to~$z$, then $1$ to occupied gate~$g$ and~$1$ to~$r$) forces $P+2\le 8$, hence $P=6$ and $s=3$ (so $P+s=9$). By Step~1(a) and~(c), all~$6$ pairs sit at~$x$ ($B(x)\ge 12$) and the fourth vertex $u\in F$ is adjacent to both $x$ and~$z$ with $B(u)\ge 1$. Two distinct occupied exits $g\ne v$ from~$z$ would allow two disjoint deliveries via $6e_x+e_y+e_g$ and $6e_x+e_u+e_v$; with only one occupied exit~$g$, deleting its singleton ($j=1$) and applying the $15$-stack test yields $P+s+1\ge 17$, contradicting $P+s=9$.
+
+Therefore no neighbor of~$x$ is on the boundary and no vertex at distance~$2$ from~$x$ touches an occupied gate. Applying the $15$-stack test at $j=0$ yields $P+s\ge 17$ and $P\ge 13$.
+
+\emph{Step 4: Chain reduction and completion.}
+Along any path $x,y,z$ in~$F$ with $z$ on the boundary, $y$ holds at most~$2$ pairs (else $6e_y+e_z$ or $6e_y$ fails against $P\ge 13$). If $B(z)=0$, then $s\le 3$ so $P\ge 14$, and $y$ has an empty neighbor so $B(y)=1$, forcing $x$ (by maximality) to hold at least~$7$ pairs; then $14e_x+e_y$ sends~$7$ to~$y$, $4$ to~$z$, $2$ to a gate, and~$1$ to~$r$, solving at cost $15<16\le P+2$. If $B(z)\ge 1$, then $x$ holds at least~$5$ pairs, and $10e_x+e_y+e_z$ solves~$r$ at cost $12<15\le P+2$.
+
+Connectivity and $|F|\le 4$ therefore force $F$ to be a $4$-vertex chain $x,y,z,t$ with $t$ the unique boundary vertex. Sweeping along the chain yields
+\[
+  B(t) + \left\lfloor\frac{B(z) + \lfloor(B(y)+\lfloor B(x)/2\rfloor)/2\rfloor}{2}\right\rfloor
+\]
+pebbles at~$t$; in particular, $4k+1\le P+s$ guarantees at least~$k$ pebbles at~$t$.
+\begin{itemize}
+  \item If $t$ has at least two occupied exits, $P+s\ge 17$ supplies~$4$ pebbles at~$t$; spending~$2$ pebbles at~$t$ per exit sends~$1$ pebble into each of two occupied exits (forming a pair on each), delivering two pebbles to~$r$.
+  \item If $t$ has exactly one occupied exit~$v$, delete $v$'s singleton ($j=1$) and test a $31$-stack at~$x$ with linear weights $(1,2,4,8)$ along $(x,y,z,t)$ and linear weight~$16$ at empty candidate gates (occupied remaining gates have no neighbor in~$F$). Initial energy $31<32$ yields $\pi(G,r,1)\ge g+31$, so $P+s+1\ge 33$, i.e.\ $P+s\ge 32\ge 4\cdot 6+1$, supplying~$6$ pebbles at~$t$. Sending~$6$ pebbles from~$t$ into~$v$ places~$4$ pebbles on~$v$, delivering two pebbles to~$r$.
+  \item If $t$ has no occupied exit, keep all gate singletons in the $31$-stack test to get $P+s\ge 33=4\cdot 8+1$, supplying~$8$ pebbles at~$t$; sending all~$8$ into any gate delivers two pebbles to~$r$.
+\end{itemize}
+Every case yields a contradiction. The global and all-root corollary for $\Delta(\bar G)\le 4$ follows immediately from $\pi(G,r,1)\le\pi(G)$.
+\end{proof}
+
+\section{Limitations and open boundaries}\label{sec:limits}
+
+We record the precise scope boundaries of the theorems proved above.
+\begin{itemize}
+  \item \emph{All-root versus designated-root scope.} Theorems~\ref{thm:wide-all} and~\ref{thm:all-sites} hold at \emph{every} root, but apply strictly to canonical profiles $\Lambda_D(s)$ ($l=m$, no extension vertices). For proper truncations ($l<m$) and independent extensions ($t>0$), Theorems~\ref{thm:occupied}, \ref{thm:donor-cutoff}, \ref{thm:parity}, and~\ref{thm:width-exact} retain the designated initial root~$v_0$ (and $(v_0,0)$ on the prism).
+  \item \emph{Admissible supergraphs.} Adding extra edges while preserving the required incidences of an independent extension retains all upper bounds on rooted prices and zero-loss steps (Theorem~\ref{thm:width-exact}(2)), but may destroy the lower-bound witnesses and therefore lower the maximum failed scores or minimum depths.
+  \item \emph{Two-pebbling versus prisms.} Theorem~\ref{thm:all-sites}(5) establishes prism price $2N$ on $\Lambda_D(s)$ at every root, and Theorem~\ref{thm:occupied}(4) establishes $2a(+2t)$ at $(v_0,0)$ on $H(s,l)$ and $\mathrm{Ext}(s,l,\sigma)$. These do not address general $2$-vertex-connected graphs of eccentricity~$3$, whose rooted prisms are treated in~\cite{w}.
+  \item \emph{Open gap on missing neighbors.} Theorem~\ref{thm:four-far} establishes rooted odd-2PP for $|V\setminus N[r]|\le 4$, and~\cite{d} provides a failure at~$5$. Determining the exact structural classification of failures with $|V\setminus N[r]|=5$ (or with $5$ nonneighbors and additional connectivity assumptions) remains outside the scope of this paper.
+\end{itemize}
+
+\verification{Every theorem, lemma, and corollary stated in this paper is formalized in Core Lean~4.34.1 without Mathlib, \texttt{sorry}, custom axioms, or \texttt{native\_decide}. The accompanying self-contained Lean package (\texttt{lean/}) contains all $103$ source modules in the transitive import closure of the twelve headline modules together with \texttt{PaperMAudit.lean} (pinned in \texttt{SOURCES.sha256}). A clean Core Lean~4.34.1 build compiled all $104$ modules, verified all $92$ \texttt{\#print axioms} reports strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}, and passed fresh kernel replay (\texttt{leanchecker --fresh -v PaperMAudit}). An independent read-only Python checker (\texttt{verify.py}) also confirms profile parameters, phase regimes, local row inequalities, the parity-collision move bound, and the $8$-vertex $5$-nonneighbor witness.}
+
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

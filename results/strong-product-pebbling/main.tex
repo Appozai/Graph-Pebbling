@@ -1,0 +1,443 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Strong-Product Pebbling with a Tree or a Short Factor},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Strong-Product Pebbling with a Tree\\or a Short Factor}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Asplund, Hurlbert and Kenter conjectured (Conjecture~4.4 of \emph{Pebbling on graph products and other binary graph constructions}) that the strong product $G\boxtimes H$ of connected graphs satisfies $\pi(G\boxtimes H)\le \max\{\pi(G)\pi(H)/2,\,|V(G)|\,|V(H)|\}+2$. We refute this inequality using the six-vertex tree $T_6$ obtained from a five-vertex path by attaching one leaf to its second vertex: $\pi(K_2)=2$ and $\pi(T_6)=17$, so the conjectured upper bound is~$19$ (and $17$ under the tighter reading placing $+2$ inside the maximum), whereas $\pi(K_2\boxtimes T_6)=20$. More generally, for every finite connected tree $T$ of order at least~$2$, every root $r\in V(T)$, either copy $i\in\{0,1\}$, and every integer demand $t\ge 1$, we prove the exact formula $\pi_t(T\boxtimes K_2,(r,i))=\pi_t(T,r)+L_r+1$, where $L_r$ counts vertices with no children in~$T$ rooted at~$r$. A family of three-edge-arm spiders shows that no fixed additive constant repairs Conjecture~4.4. On the positive side, we prove a general fibre-projection bound for clique partners, the multiplicative bound $\pi(G\boxtimes H)\le \pi(G)\pi(H)$ whenever either factor has diameter at most~$2$ (with equality $|V(G)|\,|V(H)|$ when both do and are nontrivial), and a suite of sharp constant-factor and exact bounds obtained via weighted gate covers and Ore star-forest diagonal compression. Finally, we delimit the gate-cover certificate method via a universal eccentricity--degree barrier (excluding the five-cube $Q_5$ and Odd graphs $K(2k+1,k)$ for $k\ge 5$) and an explicit $10$-vertex, $2$-connected, diameter-$3$ graph $G_{10}$ with $\pi(G_{10})=12$ for which every gate-cover certificate requires budget at least~$13$. The weaker strong-product inequality $\pi(G\boxtimes H)\le \pi(G)\pi(H)$ remains open in general.
+\end{abstract}
+
+\section{Preliminaries and the strong-product conjecture}
+Let $G=(V,E)$ be a finite connected simple undirected graph of order $|G|=|V(G)|$. A \emph{configuration} $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns a nonnegative integer number of pebbles to each vertex; its \emph{mass} is $|C|=\sum_{v\in V} C(v)$. A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and adds one pebble to~$v$. A configuration~$C$ \emph{solves} the $t$-pebble demand at root~$r$ if some finite sequence of moves transforms~$C$ into a configuration~$E$ with $E(r)\ge t$. Let $\pi_t(G,r)$ denote the least integer~$m$ such that every configuration of mass at least~$m$ delivers $t$ pebbles to~$r$; set $\pi_t(G)=\max_{r\in V}\pi_t(G,r)$ and $\pi(G)=\pi_1(G)$, $\pi(G,r)=\pi_1(G,r)$. A graph~$G$ is \emph{Class~$0$} if $\pi(G)=|G|$.
+
+Let $N_G(x)$ and $N_G[x]=N_G(x)\cup\{x\}$ denote the open and closed neighborhoods of~$x$ in~$G$, let $\operatorname{dist}_G(x,y)$ be shortest-path distance, and write $\operatorname{ecc}_G(r)=\max_{x\in V}\operatorname{dist}_G(r,x)$ and $\operatorname{diam}(G)=\max_{r\in V}\operatorname{ecc}_G(r)$. The \emph{strong product} $G\boxtimes H$ has vertex set $V(G)\times V(H)$, with distinct vertices $(x,i)$ and $(y,j)$ adjacent if and only if $x\in N_G[y]$ and $i\in N_H[j]$. Thus $G\boxtimes H$ contains all edges of the Cartesian product $G\square H$ together with every \emph{diagonal} edge $(x,i)(y,j)$ with $xy\in E(G)$ and $ij\in E(H)$.
+
+Graham's conjecture~\cite{graham} asserts $\pi(G\square H)\le \pi(G)\pi(H)$ for all connected graphs $G,H$. Because $G\square H\subseteq G\boxtimes H$, we always have $\pi(G\boxtimes H)\le \pi(G\square H)$. Expecting the diagonal edges to save a factor of~$2$ on large-pebbling factors, Asplund, Hurlbert and Kenter~\cite[Conjecture~4.4]{ahk} proposed the stronger inequality
+\begin{equation}\label{eq:ahk44}
+  \pi(G\boxtimes H)\le \max\!\left\{\frac{\pi(G)\pi(H)}{2},\,|V(G)|\,|V(H)|\right\}+2
+\end{equation}
+for all connected graphs $G$ and~$H$. (In the authors' text~\cite[p.~255]{ahk}, the alternative reading $\max\{\pi(G)\pi(H)/2,\,|V(G)|\,|V(H)|+2\}$ places $+2$ inside the maximum; that bound is at most the right-hand side of~\eqref{eq:ahk44}, so any counterexample to~\eqref{eq:ahk44} refutes both readings simultaneously.)
+
+\begin{theorem}\label{thm:refute}
+Let $T_6$ be the six-vertex tree formed from the path $0\text{-}1\text{-}2\text{-}3\text{-}4$ by attaching a leaf~$5$ to vertex~$1$. Then $\pi(K_2)=2$, $\pi(T_6)=17$, and
+\[
+  \pi(K_2\boxtimes T_6) = 20 > 19 = \max\!\left\{\frac{\pi(K_2)\pi(T_6)}{2},\,|V(K_2)|\,|V(T_6)|\right\}+2.
+\]
+Hence Conjecture~4.4 of~\cite{ahk} is false (under both placements of~$+2$).
+\end{theorem}
+
+We make no claim that $K_2\boxtimes T_6$ has minimum order among counterexamples to~\eqref{eq:ahk44}. Section~2 proves Theorem~\ref{thm:refute} directly. Section~3 establishes the exact formula for $T\boxtimes K_2$ at every positive demand and shows via spiders that no fixed additive constant rescues~\eqref{eq:ahk44}. Sections~4--5 develop positive strong-product bounds: fibre projections onto cliques, triple-intersection products, the one-short-factor bound, weighted gate covers, and diameter-free Ore star-forest compression. Section~6 proves barriers to the gate-cover certificate method, including $Q_5$ and the complete $10$-vertex diameter-$3$ obstruction $G_{10}$.
+
+\section{Direct refutation of Conjecture~4.4}
+Write vertices of $T_6\boxtimes K_2\cong K_2\boxtimes T_6$ as $(v,i)$ with $v\in\{0,\ldots,5\}$ and $i\in\{0,1\}$. Each \emph{fibre} $\{v\}\times\{0,1\}$ is an edge, and consecutive fibres along any edge of~$T_6$ form a~$K_{2,2}$ (every vertex of fibre~$u$ is adjacent to every vertex of fibre~$v$).
+
+\begin{center}
+\begin{tikzpicture}[x=1.45cm,y=1.0cm,font=\small,ink]
+  \draw[thick] (0,0)--(4,0) (1,0)--(1,-0.95);
+  \foreach \x/\lab in {0/0,1/1,2/2,3/3,4/4} {
+    \fill (\x,0) circle (2.4pt) node[above=3pt] {$\lab$};
+  }
+  \fill (1,-0.95) circle (2.4pt) node[below=3pt] {$5$};
+  \node[teal,font=\footnotesize] at (0,-0.42) {$L_0=2$};
+  \node[teal,font=\footnotesize] at (4,-0.42) {$L_4=2$};
+  \node[teal,font=\footnotesize] at (1.62,-0.95) {$L_5=2$};
+\end{tikzpicture}
+\end{center}
+
+\begin{proof}[Proof of Theorem~\ref{thm:refute}]
+Clearly $\pi(K_2)=2$. We first show $\pi(T_6)=17$. For target~$0$, sweep pairs from~$5$ into~$1$, then from~$4$ through $3,2,1$ into~$0$. Assign vertex $v\in\{0,\ldots,4\}$ weight $2^{4-v}$ and vertex~$5$ weight~$16$ on pairs only (i.e., $16\lfloor C(5)/2\rfloor$). Along every path edge toward~$0$, moving two pebbles halves the count and doubles the weight, preserving total weight; sweeping pairs from~$5$ to~$1$ takes $2$ pebbles of weight~$16$ to $1$ pebble of weight~$8$, losing at most one singleton at~$5$. Thus any initial stock of mass~$17$ leaves weight at least~$16$, delivering $\lfloor 16/16\rfloor=1$ pebble to~$0$. Target~$5$ is symmetric (exchanging $0$ and~$5$). For any remaining target $r\in\{1,2,3,4\}$, sweep all pairs from the short leaves~$0$ and~$5$ into~$1$, obtaining a configuration $C'$ on the four-vertex path $P_4=(1\text{-}2\text{-}3\text{-}4)$ with $C'(1)=C(1)+\lfloor C(0)/2\rfloor+\lfloor C(5)/2\rfloor$. Since $C(0)\le 2\lfloor C(0)/2\rfloor+1$ and $C(5)\le 2\lfloor C(5)/2\rfloor+1$, initial mass~$|C|\ge 17$ implies
+\[
+  2\bigl(C'(1)+C(2)+C(3)+C(4)\bigr)+2 \ge |C| \ge 17,
+\]
+so $C'$ has mass at least~$8$ on~$P_4$. That delivers a pebble to~$r$ because $\pi(P_4)=8$: a configuration on~$P_4$ failing~$r$ splits at~$r$ into two arms of lengths $a,b$ with $a+b=3$ carrying at most $2^a-1$ and $2^b-1$ pebbles respectively, for total mass at most $(2^a-1)+(2^b-1)\le 7$. Thus $\pi(T_6)\le 17$. Conversely, $15$ pebbles at~$4$ and~$1$ at~$5$ have mass~$16$ and potential~$15<16$ for target~$0$, so $\pi(T_6)=17$.
+
+Next we show $\pi(K_2\boxtimes T_6)\ge 20$. Take target $r=(0,0)$ and define the $19$-pebble configuration~$C_*$ by
+\[
+  C_*(4,0)=15,\qquad C_*(4,1)=C_*(5,0)=C_*(5,1)=C_*(0,1)=1,
+\]
+and $0$ elsewhere. Define a vertex cost $c(u)$ and paired-site indicator $P$ by
+\[
+  c(u)=\begin{cases}
+    32 & u=(0,0),\\ 8 & u\in\{2\}\times\{0,1\},\\ 4 & u\in\{3\}\times\{0,1\},\\ 2 & u\in\{4\}\times\{0,1\},\\ 16 & \text{otherwise},
+  \end{cases}
+  \qquad P = \{(4,0),(4,1),(5,0),(5,1),(0,1)\}.
+\]
+Set $s(u)=c(u)$ if $u\in P$ and $s(u)=c(u)/2$ otherwise, and define the potential
+\[
+  \Phi(B)=\sum_{u\in V(K_2\boxtimes T_6)} \Bigl(c(u)\lfloor B(u)/2\rfloor + \bigl(c(u)-s(u)\bigr)(B(u)\bmod 2)\Bigr).
+\]
+Equivalently, $\Phi$ equals $16B(0,0)+16\lfloor B(0,1)/2\rfloor+\sum_{v=1}^3 2^{4-v}(B(v,0)+B(v,1))+2\sum_i\lfloor B(4,i)/2\rfloor+16\sum_i\lfloor B(5,i)/2\rfloor$. For every directed edge $u\to v$ of $K_2\boxtimes T_6$ (including all diagonal and within-fibre edges), one checks directly that $s(v)\le c(u)$ and $c(v)\le 2s(v)$:
+\begin{itemize}
+\item From fibre~$4$ ($c=2$), every neighbor lies in fibre~$4$ or~$3$, where $s\le 2$.
+\item From fibre~$3$ ($c=4$), neighbors lie in fibres~$2,3,4$, where $s\le 4$.
+\item From fibre~$2$ ($c=8$), neighbors lie in fibres~$1,2,3$, where $s\le 8$.
+\item From fibre~$1$ ($c=16$), neighbors lie in fibres~$0,1,2,5$, where $s\le 16$.
+\item From fibre~$5$ ($c=16$), neighbors lie in fibres~$1,5$, where $s\le 16$.
+\item From $(0,1)$ ($c=16$), neighbors lie in fibres~$0,1$, where $s\le 16$.
+\item From $(0,0)$ ($c=32$), neighbors lie in fibres~$0,1$, where $s\le 16\le 32$.
+\end{itemize}
+Hence removing two pebbles from~$u$ lowers $\Phi$ by $c(u)$, while adding one pebble to~$v$ raises $\Phi$ by either $c(v)-s(v)\le s(v)\le c(u)$ (if $B(v)$ was even) or $s(v)\le c(u)$ (if $B(v)$ was odd). Thus $\Phi$ never increases under any legal move. Initially $\Phi(C_*)=2\lfloor 15/2\rfloor=14$, whereas reaching target $(0,0)$ requires $\Phi(B)\ge 16$. Therefore $C_*$ fails to solve $(0,0)$, giving $\pi(K_2\boxtimes T_6)\ge 20$.
+
+Finally, Theorem~\ref{thm:tree} below yields $\pi(T_6\boxtimes K_2,(r,i))=\pi(T_6,r)+L_r+1$ for every $r\in V(T_6)$ and $i\in\{0,1\}$. On the leaves $0,4,5$ we have $\pi(T_6,r)\le 17$ and $L_r=2$, giving at most~$20$; on the internal vertices $1,2,3$ we have $\pi(T_6,r)\le 10$ and $L_r=3$, giving at most~$14$. Therefore $\pi(K_2\boxtimes T_6)=20$. Since $\max\{2\cdot 17/2,\,2\cdot 6\}+2=19$, inequality~\eqref{eq:ahk44} fails (and the variant with $+2$ inside the maximum gives~$17$, failing by~$3$).
+\end{proof}
+
+\section{Exact formula for \texorpdfstring{$T\boxtimes K_2$}{T x K2} and unbounded excess}
+Let $T$ be a finite connected tree of order $|T|\ge 2$, rooted at~$r$. Each nonroot vertex $x\ne r$ has a unique parent $p(x)$ adjacent to~$x$, and the edges $\{xp(x):x\ne r\}$ exhaust $E(T)$. Write $\operatorname{ch}(x)=\{y\ne r : p(y)=x\}$ for the children of~$x$, call $x$ a \emph{branch} if $\operatorname{ch}(x)\ne\varnothing$ (note $r$ is a branch since $|T|\ge 2$), and let $L_r=|\{x\in V(T) : \operatorname{ch}(x)=\varnothing\}|$ be the number of leaves. For any quota function $f\colon V(T)\to\mathbb{Z}_{\ge 0}$, define the incoming quota sum $z_f(x)=\sum_{y\in\operatorname{ch}(x)} f(y)$.
+
+\begin{lemma}[Quota certificates]\label{lem:cert}
+Let $T$ be rooted at~$r$, let $i\in\{0,1\}$, and let $t\in\mathbb{Z}_{\ge 0}$.
+\begin{enumerate}
+\item[(a)] A configuration $C$ on $T\boxtimes K_2$ fails to deliver $t$ pebbles to $(r,i)$ if and only if there exists $f\colon V(T)\to\mathbb{Z}_{\ge 0}$ with $f(r)=0$ such that, writing $a_x=C(x,i)$ and $b_x=C(x,1-i)$ and $z_x=z_f(x)$,
+\begin{align}
+  a_r + \lfloor b_r/2\rfloor + z_r &< t,\label{eq:slot-root}\\
+  \lfloor a_x/2\rfloor + \lfloor b_x/2\rfloor \le f(x) \quad\text{and}\quad a_x+b_x+z_x &\le 2f(x)+1+\mathbf{1}_{z_x=0} \qquad (x\ne r).\label{eq:slot-nonroot}
+\end{align}
+\item[(b)] A configuration $A$ on $T$ fails to deliver $t$ pebbles to~$r$ if and only if there exists $f\colon V(T)\to\mathbb{Z}_{\ge 0}$ with $f(r)=0$ such that $A(r)+z_f(r)<t$ and $A(x)+z_f(x)\le 2f(x)+1$ for every $x\ne r$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+We prove (a); part (b) is the one-coordinate specialization.
+
+\emph{Sufficiency.} Suppose $C$ admits a certificate $f$, and consider any legal move $u\to v$ yielding $C'$. If $u,v$ lie in the same fibre $\{x\}\times\{0,1\}$, the quantities $a_x+b_x$, $\lfloor a_x/2\rfloor+\lfloor b_x/2\rfloor$ (which drops by~$1$ or stays unchanged when a pair becomes a singleton), and $a_r+\lfloor b_r/2\rfloor$ (if $x=r$) do not increase, so $f$ remains valid. If $u=(x,j)$ moves up to $v=(p(x),k)$, decrease $f(x)$ by~$1$; note $f(x)\ge \lfloor a_x/2\rfloor+\lfloor b_x/2\rfloor\ge 1$ since $C(u)\ge 2$. At~$x$, both $\lfloor a_x/2\rfloor+\lfloor b_x/2\rfloor$ and $f(x)$ drop by~$1$, while $a_x+b_x$ drops by~$2$ and $2f(x)$ drops by~$2$. At $y=p(x)$, $z_y$ drops by~$1$ and $a_y+b_y$ rises by~$1$; if $y=r$ then $a_r+\lfloor b_r/2\rfloor+z_r$ does not increase, and if $y\ne r$ then $\mathbf{1}_{z_y=0}$ can only increase, preserving~\eqref{eq:slot-nonroot}. If $u=(p(x),j)$ moves down to $v=(x,k)$, increase $f(x)$ by~$1$. At~$x$, $a_x+b_x$ increases by~$1$ and $2f(x)$ increases by~$2$, while $\lfloor a_x/2\rfloor+\lfloor b_x/2\rfloor$ increases by at most~$1$. At $y=p(x)$, $a_y+b_y$ drops by~$2$ and $z_y$ rises by~$1$; if $y=r$ then $a_r+\lfloor b_r/2\rfloor+z_r$ does not increase, and if $y\ne r$ then $a_y+b_y+z_y$ drops by~$1$ (offsetting the possible loss of~$\mathbf{1}_{z_y=0}$). Thus every reachable configuration admits a certificate, so~\eqref{eq:slot-root} prevents $a_r\ge t$.
+
+\emph{Necessity.} Induct on the total mass~$|C|$. If no nonroot vertex holds at least two pebbles at either copy, then $a_x,b_x\le 1$ for all $x\ne r$, while failure prevents moving a pair within the root fibre to achieve~$t$, forcing $a_r+\lfloor b_r/2\rfloor<t$; thus $f\equiv 0$ works. Otherwise pick $x\ne r$ and $j\in\{0,1\}$ with $C(x,j)\ge 2$, and set $y=p(x)$. Execute the move $(x,j)\to (y,k)$ where $k=i$ if $y=r$ or $C(y,1-i)$ is even, and $k=1-i$ otherwise. The resulting configuration $C'$ has strictly smaller mass and still fails to solve $(r,i)$, so by induction admits a certificate $f'$. Define $f$ from $f'$ by increasing $f'(x)$ by~$1$. At~$x$, $a_x+b_x=a'_x+b'_x+2$ and $f(x)=f'(x)+1$, preserving~\eqref{eq:slot-nonroot}. At~$y$, we have $z_y=z'_y+1\ge 1$. If $y=r$, then $k=i$ so $a_r+1=a'_r$ and $b_r=b'_r$, giving $a_r+\lfloor b_r/2\rfloor+z_r=a'_r+\lfloor b'_r/2\rfloor+z'_r<t$. If $y\ne r$, the parity choice of~$k$ guarantees that $a'_y$ and $b'_y$ are not both odd (if $b_y$ was even then $b'_y=b_y$ is even; if $b_y$ was odd then $b'_y=b_y+1$ is even). Hence $\lfloor a_y/2\rfloor+\lfloor b_y/2\rfloor \le \lfloor a'_y/2\rfloor+\lfloor b'_y/2\rfloor\le f'(y)=f(y)$. Moreover, if $z'_y>0$ then $a_y+b_y+z_y=a'_y+b'_y+z'_y\le 2f'(y)+1=2f(y)+1$; if $z'_y=0$ then at least one even coordinate gives $a'_y+b'_y\le 2(\lfloor a'_y/2\rfloor+\lfloor b'_y/2\rfloor)+1\le 2f'(y)+1$, so again $a_y+b_y+z_y=(a'_y+b'_y-1)+1\le 2f(y)+1$.
+\end{proof}
+
+\begin{theorem}[Exact tree$\boxtimes K_2$ price]\label{thm:tree}
+For every finite connected tree $T$ of order $|T|\ge 2$, every root $r\in V(T)$, either copy $i\in\{0,1\}$, and every integer demand $t\ge 1$,
+\[
+  \pi_t(T\boxtimes K_2,(r,i)) = \pi_t(T,r) + L_r + 1.
+\]
+In particular, $\pi_{t+1}(T\boxtimes K_2,(r,i))-\pi_t(T\boxtimes K_2,(r,i))=\pi_{t+1}(T,r)-\pi_t(T,r)$ for all $t\ge 1$.
+\end{theorem}
+\begin{proof}
+For the lower bound, take a maximum-mass configuration $A$ on~$T$ failing $t$ pebbles at~$r$ (so $|A|=\pi_t(T,r)-1$; such a board exists since $A\equiv 0$ fails for $t\ge 1$), and let $f$ be a plain certificate for~$A$ by Lemma~\ref{lem:cert}(b). Define $B$ on $T$ by $B(x)=1$ if $x=r$ or $x$ is a leaf, and $B(x)=0$ otherwise; since $r$ is a branch, $|B|=L_r+1$. Place $A$ in copy~$i$ and $B$ in copy $1-i$. Because $\lfloor B(x)/2\rfloor=0$ everywhere, the same quota $f$ satisfies~\eqref{eq:slot-root}--\eqref{eq:slot-nonroot}: at every branch $x\ne r$ we have $B(x)=0$; at every leaf $x$ we have $z_f(x)=0$ and $A(x)+1\le 2f(x)+2$; and at~$r$ we have $A(r)+\lfloor 1/2\rfloor+z_f(r)<t$. Thus this configuration fails by Lemma~\ref{lem:cert}(a), proving $\pi_t(T\boxtimes K_2,(r,i))\ge \pi_t(T,r)+L_r+1$.
+
+For the upper bound, let $C$ be any configuration on $T\boxtimes K_2$ failing $t$ pebbles at $(r,i)$, with certificate $f$ from Lemma~\ref{lem:cert}(a). Define the \emph{rebate} $d\colon V(T)\to\mathbb{Z}_{\ge 0}$ by
+\[
+  d(r)=t-1-z_f(r),\qquad d(x)=\begin{cases}1 & \text{if } x\ne r\text{ is a branch and } z_f(x)=0,\\ 0 & \text{otherwise.}\end{cases}
+\]
+Whenever $d(x)>0$, $x$ is a branch and therefore has at least one child. By sending each unit of $d(x)$ to an arbitrary child of~$x$, we obtain $b\colon V(T)\to\mathbb{Z}_{\ge 0}$ with $b(r)=0$, $|b|=|d|$, and $z_{f+b}(x)=z_f(x)+d(x)$ for every $x\in V(T)$. Set $\operatorname{cap}(r)=t-1$ and $\operatorname{cap}(x)=2f(x)+1$ for $x\ne r$, and define an ordinary configuration $A$ on~$T$ by
+\[
+  A(x)=\operatorname{cap}(x)-(z_f(x)+d(x))+2b(x).
+\]
+By~\eqref{eq:slot-root}--\eqref{eq:slot-nonroot} we have $z_f(x)+d(x)\le\operatorname{cap}(x)$ for every~$x$ (so $A(x)\ge 0$) and $A(x)+z_{f+b}(x)=\operatorname{cap}(x)+2b(x)$, which is strictly less than~$t$ at~$r$ (since $b(r)=0$) and equals $2(f(x)+b(x))+1$ elsewhere. Hence $f+b$ certifies that $A$ fails $t$ pebbles at~$r$ in~$T$ by Lemma~\ref{lem:cert}(b), giving $|A|\le \pi_t(T,r)-1$. Moreover, checking each case (root, branch with $z_f(x)=0$, branch with $z_f(x)>0$, leaf) gives
+\[
+  C(x,i)+C(x,1-i)+z_f(x)\le \operatorname{cap}(x)+B(x)+d(x)
+\]
+for every $x\in V(T)$. Rearranging and adding $2b(x)$ gives $C(x,i)+C(x,1-i)+2b(x)\le A(x)+B(x)+2d(x)$. Summing over $x\in V(T)$ and canceling $2|b|=2|d|$ yields $|C|\le |A|+|B|\le \pi_t(T,r)+L_r$. Thus $\pi_t(T\boxtimes K_2,(r,i))\le \pi_t(T,r)+L_r+1$.
+\end{proof}
+
+\begin{corollary}[Unbounded excess over Conjecture~4.4]\label{cor:spider}
+For $m\ge 1$, let $S_{m,3}$ be the $(3m+1)$-vertex spider formed by joining $m$ paths of length~$3$ at a central hub. Then $\pi(S_{m,3})\ge 7m+1$, and for every $t\ge 1$,
+\[
+  \pi_t(S_{m,3}\boxtimes K_2) \ge \pi_t(S_{m,3}) + m.
+\]
+Consequently, for every integer $R\ge 0$, replacing the additive constant~$2$ in~\eqref{eq:ahk44} by~$R$ fails for $S_{R+2,3}\boxtimes K_2$, and $S_{R+4,3}\boxtimes K_2$ exceeds the right-hand side of~\eqref{eq:ahk44} by more than~$R$.
+\end{corollary}
+\begin{proof}
+Label each arm from the hub outward as $a_j\text{-}b_j\text{-}c_j$ ($1\le j\le m$). Placing $7$ pebbles on each outer tip $c_j$ loses at the hub via the plain certificate $f(c_j)=3$, $f(b_j)=1$, $f(a_j)=f(\text{hub})=0$ (Lemma~\ref{lem:cert}(b)), so $\pi(S_{m,3})\ge 7m+1$. At any root $r\in V(S_{m,3})$, at most one tip $c_j$ equals~$r$ and every other tip $c_j$ is a leaf, so $L_r+1\ge m$. Choosing a maximizing root~$r$ for $\pi_t(S_{m,3})$ and applying Theorem~\ref{thm:tree} yields $\pi_t(S_{m,3}\boxtimes K_2)\ge \pi_t(S_{m,3})+m$. For $m\ge 2$, we have $\pi(S_{m,3})\ge 7m+1>2(3m+1)=|V(S_{m,3})|\,|V(K_2)|$, so $\max\{\pi(S_{m,3})\pi(K_2)/2,\,|V(S_{m,3})|\,|V(K_2)|\}=\pi(S_{m,3})$, and the excess over $\max+R$ is at least $m-R$. Taking $m=R+2$ and $m=R+4$ proves both claims.
+\end{proof}
+
+\begin{remark}
+The exact values computed by the tree recursion show $\pi(S_{m,3})=7m+50$ for $m\ge 2$, with gap $m-2$ over~\eqref{eq:ahk44} (so $S_{2,3}$ ties at~$66$, while $S_{3,3}$ gives $74>73$). Similarly, attaching $m\ge 1$ leaves to vertex~$1$ of a length-$d$ path ($d\ge 4$) yields a tree $B_{d,m}$ with $\pi(B_{d,m})=2^d+m$ and $\pi(B_{d,m}\boxtimes K_2)=2^d+2m+2$, recovering $T_6=B_{4,1}$. Notice that Corollary~\ref{cor:spider} concerns~\eqref{eq:ahk44} only: for every tree~$T$ of order at least~$2$, Theorem~\ref{thm:tree} still satisfies the weaker bound $\pi(T\boxtimes K_2)\le 2\pi(T)$ since $L_r+1\le |T|\le \pi(T)$.
+\end{remark}
+
+\section{Fibre projections, triple intersections, and short factors}
+We now turn to positive bounds toward the weaker strong-product inequality $\pi(G\boxtimes H)\le \pi(G)\pi(H)$.
+
+\begin{theorem}[Fibre projection and clique partners]\label{thm:fibre}
+Let $G$ be a finite connected graph of order $g\ge 2$, let $H$ be a finite graph of order~$h$, and let $P$ be a graph on $V(G)\times V(H)$ with chosen centres $s\colon V(G)\to V(H)$ such that: (i)~for every $xy\in E(G)$ and $j\in V(H)$, $(x,j)(y,s(y))\in E(P)$; and (ii)~for every $j\ne s(r)$, $(r,j)(r,s(r))\in E(P)$. Then for every integer $t\ge 1$,
+\[
+  \pi_t\bigl(P,(r,s(r))\bigr) \le \pi_t(G,r) + g(h-1).
+\]
+In particular, if $H$ is connected and $j\in V(H)$ dominates~$H$ (is adjacent to all other vertices), then $\pi_t(G\boxtimes H,(r,j))\le \pi_t(G,r)+g(h-1)$. If $H=K_h$ is complete, then
+\[
+  \pi_t(G\boxtimes K_h) \le \pi_t(G) + g(h-1) \le h\,\pi_t(G),
+\]
+and if moreover $G$ is Class~$0$, then $G\boxtimes K_h$ is Class~$0$.
+\end{theorem}
+\begin{proof}
+Induct on $t\ge 1$. Given a configuration~$C$ on~$P$ of mass at least $\pi_t(G,r)+g(h-1)$, suppose first that some $j\ne s(r)$ has $C(r,j)\ge 2$. Move one pair from $(r,j)$ to $(r,s(r))$ using~(ii). If $t=1$, we are done; if $t\ge 2$, removing those two pebbles leaves mass at least $\pi_t(G,r)-2+g(h-1)\ge \pi_{t-1}(G,r)+g(h-1)$ (since $\pi_t(G,r)\ge \pi_{t-1}(G,r)+2$ for any connected graph of order $g\ge 2$), so the induction hypothesis delivers the remaining $t-1$ pebbles to $(r,s(r))$.
+
+Otherwise $C(r,j)\le 1$ for every $j\ne s(r)$. Define the projected configuration $\overline{C}$ on~$G$ by
+\[
+  \overline{C}(x) = C(x,s(x)) + \sum_{j\ne s(x)} 2\lfloor C(x,j)/2\rfloor.
+\]
+Each fibre loses at most $h-1$ parity remainders, so $|\overline{C}|\ge |C|-g(h-1)\ge \pi_t(G,r)$, guaranteeing a sequence of moves in~$G$ delivering $t$ pebbles to~$r$. Every step $u\to v$ in~$G$ lifts to a legal move in~$P$ via~(i): since $\overline{C}(u)\ge 2$ and all off-centre terms are even, some site $(u,k)$ holds at least two pebbles; send that pair to $(v,s(v))$. This decreases $\overline{C}(u)$ by~$2$, increases $\overline{C}(v)$ by~$1$, and never increases any off-centre count $C(x,j)$ ($j\ne s(x)$). Hence at termination $C'(r,j)\le 1$ for all $j\ne s(r)$, so the final value $\overline{C'}(r)=C'(r,s(r))\ge t$ delivers $t$ pebbles to $(r,s(r))$. For $G\boxtimes H$, a dominating vertex~$j$ satisfies~(i)--(ii) with constant map $s\equiv j$; for $H=K_h$, every vertex dominates~$H$, and $g\le \pi_t(G)$ yields $\pi_t(G)+g(h-1)\le h\pi_t(G)$.
+\end{proof}
+
+Next we record two sufficient conditions on~$G$ alone that force the multiplicative bound against \emph{every} connected partner~$H$.
+
+\begin{theorem}[Triple-intersection and both-diameter-$\le 2$ bounds]\label{thm:diag}
+Let $G$ and $H$ be nonempty finite connected graphs of orders $n,m$.
+\begin{enumerate}
+\item[(a)] Suppose $r\in V(G)$ satisfies $N_G[x]\cap N_G[y]\cap N_G[r]\ne\varnothing$ for all $x,y\in V(G)$. Then for every $s\in V(H)$,
+\[
+  \pi(G\boxtimes H,(r,s)) + n + m \le nm + \pi(G,r) + \pi(H,s),
+\]
+and hence $\pi(G\boxtimes H,(r,s))\le \pi(G,r)\pi(H,s)$. If $n,m\ge 2$, then for all integers $a,b\ge 1$,
+\[
+  \pi_{ab}(G\boxtimes H,(r,s)) \le \pi_a(G,r)\pi_b(H,s).
+\]
+If the triple-intersection condition holds for every $r\in V(G)$, then $\pi(G\boxtimes H)\le \pi(G)\pi(H)$ and $\pi_{ab}(G\boxtimes H)\le \pi_a(G)\pi_b(H)$ (for $n,m\ge 2$), and if both $G,H$ are Class~$0$ then so is $G\boxtimes H$.
+\item[(b)] If $n,m\ge 2$ and $\operatorname{diam}(G),\operatorname{diam}(H)\le 2$, then $\pi(G\boxtimes H)=\pi(G\boxtimes H,(r,s))=nm$ for all $(r,s)$; in particular, $G\boxtimes H$ is Class~$0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}[Proof sketch]
+For (a), call a unit in fibre $i\in V(H)$ \emph{flexible with centre~$x$} if its reserved stock can place one pebble at any single chosen $(z,i)$ with $z\in N_G[x]$. Given two flexible units in fibre~$i$ with centres $x,y$, choose $z\in N_G[x]\cap N_G[y]\cap N_G[r]$; their disjoint stocks meet at $(z,i)$ and move (diagonally if needed) to any first coordinate in $N_G[z]$ in any neighboring fibre $j\sim_H i$, in particular to $(r,s)$ when $j=s$. On any configuration~$C$ on $G\boxtimes H$ admitting no subboard of mass at most~$4$ solving $(r,s)$, we project $C$ to a board~$Y$ on~$H$ by placing two units per pair outside $N_H[s]$ (plus one if remaining singletons fill the fibre), checking that at most one pair lies in $N_H[s]$ (two could meet at a common neighbor of~$r$ and solve at cost~$4$), and handling the unique exceptional pair in a neighbor fibre $i\sim_H s$ against the resulting two vacancies $(z,s),(r,s)$ in fibre~$s$ (so the fibre excess $M_i\le n+Y_i$ is paid once by $M_s\le n-2$). Summing over fibres yields $|C|+n+m\le nm+\pi(G,r)+|Y|$ whenever $Y$ fails $k$ pebbles at~$s$, giving $\pi_k(G\boxtimes H,(r,s))+n+m+2\le nm+\pi(G,r)+\pi_k(H,s)+2k$ by induction on~$k$ (for $m\ge 2$). The ordinary bound follows from $(p-1)(q-1)\ge (n-1)(m-1)$ (since $p=\pi(G,r)\ge n$ and $q=\pi(H,s)\ge m$); the stacked bound uses $\pi_{ab}(H,s)\le a\,\pi_b(H,s)$, $\pi_a(G,r)\ge \pi_1(G,r)+2(a-1)$, and $\pi_b(H,s)\ge m+2(b-1)$.
+
+For (b), $G\boxtimes H$ has diameter at most~$2$. For any $(x,i)$ at distance~$2$ from $(r,s)$, either one coordinate lies in the closed neighborhood of its target coordinate (yielding at least two common neighbors since $n,m\ge 2$ gives no isolated vertices), or two-step paths $x\text{-}u\text{-}r$ and $i\text{-}v\text{-}s$ give distant neighbors $(u,i)$ and $(x,v)$ with distinct gates $(r,v)$ and $(u,s)$ inaccessible in one move from $(x,i)$, so the two-neighbor bypass lemma guarantees Class~$0$.
+\end{proof}
+
+Notice that the triple-intersection condition fails on the $5$-cycle $C_5$, so Theorem~\ref{thm:diag}(a) does not yet cover all graphs of diameter~$2$. The following \emph{gate-row} argument removes the triple-intersection assumption entirely.
+
+\begin{theorem}[One-short-factor strong-product bound]\label{thm:short}
+Let $G$ and $H$ be finite connected graphs of orders $n,m$, and fix $r\in V(G)$, $s\in V(H)$.
+\begin{enumerate}
+\item[(a)] Suppose $\operatorname{ecc}_G(r)\le 2$ and $m\ge 2$. Let $f\colon V(G)\to V(G)$ be a star-forest partition ($f(f(x))=f(x)$ and $x\in N_G[f(x)]$) whose centers all lie in $N_G[r]$ and include~$r$, and let $c$ be its number of centers. Then
+\[
+  \pi(G\boxtimes H,(r,s)) \le c\,\pi(H,s) + (n-c)m \le n\,\pi(H,s) \le \pi(G,r)\pi(H,s).
+\]
+If $m=1$, then $\pi(G\boxtimes H,(r,s))\le \pi(G,r)$.
+\item[(b)] Consequently, if $\operatorname{diam}(G)\le 2$ or $\operatorname{diam}(H)\le 2$, then $\pi(G\boxtimes H)\le \pi(G)\pi(H)$. Moreover, if $\operatorname{diam}(G)\le 2$, $m\ge 2$, and $H$ is Class~$0$, then $G\boxtimes H$ is Class~$0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (a), fix a center $z\in N_G[r]$ and any subset $F\subseteq N_G(z)$, and on a configuration~$C$ failing $(r,s)$ define the $H$-board
+\[
+  Y_i = C(z,i) + \sum_{x\in F} 2\lfloor C(x,i)/2\rfloor \qquad (i\in V(H)).
+\]
+We claim $\sum_{i\in V(H)} Y_i + \mathbf{1}_{z=r} \le \pi(H,s)$. First suppose $C(x,i)\le 1$ for all $x\in F$ and $i\in N_H[s]$, so $Y_s=C(z,s)\le 1$ (and $Y_s=0$ if $z=r$). Delete the entry at~$s$ from~$Y$ to obtain~$M$. Any move sequence in~$H$ from~$M$ lifts step-by-step to $G\boxtimes H$ until its first move into~$s$: for a move $i\to j$, a pair is available either at $(z,i)$ or at some single site $(x,i)$ with $x\in F$, and sends one pebble to $(z,j)$ (diagonally if $x\in F$), decreasing $Y_i$ by~$2$, increasing $Y_j$ by~$1$, and never increasing any count in~$F$. A final move into~$s$ must originate at $(z,i)$ (since $F$ has no pairs in $N_H[s]$) and can instead reach $(r,s)$ directly because $z\in N_G[r]$. Thus $M$ fails~$s$ in~$H$, giving $|M|\le \pi(H,s)-1$, so $|Y|=|M|+Y_s\le \pi(H,s)-\mathbf{1}_{z=r}$.
+
+Otherwise some $x\in F$ and $i\in N_H[s]$ satisfy $C(x,i)\ge 2$. Then necessarily $z\ne r$ (else $(x,i)$ reaches $(r,s)$ directly). Using $(x,i)$ to hit $(z,s)$ shows $C(z,s)=0$ and forbids any second pair in $F\times N_H[s]$ (even at the same site). Since $m\ge 2$ and $H$ is connected, pick $j\in N_H[i]\setminus\{s\}$ and move one pair from $(x,i)$ to $(z,j)$. This reduces $|Y|$ by~$1$ and leaves $Y_s=0$ and all of $F\times N_H[s]$ free of pairs; applying the previous case yields $|Y|\le \pi(H,s)$, proving the claim.
+
+Now for a star forest~$f$ with centers in $N_G[r]$ containing~$r$ (which exists whenever $\operatorname{ecc}_G(r)\le 2$ by making every vertex of $N_G[r]$ a center and attaching each distance-$2$ vertex to a neighbor in $N_G[r]$), assign each noncenter $x$ to $F_{f(x)}$. The sum of the center scores $Y^{(z)}$ plus the parity remainders at noncenters (at most~$m$ per noncenter) equals $|C|$. Applying the claim to each center (with strict inequality at~$r$) gives $|C|\le c\,\pi(H,s)+(n-c)m-1$. Part~(b) follows by symmetry and $\pi(H,s)\ge m$.
+\end{proof}
+
+\section{Weighted gate covers and diameter-free compression}
+The single-center inequality of Theorem~\ref{thm:short} extends to arbitrary depth via weighted strategies. A \emph{gate strategy} $T=(z,w)$ for $(G,r)$ consists of a center $z\in N_G[r]$ and a weight function $w\colon V(G)\to\mathbb{Z}_{\ge 0}$ such that: (i)~$w(x)\le w(z)$ for all $x\in V(G)$; and (ii)~for every $x\notin N_G[z]$ with $w(x)>0$, there exists $y\in N_G(x)$ with $w(y)\ge 2w(x)$. (No factor of~$2$ is required on the first step into~$z$.) Set $\operatorname{cred}(T)=w(z)$ if $z=r$ and $0$ otherwise. Write $M_x(C)=\sum_{i\in V(H)} C(x,i)$ for row mass.
+
+\begin{lemma}[Weighted strategy inequality]\label{lem:strat}
+For connected $G,H$ with $|H|\ge 2$, any configuration~$C$ on $G\boxtimes H$ failing $(r,s)$, and any gate strategy $T=(z,w)$ for $(G,r)$,
+\begin{equation}\label{eq:weighted-strat}
+  \sum_{x\in V(G)} w(x)M_x(C) + \operatorname{cred}(T)
+  \le |H|\sum_{x\in V(G)} w(x) + \bigl(\pi(H,s)-|H|\bigr)w(z).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Repeatedly push any pair at a site $(x,i)$ with $w(x)>0$ and $x\notin N_G[z]$ to $(y,i)$ where $y\in N_G(x)$ has $w(y)\ge 2w(x)$. Each step preserves failure, decreases total mass, and cannot decrease $\sum_x w(x)M_x$. At termination, every such exterior site holds at most~$1$ pebble. In each column $i\in V(H)$, charge $1$ pebble at weight $w(x)$ for each site with $x\ne z$, and bound the even part of every $x\in N_G(z)$ by weight $w(z)$ using~(i); summing over~$i$ yields $\sum_x w(x)M_x(D)+|H|w(z)\le |H|\sum_x w(x)+w(z)\sum_i Y_i$, where $Y_i=D(z,i)+\sum_{x\in N_G(z)}2\lfloor D(x,i)/2\rfloor$. Applying the single-center bound $\sum_i Y_i+\mathbf{1}_{z=r}\le \pi(H,s)$ gives~\eqref{eq:weighted-strat}.
+\end{proof}
+
+A \emph{gate-cover certificate} $\mathrm{Cert}(G,r,p)$ is a finite list $\mathcal{L}$ of gate strategies for $(G,r)$ and an integer $u\ge 0$ such that the combined weight $A(x)=\sum_{T\in\mathcal{L}} w_T(x)$ satisfies $A(x)\ge u$ for all $x\in V(G)$, $\sum_{x\in V(G)} A(x)\le up$, and $\sum_{T\in\mathcal{L}}\operatorname{cred}(T)>0$ (which automatically forces $u\ge 1$). Summing~\eqref{eq:weighted-strat} over~$\mathcal{L}$ gives the master inequality
+\begin{equation}\label{eq:master-cert}
+  u|C| + \sum_{T\in\mathcal{L}}\operatorname{cred}(T) \le (M-K)|H| + K\,\pi(H,s),
+\end{equation}
+where $M=\sum_x A(x)$ and $K=\sum_{T\in\mathcal{L}} w_T(z_T)\le M$. Since $|H|\le \pi(H,s)$, this gives $\pi(G\boxtimes H,(r,s))\le p\,\pi(H,s)$ whenever $|H|\ge 2$ and $\mathrm{Cert}(G,r,p)$ holds. Consequently, any counterexample to $\pi(G\boxtimes H)\le \pi(G)\pi(H)$ must admit a target $(r,s)$ with $\operatorname{ecc}_G(r)\ge 3$, $\operatorname{ecc}_H(s)\ge 3$, $\neg\mathrm{Cert}(G,r,\pi(G))$, and $\neg\mathrm{Cert}(H,s,\pi(H))$.
+
+\begin{theorem}[Eccentricity-three gate covers]\label{thm:ecc3}
+Let $G$ and $H$ be finite connected graphs, and let $r\in V(G)$ satisfy $\operatorname{ecc}_G(r)\le 3$.
+\begin{enumerate}
+\item[(a)] \emph{Universal $5/3$ bound.} Without any $2$-connectivity assumption, if $|H|\ge 2$ then $3\,\pi(G\boxtimes H,(r,s))\le (5|G|-2)\pi(H,s)$. For all connected~$H$, $3\,\pi(G\boxtimes H,(r,s))<5\,\pi(G,r)\pi(H,s)$; if $\operatorname{diam}(G)\le 3$, then $3\,\pi(G\boxtimes H)\le 5\,\pi(G)\pi(H)$.
+\item[(b)] \emph{High-ratio exact bound.} If $|H|\ge 2$ and $3|H|\le \pi(H,s)$, then $\pi(G\boxtimes H,(r,s))\le |G|\pi(H,s)\le \pi(G,r)\pi(H,s)$. If $\operatorname{diam}(G)\le 3$ and $3|H|\le \pi(H)$, then $\pi(G\boxtimes H)\le \pi(G)\pi(H)$.
+\item[(c)] \emph{Double-gate exact bound.} If there is a parent map $\mathrm{par}\colon L_2(r)\to L_1(r)$ (with $y\sim\mathrm{par}(y)$) such that every $x\in L_3(r)$ has two $L_2(r)$-neighbors with distinct $\mathrm{par}$ values, then $\mathrm{Cert}(G,r,|G|)$ holds (with $u=2$ and $A\equiv 2$), and hence $\pi(G\boxtimes H,(r,s))\le \pi(G,r)\pi(H,s)$ for every connected~$H$ (and globally if this holds at every root).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Write $L_k(r)=\{v\in V(G):\operatorname{dist}_G(r,v)=k\}$. For (a)--(b), choose arbitrary parent maps $\mathrm{par}_3\colon L_3(r)\to L_2(r)$ and $\mathrm{par}_2\colon L_2(r)\to L_1(r)$, and set $\mathrm{gate}(x)=\mathrm{par}_2(\mathrm{par}_3(x))$. Let $a_2$ count vertices of $L_2(r)$ with a $\mathrm{par}_3$-child, and $a_1$ count vertices of $L_1(r)$ with a $\mathrm{gate}$-child; clearly $a_1\le a_2\le \min(|L_2(r)|,|L_3(r)|)$ and $a_1\le |L_1(r)|$. Define $T_r=(r,\mathbf{1}_r)$, and for each $g\in L_1(r)$ define $T_g=(g,w_g)$ where $w_g$ assigns $1+\mathbf{1}_{a_1\text{-child}}$ to~$g$, $1+\mathbf{1}_{a_2\text{-child}}$ to each $y\in L_2(r)$ with $\mathrm{par}_2(y)=g$, $1$ to each $x\in L_3(r)$ with $\mathrm{gate}(x)=g$, and $0$ elsewhere. Then $A(v)\ge 1$ everywhere, $\operatorname{cred}(T_r)=1$, $M=|G|+a_1+a_2$, and $K=1+|L_1(r)|+a_1$. Since $1+|L_1(r)|+|L_2(r)|+|L_3(r)|=|G|$, we obtain $3M\le 5|G|-2$ and $M-K=a_2+|L_2(r)|+|L_3(r)|\le 3(|L_2(r)|+|L_3(r)|-a_1)=3(|G|-K)$ (using $3a_1+a_2\le 4a_2\le 2|L_2(r)|+2|L_3(r)|$). Substituting into~\eqref{eq:master-cert} proves (a) (using $|H|=1$ separately via Theorem~\ref{thm:short}(a)) and (b).
+
+For (c), pick two $L_2(r)$-neighbors $y_1(x),y_2(x)$ of each $x\in L_3(r)$ with distinct gates $g_1(x)=\mathrm{par}(y_1(x))$ and $g_2(x)=\mathrm{par}(y_2(x))$. Take $T_r=(r,2\mathbf{1}_r)$ and, for each $g\in L_1(r)$, give weight~$2$ to~$g$ and to every $y\in L_2(r)$ with $\mathrm{par}(y)=g$, and weight~$1$ to every $x\in L_3(r)$ with $g\in\{g_1(x),g_2(x)\}$. Every vertex receives combined weight exactly~$2$, so $M=2|G|$ and $\operatorname{cred}(T_r)=2$.
+\end{proof}
+
+We next obtain \emph{diameter-free} bounds by compressing an arbitrary graph~$G$ along an Ore dominating star forest~\cite{ore}.
+
+\begin{theorem}[Star-forest diagonal compression]\label{thm:star}
+Let $G$ and $H$ be finite connected graphs, and let $r\in V(G)$, $s\in V(H)$.
+\begin{enumerate}
+\item[(a)] If $|G|\ge 2$, then $G$ admits a star-forest partition $f$ with $\gamma\le |G|/2$ centers. If $\pi_t(H,s)\le q_0+a(t-1)$ for all $t\ge 1$ (with integers $q_0,a\ge 1$), then
+\[
+  \pi(G\boxtimes H,(r,s)) \le a\bigl(\pi(G,r)-1\bigr) + \gamma(q_0-1) + (|G|-\gamma)(|H|-1) + 1.
+\]
+\item[(b)] \emph{Universal diameter-free ratios.} Without any diameter restriction on $G$ or~$H$:
+  \begin{itemize}
+  \item if $2|H|\le \pi(H,s)$ or $2|G|\le \pi(G,r)$, then $4\,\pi(G\boxtimes H,(r,s))<7\,\pi(G,r)\pi(H,s)$ (and globally $4\,\pi(G\boxtimes H)<7\,\pi(G)\pi(H)$ under $2|H|\le\pi(H)$ or $2|G|\le\pi(G)$);
+  \item if \emph{both} $2|G|\le \pi(G,r)$ and $2|H|\le \pi(H,s)$, then $8\,\pi(G\boxtimes H,(r,s))<11\,\pi(G,r)\pi(H,s)$;
+  \item if $3|H|\le \pi(H,s)$ or $3|G|\le \pi(G,r)$, then $3\,\pi(G\boxtimes H,(r,s))<5\,\pi(G,r)\pi(H,s)$.
+  \end{itemize}
+\item[(c)] \emph{Exact bound from affine slack.} If $\pi_t(H,s)\le \pi(H,s)+a(t-1)$ for all $t\ge 1$ ($a\ge 1$) and $|H|+2a\le \pi(H,s)+2$, then $\pi(G\boxtimes H,(r,s))\le \pi(G,r)\pi(H,s)$ for every connected~$G$ (and globally under the corresponding global hypotheses).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (a), partition $V(G)$ by the parity of BFS distance from a base vertex~$v_0$. Because $|G|\ge 2$ and $G$ is connected, every vertex has a neighbor of opposite parity, so the smaller parity class yields a star forest~$f$ with $2\gamma\le |G|$. Given a configuration~$C$ on $G\boxtimes H$, for each center $z$ ($f(z)=z$) define the compressed $H$-board
+\[
+  \widetilde{C}_z(i) = \begin{cases}0 & i=s,\\ C(z,i) + \sum_{f(x)=z,\,x\ne z} 2\lfloor C(x,i)/2\rfloor & i\ne s.\end{cases}
+\]
+Any move sequence in~$H$ from $\widetilde{C}_z$ lifts inside the star $f^{-1}(z)\times(H\setminus\{s\})$ using horizontal moves $(z,u)\to(z,v)$ and diagonal moves $(x,u)\to(z,v)$, never consuming pebbles in $G\times\{s\}$. Let $t_z$ be the maximum number of pebbles deliverable to~$s$ from $\widetilde{C}_z$ in~$H$. Performing these disjoint star simulations places $t_z$ pebbles at $(z,s)$ simultaneously for all centers~$z$, leaving the $G$-board $B(x)=C(x,s)+t_x\mathbf{1}_{f(x)=x}$ inside $G\times\{s\}$. If $C$ fails $(r,s)$, then $B$ fails~$r$ in~$G$, so $|B|\le \pi(G,r)-1$. By maximality of $t_z$, we have $|\widetilde{C}_z|\le q_0-1+a t_z$. Accounting for at most $|H|-1$ lost parity remainders per noncenter gives $|C|\le \sum_x C(x,s) + \gamma(q_0-1) + a\sum_z t_z + (|G|-\gamma)(|H|-1)$, proving~(a).
+
+For (b) and (c), write $p=\pi(G,r)$, $q=\pi(H,s)$, $g=|G|$, $h=|H|$. When $|G|=1$ the bound $\pi(G\boxtimes H,(r,s))\le pq$ is immediate. For $|G|\ge 2$, using $2\gamma\le g$ and $h\le q_0$ yields
+\[
+  2\bigl(\gamma(q_0-1)+(g-\gamma)(h-1)\bigr) \le g(q_0+h-2),
+\]
+so (a) gives $2\pi(G\boxtimes H,(r,s))\le 2a(p-1)+g(q_0+h-2)+2$. Taking $q_0=a=q$ (since $\pi_t(H,s)\le tq$) yields $2\pi(G\boxtimes H,(r,s))\le 2pq+g(q+h-2)-2q+2$. Now $2h\le q$ implies $q+h-2\le \frac{3}{2}q-2$, giving $4\pi<7pq$ when $g\le p$, and $8\pi<11pq$ when $2g\le p$ as well; $3h\le q$ implies $q+h-2\le \frac{4}{3}q-2$, giving $3\pi<5pq$. Part~(c) follows immediately from $2a(p-1)+p(q+h-2)+2\le 2pq$ when $h+2a\le q+2$.
+\end{proof}
+
+Combining Theorem~\ref{thm:star} with sharp affine $t$-pebbling envelopes yields the summary table below. In particular, using the diameter-$3$ order bound $\pi_t(H,s)\le \lfloor 3|H|/2\rfloor+8t-6$ ($t\ge 1$) from~\cite{k} gives $4\pi(G\boxtimes H)\le 5|G|\,|H|+32\pi(G)-28$ for all connected $G$ ($|G|\ge 2$) and all diameter-$3$ graphs~$H$, improving the asymptotic factor from $5/3$ to $5/4$ without any $2$-connectivity assumption.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Required hypotheses (connected $G,H$) & Bound on $\pi(G\boxtimes H)$ (or rooted)\\
+\midrule
+Theorem~\ref{thm:fibre} & $H=K_h$, $|G|\ge 2$ & $\pi_t\le \pi_t(G)+|G|(h-1)\le h\pi_t(G)$\\
+Theorem~\ref{thm:diag}(a) & $\forall x,y,\,N_G[x]\cap N_G[y]\cap N_G[r]\ne\varnothing$ & $\pi_{ab}(r,s)\le \pi_a(G,r)\pi_b(H,s)$ ($|G|,|H|\ge 2$)\\
+Theorem~\ref{thm:diag}(b) & $\operatorname{diam}(G),\operatorname{diam}(H)\le 2$; $|G|,|H|\ge 2$ & $\pi(G\boxtimes H)=|G|\,|H|$ (Class~$0$)\\
+Theorem~\ref{thm:short}(b) & $\operatorname{diam}(G)\le 2$ or $\operatorname{diam}(H)\le 2$ & $\pi(G\boxtimes H)\le \pi(G)\pi(H)$\\
+Theorem~\ref{thm:ecc3}(a) & $\operatorname{ecc}_G(r)\le 3$ (global: $\operatorname{diam}(G)\le 3$) & $3\pi<5\pi(G,r)\pi(H,s)$ ($3\pi\le 5\pi(G)\pi(H)$)\\
+Theorem~\ref{thm:ecc3}(b) & $\operatorname{ecc}_G(r)\le 3$, $|H|\ge 2$, $3|H|\le\pi(H,s)$ & $\pi(r,s)\le |G|\pi(H,s)\le \pi(G,r)\pi(H,s)$\\
+Theorem~\ref{thm:ecc3}(c) & $\operatorname{ecc}_G(r)\le 3$, double-gate map on $L_2(r)$ & $\pi(r,s)\le \pi(G,r)\pi(H,s)$\\
+Theorem~\ref{thm:star}(b) & $2|H|\le\pi(H,s)$ or $2|G|\le\pi(G,r)$ & $4\pi(r,s)<7\pi(G,r)\pi(H,s)$\\
+Theorem~\ref{thm:star}(b) & $2|G|\le\pi(G,r)$ and $2|H|\le\pi(H,s)$ & $8\pi(r,s)<11\pi(G,r)\pi(H,s)$\\
+Theorem~\ref{thm:star}(b) & $3|H|\le\pi(H,s)$ or $3|G|\le\pi(G,r)$ & $3\pi(r,s)<5\pi(G,r)\pi(H,s)$\\
+Envelope~\cite{k} & $|G|\ge 2$, $\operatorname{diam}(H)\le 3$ & $4\pi\le 5|G|\,|H|+32\pi(G)-28$\\
+Envelope~\cite{k} & $\operatorname{diam}(H)\le 3$, $5|H|+32\le 4\pi(H)$ & $\pi(G\boxtimes H)\le \pi(G)\pi(H)$\\
+Envelope~\cite{k} & $\operatorname{diam}(H)\le 3$, $\pi(H)\ge 32$ (resp.\ $\ge 16$) & $2\pi<3\pi(G)\pi(H)$ (resp.\ $4\pi<7\pi(G)\pi(H)$)\\
+Uniform & $\operatorname{diam}(G)\le 3$ or $\operatorname{diam}(H)\le 3$ & $20\pi(G\boxtimes H)<39\pi(G)\pi(H)$\\
+$2$-conn.\ $\operatorname{ecc}\le 3$ & $H$ $2$-conn., $\operatorname{ecc}_H(s)\le 3$, $\pi(H,s)\ge 36$ & $4\pi(r,s)<7\pi(G,r)\pi(H,s)$\\
+$2$-conn.\ $\operatorname{ecc}\le 3$ & Same, plus $2|H|\le\pi(H,s)+2$, $|H|+20\le\pi(H,s)$ & $\pi(r,s)\le \pi(G,r)\pi(H,s)$\\
+Shared & $H$ Shared, $|H|\ge 2$ & $\pi\le \pi(G)\pi(H)+3(\pi(G)-1)$\\
+Shared (exact) & $H$ Shared, $|H|\ge 2$, $|H|+6\le\pi(H)$ & $\pi(G\boxtimes H)\le \pi(G)\pi(H)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent\emph{Caution on thresholds.} The $7/4$, $11/8$, and $5/3$ rows from Theorem~\ref{thm:star}(b) require $\pi\ge 2|V|$ (in one or both factors) or $\pi\ge 3|V|$, respectively; merely exceeding the order ($|V|+1$) does not satisfy their hypotheses. The $5/4$ row retains the additive term $+32\pi(G)-28$ after multiplying by~$4$.
+
+\section{Barriers to the gate-cover certificate method}
+Every theorem proved by $\mathrm{Cert}(G,r,p)$ is constrained by a sharp eccentricity--degree inequality.
+
+\begin{theorem}[Universal gate-cover barrier]\label{thm:barrier}
+Let $G$ be a finite connected graph with root $r\in V(G)$. If there exists a vertex $x\in V(G)$ with $\operatorname{dist}_G(x,r)\ge d+2$ ($d\ge 0$), then every gate-cover certificate $\mathrm{Cert}(G,r,p)$ satisfies
+\begin{equation}\label{eq:gate-barrier}
+  |G| + 2^d \le p + |N_G[r]|.
+\end{equation}
+In particular, if $|N_G[r]|<2^{\operatorname{dist}_G(x,r)-2}$, then no gate-cover certificate can certify Class~$0$ at~$r$.
+\end{theorem}
+\begin{proof}
+Let $\mathcal{L}$ be a certificate with scale $u>0$ and combined weight~$A$. For each strategy $T=(z,w)\in\mathcal{L}$, we prove $2^d w(x)\le w(z)$ by induction on~$d$. For $d=0$ this is property~(i). For $d\ge 1$, if $w(x)>0$, then $\operatorname{dist}_G(x,z)\ge \operatorname{dist}_G(x,r)-\operatorname{dist}_G(z,r)\ge (d+2)-1>1$, so $x\notin N_G[z]$. By property~(ii), some $y\in N_G(x)$ satisfies $w(y)\ge 2w(x)$. Since $\operatorname{dist}_G(y,r)\ge (d-1)+2$, the induction hypothesis gives $2^{d-1}w(y)\le w(z)$, hence $2^d w(x)\le w(z)$.
+
+Summing over $T\in\mathcal{L}$ gives $2^d u \le 2^d A(x) \le \sum_{T\in\mathcal{L}} w_T(z_T) \le \sum_{y\in N_G[r]} A(y)$. On the other hand, every vertex outside $N_G[r]$ has $A(y)\ge u$, so
+\[
+  2^d u + \bigl(|G|-|N_G[r]|\bigr)u \le \sum_{y\in V(G)} A(y) \le up.
+\]
+Dividing by $u>0$ gives~\eqref{eq:gate-barrier}.
+\end{proof}
+
+Two immediate infinite-family consequences follow from~\eqref{eq:gate-barrier}:
+\begin{itemize}
+\item On the $5$-dimensional hypercube $Q_5$, we have $|Q_5|=32$, $\operatorname{diam}(Q_5)=5$ (so $d=3$), $|N_{Q_5}[r]|=6$, and $\pi(Q_5)=32$ (Chung~\cite{graham}; formalized in~\cite{e}). Inequality~\eqref{eq:gate-barrier} demands $32+2^3=40\le 32+6=38$, a contradiction. Thus $\mathrm{Cert}(Q_5,r,32)$ fails for every root~$r$.
+\item On every Odd graph $K(2k+1,k)$ with $k\ge 5$, a vertex with overlap $\lfloor k/2\rfloor$ lies at distance at least~$k$ from~$r$, and $|N[r]|=k+2$, so~\eqref{eq:gate-barrier} yields $|V|+2^{k-2}\le p+(k+2)$. Since $k+2<2^{k-2}$ for all $k\ge 5$, no gate-cover certificate proves Class~$0$ in that range.
+\end{itemize}
+
+Even at diameter~$3$, where Theorem~\ref{thm:ecc3}(c) succeeds under the double-gate condition, the gate-cover certificate method can fail on an actual graph at its exact pebbling number.
+
+\begin{theorem}[Diameter-$3$ obstruction $G_{10}$]\label{thm:g10}
+Let $G_{10}$ be the $10$-vertex, $17$-edge graph on $\{0,\ldots,9\}$ with edges
+\begin{align*}
+  &01,02,12,\quad 14,23,25,\quad 35,37,38,39,\quad 47,49,\quad 56,57,59,\quad 68,79.
+\end{align*}
+Then $G_{10}$ is $2$-connected, Hamiltonian, and has exact diameter~$3$ (attained at $\operatorname{dist}(0,6)=3$). Its pebbling number satisfies $\pi(G_{10},0)=\pi(G_{10})=12$, yet every gate-cover certificate $\mathrm{Cert}(G_{10},0,p)$ requires $p\ge 13$.
+\end{theorem}
+\begin{center}
+\begin{tikzpicture}[x=1.55cm,y=0.92cm,font=\small,ink]
+  \coordinate (v0) at (0,0);
+  \coordinate (v1) at (1.5,1.0);
+  \coordinate (v2) at (1.5,-1.0);
+  \coordinate (v4) at (3.2,1.25);
+  \coordinate (v3) at (3.2,-0.35);
+  \coordinate (v5) at (3.2,-1.65);
+  \coordinate (v7) at (5.0,1.25);
+  \coordinate (v9) at (5.0,0.15);
+  \coordinate (v8) at (5.0,-0.90);
+  \coordinate (v6) at (5.0,-1.85);
+  \draw[thick,opacity=0.82]
+    (v0)--(v1) (v0)--(v2) (v1)--(v2)
+    (v1)--(v4) (v2)--(v3) (v2)--(v5)
+    (v3)--(v5) (v3)--(v7) (v3)--(v8) (v3)--(v9)
+    (v4)--(v7) (v4)--(v9)
+    (v5)--(v6) (v5)--(v7) (v5)--(v9)
+    (v6)--(v8) (v7)--(v9);
+  \foreach \n/\pos in {v0/left,v1/above,v2/below,v4/above,v3/above left,v5/below,v7/right,v9/right,v8/right,v6/right} {
+    \fill (\n) circle (2.2pt);
+  }
+  \node[left=3pt] at (v0) {$0$};
+  \node[above=2pt] at (v1) {$1$};
+  \node[below=2pt] at (v2) {$2$};
+  \node[above=2pt] at (v4) {$4$};
+  \node[above left=2pt] at (v3) {$3$};
+  \node[below=2pt] at (v5) {$5$};
+  \node[right=3pt] at (v7) {$7$};
+  \node[right=3pt] at (v9) {$9$};
+  \node[right=3pt] at (v8) {$8$};
+  \node[right=3pt] at (v6) {$6$};
+  \node[teal,font=\footnotesize] at (0,-2.55) {$L_0(0)$};
+  \node[teal,font=\footnotesize] at (1.5,-2.55) {$L_1(0)$};
+  \node[teal,font=\footnotesize] at (3.2,-2.55) {$L_2(0)$};
+  \node[teal,font=\footnotesize] at (5.0,-2.55) {$L_3(0)$};
+\end{tikzpicture}
+\end{center}
+\begin{proof}[Proof sketch]
+The $10$-cycle $0\text{-}1\text{-}4\text{-}7\text{-}9\text{-}5\text{-}6\text{-}8\text{-}3\text{-}2\text{-}0$ certifies $2$-connectivity, and distance layers from~$0$ are $L_1(0)=\{1,2\}$, $L_2(0)=\{3,4,5\}$, $L_3(0)=\{6,7,8,9\}$. For the lower bound $\pi(G_{10},0)\ge 12$, place $7$ pebbles at~$6$ and one each at $\{4,7,8,9\}$; assigning weights $(8,4,4,2,4,2,1,4,2,4)$ on $(0,\ldots,9)$ yields $w(v)\le w(u)$ for every $u\in\{4,7,8,9\}$ and $w(v)\le 2w(u)$ otherwise, so the free-site potential forbids delivering $1$ pebble to~$0$. (In fact the same four extras give $\pi_t(G_{10},0)\ge 8t+4$ for all $t\ge 1$.) The upper bounds $\pi(G_{10},r)\le 12$ hold for all ten roots~$r$ (using automorphisms $3\leftrightarrow 5$, $6\leftrightarrow 8$ and $7\leftrightarrow 9$ and verified tree-inequality pebbling programs for every root), giving $\pi(G_{10},0)=\pi(G_{10})=12$.
+
+To prove $\neg\mathrm{Cert}(G_{10},0,p)$ for $p\le 12$, notice that vertices $6,8\in L_3(0)$ reach $L_1(0)$ only through gate~$2$ (via $5$ and~$3$ respectively). Writing $M=\max(w(3),w(5))$, every gate strategy $T=(z,w)$ for $(G_{10},0)$ satisfies the dual inequality
+\begin{equation}\label{eq:g10-dual}
+  32w(6)+32w(8) \le 3w(1)+12w(2)+12w(3)+12w(5).
+\end{equation}
+Indeed, $N(6)=\{5,8\}$ and $N(8)=\{3,6\}$ force $32w(6)+32w(8)\le 12w(3)+12w(5)+12M$ for every hub $z\in\{0,1,2\}$. If $z=2$, then $M\le w(2)$; if $z\in\{0,1\}$, chasing the doubling constraint from $\{3,5\}$ through $K=\max(w(7),w(9))$ and $w(4)$ (or $w(4)\le w(1)$ when $z=1$) yields $12M\le 3w(1)+12w(2)$. Summing~\eqref{eq:g10-dual} over any certificate $\mathcal{L}$ with scale $u>0$ and combined weight~$A$, and adding $12\sum_{v=0}^9 A(v)\le 12up$, gives
+\[
+  145u \le 12A(0)+9A(1)+12A(4)+44A(6)+12A(7)+44A(8)+12A(9) \le 12up.
+\]
+Hence $12p\ge 145$, so $p\ge \lceil 145/12\rceil = 13$.
+\end{proof}
+
+\begin{remark}[Scope of the barriers]
+The failures of $\mathrm{Cert}$ on $Q_5$, $K(2k+1,k)$ ($k\ge 5$), and $G_{10}$ refute \emph{that particular sufficient certificate method} as a universal proof strategy. They produce no counterexample to Graham's strong-product inequality $\pi(G\boxtimes H)\le \pi(G)\pi(H)$, which remains open in general.
+\end{remark}
+
+\verification{The accompanying self-contained Core Lean~4.34.1 verification package (\texttt{PaperIAudit.lean}, $124$ source modules in total, zero Mathlib) formalizes every theorem above---including all ten root upper bounds for $G_{10}$, the exact price $\pi(K_2\boxtimes T_6)=20$, the exact formula $\pi_t(T\boxtimes K_2,(r,i))=\pi_t(T,r)+L_r+1$, the spider gaps, fibre projections, triple-intersection and short-factor bounds, all sharp ratio bounds summarized in Section~5, and the universal gate-cover barriers---exporting $80$ \texttt{\#print axioms} declarations verified within \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, with a fresh 124-module build and \texttt{leanchecker --fresh -v PaperIAudit} kernel replay passing cleanly. Note that the $5$-cube bound $\pi(Q_5)=32$ is due to Chung~\cite{graham} (formalized in~\cite{e}). An independent Python script confirms the $K_2\boxtimes T_6$ potential on all $52$ directed edges, exact tree and spider prices, the $G_{10}$ invariants and LP dual bound, and the $Q_5$ arithmetic.}
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

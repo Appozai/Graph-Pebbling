@@ -1,0 +1,630 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Positive Target Pebbling and Universal Large-Demand Bounds},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\SC}[1]{{\normalfont\scshape #1}}
+
+\title{\bfseries Positive Target Pebbling and\\Universal Large-Demand Bounds}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Although the Target and Strong Target Pebbling Conjectures fail universally---already for demands of size~$2$ on a $340$-vertex graph~\cite{v}---we prove that both conjectures hold on \emph{every} finite connected graph $G$ of order $n$ for all sufficiently large demands, with an explicit threshold independent of the diameter. Specifically, for any nonzero demand $D$ of mass $t=|D|$ and support size $s=s(D)$, if some vertex $y$ satisfies $D(y)\ge 6n-1$, then
+\[
+  \pi(G,D)+s \le 1+\max\{\pi_t(G,y),\,t\cdot 2^{\diam(G)}\} \le \pi_t(G)+1.
+\]
+In particular, both Strong Target and Target hold whenever $t>n(6n-2)$. Beyond this universal threshold, we develop a broad positive theory for distributed demands: a universal support-saving inequality $\pi(G,D)+\binom{s}{2}\le t\pi(G)$ and resulting minimal-failure obstructions; Strong Target for graphs satisfying a common-neighbor condition (including all cones of order at least~$2$, dense graphs with $3\Delta(\bar G)\le n$, and Kneser graphs $K(a,j)$ with $j\ge 1$ and $4j\le a+2$), paired with exact stacked prices $\pi_t(G)=\max\{n+2t-2,\,n+4t-\kappa(G)-2\}$ for noncomplete common-neighbor graphs (contrasting with $\pi_t(K_n)=n+2t-2$); gate and $C_4$-free-complement criteria with minimum-degree consequences; exact price formulas on proper true-twin supports and vertex duplications; a clone-doubling equivalence for Strong Target; exact finite-test reductions on every fixed graph; and high-support Target bounds. All stated theorems are formalized in Core Lean~4.34.1 without Mathlib.
+\end{abstract}
+
+\section{Introduction and headline theorem}\label{sec:intro}
+
+On a finite connected simple undirected graph $G=(V,E)$ of order $n=|V|$, a \emph{configuration} (or \emph{board}) $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns a nonnegative integer number of pebbles to each vertex; its \emph{mass} is $|C|=\sum_{v\in V} C(v)$, its \emph{support} is $\supp(C)=\{v\in V : C(v)>0\}$, and its \emph{support size} is $s(C)=|\supp(C)|$. A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and places one pebble on~$v$, leaving all other counts unchanged. Moves are unrestricted: no direction, acyclicity, or shortest-path requirement is imposed. A configuration $C$ \emph{solves} a \emph{demand} $D\colon V\to\mathbb{Z}_{\ge 0}$ if some finite (possibly empty) sequence of legal moves transforms $C$ into a configuration $E$ with $E(v)\ge D(v)$ for every $v\in V$ simultaneously. Write $\pi(G,D)$ for the least integer $p$ such that every configuration of mass at least~$p$ solves~$D$.
+
+Let $e_r$ denote the unit demand at~$r$, and write $C(v)$ for pointwise values. For $t\ge 0$, define the \emph{rooted $t$-pebbling number} $\pi_t(G,r)=\pi(G,te_r)$ and the \emph{global $t$-pebbling number} $\pi_t(G)=\max_{r\in V}\pi_t(G,r)$, with $\pi(G)=\pi_1(G)$. Let $N(x)$ and $N[x]=N(x)\cup\{x\}$ denote open and closed neighborhoods, $\delta(G)$ the minimum degree, $\kappa(G)$ the vertex connectivity, $\bar G$ the complement graph, and $\diam(G)$ the diameter. For a demand $D$ with mass $t=|D|>0$ and support size $s=s(D)$, the \emph{Target Pebbling Conjecture} and the \emph{Strong Target Pebbling Conjecture}~\cite{ah,hhh,hs} assert respectively that
+\[
+  \pi(G,D)\le \pi_t(G),\qquad
+  \pi(G,D)+s\le \pi_t(G)+1.
+\]
+
+These conjectures now sit within a clear structural picture. First, Paper~F~\cite{f} proved the two-pebble case $\pi(G,e_a+e_b)\le\pi_2(G)$ whenever $\diam(G)\le 2$. Second, the companion counterexample paper~\cite{v} refuted both conjectures universally by constructing a $340$-vertex graph $G$ of diameter~$62$ with distinct vertices $A,B$ satisfying $\pi_2(G)\le 388\cdot 2^{55}<391\cdot 2^{55}<\pi(G,e_A+e_B)$. Third, the present paper establishes that both conjectures nevertheless hold \emph{asymptotically on every finite connected graph}, with an explicit quadratic demand cutoff independent of the diameter.
+
+\begin{theorem}[Universal large-demand Strong Target]\label{thm:headline}
+Let $G$ be a finite connected simple graph of order $n$ and diameter $d$, and let $D\colon V\to\mathbb{Z}_{\ge 0}$ be a demand of mass $t=|D|$ and support size $s=s(D)$.
+\begin{enumerate}
+  \item If some vertex $y\in V$ satisfies $D(y)\ge 6n-1$, then
+  \[
+    \pi(G,D)+s \le 1+\max\{\pi_t(G,y),\,t\cdot 2^d\} \le \pi_t(G)+1.
+  \]
+  \item In particular, if $t>n(6n-2)$, then $\pi(G,D)+s\le \pi_t(G)+1$ (and hence $\pi(G,D)\le \pi_t(G)$).
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:headline} holds with no overlap restriction between initial stock and demand, no degree or connectivity assumption, and no dependence of the threshold $6n-1$ or $n(6n-2)$ on $\diam(G)$. Its proof (Section~\ref{sec:large-demand}) combines a sparse move-table width bound ($\le 2n$) with marked first-hit redirection and chunk peeling. Notice that the counterexample in~\cite{v} sits at $t=2$, far below $n(6n-2)$, and we remark that for any fixed graph $G$ the two conjectures reduce to an explicit finite test with $t\le 3n^2$ and every entry strictly below $6n-1$ (Theorem~\ref{thm:finite-tests}).
+
+Table~\ref{tab:overview} summarizes the full positive framework developed in this paper.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}c p{6.6cm} p{7.3cm}@{}}
+\toprule
+Sec. & Structural regime / hypothesis & Conclusion \\
+\midrule
+\ref{sec:saving} & Any connected $G$, any $D$ & $\pi(G,D)+\binom{s}{2}\le t\pi(G)$; minimal-failure margins \\
+\ref{sec:shared} & \SC{Shared} ($n\ge 2$), cones, $3\Delta(\bar G)\le n$, $K(a,j)$ ($4j\le a+2$) & Strong Target and global 2PP \\
+\ref{sec:shared} & Noncomplete \SC{Shared} ($n\ge 2$, $t\ge 1$) & $\pi_t(G)=\max\{n+2t-2,\,n+4t-\kappa-2\}$ \\
+\ref{sec:shared} & Complete $K_n$ ($n\ge 2$, $t\ge 1$) & $\pi_t(K_n)=n+2t-2$ (separate formula) \\
+\ref{sec:gates} & \SC{DistinctAligned}, or $\bar G$ is $C_4$-free & Strong Target (rooted max suffices) \\
+\ref{sec:gates} & $3$-location gate / $3n<5\delta+6$ & Strong Target \\
+\ref{sec:gates} & $4$-location gate / $4n<7\delta+8$ & Ordinary Target \\
+\ref{sec:gates} & $a\ge 2$, $(a+2)n<(2a+3)\delta+2(a+2)$ & $\pi(G,D)\le \pi_t(G)+\max\{0,2a-s-2\}$ \\
+\ref{sec:vicinal-clone} & Vicinal chain ($N(x)\subseteq N[y]$) & $\pi(G,D)+s\le 1+\max_{y\in\supp(D)}\pi_t(G,y)$ \\
+\ref{sec:vicinal-clone} & Proper true-twin support ($\exists z: D(z)=0$) & $\pi(G,D)+s=\pi_t(G,y)+1$ (exact) \\
+\ref{sec:vicinal-clone} & Vertex duplication $H$ of $x$ ($n\ge 2, t\ge 1$) & $\pi_t(H,x)=\pi_t(G,x)+1$; split exact \\
+\ref{sec:vicinal-clone} & Clone doubling ($b\ge 0$) & Strong Target with slack $b$ $\iff$ doubling \\
+\ref{sec:large-demand} & $D(y)\ge 6n-1$ or $t>n(6n-2)$ & Strong Target (Theorem~\ref{thm:headline}) \\
+\ref{sec:large-demand} & Fixed $G$, exact finite tests & \texttt{coreTest}, dyadic cutoff, vicinal antichains \\
+\ref{sec:large-demand} & $s\ge n-1$; $n\le 2^d, s=n$; high-support band & Ordinary / Strong Target \\
+\bottomrule
+\end{tabular}
+\caption{Summary of the positive Target, Strong Target, exact-price, and reduction theorems formalized in the accompanying Core Lean~4.34.1 package.}
+\label{tab:overview}
+\end{table}
+
+Throughout, we cite companion preprints~\cite{h,j,x} for the bipartite/Class~0 squares violating Graham's inequality, complementary Kneser Class~0 ranges (extending Paper~G~\cite{g}), and the explicit eventual-linearity threshold $t\ge 3n^2$ (sharpening~\cite{hmoz}). We use basic definitions and two-pebbling/weak-homomorphism lemmas from Papers~D, E, and~F~\cite{d,e,f}. All 85 headline declarations cited in this paper are listed in the accompanying theorem map and audited in \texttt{PaperLAudit.lean}.
+
+\section{Universal support saving and minimal counterexamples}\label{sec:saving}
+
+We begin with a simple redirection mechanism---stopping a winning play immediately before it spends a temporary marker pebble---that powers both our universal support-saving inequality and the large-demand bounds of Section~\ref{sec:large-demand}.
+
+\begin{lemma}[First-hit redirection]\label{lem:first-hit}
+Let $D,A\colon V\to\mathbb{Z}_{\ge 0}$ satisfy $A(v)\le 1$ for all $v$ and $\supp(A)\subseteq\supp(D)$. For any configuration $C$ and any $E$ reachable from $C+A$, either $C$ alone solves $e_x$ for some $x\in\supp(D)$, or $E=F+A$ for some $F$ reachable from~$C$. In particular, if $x\in\supp(D)$, $A(x)=0$, and $C+A$ solves $ke_x$, then $C$ contains $k$ pairwise disjoint subconfigurations each solving $e_v$ for some (not necessarily distinct) $v\in\supp(D)$.
+\end{lemma}
+
+\begin{proof}
+Induct on the move sequence from $C+A$ to $E$. The base case $E=C+A$ is immediate. Suppose the prefix leads to $F+A$ (otherwise the first alternative already holds) and the next move goes from $u$ to $v$ on $F+A$. If $A(u)>0$, then $u\in\supp(D)$ and $F(u)+A(u)\ge 2$ with $A(u)\le 1$, so $F(u)\ge 1$ and $C$ solves $e_u$. Otherwise $A(u)=0$, so $F(u)\ge 2$ and the move executes directly on~$F$, preserving the untouched marker board~$A$.
+
+For the second assertion, decompose the play solving $ke_x$ on $C+A$ into $k$ pairwise disjoint subplays $U_i+T_i$ ($1\le i\le k$), each solving $e_x$, with $U_i\le C$, $T_i\le A$, $\sum U_i\le C$, and $\sum T_i\le A$. Each $T_i$ inherits $T_i(v)\le 1$, $\supp(T_i)\subseteq\supp(D)$, and $T_i(x)=0$; applying the first part gives a real hit $v_i\in\supp(D)$ on $U_i$ alone.
+\end{proof}
+
+Lemma~\ref{lem:first-hit} yields a universal saving against the linear price $t\pi(G)$ for every connected graph and every demand, including $D=0$ and $|V|=1$.
+
+\begin{theorem}[Universal support saving]\label{thm:saving}
+For every finite connected graph $G$ and every demand $D$ with mass $t=|D|$ and support size $s=s(D)$,
+\[
+  \pi(G,D)+\binom{s}{2} \le t\pi(G).
+\]
+Consequently, Strong Target holds for~$D$ whenever $t\pi(G)+s\le \pi_t(G)+1+\binom{s}{2}$ (equivalently, $t\pi(G)-\pi_t(G)\le \binom{s-1}{2}$ for $s\ge 1$). In particular, Strong Target holds at every demand for which $\pi_t(G)=t\pi(G)$.
+\end{theorem}
+
+\begin{proof}
+We prove by induction on $t$ that any configuration $C$ satisfying $t\pi(G)\le |C|+\binom{s}{2}$ solves~$D$. If $t=0$ there is nothing to show. For $t\ge 1$, we have $1\le s\le \min(n,t)$ and $n\le \pi(G)$, so $s-1\le \pi(G)$ and $\binom{s-1}{2}\le (t-1)\pi(G)$. Put $p=\pi(G)$. Since $tp\le |C|+\binom{s-1}{2}+(s-1)$, we have $|C|\ge p-(s-1)$. Trim a subconfiguration $B\le C$ of exact mass $p-(s-1)$, choose $x\in\supp(D)$, and place one marker pebble at each other vertex of $\supp(D)$ to form~$A$. Then $|B+A|=p$, so $B+A$ solves $e_x$. By Lemma~\ref{lem:first-hit}, $B$ alone solves $e_v$ for some $v\in\supp(D)$. Setting $D'=D-e_v$ and $C'=C-B$, we have $|D'|=t-1$, $s(D')\ge s-1$, and
+\[
+  |C'|+\binom{s(D')}{2} \ge |C|-(p-(s-1))+\binom{s-1}{2} \ge (t-1)p.
+\]
+By induction $C'$ solves $D'$, and combining with the play on $B$ solves~$D$. The deficit corollary is immediate algebra since $\binom{s}{2}-(s-1)=\binom{s-1}{2}$ for $s\ge 1$.
+\end{proof}
+
+As an immediate consequence, the Class~0 and global-2PP families of~\cite{h} satisfy Strong Target at every positive demand, even though their Cartesian squares violate Graham's inequality by arbitrarily large additive excess.
+
+\begin{corollary}\label{cor:strong-squares}
+For every integer $R\ge 0$, there exists a finite connected Class~0 graph $K$ ($\pi(K)=|V(K)|$) that satisfies Strong Target at every positive demand~$D$, yet satisfies
+\[
+  \pi(K)\cdot\pi(K)+R < \pi(K\square K).
+\]
+\end{corollary}
+
+In the same spirit, Lemma~\ref{lem:first-hit} imposes sharp necessary inequalities on any least-mass failure of either conjecture. Write $\Delta_t = \pi_t(G)-\pi_{t-1}(G)$.
+
+\begin{theorem}[Minimal-failure obstructions]\label{thm:obstructions}
+Let $G$ be a finite connected graph with $n\ge 2$, and let $D$ be a demand of mass $t=m+1\ge 2$ and support size $s=s(D)$.
+\begin{enumerate}
+  \item Suppose $\pi(G,D)+s>\pi_{m+1}(G)+1$, while Strong Target holds for $D-e_y$ for every $y\in\supp(D)$. Then for every $x\in\supp(D)$ and every $1\le k\le m+1$,
+  \[
+    k\Delta_{m+1}+s \le \pi_k(G,x)+1.
+  \]
+  At $k=m+1$, since $\Delta_{m+1}\ge 2$ for $n\ge 2$, this also forces $2(m+1)+s\le\pi_{m+1}(G,x)+1$ and $m\pi_{m+1}(G)+s\le (m+1)\pi_m(G)+1$.
+  \item Suppose $\pi(G,D)>\pi_{m+1}(G)$, while Target holds for $D-e_y$ for every $y\in\supp(D)$. Then for every $x\in\supp(D)$ and every $1\le k\le m+1$,
+  \[
+    k(\Delta_{m+1}+1)+s \le \pi_k(G,x)+1.
+  \]
+  At $k=m+1$, this forces $3(m+1)+s\le\pi_{m+1}(G,x)+1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $C$ be a losing configuration for $D$ of mass $\pi_{m+1}(G)+1-s$ (in~(1)) or $\pi_{m+1}(G)$ (in~(2)). Put $q=\Delta_{m+1}$ in~(1) and $q=\Delta_{m+1}+1$ in~(2). In either case, for every $y\in\supp(D)$, the minimality hypothesis guarantees $\pi(G,D-e_y)+q\le |C|+1$: in~(1) because $s(D-e_y)\ge s-1$, and in~(2) because $|C|=\pi_{m+1}(G)=\pi_m(G)+\Delta_{m+1}$. Consequently, every subconfiguration $B\le C$ solving $e_y$ for some $y\in\supp(D)$ must have $|B|\ge q$; otherwise $C-B$ would solve $D-e_y$.
+
+Now fix $x\in\supp(D)$ and $1\le k\le m+1$. We have $s\le n\le \pi_1(G,x)\le \pi_k(G,x)\le \pi_{m+1}(G)$. Thus $|C|\ge \pi_k(G,x)+1-s$, so we may trim $A\le C$ of mass $\pi_k(G,x)+1-s$ and add markers $U$ of mass $s-1$ on $\supp(D)\setminus\{x\}$. Then $A+U$ solves $ke_x$. Lemma~\ref{lem:first-hit} produces $k$ pairwise disjoint real subconfigurations of $A$, each solving some vertex of $\supp(D)$ and hence each of mass at least~$q$. Therefore $kq\le |A|=\pi_k(G,x)+1-s$. The remaining $k=m+1$ inequalities follow from $\pi_{m+1}(G,x)\le \pi_{m+1}(G)$ and the universal slope $\Delta_{m+1}\ge 2$ on graphs of order $n\ge 2$~\cite{f}.
+\end{proof}
+
+\section{Common neighbors, positive families, and exact prices}\label{sec:shared}
+
+Say that $x$ is \emph{near} $r$ if $x\in N[r]$, and \emph{far} from $r$ otherwise. Call a graph $G$ \emph{common-neighbor} (or say it satisfies \SC{Shared}) if for every $r\in V$ and all $x,y\notin N[r]$ (allowing $x=y$),
+\begin{equation}\label{eq:shared}
+  N(r)\cap N(x)\cap N(y)\ne\varnothing.
+\end{equation}
+Condition~\eqref{eq:shared} guarantees that any two disjoint pairs of pebbles deliver one pebble to any prescribed target~$r$: if either pair is near $r$ it suffices alone; otherwise both pairs send one pebble to a common neighbor $z\in N(r)\cap N(x)\cap N(y)$, and the resulting pair at $z$ reaches~$r$.
+
+For any vertex cut specification $(A,B)$ consisting of vertex sets $A,B\subseteq V$ with $N[A]\subseteq B$, write $M=B\setminus A$ (the \emph{middle}) and $O=V\setminus M$ (the \emph{outer} set). Let $C=2P+S$ decompose a configuration into its pair board $P(v)=\lfloor C(v)/2\rfloor$ and its parity board $S(v)=C(v)\bmod 2$. Define the cut capacity
+\[
+  \operatorname{cap}(P,S,D;A,B) = P(V\setminus A) + S(M) + D(B).
+\]
+
+\begin{lemma}[Separator lower bound]\label{lem:sep}
+Let $G$ be a finite connected graph and let $(A,B)$ be a cut with $x\in A$ and $y\notin B$. For every $t\ge 1$,
+\[
+  |O| + 4t \le \pi_t(G,y) + 2 \le \pi_t(G) + 2.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $N[A]\subseteq B$, we have $y\notin A$ and $x\ne y$, so $y\in O$. Start from the board $B_0$ placing $4t-1$ pebbles at~$x$, one pebble at every vertex of $O\setminus\{x,y\}$, and $0$ elsewhere; thus $|B_0|=|O|+4t-3$. Define a toll $\tau(u)=1$ for $u\in A$ and $\tau(u)=2$ for $u\notin A$, and a potential
+\[
+  \Phi_v(j) = \begin{cases}
+    \lfloor j/2\rfloor & v\in A,\\
+    j & v\in M,\\
+    2j & v=y,\\
+    2\lfloor j/2\rfloor & v\in O\setminus(A\cup\{y\}).
+  \end{cases}
+\]
+Every move from $u$ decreases $\Phi_u$ by at least $\tau(u)$, and since no edge joins $A$ to $V\setminus B$, every move along an edge $uv$ increases $\Phi_v$ by at most $\tau(u)$. Hence $\sum_v \Phi_v(E(v))\le \sum_v \Phi_v(B_0)=2t-1$ for every reachable~$E$, so $E(y)<t$. Thus $\pi_t(G,y)\ge |B_0|+1=|O|+4t-2$.
+\end{proof}
+
+\begin{theorem}[Strong Target and 2PP under \SC{Shared}]\label{thm:shared-stc}
+Let $G$ be a finite connected simple graph of order $n$.
+\begin{enumerate}
+  \item If $n\ge 2$ and $G$ satisfies \SC{Shared}, then Strong Target holds for every nonzero demand~$D$ on~$G$, and $G$ has the global $2$-pebbling property (2PP): every configuration of mass at least $2\pi(G)+1-s(C)$ delivers two pebbles to every root.
+  \item Every cone (a graph containing a universal vertex $u$ adjacent to all other vertices) of order $n\ge 2$ satisfies Strong Target for every nonzero demand~$D$. This removes the leaf hypothesis from Paper~F~\cite{f}.
+  \item If $n\ge 2$ and $3\Delta(\bar G)\le n$, then $G$ satisfies \SC{Shared}, Strong Target for every nonzero demand~$D$, and global 2PP.
+  \item If $K(a,j)$ is a Kneser graph with $j\ge 1$ and $4j\le a+2$ (in particular, all noncomplete cases $j\ge 2$, $a\ge 4j-2$; the case $j=1,a\ge 2$ is $K_a$), then $K(a,j)$ satisfies \SC{Shared}, Strong Target for every nonzero demand~$D$, and global 2PP.
+  \item If $n\ge 9$ and $\Delta(\bar G)\le 4$, then every root has eccentricity at most~$2$, and $G$ satisfies both rooted odd-2PP at every root and global odd-2PP.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) To prove Strong Target, induct on $t=|D|\ge 1$. If $C(x)\ge 1$ and $D(x)\ge 1$ for some $x$, freeze one pebble at~$x$ to satisfy one unit of demand; for $t=1$ we are done, and for $t\ge 2$ the inequality $\pi_t(G)-\pi_{t-1}(G)\ge 2$ (for $n\ge 2$) offsets losing one pebble and at most one unit of support. Thus assume $\supp(C)\cap\supp(D)=\varnothing$. Decompose $C=2P+S$ and set $p=|P|$. Since $|S|+s\le n\le \pi_t(G)+2-2t$, the budget $|C|+s\ge\pi_t(G)+1$ forces $p\ge t$.
+
+If $p\ge 2t$, partition $2t$ pairs into $t$ disjoint double-pairs and satisfy each unit of $D$ using~\eqref{eq:shared}. Otherwise put $r=2t-p$, so $1\le r\le t$ and $p+r=2t$. We verify that every cut $(A,B)$ has $\operatorname{cap}(P,S,D;A,B)\ge r$. If $A=\varnothing$, capacity is at least $p\ge r$. If $B=V$, capacity is at least $t\ge r$. If $x\in A$ and $y\notin B$, disjointness of $\supp(C)$ and $\supp(D)$ yields the pointwise count
+\[
+  |S| + s \le |O| + S(M) + D(B).
+\]
+Combining with Lemma~\ref{lem:sep} gives $|O|+4t\le \pi_t(G)+2\le |C|+s+1=2p+|S|+s+1$, whence $S(M)+D(B)\ge 4t-2p-1=2r-1\ge r$ (in fact $P(V\setminus A)+S(M)+D(B)\ge r$). By integral max-flow/min-cut on the vertex-split network (with input-to-output capacity $S(v)\in\{0,1\}$ at each vertex, source-to-output capacity $P(v)$, input-to-sink capacity $D(v)$, and arc capacity $t+1$ along each oriented edge), extract $r$ unit flow paths delivering $r$ demand units via $r$ source pairs and disjoint spare odd tokens. The remaining $p-r=2(t-r)$ pairs satisfy the remaining $t-r$ demand units via~\eqref{eq:shared}.
+
+For global 2PP, we verify the sharper rooted inequality $2\pi(G,r)+1\le |C|+s(C)$. If $C(r)\ge 1$, then $|C-e_r|\ge 2\pi(G,r)-s(C)\ge \pi(G,r)$ (since $s(C)\le n\le \pi(G,r)$) delivers a second pebble to~$r$. Otherwise $C(r)=0$; writing $C=2P+S$ gives $|C|\le 2|P|+s(C)$, hence $|P|+s(C)\ge \pi(G,r)+1$. If $|P|\ge 4$, partition four pairs into two disjoint double-pairs and deliver two pebbles to~$r$ via~\eqref{eq:shared}. Otherwise $|P|\le 3$, and for any cut $(A,B)$ with $x\in A$ and $r\notin B$, Lemma~\ref{lem:sep} at $t=1$ yields $|O|+2\le \pi(G,r)$, while the pointwise inequality $s(C)+1\le |O|+P(V\setminus A)+S(M)$ holds at every vertex (each site $v\in M$ with $C(v)\ge 1$ contributes either $P(v)\ge 1$ or $S(v)=1$, and $r\in O$ accounts for~$+1$). Moreover, $C(r)=0$ gives $s(C)\le n-1\le \pi(G,r)-1$, so $|P|+s(C)\ge \pi(G,r)+1$ forces $|P|\ge 2$ and hence $4-|P|\in\{1,2\}$. Combining the cut bounds gives $P(V\setminus A)+S(M)\ge 4-|P|\ge 1$, so the same vertex-split routing applies with $D=2e_r$ and flow value $4-|P|\le |D|$.
+
+(2) In a cone with universal vertex $u$, for any $r$ and any $x,y\notin N[r]$, we have $u\notin\{r,x,y\}$, so $u\in N(r)\cap N(x)\cap N(y)$.
+
+(3) If $3\Delta(\bar G)\le n$ and $x,y\notin N[r]$, let $f_r,f_x,f_y$ be the indicator boards of nonneighbors of $r,x,y$. Any failure of $N(r)\cap N(x)\cap N(y)\ne\varnothing$ forces $1+e_r\le f_r+f_x+f_y$ pointwise (at $r$ both $f_x(r)=f_y(r)=1$; at $z\in N(r)$ either $x$ or $y$ misses $z$; at $z\notin N[r]$, $f_r(z)=1$), giving $n+1\le 3\Delta(\bar G)$, a contradiction.
+
+(4) In $K(a,j)$ with $4j\le a+2$, any $x,y\notin N[r]$ are $j$-subsets meeting the $j$-set $r$. Thus $|r\cup x\cup y|\le 3j-2\le a-j$, leaving a $j$-subset disjoint from $r,x,y$. (Companion~\cite{j} and Paper~G~\cite{g} establish Class~0 ranges for Kneser graphs beyond this regime, where~\eqref{eq:shared} fails.)
+
+(5) If $\Delta(\bar G)\le 4$ and $n\ge 9$, any two nonadjacent distinct vertices $u,r$ satisfy $n\le 2\Delta(\bar G)\le 8$ if they share no common neighbor; hence every root has eccentricity at most~$2$, and Paper~D~\cite{d} yields rooted odd-2PP at every root and hence global odd-2PP.
+\end{proof}
+
+The same cut-capacity framework yields exact global and rooted stacked pebbling numbers for every \SC{Shared} graph. Crucially, the noncomplete formula and the complete-graph formula must be stated separately.
+
+\begin{theorem}[Exact stacked prices under \SC{Shared}]\label{thm:stack-exact}
+Let $G$ be a finite connected simple graph of order $n\ge 2$ and let $t\ge 1$.
+\begin{enumerate}
+  \item \emph{(Universal lower bound, no \SC{Shared} required.)} If $G$ is noncomplete with exact vertex connectivity $\kappa=\kappa(G)$, then
+  \[
+    \pi_t(G) \ge \max\{n+2t-2,\; n+4t-\kappa-2\}.
+  \]
+  \item \emph{(Noncomplete \SC{Shared} exact formula.)} If $G$ is noncomplete and satisfies \SC{Shared}, with exact connectivity $\kappa=\kappa(G)$, then
+  \[
+    \pi_t(G) = \max\{n+2t-2,\; n+4t-\kappa-2\},
+  \]
+  and consequently $\pi(G,D)+s(D)\le \max\{n+2t-2,\,n+4t-\kappa-2\}+1$ for every demand $D$ of mass~$t$.
+  \item \emph{(Complete graphs.)} For the complete graph $K_n$ with $n\ge 2$ and $t\ge 1$,
+  \[
+    \pi_t(K_n) = n+2t-2.
+  \]
+  (For $K_1$, trivially $\pi_t(K_1)=t$.)
+  \item \emph{(Rooted exact formula.)} If $G$ satisfies \SC{Shared} and a non-universal root $r$ admits a vertex cut separating $r$ from some other vertex, with $k$ the exact minimum size of such a cut, then
+  \[
+    \pi_t(G,r) = \max\{n+2t-2,\; n+4t-k-2\}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), $\pi_t(G)\ge n+2t-2$ holds for all connected graphs of order $n\ge 2$~\cite{f} (leave the root empty, place $2t-1$ pebbles at one nonroot vertex, and place $1$ pebble on each remaining nonroot vertex). Since $G$ is noncomplete, there exists a cut $(A,B)$ with $A\ne\varnothing$, $B\ne V$, and $|M|=\kappa$. Then $|O|=n-\kappa$, and Lemma~\ref{lem:sep} gives $\pi_t(G)\ge n+4t-\kappa-2$.
+
+For~(2), take any demand $te_r$ and any configuration $C$ of mass $p=\max\{n+2t-2,\,n+4t-\kappa-2\}$. Cancel pebbles already on $r$ (each saves one demand unit and drops $p$ by at least~$2$ while demand remains). If $r$ is empty, write $C=2P+S$ ($S$ binary). If $|P|\ge 2t$, partition $2t$ pairs into $t$ disjoint double-pairs and deliver $te_r$ directly via~\eqref{eq:shared}. Otherwise $|P|<2t$, so $\rho:=2t-|P|\ge 1$. Moreover, $|S|\le n-1$ and $2|P|+|S|\ge n+2t-2$ give $|P|\ge t$ (so $\rho\le t$), while $2|P|+|S|\ge n+4t-\kappa-2$ gives $\kappa-h\ge 2\rho-1$, where $h=n-1-|S|$ counts vertices other than~$r$ carrying an even number of pebbles. For any nontrivial cut $(A,B)$ with $r\notin B$, we have $|M|\ge\kappa$ and hence $|O|\le n-\kappa$, so
+\[
+  S(M)+D(B) \ge |S| - |O| + 1 \ge (n-1-h) - (n-\kappa) + 1 = \kappa - h \ge 2\rho - 1 \ge \rho.
+\]
+The routing proof of Theorem~\ref{thm:shared-stc}(1) then delivers $te_r$ ($\rho$ units via vertex-split flow and the remaining $t-\rho$ units via the $2(t-\rho)$ remaining pairs using~\eqref{eq:shared}). (The same argument proves~(4) with $k$ in place of $\kappa$.)
+
+For~(3), $K_n$ vacuously satisfies \SC{Shared} and admits no nontrivial cut $(A,B)$, so the same routing proof gives $\pi_t(K_n)\le n+2t-2$, matching the universal lower bound.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,ink]
+  % Left panel: noncomplete Shared lower bound cut
+  \draw[rounded corners=6pt,fill=teal!6,draw=teal!60] (0,0) rectangle (2.1,2.0);
+  \draw[rounded corners=6pt,fill=black!5,draw=black!50] (2.6,0) rectangle (4.0,2.0);
+  \draw[rounded corners=6pt,fill=teal!6,draw=teal!60] (4.5,0) rectangle (6.6,2.0);
+  \node[font=\footnotesize\bfseries,teal] at (1.05,2.25) {$A$ (nonempty)};
+  \node[font=\footnotesize\bfseries] at (3.30,2.25) {$M$, $|M|=\kappa$};
+  \node[font=\footnotesize\bfseries,teal] at (5.55,2.25) {$V\setminus B$};
+  \draw[black!45] (2.1,1.35)--(2.6,1.35) (2.1,0.65)--(2.6,0.65);
+  \draw[black!45] (4.0,1.35)--(4.5,1.35) (4.0,0.65)--(4.5,0.65);
+  \fill (1.05,1.15) circle (2.2pt) node[above=2pt] {$x$};
+  \node[below=2pt,font=\footnotesize] at (1.05,1.15) {$4t{-}1$};
+  \fill (0.65,0.45) circle (1.6pt); \fill (1.45,0.45) circle (1.6pt);
+  \node[right=1pt,font=\scriptsize] at (0.68,0.45) {$1$};
+  \node[right=1pt,font=\scriptsize] at (1.48,0.45) {$1$};
+  \node[align=center,font=\scriptsize] at (3.30,1.0) {all $0$\\(empty)};
+  \fill (5.55,1.15) circle (2.2pt) node[above=2pt] {$r$};
+  \node[below=2pt,font=\footnotesize] at (5.55,1.15) {$0$};
+  \fill (5.15,0.45) circle (1.6pt); \fill (5.95,0.45) circle (1.6pt);
+  \node[right=1pt,font=\scriptsize] at (5.18,0.45) {$1$};
+  \node[right=1pt,font=\scriptsize] at (5.98,0.45) {$1$};
+  \node[font=\footnotesize] at (3.30,-0.65) {(a) Losing board of mass $n+4t-\kappa-3$};
+
+  % Right panel: vertex-split routing gadget
+  \begin{scope}[xshift=7.8cm]
+    \node[circle,draw,fill=white,minimum size=0.55cm,inner sep=1pt,font=\footnotesize] (src) at (0,1.0) {$s^*$};
+    \node[circle,draw,fill=teal!10,minimum size=0.60cm,inner sep=1pt,font=\footnotesize] (vin) at (2.1,1.0) {$v_{\mathrm{in}}$};
+    \node[circle,draw,fill=teal!10,minimum size=0.60cm,inner sep=1pt,font=\footnotesize] (vout) at (4.5,1.0) {$v_{\mathrm{out}}$};
+    \node[circle,draw,fill=white,minimum size=0.55cm,inner sep=1pt,font=\footnotesize] (snk) at (6.6,1.0) {$t^*$};
+    \draw[->,thick] (src) to[bend left=50] node[pos=0.40,above=1pt,font=\scriptsize] {$P(v)$} (vout);
+    \draw[->,thick,teal] (vin) -- node[above=2pt,font=\scriptsize] {$S(v)\in\{0,1\}$} (vout);
+    \draw[->,thick] (vin) to[bend right=34] node[pos=0.62,below=2pt,font=\scriptsize] {$D(v)$} (snk);
+    \draw[->,thick,black!60] (vout) -- ++(0.65,0.65) node[above right=-1pt,font=\scriptsize] {$u_{\mathrm{in}}\ (t{+}1)$};
+    \draw[->,thick,black!60] (1.45,0.35) node[below left=-1pt,font=\scriptsize] {$w_{\mathrm{out}}\ (t{+}1)$} -- (vin);
+    \node[font=\footnotesize] at (3.30,-0.65) {(b) Split-vertex routing network};
+  \end{scope}
+\end{tikzpicture}
+\caption{Ingredients of Theorems~\ref{thm:shared-stc} and~\ref{thm:stack-exact}: (a) minimum-cut configuration witnessing $\pi_t(G)\ge n+4t-\kappa-2$ on any noncomplete graph (for $K_n$, no such cut exists and $\pi_t(K_n)=n+2t-2$); (b) vertex-split network routing $r=2t-|P|$ demand units through distinct odd spare tokens $S(v)\in\{0,1\}$.}
+\label{fig:shared}
+\end{figure}
+
+\begin{remark}
+Note that on $K_4-e$ ($n=4,\kappa=2$), Theorem~\ref{thm:stack-exact}(2) gives $\pi_t(K_4-e)=\max\{2t+2,4t\}$, so $\pi_2(K_4-e)=8$, whereas Theorem~\ref{thm:stack-exact}(3) gives $\pi_2(K_4)=6$.
+\end{remark}
+
+\section{Gate conditions, \texorpdfstring{$C_4$}{C4}-free complements, and pair amplification}\label{sec:gates}
+
+The \SC{Shared} condition~\eqref{eq:shared} fails already on $C_5$ (whose two far vertices from~$0$ have disjoint gate sets). We now relax~\eqref{eq:shared} in two complementary directions: first to a condition on \emph{distinct} common nonneighbors of pairs of requested vertices (allowing diameter~$3$ and $C_4$-free complements), and second to finite tuples of far locations yielding sharp minimum-degree bounds.
+
+\subsection{\texorpdfstring{$C_4$}{C4}-free complements and distinct common nonneighbors}
+
+For distinct requested sites $y,w\in\supp(D)$, write $X(y,w)=V\setminus(N[y]\cup N[w])$. Say that $(G,D)$ satisfies \SC{DistinctAligned} if for every ordered pair of distinct $y,w\in\supp(D)$ and every two \emph{distinct} vertices $x,v\in X(y,w)$,
+\[
+  N(y)\cap N(x)\cap N(v) \ne \varnothing.
+\]
+Say it satisfies \SC{UniqueFar} if $|X(y,w)|\le 1$ for every pair of distinct $y,w\in\supp(D)$.
+
+\begin{theorem}[Distinct common nonneighbors]\label{thm:reserve}
+Let $G$ be a finite connected simple graph and $D$ a demand of mass $t>0$ and support size $s=s(D)$. If $(G,D)$ satisfies \SC{DistinctAligned} and $P\ge \max_{y\in\supp(D)}\pi_t(G,y)$, then
+\[
+  \pi(G,D)+s \le P+1.
+\]
+In particular, both Strong Target and Target hold for $D$ whenever $(G,D)$ satisfies \SC{DistinctAligned} (or \SC{UniqueFar}). Since a failure of \SC{UniqueFar} exhibits a $4$-cycle in $\bar G$ (four missing edges between $\{x,v\}$ and $\{y,w\}$), every graph whose complement contains no $4$-cycle satisfies Strong Target for \emph{every} nonzero demand~$D$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+After canceling common units of supply and demand---updating $C,D,t,s$ and replacing $P$ by the reduced budget $P'=\max_{y\in\supp(D)}\pi_t(G,y)$, since on $n\ge 2$ each single-unit cancellation drops $|C|$ by~$1$ and $s$ by at most~$1$ while lowering every surviving site's rooted price by at least~$2$ via $\pi_{t-1}(G,y)+2\le\pi_t(G,y)$ (\texttt{ReserveConflict.lean}), leaving the single-site case immediate---decompose $C=2T+S$ with $\supp(C)\cap\supp(D)=\varnothing$. Choose an assignment $Q\le T$, $L\le D$ with $|Q|=|L|$ maximizing $|L|$ such that $2Q$ covers $L$, and set $R=T-Q$, $E=D-L$. If $s(E)\le 1$ (either $E=0$, already covered by $2Q$, or $E=ke_y$ at a single site $y\in\supp(D)$), the mixed-demand reserve theorem (\texttt{Prepub.\allowbreak Reserve.\allowbreak except\_one} and \texttt{finish\_plan} in \texttt{ReservePlan.lean}) completes $D$ directly: place $s-1$ auxiliary singleton marks $A=\mathbf{1}_{\supp(D)\setminus\{y\}}$ on the remaining demand sites to restore mass $|C+A|=|C|+s-1\ge P'\ge\pi_t(G,y)$, guaranteeing $t=|L|+k$ deliveries to~$y$ from $C+A$. Inducting on $|L|+k$, divert one delivery at a time from free stock outside $2Q$ while protecting the assigned pairs~$2Q$: each step either delivers $1$ pebble directly to~$y$ (reducing $k$ by~$1$) or first hits a marked site $v\in\supp(L)$ outside~$y$, paying one unit of $L(v)$ from free stock, releasing one unit of its assigned pair in~$Q$ back into free stock, and erasing the auxiliary mark at~$v$ (reducing $|L|$ by~$1$). Once $k=0$, the remaining assigned pairs directly cover the remaining part of~$L$ without using any auxiliary marks. Otherwise $s(E)\ge 2$, and maximality ensures every site of $\supp(R)$ is far from every site of $\supp(E)$.
+
+If every two (not necessarily distinct) sites in $\supp(R)$ share a gate to every site of $\supp(E)$, the vertex-split flow routing completes $E$ from $2R$ and the spare singletons~$S$. Otherwise, by \SC{DistinctAligned}, some $x\in\supp(R)$ lacks a common neighbor with some $y\in\supp(E)$, forcing $X(y,w)=\{x\}$ for every other $w\in\supp(E)$. Thus all unassigned pairs lie at $x$, and by maximality of $|L|$, every assigned unit in $N[x]$ is served from~$x$. Protecting the assigned pairs away from $x$ together with temporary marks on $N[x]\cap\supp(D)$ inside a $t$-stack play at $y$, extract payments one at a time using only singletons outside $N[x]$: while $y$ still needs demand, either pay $y$ or stop at a mark outside $N[x]$ and redirect its non-$x$ assigned pair to $E$; once $y$ is filled, pivot at the first move leaving $N[x]$ (which lies in $N(x)$ and is therefore near every other remaining site of $E$). When only $y$ remains in $E$, restore the pairs at $x$ and finish.
+\end{proof}
+
+As an example, take a clique partitioned into nonempty sets $A,B$ and add two nonadjacent vertices $y,x$ adjacent precisely to $A$ and $B$ respectively. Then $\bar G$ is a tree (with central edge $xy$), so Theorem~\ref{thm:reserve} establishes Strong Target at all demands, even though $\dist(x,y)=3$.
+
+\subsection{Pair amplification and finite-location gate conditions}
+
+The next lemma tracks how a single-site loss amplifies when pairs are piled at a single nonroot vertex.
+
+\begin{lemma}[Pair amplification]\label{lem:pair-growth}
+Let $G$ be a finite connected graph, $x\ne y$, and $b\ge 0$. If a configuration $C$ fails to solve $e_y$ and satisfies $C(x)\ge 2b$, then for every $k\ge 0$,
+\[
+  C + k(2b+2)e_x \quad\text{fails to solve } (k+1)e_y.
+\]
+Consequently $\pi_{k+1}(G,y)\ge |C|+k(2b+2)+1$. In particular, whenever $\pi_1(G,y)>n$,
+\[
+  \pi_{k+1}(G,y) \ge \pi_1(G,y) + 4k \qquad\text{for all } k\ge 0.
+\]
+\end{lemma}
+
+\begin{proof}
+Represent a winning play as an edge move table; by first-pair normalization, each designated pair at $x$ may be executed first along an outgoing edge from $x$ or discarded, contributing at most one marked arrival. Against the background $C-2be_x$, any single delivery to $y$ must consume at least $b+1$ marked arrivals (otherwise $b$ pairs would already solve $e_y$ on~$C$). Splitting a hypothetical $(k+1)e_y$-delivery into $k+1$ disjoint plays requires $(k+1)(b+1)$ marks from only $b+k(b+1)$ pairs, a contradiction. When $\pi_1(G,y)>n$, a maximum losing configuration for $e_y$ has $C(y)=0$ and mass at least~$n$, so by pigeonhole some $x\ne y$ has $C(x)\ge 2$ ($b=1$).
+\end{proof}
+
+For a vertex $r$ and an integer $k\ge 2$, say that $r$ satisfies the \emph{$k$-location gate condition} if among any $k$ (not necessarily distinct) vertices far from~$r$, some two share a common neighbor with~$r$. (Repetitions force every far vertex to be at distance~$2$ from~$r$.)
+
+\begin{theorem}[Gate conditions and minimum-degree bounds]\label{thm:pair-gates}
+Let $G$ be a finite connected simple graph of order $n$ and minimum degree $\delta$, and let $D$ be a demand of mass $t>0$ and support size $s=s(D)$.
+\begin{enumerate}
+  \item \emph{($3$-location Strong Target.)} If every $r\in\supp(D)$ satisfies the $3$-location gate condition, then $\pi(G,D)+s\le \pi_t(G)+1$. In particular, Strong Target holds for all nonzero demands whenever $3n < 5\delta+6$.
+  \item \emph{($4$-location Target.)} If every $r\in\supp(D)$ satisfies the $4$-location gate condition, then $\pi(G,D)\le \pi_t(G)$. In particular, ordinary Target holds for all nonzero demands whenever $4n < 7\delta+8$.
+  \item \emph{(General incidence bound.)} For any integer $a\ge 2$, if $(a+2)n < (2a+3)\delta + 2(a+2)$, then
+  \[
+    \pi(G,D) \le \pi_t(G) + \max\{0,\, 2a-s-2\}.
+  \]
+  In particular, ordinary Target holds whenever $2a\le s+2$ and $(a+2)n<(2a+3)\delta+2(a+2)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+For~(1) and~(2), failure of the $k$-location condition at $r$ gives far sites $x_1,\dots,x_k$ whose closed neighborhoods intersect $N(r)$ pairwise disjointly, so double-counting yields $(k-1)\deg(r)+\sum_{i=1}^k\deg(x_i)+2k\le kn$ (counting $N[r]$ with multiplicity $k-1$, each $N[x_i]$ once, and $r$ once more). This implies the degree thresholds $3n<5\delta+6$ ($k=3$) and $4n<7\delta+8$ ($k=4$).
+
+After canceling common units, write $C=2P+S$ with $p=|P|$. At the strong budget with $3$-location gates ($a=1$), greedy two-pair payments cover $q$ requests using $2q+1$ pairs, so $p\ge 2t+1$ succeeds immediately. For $p<2t$, set $f=2t-p$; the separator bound gives rank~$f$, and rank $f+1$ finishes. At a tight cut $c$ of rank $f<t$, trying to spend a pair to relay a gate toward a site $y$ missed by all reduced tight cuts produces a \emph{blocking} cut $d$ whose mark count forces $f\le 1$, and rules out two distinct blocked gates for the same source. At $f=1$, the two swapped trials cannot both fail; at $f=0$ ($p=2t$), Lemma~\ref{lem:pair-growth} and Lemma~\ref{lem:first-hit} produce a cross-hit enabling a single gate-exchange using uniqueness of blocked gates.
+
+For~(2) and~(3), assume every $r\in\supp(D)$ lies within distance~$2$ of all vertices and admits a two-pair payment from any $a+2$ pairs ($a\ge 2$). Greedy payments plus Lemma~\ref{lem:pair-growth} cover $p\ge 2t+a-2$; cut routing covers $p\le 2t+a-4$; at $p=2t+a-3$, three cyclic single-relay trials would block three distinct gates charged to a cut of capacity~$2$, impossible. Finally, if every far vertex has at least $k_r$ gates to $r$ with $(a+2)k_r>\deg(r)$, pigeonhole on gate incidences ensures two of any $a+2$ far pairs share a gate. Since $k_r\ge \deg(r)+\delta+2-n$, the stated degree inequality implies $(a+2)k_r>\deg(r)$.
+\end{proof}
+
+Figure~\ref{fig:gates} shows two explicit families separating these hypotheses: blowing up each vertex of $C_5$ into $K_m$ gives $n=5m$, $\delta=3m-1$, and $5\delta+6=3n+1$, so it satisfies the $3$-location condition while violating \SC{Shared} at every order; the $7$-vertex diameter-$2$ graph built from a gate triangle, a source triangle, a matching between them, and a root $r$ adjacent to the three gates satisfies the $4$-location condition (only three far vertices exist from~$r$) while violating the $3$-location condition.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,ink]
+  % Left panel: C_5[K_m]
+  \begin{scope}[xshift=0cm,yshift=0.1cm]
+    \foreach \i/\ang in {0/90,1/162,2/234,3/306,4/18}{
+      \node[circle,draw=teal!80,fill=teal!10,minimum size=0.72cm,inner sep=1pt,font=\footnotesize] (c\i) at (\ang:1.45cm) {$K_m$};
+    }
+    \draw[very thick,teal!70] (c0)--(c1)--(c2)--(c3)--(c4)--(c0);
+    \node[font=\footnotesize,above=1pt] at (c0.north) {$r\in$};
+    \node[font=\scriptsize,left=3pt,black!70] at (c2.west) {far};
+    \node[font=\scriptsize,right=3pt,black!70] at (c3.east) {far};
+    \node[font=\footnotesize,align=center] at (0,-2.35) {(a) $C_5[K_m]$: $5\delta+6=3n+1$\\satisfies $3$-location, fails \SC{Shared}};
+  \end{scope}
+
+  % Right panel: 7-vertex diam-2 graph
+  \begin{scope}[xshift=7.6cm,yshift=0.1cm]
+    \node[circle,draw,fill=teal!12,minimum size=0.52cm,inner sep=0pt,font=\scriptsize] (r) at (0,1.45) {$r$};
+    \node[circle,draw,fill=white,minimum size=0.48cm,inner sep=0pt,font=\scriptsize] (g0) at (-1.35,0.25) {$g_0$};
+    \node[circle,draw,fill=white,minimum size=0.48cm,inner sep=0pt,font=\scriptsize] (g1) at (0,0.25) {$g_1$};
+    \node[circle,draw,fill=white,minimum size=0.48cm,inner sep=0pt,font=\scriptsize] (g2) at (1.35,0.25) {$g_2$};
+    \node[circle,draw,fill=black!8,minimum size=0.48cm,inner sep=0pt,font=\scriptsize] (x0) at (-1.35,-1.05) {$x_0$};
+    \node[circle,draw,fill=black!8,minimum size=0.48cm,inner sep=0pt,font=\scriptsize] (x1) at (0,-1.05) {$x_1$};
+    \node[circle,draw,fill=black!8,minimum size=0.48cm,inner sep=0pt,font=\scriptsize] (x2) at (1.35,-1.05) {$x_2$};
+    \draw[thick] (r)--(g0) (r)--(g1) (r)--(g2);
+    \draw[thick] (g0)--(g1)--(g2) (g0) to[bend left=18] (g2);
+    \draw[thick] (x0)--(x1)--(x2) (x0) to[bend right=18] (x2);
+    \draw[thick,teal] (g0)--(x0) (g1)--(x1) (g2)--(x2);
+    \node[font=\footnotesize,align=center] at (0,-2.35) {(b) $7$-vertex $\diam=2$ graph\\satisfies $4$-location, fails $3$-location};
+  \end{scope}
+\end{tikzpicture}
+\caption{Separating examples for Theorem~\ref{thm:pair-gates}: (a) blow-up $C_5[K_m]$ (thick edges denote complete joins between cliques), where the two far cliques share no common gate to $r$; (b) $7$-vertex diameter-$2$ graph where $x_0,x_1,x_2$ have pairwise disjoint gate sets $\{g_0\},\{g_1\},\{g_2\}$ to~$r$.}
+\label{fig:gates}
+\end{figure}
+
+\section{Vicinal chains, true-twin exactness, and clone doubling}\label{sec:vicinal-clone}
+
+Define the \emph{vicinal preorder} on $V(G)$ by
+\[
+  x \preceq y \quad\Longleftrightarrow\quad N(x) \subseteq N[y],
+\]
+using the \emph{open} neighborhood on the left and the \emph{closed} neighborhood on the right. Two comparable vertices need not be adjacent. Clearly $\preceq$ is transitive: if $N(x)\subseteq N[y]$ and $N(y)\subseteq N[z]$, then for any $u\in N(x)$ either $u\in N(y)\subseteq N[z]$, or else $u=y$; in the latter case $x\in N(y)\subseteq N[z]$, so either $x=z$ (giving $u=y\in N(x)=N(z)$) or $x\in N(z)$, which implies $z\in N(x)\subseteq N[y]$ and hence $u=y\in N[z]$.
+
+\begin{theorem}[Vicinal chains, true-twin exactness, and duplication]\label{thm:vicinal}
+Let $G$ be a finite connected simple graph and $D$ a demand of mass $t>0$ and support size $s=s(D)$.
+\begin{enumerate}
+  \item \emph{(Vicinal chains.)} If every two vertices of $\supp(D)$ are comparable under $\preceq$, then
+  \[
+    \pi(G,D)+s \le 1 + \max_{y\in\supp(D)} \pi_t(G,y).
+  \]
+  In particular, Strong Target holds for~$D$ with no diameter, multiplicity, or global structural assumption.
+  \item \emph{(Exactness on proper true-twin support.)} If every two vertices of $\supp(D)$ are true twins ($N[x]=N[y]$ for all $x,y\in\supp(D)$) and there exists at least one unrequested vertex $z\in V$ with $D(z)=0$, then for every $y\in\supp(D)$,
+  \[
+    \pi(G,D)+s = \pi_t(G,y)+1.
+  \]
+  \item \emph{(Vertex duplication.)} Suppose $n\ge 2$, fix $x\in V$, and let $H$ be obtained from $G$ by adding a true twin $x'$ of $x$ ($N_H[x']=N_G[x]\cup\{x'\}$). Then for all $t\ge 1$,
+  \[
+    \pi_t(H,x) = \pi_t(G,x)+1,
+  \]
+  and if $x$ attains $\pi_t(G)$ then $\pi_t(H)=\pi_t(G)+1$. Moreover, for all integers $a,b\ge 1$,
+  \[
+    \pi(H,\,ae_x+be_{x'}) = \pi_{a+b}(G,x).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Cancel common units of supply and demand until $\supp(C)\cap\supp(D)=\varnothing$. The remaining support still forms a chain under $\preceq$, so it contains a minimum element $y\in\supp(D)$. Since $C(y)=0$, any subconfiguration $U\le C$ solving $e_y$ must push a pair to some neighbor $u\in N(y)$; since $N(y)\subseteq N[w]$ for every $w\in\supp(D)$, the same move sequence delivers a pebble to any chosen $w\in\supp(D)$ (stopping at $u$ if $u=w$, or taking one step $u\to w$ otherwise). Now take a $t$-delivery play to $y$ on $C$ plus $s-1$ markers on $\supp(D)\setminus\{y\}$ and split it into $t$ disjoint single-delivery plays. Process plays that spend a mark by stopping at their first necessary mark (Lemma~\ref{lem:first-hit}) and decrementing demand there; process unmarked plays \emph{after} recursion by assigning each to any still-unfilled vertex of $\supp(D)$ via the redirection just established.
+
+(2) The upper bound follows from~(1) because swapping two true twins is an automorphism of~$G$, so all vertices in $\supp(D)$ share the same rooted price $\pi_t(G,y)$. For the lower bound, choose a losing board $C$ for $te_y$ of mass $\pi_t(G,y)-1$ maximizing $C(z)$. Since adding a pair off $y$ increases delivered output at $y$ by at most~$1$ (by first-pair normalization), we have $C(y)=0$ (otherwise replace a pebble at $y$ by a pair at $z$) and $C(u)\le 1$ for every $u\in N(y)\setminus\{z\}$ (otherwise transfer a pair to $z$). For every $w\in\supp(D)\setminus\{y\}$, we have $w\in N(y)$ and $w\preceq y$; if $C(w)=0$, adding one singleton at $w$ would preserve failure at $te_y$ (by redirecting any single play that uses that singleton from $w$ to $y$), contradicting maximality of~$|C|$. Hence $C(w)=1$ for all $w\in\supp(D)\setminus\{y\}$. Deleting those $s-1$ singletons yields a configuration of mass $\pi_t(G,y)-s$ supported outside $\supp(D)$ that cannot solve $D$, since any solution would split into $t$ hits all redirectable to~$y$.
+
+(3) Cloning a vertex in a graph of order $n\ge 2$ increases $\pi_t$ by at most~$1$ (see Theorem~\ref{thm:clone} below, using the exact same bound at the root $x$). Conversely, adding a lone pebble at $x'$ to a maximum losing board for $te_x$ on $G$ still fails to deliver $te_x$ on $H$ (any single hit using that singleton redirects to $x$, and the remaining play projects to $G$ via the weak homomorphism~\cite{e} folding $x'$ onto $x$). This proves $\pi_t(H,x)=\pi_t(G,x)+1$, and the worst-root corollary follows from the general upper bound $\pi_t(H)\le \pi_t(G)+1$. Finally, apply~(2) to $ae_x+be_{x'}$ on $H$ (using any $z\in V(G)\setminus\{x\}$ as the unrequested vertex) to obtain $\pi(H,ae_x+be_{x'})+2=\pi_{a+b}(H,x)+1=\pi_{a+b}(G,x)+2$.
+\end{proof}
+
+\begin{remark}[Sharpness of the unrequested-vertex hypothesis]
+On $K_2$ with demand $D=2e_0+2e_1$ ($t=4$, $s=2$), every distribution of $6$ pebbles solves~$D$ while $5e_0$ fails, so $\pi(K_2,D)=6$. Meanwhile $\pi_4(K_2)=8$, so $\pi(K_2,D)+s=8\ne 9=\pi_4(K_2)+1$. Thus the existence of an unrequested vertex $z$ in Theorem~\ref{thm:vicinal}(2) is indispensable.
+\end{remark}
+
+The duplication construction also yields an exact reformulation of Strong Target (with any fixed additive slack $b\ge 0$) in terms of simultaneously doubling $t$ marked singleton piles.
+
+\begin{theorem}[Clone-doubling equivalence]\label{thm:clone}
+Let $b\ge 0$ be a fixed integer.
+\begin{enumerate}
+  \item \emph{(Duplication bound.)} For every connected $G$ of order $n\ge 2$, vertex $x\in V$, and $t\ge 0$, the duplication $H$ of $x$ satisfies $\pi_t(H)\le \pi_t(G)+1$. Iterating $t-s$ times converts any demand $D$ of mass $t>0$ and support $s$ into a $0$-$1$ demand $E$ on a connected graph $H$ of order $n+t-s$ satisfying $|E|=t$, $\pi(G,D)\le\pi(H,E)$, and $\pi_t(H)+s\le \pi_t(G)+t$.
+  \item \emph{(Equivalence of statements.)} The following are equivalent (with~(a) and~(b) equivalent separately at each fixed $t\ge 1$):
+  \begin{enumerate}
+    \item For every connected $G$ and every demand $D$ of mass $t>0$, $\pi(G,D)+s(D)\le \pi_t(G)+1+b$.
+    \item For every connected $G$ and every $0$-$1$ demand $D$ of mass $t>0$, $\pi(G,D)+t\le \pi_t(G)+1+b$.
+    \item For every connected $G$, every $t>0$, every configuration $M$ of mass $\pi_t(G)+1+b$, and every $0$-$1$ demand $D$ of mass $t$ whose selected vertices each hold exactly one pebble in $M$ ($M(v)=1$ whenever $D(v)=1$), $M$ solves $2D$.
+    \item Statement~(c) restricted to instances where $s(D)\ge 2$, $s(M-D)\ge 2$, $M-D$ exhibits a conflict cut (some set $A$ with at least two vertices of $\supp(D)$ outside $N[A]$ and more pairs in $A$ than demand in $N[A]$), \SC{DistinctAligned} fails for $(G,D)$, the $3$-location gate condition fails at some $y\in\supp(D)$, and every proper nonempty $L\le D$ doubled by $A$ with $A+(D-L)\le M$ satisfies $|A|+\pi_{t-|L|}(G)>\pi_t(G)$.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+(1) For a root $y\ne x$ in $G$, leave at most one odd pebble on $x'$, pair the remaining pebbles on $x'$, and route each pair via first-pair normalization (it has the same outgoing edges as $x$). For $y=x$, send each pair directly to $x$, paying at least the two-unit price drop per delivery. Symmetry covers the new root $x'$. Weak projection folding $x'$ to $x$~\cite{e} shows $\pi(G,D)\le \pi(H,E)$.
+
+(2) Equivalence of~(a) and~(b) at fixed $t$ follows from~(1). For any board $B$, $C+B$ solves $D+B$ if and only if $C$ solves $D$ (subtract $B$ from the edge move table in the forward direction). Setting $B=D$ gives $C+D$ solves $2D \iff C$ solves~$D$. Taking a least-mass failure $t$ in~(b), canceling common units forces $C$ to vanish on $\supp(D)$, so $M=C+D$ has $M(v)=1$ on $\supp(D)$. The extra restrictions in~(d) follow from Theorem~\ref{thm:reserve}, Theorem~\ref{thm:pair-gates}(1), minimality of~$t$, and the conflict-cut lemma.
+\end{proof}
+
+\section{Proof of the large-demand threshold and exact finite tests}\label{sec:large-demand}
+
+We now prove Theorem~\ref{thm:headline} and present the accompanying diameter-dependent dyadic cutoff, the exact finite-test characterizations on every fixed graph, the vicinal-antichain refinement for ordinary Target, and the high-support Target theorems.
+
+\subsection{Sparse move tables and proof of \texorpdfstring{Theorem~\ref{thm:headline}}{Theorem 1}}
+
+Represent a play delivering $t$ pebbles from $C+A$ to~$y$ as a directed multiset (edge move table) $F\colon V\times V\to\mathbb{Z}_{\ge 0}$, where $F(u,v)$ counts moves from $u$ to~$v$, and write $\mathbf{1}_{F>0}(u,v)\in\{0,1\}$ for its active-arc indicator. Call the \emph{width} of $F$ the number of active arcs $|\{(u,v):F(u,v)>0\}|$. Say that $F$ is \emph{rigid} if any two $0$--$1$ subtables $P,N\le\mathbf{1}_{F>0}$ having identical row sums ($\sum_v P(u,v)=\sum_v N(u,v)$ for all $u$) and identical column sums ($\sum_u P(u,v)=\sum_u N(u,v)$ for all $v$) must coincide ($P=N$, equivalently $P(u,v)\le N(u,v)$ for all $u,v$). Choosing a solution $F$ minimizing first the total move count $\sum_{u,v}F(u,v)$ and then the width automatically makes $F$ rigid: if distinct $0$--$1$ subtables $P,N\le\mathbf{1}_{F>0}$ shared all row and column sums, then (swapping $P$ and $N$ if necessary so that $P(u,v)=1>0=N(u,v)$ on at least one arc) letting $k=\min\{F(u,v):P(u,v)>N(u,v)\}\ge 1$ and replacing $F$ by $H=F+kN-kP$ keeps $H\ge 0$ supported inside $\mathbf{1}_{F>0}$, preserves all out-degrees, in-degrees, vertex balances, and total move count, and zeroes a minimizing arc $(u,v)$, strictly decreasing the width.
+
+\begin{lemma}[Sparse move-table width]\label{lem:sparse-width}
+Every rigid move table $F$ on a graph $G$ of order $n$ has width at most $2n$.
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that the width of $F$ exceeds $2n$. By standard bipartite pruning (repeatedly deleting any row or column of degree~$1$), we obtain a nonempty active submatrix $L$ in which every occupied row and every occupied column has at least two active entries. Starting from any active entry $(x_0,j_0)$ of $L$, construct an alternating walk by moving across a row to a different active column $c\ne j$, then down that column to a different active row $z\ne x$. Maintain a set $A\subseteq V$ of already-visited rows (initially $\varnothing$) satisfying $|A|=k$ at step~$k$ and the invariant that every $r\in A$ is connected to the current row $x$ by an alternating shift pair $(P,N)$ supported on active arcs of $F$ that increases the out-degree at $x$ by~$1$, decreases it at $r$ by~$1$, preserves all in-degrees, and uses $N(x,j)>0$.
+
+Rigidity forbids hitting a previously visited row $z\in A$ (closing the shift pair with the new two-step arc yields a prohibited alternating balance preserving all in-degrees and out-degrees while altering entry $(x,j)$). Hence $A$ grows by one fresh row at every step. At step $n+1$ we obtain $|A|=n+1>n$, contradicting $|V|=n$.
+\end{proof}
+
+In fact, the Lean formalization abstracts a slightly stronger condition: if $t\ge 6n$ and no nonempty group of $k$ chunks of size $Q=2^d$ can be peeled from $C$ while leaving $C+A$ able to deliver $t-k$ pebbles to~$y$, then an optimal table $F$ gives an assignment of each vertex $u$ to a nonnegative count $w(u)$ of whole $Q$-blocks such that total residual mass plus wasted blocks obeys the width cap $\operatorname{width}(F)\le 2n$. Comparing against $tQ < |C|+n$ forces $t<6n$, proving the peeling step.
+
+\begin{proof}[Proof of Theorem~\ref{thm:headline}]
+Let $Q=2^d$, $n=|V|$, and suppose $D(y)\ge 6n-1$. Put $p=\max\{\pi_t(G,y),\,tQ\}$. We show that every configuration $C$ of mass at least $p+1-s$ solves~$D$. Place one marker pebble at each vertex of $\supp(D)\setminus\{y\}$ to form $A$ with $|A|=s-1$ and $A(y)=0$. Then $|C+A|\ge p\ge \pi_t(G,y)$, so $C+A$ solves $te_y$. Moreover, since $s\le n$, we have $tQ\le p< |C|+n$.
+
+We prove by strong induction on $t'\ge 0$ that whenever $t'\le |D|$, $t'Q < |C'|+n$, and $C'+A$ solves $t'e_y$, there exists $B\le D$ with $|B|=t'$ such that $C'$ alone solves~$B$.
+\begin{itemize}
+  \item If $t'\le D(y)$, decompose the play on $C'+A$ into $t'$ disjoint plays solving $e_y$. By Lemma~\ref{lem:first-hit}, each play either hits some marked site $v\in\supp(A)$ (stopping at its first spent mark, which consumes that mark so each site of $\supp(A)$ is hit at most once) or hits $y$ on real stock alone. Since $t'\le D(y)$, all hits at $y$ fit within $D(y)$, and each marked site receives at most one hit, giving $B\le D$ of mass $t'$.
+  \item If $t'>D(y)$, then $t'\ge 6n$. By the sparse move-table peeling lemma (\texttt{strip\_large}, using Lemma~\ref{lem:sparse-width} and $t'Q<|C'|+n$), there exist $1\le k\le t'$ and a board $S\colon V\to\mathbb{Z}_{\ge 0}$ of mass $k$ with $QS\le C'$ such that $(C'-QS)+A$ solves $(t'-k)e_y$. Since $(t'-k)Q < |C'-QS|+n$, the induction hypothesis yields $B'\le D$ of mass $t'-k$ solved by $C'-QS$. Choose any $E\le D-B'$ of mass~$k$ and deliver each unit of $E$ from one of the $k$ peeled $Q$-chunks along a shortest path of length at most~$d$. Combining gives $B=B'+E\le D$ of mass~$t'$ solved by~$C'$.
+\end{itemize}
+Applying this at $t'=t$ forces $B=D$, so $C$ solves~$D$. This establishes~(1), since $\pi_t(G,y)\le \pi_t(G)$ and $tQ\le \pi_t(G)$. For~(2), if $t>n(6n-2)$, pigeonhole gives a vertex $y\in V$ with $D(y)\ge 6n-1$.
+\end{proof}
+
+\subsection{Dyadic cutoff and exact finite-test characterizations}
+
+Before the diameter-independent $6n-1$ threshold was obtained via sparse move tables, an earlier Boolean mixed-difference argument yielded a diameter-dependent threshold that remains instructive for understanding residue cancellation.
+
+\begin{theorem}[Dyadic mixed-difference cutoff]\label{thm:dyadic}
+Let $G$ be a finite connected graph of order $n$ and diameter $d$, and set $Q=2^d$, $b_{\mathrm{d}}=n(Q-1)+1$, and $K_{\mathrm{d}}=nb_{\mathrm{d}}$. If some vertex $y$ satisfies $D(y)\ge K_{\mathrm{d}}$, then $\pi(G,D)+s(D)\le 1+\max\{\pi_t(G,y),\,tQ\}\le \pi_t(G)+1$. In particular, both conjectures hold whenever $t>n(K_{\mathrm{d}}-1)$, and on every fixed $G$ each conjecture holds for all positive demands if and only if it holds for all positive demands with every entry strictly below $K_{\mathrm{d}}$.
+\end{theorem}
+
+\begin{proof}[Proof idea]
+Decompose the delivery into $t$ disjoint packet boards whose real parts sum to~$C$. Call the packet list \emph{rigid} if no nonempty sublist $S$ of length~$k$ dominates $k$ complete $Q$-chunks ($Q\cdot U\le\sum S$ with $|U|=k$). If $S$ is a nonempty sublist of a rigid list whose coordinatewise sum is divisible by~$Q$ at every vertex ($\sum S=Q\cdot U$), then rigidity forces $|U|<k$, so $|U|\le k-1$ and hence $|\sum S|+Q\le kQ$ (each such divisible sublist loses at least~$Q$ pebbles relative to $kQ$). Meanwhile, letting $f$ be the indicator of divisibility by~$Q$ at every vertex, the iterated exclusive-or difference $\Delta_u f(X)=f(X)\oplus f(X+u)$ vanishes after $Q$ steps in each coordinate because $Q=2^d$; hence any mixed difference over more than $n(Q-1)$ directions vanishes identically, so any list of length exceeding $n(Q-1)$ contains a nonempty zero-sum sublist mod~$Q$ of length at most $b_{\mathrm{d}}=n(Q-1)+1$. Repeatedly extracting such sublists while more than $n(Q-1)$ packets remain yields $g\ge 0$ disjoint extractions with $t<(g+1)b_{\mathrm{d}}$ and $|C|+gQ\le tQ+n(Q-1)$ (the remaining short rigid list exceeds its length times~$Q$ by at most $n(Q-1)$). Combining with $tQ<|C|+n$ forces $gQ<nQ$, so $g\le n-1$ and $t<nb_{\mathrm{d}}=K_{\mathrm{d}}$.
+\end{proof}
+
+Combining Theorem~\ref{thm:headline}, the support-sensitive version of Theorem~\ref{thm:dyadic}, cancellation of common units, and the explicit eventual-linearity theorem $\pi_{t+k}(G)=\pi_t(G)+k\cdot 2^d$ for all $t\ge 3n^2$~\cite{x} yields exact finite-test characterizations on every fixed graph.
+
+For integers $u,b,Q\ge 0$, define
+\[
+  K(u,b,Q) = \max\{1,\; b-1,\; 2(u-1)(Q-1)+b-2\}
+\]
+(using nonnegative truncated subtraction $\max(0,\cdot)$ throughout).
+
+\begin{theorem}[Exact finite tests on every fixed graph]\label{thm:finite-tests}
+Let $G$ be a finite connected graph of order $n$ and diameter $d$, and set $Q=2^d$. Let $\gamma_D=s(D)$ for Strong Target and $\gamma_D=1$ for Target. Separately for each conjecture, the inequality $\pi(G,D)+\gamma_D\le \pi_t(G)+1$ holds for every demand $D$ of mass $t>0$ if and only if every pair $(C,D)$ satisfying \emph{all} of the following conditions solves~$D$:
+\begin{enumerate}
+  \item $\supp(C)\cap\supp(D)=\varnothing$, with $u=s(C)\ge 2$ and $s=s(D)\ge 2$;
+  \item $|C|+\gamma_D = \pi_t(G)+1$;
+  \item $1\le t\le 3n^2$;
+  \item either $t\le n$ or $\pi_t(G) < \pi_{t-1}(G)+Q$;
+  \item for every $v\in V$, $D(v) < 6n-1$ and $D(v) < K(u,b,Q)$, where $b=\max\{0,\,tQ+1-|C|\}$ (note $b\le s$ for Strong Target and $b\le 1$ for Target).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Necessity is immediate. For sufficiency, take a counterexample $(C,D)$ of minimum positive mass $t=|D|$. Cancel common units of $C$ and $D$ (preserving the budget on $n\ge 2$) and trim $C$ to exact budget $|C|+\gamma_D=\pi_t(G)+1$. If $s(D)=1$ we contradict the definition of $\pi_t(G)$; if $s(C)\le 1$ a single-pile distance bound solves $D$. Condition~(5) holds because $D(v)\ge 6n-1$ contradicts Theorem~\ref{thm:headline}, while $D(v)\ge K(u,b,Q)$ contradicts the support-sensitive peeling bound (\texttt{stock\_cover}, which applies the mixed-difference count of Theorem~\ref{thm:dyadic} to $u-1$ coordinates of $\supp(C)$).
+
+For~(4), if $t>n$ then some $y$ has $D(y)\ge 2$, and $|C|\ge tQ+1-s > n(Q-1)$ gives some $x$ with $C(x)\ge Q$. If $\pi_t(G)\ge \pi_{t-1}(G)+Q$, removing $Qe_x$ and decrementing $D(y)$ preserves $s(D)$ and the budget at $t-1$, contradicting minimality of~$t$. Finally, by~\cite{x} (\texttt{Table.global\_tail}), every $t\ge 3n^2+1$ satisfies $\pi_t(G)=\pi_{t-1}(G)+Q$, forcing~(3).
+\end{proof}
+
+Table~\ref{tab:thresholds} illustrates the sharp quantitative drop from the dyadic threshold $K_{\mathrm{d}}$ to the support-sensitive threshold $K_0=K(n,n,Q)$ and the sparse move-table threshold $6n-1$.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Instance $(n,d)$ & $K_{\mathrm{d}}$ (cutoff) & $K_0$ (cutoff) & $6n-1$ (cutoff) & \texttt{coreTest} $t_{\max}$ \\
+\midrule
+$(10,3)$, $Q=8$ & $710$ ($7{,}091$) & $134$ ($1{,}331$) & $59$ ($581$) & $\le 300$ (entries $\le 58$) \\
+$(20,10)$, $Q=1024$ & $409{,}220$ ($8{,}184{,}381$) & $38{,}892$ ($777{,}821$) & $119$ ($2{,}361$) & $\le 1{,}200$ (entries $\le 118$) \\
+\bottomrule
+\end{tabular}
+\caption{Comparison of unconditional single-site thresholds (and resulting mass cutoffs $n(K-1)+1$) and the exact finite-test demand bound $3n^2$ from Theorem~\ref{thm:finite-tests}. For $(10,3)$, the disjoint-support bound $s(K(10-s,b,8)-1)$ further limits $t$ to at most $272$ (Target, attained at $s=4$) and $290$ (Strong Target, attained at $s=5$).}
+\label{tab:thresholds}
+\end{table}
+
+For ordinary Target specifically, merging two requested sites does not change the target budget $\pi_t(G)$, yielding an additional vicinal-antichain refinement.
+
+\begin{theorem}[Antichain finite test for ordinary Target]\label{thm:private}
+On every finite connected graph $G$, ordinary Target holds for all positive demands if and only if every pair $(C,D)$ with $t=|D|>0$, $|C|=\pi_t(G)$, $s(C)\ge 2$, $s(D)\ge 2$, $\supp(C)\cap\supp(D)=\varnothing$, and $C(x)<2$ for all $x\in N[\supp(D)]$ solves~$D$, where additionally:
+\begin{enumerate}
+  \item $\supp(D)$ is an antichain under the vicinal preorder $\preceq$;
+  \item for every pair of distinct $x,y\in\supp(D)$, $C$ contains at least $D(x)+1$ pairwise disjoint subconfigurations each solving $e_x$ but individually failing $e_y$, together with disjoint stock solving the demand outside $\{x,y\}$;
+  \item every proper nonempty $L\le D$ solved by $A\le C$ satisfies $|A|+\pi_{t-|L|}(G)>\pi_t(G)$;
+  \item \SC{DistinctAligned} fails for $(G,D)$, and the $3$-location gate condition fails at some $y\in\supp(D)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Take a failure of minimum positive mass $t$, trim $C$ to exact mass $\pi_t(G)$, and among all failing demands of mass $t$ on $C$, choose $D$ minimizing $s(D)$. Property~(3) follows from minimality of~$t$, and forces $\supp(C)\cap\supp(D)=\varnothing$ and $C(x)<2$ on $N[\supp(D)]$. For~(2), merging $D(y)$ into $x$ lowers support and thus succeeds on $C$; splitting the resulting $(D(x)+D(y))e_x$ play shows at most $D(y)-1$ deliveries can also solve $e_y$, leaving at least $D(x)+1$ that cannot. Property~(1) follows because $x\preceq y$ with $C(x)=0$ allows every play solving $e_x$ to redirect to $e_y$, contradicting~(2). Property~(4) follows from Theorems~\ref{thm:reserve} and~\ref{thm:pair-gates}(1).
+\end{proof}
+
+\subsection{High-support and diameter-chunk Target bounds}
+
+We conclude with universal bounds valid when a demand touches nearly all vertices of~$G$, without any restriction on the demand mass~$t$.
+
+\begin{theorem}[High-support and diameter-chunk bounds]\label{thm:high-support}
+Let $G$ be a finite connected graph of order $n$ and diameter $d$, and let $D$ be a demand of mass $t\ge 1$ and support size $s=s(D)$.
+\begin{enumerate}
+  \item \emph{(Diameter-chunk bound.)} $\pi(G,D)\le (t-1)\cdot 2^d + (n-s)(2^d-1) + 1$.
+  \item \emph{(Near-full ordinary Target.)} If $s\ge n-1$, then $\pi(G,D)\le \pi_t(G)$ (with zero extra hypotheses on~$G$).
+  \item \emph{(Full-support Strong Target.)} If $s=n$ and $n\le 2^d$, then $\pi(G,D)+s\le \pi_t(G)+1$.
+  \item \emph{(High-support ordinary Target.)} If $d\ge 1$, $\pi(G)\le n+d_0$ for some integer $d_0\ge 0$, and the undemanded count $k=n-s$ satisfies \emph{both}
+  \[
+    k \le s \qquad\text{and}\qquad 3k + 2d_0 \le 2\cdot 2^d - 1,
+  \]
+  then $\pi(G,D)\le \pi_t(G)$. In particular, on every Class~0 graph of diameter $d\ge 1$ ($d_0=0$), ordinary Target holds whenever $n-s\le s$ and $3(n-s)\le 2\cdot 2^d-1$.
+  \item \emph{(Missing-two ordinary Target.)} If $d\ge 2$, $\pi(G)+3\le n+2^d$, $s\ge 2$, and $s\ge n-2$, then $\pi(G,D)\le \pi_t(G)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+For~(1), cancel common units between $C$ and $D$ to obtain disjoint $C_1,D_1$ with $t_1=|D_1|$ and $s_1=s(D_1)$ satisfying $n-s_1\le n-s+|C|-|C_1|$. If $C_1$ fails $D_1$, it contains at most $t_1-1$ full $2^d$-chunks; each of the $n-s_1$ vertices outside $\supp(D_1)$ wastes at most $2^d-1$ pebbles in the tail, yielding $|C_1|\le (t_1-1)2^d+(n-s_1)(2^d-1)$ and hence~(1). Parts~(2) and~(3) follow directly from~(1) and $\pi_t(G)\ge t\cdot 2^d$. For~(4), if $j=t_1-\#\text{chunks}\ge 1$, compare the tail mass cap $(n-s_1)(2^d-1)$ against a sharpened $j$-hit greedy extraction saving $\sum_{i=0}^{j-1}(\max(1,s_1-i)-1)$ relative to $j\pi(G)$; the two inequalities $k\le s$ and $3k+2d_0\le 2\cdot 2^d-1$ force a contradiction. Part~(5) treats $k=2$ directly via a single greedy hit ($j=1$) or chunk counting ($j\ge 2$).
+\end{proof}
+
+\section{Remarks and outlook}\label{sec:outlook}
+
+Taken together, Paper~F~\cite{f}, the companion counterexample paper~\cite{v}, and the present paper delineate a sharp transition for the Target and Strong Target Pebbling Conjectures: ordinary Target holds for all two-pebble demands at diameter at most~$2$ (Paper~F~\cite{f}, alongside Strong Target on specific diameter-$2$ families), both conjectures fail universally already at demand size~$2$ (on a graph of order~$340$ and diameter~$62$), both hold broadly under structural conditions (common neighbors, $C_4$-free complements, $3$- and $4$-location gates, vicinal chains, linear stacked prices, and high support), and both hold \emph{unconditionally on every finite connected graph} once some demand entry reaches $6n-1$ (or total demand exceeds $n(6n-2)$).
+
+One natural next question is to determine how much further the universal cutoff $6n-1$ (and the finite-test ceiling $3n^2$) can be lowered, and whether Strong Target holds for all diameter-$2$ or diameter-$3$ graphs. On the negative side, even for two sources at equal distance from two targets, separate reachability of $te_x$ and $te_y$ does not in general imply simultaneous reachability of $ae_x+(t-a)e_y$; thus reachability alone cannot replace stacked-price hypotheses. The detailed theory of two-source delivery, adaptive weight invariants, and restricted-versus-global price separations is developed in a separate companion study.
+
+\verification{Every theorem, lemma, and corollary in Sections~\ref{sec:intro}--\ref{sec:large-demand} is formalized in Core Lean~4.34.1 without Mathlib; the accompanying package pins 141 Lean source files (140 modules in the transitive dependency closure plus \texttt{PaperLAudit.lean}). A clean Core Lean~4.34.1 build compiled all 141 modules, verified all 85 \texttt{\#print axioms} reports strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}, and passed fresh kernel replay (\texttt{leanchecker --fresh -v PaperLAudit}). An independent read-only Python verifier (\texttt{verify.py}) also checks the Lean module inventory, the separating graphs of Figure~\ref{fig:gates}, the $C_4$-free-complement family, the $K_2$ sharpness example, the \SC{Shared} price comparison on $K_4$ versus $K_4-e$, and the threshold arithmetic of Table~\ref{tab:thresholds}.}
+
+{\small
+\bibliographystyle{plain}
+\bibliography{references}
+}
+\end{document}

@@ -1,0 +1,230 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Counterexamples to the Target and Strong Target Pebbling Conjectures},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Counterexamples to the Target and\\Strong Target Pebbling Conjectures}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Can it cost strictly more to deliver one pebble to each of two prescribed vertices than to deliver two pebbles to the hardest single vertex? We construct a finite connected simple graph $G$ on $340$ vertices with distinct vertices $A,B$ such that $\pi_2(G)\le 388\cdot 2^{55}<391\cdot 2^{55}<\pi(G,e_A+e_B)$. Thus both the Target Pebbling Conjecture and the Strong Target Pebbling Conjecture fail for demands of size~$2$, with an additive separation of at least $3\cdot 2^{55}+1$. Five long paths feed pairs of pebbles to two families of triple-indexed gates. Either family can satisfy a repeated request from every distribution of eight pairs, whereas two weight invariants show that an explicit configuration fails the mixed request under arbitrary legal move sequences.
+\end{abstract}
+
+\section{Two ways to ask for two pebbles}
+On a finite connected simple undirected graph $G=(V,E)$, a \emph{configuration} $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns a nonnegative integer number of pebbles to each vertex; its \emph{size} (or \emph{mass}) is $|C|=\sum_{v\in V} C(v)$. A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and adds one pebble to~$v$, leaving all other counts unchanged. No direction, shortest-path, or acyclicity restriction is imposed on moves. A configuration~$C$ \emph{solves} a \emph{demand} $D\colon V\to\mathbb{Z}_{\ge 0}$ if some finite (possibly empty) sequence of legal moves transforms~$C$ into a configuration~$E$ satisfying $E(v)\ge D(v)$ for every $v\in V$ simultaneously. Write $\pi(G,D)$ for the least integer~$m$ such that every configuration of size at least~$m$ solves~$D$. Surplus pebbles may always be left untouched, so solvability is monotone under pointwise increases of~$C$.
+
+Let $e_r$ denote the unit demand of one pebble at~$r$. For $t=|D|>0$ define the \emph{$t$-pebbling number} $\pi_t(G)=\max_{r\in V}\pi(G,te_r)$ and the \emph{support size} $s(D)=|\{v\in V : D(v)>0\}|$. The \emph{Target Pebbling Conjecture} and the \emph{Strong Target Pebbling Conjecture} assert respectively that for every finite connected graph $G$ and every nonzero demand $D$ of size $t=|D|$,
+\[
+  \pi(G,D)\le \pi_t(G),\qquad
+  \pi(G,D)\le \pi_t(G)-(s(D)-1).
+\]
+These are Conjectures~2 and~3 of Alc\'on and Hurlbert~\cite{ah}, who refer to the first as the Weak Target Conjecture. Earlier, Herscovici, Hester and Hurlbert~\cite[Conjecture~3.1]{hhh} asked whether $\max_{|D|=t}\pi(G,D)=\pi_t(G)$, which is equivalent to the first inequality because stacked demands $te_r$ are included in the maximum; see also Hurlbert and Seddiq~\cite[Conjecture~1]{hs}.
+
+\begin{theorem}\label{thm:gap}
+There exists a finite connected simple graph $G$ of order $340$ with distinct vertices $A,B$ such that the demand $D=e_A+e_B$ satisfies
+\[
+ \pi_2(G)\le 388\cdot 2^{55}<391\cdot 2^{55}<\pi(G,D).
+\]
+In particular, $\pi(G,D)-\pi_2(G)\ge 3\cdot 2^{55}+1$, and there is a configuration of exact mass $\pi_2(G)$ that fails to solve~$D$.
+\end{theorem}
+
+For $D=e_A+e_B$ we have $t=2$ and $s(D)=2$, so the Strong Target bound would be $\pi_2(G)-1$, which fails by at least $3\cdot 2^{55}+2$. Theorem~\ref{thm:gap} is consistent with the positive diameter-at-most-two theorem~\cite{f}, which proves $\pi(G,e_a+e_b)\le\pi_2(G)$ whenever $\operatorname{diam}(G)\le 2$; the graph constructed below has diameter~$62$ (its paths already force distance far exceeding~$2$). We make no claim regarding the exact values of $\pi_2(G)$ or $\pi(G,D)$, nor do we claim that $340$ is the smallest order of a counterexample.
+
+\section{How the separation works}
+The upper bound must hold for every single root in~$G$, including vertices deep along the paths. Short routes through a central hub clique handle vertices near the middle of each path and bound distances outside the lowest path levels, reducing the remaining roots to routing eight pairs of pebbles arriving at the five portals. For the lower bound we place a larger configuration at the bottom of the five paths. Assuming a joint solution exists, we split it into disjoint payments for $A$ and $B$ and stop each just before its final move, yielding two pebbles at an intermediate vertex of each color. Five path-specific weights show that the net outflow from each portal is at most its quota. A second weight function, tailored to the chosen pair of gates, then contradicts those five integer bounds.
+
+\section{Five paths and two families of triples}
+Let $I=\{0,1,2,3,4\}$. For each $i\in I$ take a $60$-vertex path $v_{i,0},v_{i,1},\ldots,v_{i,59}$ with \emph{pivot} $p_i=v_{i,24}$ and \emph{portal} $u_i=v_{i,59}$. Attach a two-edge path $p_i s_i h_i$ to each pivot, and make the five \emph{hubs} $h_0,\ldots,h_4$ a clique. Introduce two distinct \emph{terminals} $A$ and $B$. Each entry in the following table defines a distinct \emph{gate} $g$ of the indicated color, with associated $3$-element subset $T_g\subseteq I$ written as a string of three indices.
+\begin{center}
+\begin{tabular}{@{}cll@{}}
+\toprule
+Color & Triples omitting $4$ & Triples containing $4$\\
+\midrule
+$A$ (6 gates) & $012,\ 013,\ 023,\ 123$ & $124,\ 034$\\
+$B$ (8 gates) & $012,\ 013,\ 023,\ 123$ & $014,\ 024,\ 134,\ 234$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Join each gate $g$ to the three portals $u_i$ with $i\in T_g$, and join $g$ to its own private \emph{intermediate} vertex $m_g$. Join $m_g$ to the terminal of $g$'s color ($A$ or $B$). Make all $14$ gates a clique, and separately make all $14$ intermediates a clique. All vertices created are pairwise distinct, including gates of colors $A$ and $B$ that share the same triple, and there are no other edges. The resulting simple undirected graph $G$ has
+\[
+ 5\cdot 60 + 5 + 5 + 14 + 14 + 2 = 340
+\]
+vertices (and $567$ edges) and is connected by construction (verified explicitly in Lemma~\ref{lem:routes}).
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,ink]
+\draw[thick] (0,0)--(12.7,0) (3,0)--(3,-.80)--(4.7,-.80);
+\foreach \x/\lab in {0/{v_{i,0}},3/p_i,6.5/u_i,8.7/g,10.7/m_g,12.7/R}{
+ \fill (\x,0) circle(2pt) node[above=2pt] {$\lab$};}
+\foreach \x/\lab in {3/s_i,4.7/h_i}{\fill (\x,-.80) circle(2pt) node[below=1pt] {$\lab$};}
+\node[below,teal] at (1.5,-.04) {$24$ edges};
+\node[below,teal] at (4.85,-.04) {$35$ edges};
+\node[below,teal] at (7.6,-.04) {$i\in T_g$};
+\node[anchor=north,font=\footnotesize,align=center] at (6.35,-1.28) {Hubs $\{h_i\}$, gates $\{g\}$, and intermediates $\{m_g\}$ each form cliques; $R\in\{A,B\}$ is the color of~$g$.};
+\end{tikzpicture}
+\end{center}
+Call two pebbles placed at portal $u_i$ a \emph{token} of index~$i$. Four tokens whose indices all lie in $T_g$ can send four pebbles into~$g$, hence two into $m_g$ and one into the terminal of color~$g$. We freely superimpose plays acting on disjoint subconfigurations of initial pebbles (even when their move paths overlap), since moves on one subconfiguration leave the remaining pebbles untouched.
+
+\begin{lemma}[Grouping]\label{lem:group}
+Any configuration containing at least eight tokens at the portals delivers two pebbles to either prescribed terminal ($A$ or~$B$).
+\end{lemma}
+\begin{proof}
+Discard surplus tokens if needed so that exactly eight tokens remain. Partition $\{0,1,2,3\}$ into two pairs: $\{0,3\}$ and $\{1,2\}$ for terminal~$A$, or $\{0,1\}$ and $\{2,3\}$ for terminal~$B$. In either case, each pair together with index~$4$ is a triple of the chosen color, as is every $3$-element subset of $\{0,1,2,3\}$. Write $x,y$ and $z,w$ for the token counts on the two pairs, $h$ for the token count at~$4$, and set $S=x+y$ and $T=z+w$, so $S+T+h=8$.
+
+If both $S+h\ge 4$ and $T+h\ge 4$, assign $c=\max(0,4-S)\le h$ tokens from index~$4$ to the first pair and the remaining $h-c$ tokens from~$4$ to the second pair. The first group has $\max(S,4)\ge 4$ tokens; if $c=0$ then the second group has $T+h\ge 4$, while if $c=4-S$ then the first group has exactly~$4$ and the second has $8-4=4$. Both groups are supported on triples of the chosen color.
+
+Otherwise, after exchanging the two pairs if necessary, we have $T+h<4$, whence $S\ge 5$. If $T=0$, then $S+h=8$ and the single triple formed by the first pair and~$4$ supplies two disjoint groups of four. If $T\ge 1$, order the first pair so that $x\ge y$ (thus $x\ge 3$) and form a first group from all $y$ and $h$ tokens together with $a=\max(0,4-y-h)$ tokens from~$x$. Since $S+h\ge 5>4$, we have $a\le x$, and this group has size at least~$4$ on the triple of the first pair and~$4$. The remaining $x-a,z,w$ tokens lie on a triple omitting~$4$: if $a>0$ then the first group has exact size~$4$ so $(x-a)+T=8-4=4$, while if $a=0$ then $(x-a)+T=x+T\ge 3+1=4$. Thus in all cases we obtain two disjoint groups of four tokens supported on triples of the chosen color.
+\end{proof}
+
+\section{The bound for every single root}
+By successive halvings along a path of length at most~$d$, every block of $2^d$ pebbles at a single vertex delivers one pebble to the other endpoint. More generally, if every occupied vertex of a configuration~$B$ lies within distance~$d$ of a vertex~$x$, sending independently from each vertex delivers at least $k$ pebbles to~$x$, where
+\begin{equation}\label{eq:gather}
+ k=\sum_{v\in V}\left\lfloor \frac{B(v)}{2^d}\right\rfloor,\qquad |B|\le (k+340)\,2^d,
+\end{equation}
+because each of the $340$ vertices leaves a remainder strictly smaller than~$2^d$. Consequently, if a target~$r$ lies at distance at most~$b$ from~$x$, then any configuration supported within distance~$d$ of~$x$ of size at least $(2\cdot 2^b+340)\,2^d$ delivers two pebbles to~$r$.
+
+Call the path vertices $v_{i,\ell}$ with $0\le\ell\le 23$ \emph{low}, and set $K=2^{60}$.
+
+\begin{lemma}[Routes]\label{lem:routes}
+Every pivot $p_i$ lies within distance $38$ of every vertex of~$G$ and within distance $29$ of every low vertex. Any two non-low vertices lie at distance at most~$46$.
+\end{lemma}
+\begin{proof}
+Any two pivots are at distance at most~$5$ via $p_j s_j h_j h_i s_i p_i$. Every $3$-element subset of~$I$ appears in the union of the two color rows, so any two portals share a common gate and lie at distance at most~$2$.
+
+Fix a pivot $p_i$. Every path vertex $v_{j,\ell}$ with $\ell\le 24$ reaches $p_j$ in at most $24$ steps and hence $p_i$ in at most $24+5=29$ steps, proving the low-vertex bound. For $24<\ell\le 57$, moving down to $p_j$ and across the hubs takes at most $33+5=38$ steps; vertices $s_j$ and $h_j$ take at most $1+5$ and $2+5$ steps respectively. For $\ell\in\{58,59\}$, moving to $u_j$, crossing to $u_i$ in at most $2$ steps, and descending $35$ edges to $p_i$ takes at most $1+2+35=38$ steps. Any gate reaches any portal in at most~$2$ steps via the gate clique, any intermediate adds one edge ($3$~steps to any portal), and each color covers all five indices so each terminal reaches any portal in~$3$ steps; descending $35$ edges to $p_i$ gives at most $3+35=38$ steps in all cases. In particular, $G$ is connected.
+
+For the second claim, every non-low vertex lies within distance~$3$ of some path vertex $v_{j,\ell}$ with $\ell\in[24,59]$ (using $p_j$ for $s_j,h_j$ and $u_0$ for gates, intermediates, and terminals). Between two such path vertices $v_{i,a}$ and $v_{j,b}$ with $a,b\in[24,59]$, the route through pivots costs at most $(a-24)+5+(b-24)=a+b-43$, while the route through portals costs at most $(59-a)+2+(59-b)=120-a-b$. Since the sum of these two upper bounds is~$77$, their minimum is at most $38\le 40$, yielding distance at most $3+40+3=46$.
+\end{proof}
+
+\begin{proposition}\label{prop:upper}
+Every configuration on $G$ of size at least $388\cdot 2^{55}$ delivers two pebbles to any prescribed single root.
+\end{proposition}
+\begin{proof}
+Let $B$ have mass $|B|\ge 388\cdot 2^{55}$. For any root $r$ at level $\ell\in[0,48]$ on path~$i$, or at $s_i$ or $h_i$, we have $\operatorname{dist}(p_i,r)\le 24$. By Lemma~\ref{lem:routes} and~\eqref{eq:gather} at $x=p_i$ with $d=38$ and $b=24$, two deliveries succeed since
+\[
+ (2\cdot 2^{24}+340)\,2^{38}=256\cdot 2^{55}+340\cdot 2^{38}<388\cdot 2^{55}.
+\]
+
+Every remaining root $r$ is non-low. If some non-low vertex holds at least $2^{47}=2\cdot 2^{46}$ pebbles, it delivers two pebbles to~$r$ directly by Lemma~\ref{lem:routes}. Otherwise every non-low vertex holds fewer than $2^{47}$ pebbles, so the total mass outside the low set is at most $340\cdot 2^{47}<2\cdot 2^{55}$, leaving low mass
+\[
+ M_0 \ge 388\cdot 2^{55}-340\cdot 2^{47} > 386\cdot 2^{55} = 12K+2^{56}.
+\]
+
+If $r=v_{i,\ell}$ with $49\le\ell\le 57$, gather the low pebbles at $p_i$ with $d=29$ and push at most $b=33$ steps up to~$r$. This succeeds by~\eqref{eq:gather} because
+\[
+ (2\cdot 2^{33}+340)\,2^{29}=8K+340\cdot 2^{29}<12K+2^{56}.
+\]
+
+For the remaining roots ($v_{i,58}$, $u_i$, gates, intermediates, and terminals), gather the low stock on each path~$i$ separately at its own pivot $p_i$ using $d=24$. Let $k_i$ be the resulting arrival count at $p_i$, and set $f_i=\lfloor k_i/2^{36}\rfloor$. Pushing $2f_i\cdot 2^{35}=f_i\cdot 2^{36}$ pebbles up the $35$ edges from $p_i$ to $u_i$ produces $f_i$ tokens at $u_i$. Since $k_i\le (f_i+1)2^{36}$, equation~\eqref{eq:gather} gives low mass at most $(k_i+340)2^{24}\le (f_i+1)K+340\cdot 2^{24}$ on path~$i$. If $\sum_{i=0}^4 f_i\le 7$, then summing over $i\in I$ yields
+\[
+ M_0 \le \sum_{i=0}^4 (f_i+1)K + 5\cdot 340\cdot 2^{24} \le 12K + 1700\cdot 2^{24} < 12K+2^{56},
+\]
+a contradiction. Hence the low stock produces at least eight tokens at the portals.
+
+Any two tokens at portals $u_j,u_k$ (repetitions allowed) can deliver one pebble to any prescribed portal~$u_i$: select a triple containing $\{i,j,k\}$ (extending if indices coincide), send both tokens to a gate of that triple, and move one pebble back to~$u_i$. The same two tokens can instead deliver one pebble to any prescribed gate~$g$: send both tokens to a gate~$s$ containing $\{j,k\}$, then move one pebble across the gate clique to~$g$ (keeping it if $s=g$). Using four disjoint pairs out of our eight tokens therefore places four pebbles at any prescribed portal $u_i$ or gate~$g$, which delivers two pebbles to $u_i$ or $v_{i,58}$, and to $g$ or $m_g$, respectively. Finally, Lemma~\ref{lem:group} delivers two pebbles to either terminal $A$ or~$B$.
+\end{proof}
+
+\section{A configuration that fails the mixed demand}
+Set $q=(1,1,1,1,4)$ (so $\sum_{i=0}^4 q_i=8$) and define $C_*$ supported solely on the five base vertices $v_{i,0}$ by
+\begin{equation}\label{eq:stock}
+ C_*(v_{i,0})=(32q_i+27)\,2^{55}=\Bigl(q_i+\frac{27}{32}\Bigr)K \qquad (i\in I).
+\end{equation}
+The total mass is $|C_*|=(32\cdot 8+5\cdot 27)\,2^{55}=391\cdot 2^{55}$. Intuitively, moving straight up each path creates $q_i$ whole tokens at $u_i$; any four-token group from~$q$ supported on a triple must use index~$4$, and splitting $q$ into one color-$A$ group and one color-$B$ group would require disjoint pairs covering $\{0,1,2,3\}$ from the two color rows containing~$4$, which is impossible. The remainder of the proof rules out any bypass using fractional remainders, hub transfers, clique moves, or return crossings into the paths.
+
+\begin{lemma}[Stopping the deliveries]\label{lem:stop}
+If $C_*$ solves $D=e_A+e_B$, then there exist a gate $a$ of color~$A$, a gate $b$ of color~$B$, and a configuration $X$ reachable from $C_*$ satisfying $X(m_a)\ge 2$ and $X(m_b)\ge 2$.
+\end{lemma}
+\begin{proof}
+Assign unique labels to all initial pebbles and, whenever a move consumes two pebbles to create a new pebble, attach those two as parents of the new pebble. Starting from a final configuration solving~$D$, trace back the binary ancestry tree of one final pebble at~$A$ and one final pebble at~$B$. Because each consumed pebble has only one child, the two ancestry trees have disjoint sets of initial leaves. Both terminals start empty under~$C_*$, so the root of each tree was created by a move entering its terminal from an adjacent vertex; the only neighbors of~$A$ (respectively~$B$) are the intermediates $m_a$ with $a$ of color~$A$ (respectively $m_b$ with $b$ of color~$B$). Executing all moves of each tree except its final move, in their original order, produces two plays on disjoint subconfigurations of~$C_*$ that leave two pebbles at $m_a$ and two at $m_b$. Superimposing them gives the desired reachable configuration~$X$.
+\end{proof}
+
+Note that the intermediates $m_a$ and $m_b$ in Lemma~\ref{lem:stop} are necessarily distinct vertices because $a$ has color~$A$ and $b$ has color~$B$ (even if $T_a=T_b$).
+
+Along any move sequence from $C_*$, let $P_i$ count moves from portal $u_i$ to gates and $R_i$ count moves from gates back to $u_i$, and set the signed integer $z_i=q_i-P_i+R_i$. For any nonnegative vertex weight function $w$ and configuration $Y$, define its \emph{load} $L_w(Y)=\sum_{v\in V}w(v)Y(v)$. A legal move $u\to v$ changes $L_w$ by $w(v)-2w(u)$.
+
+\begin{lemma}[Portal quotas]\label{lem:net}
+For any configuration $X$ reachable from $C_*$ as in Lemma~\ref{lem:stop}, every $z_i$ ($i\in I$) satisfies $z_i\ge 0$ (equivalently, the net outflow $P_i-R_i$ from portal $u_i$ is at most $q_i$).
+\end{lemma}
+\begin{proof}
+Fix $i\in I$ and define a weight function $w_i$ by giving every gate weight~$K$, every intermediate and terminal weight~$2K$, and assigning the remaining vertices as follows:
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $v_{j,\ell}$ & $s_j$ & $h_j$\\
+\midrule
+$j=i$ & $32\cdot 2^\ell$ & $16\cdot 2^{24}$ & $8\cdot 2^{24}$\\
+$j\ne i$ & $2^\ell$ & $2\cdot 2^{24}$ & $4\cdot 2^{24}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Write $L_i=L_{w_i}$. At $C_*$, equation~\eqref{eq:stock} gives
+\[
+ \frac{L_i(C_*)}{K}
+ = \frac{|C_*|}{K} + 31\,\frac{C_*(v_{i,0})}{K}
+ = \frac{391}{32}+31\Bigl(q_i+\frac{27}{32}\Bigr)
+ = 31q_i + 38\tfrac{3}{8}
+ < 39+31q_i.
+\]
+Along every edge of~$G$ except the incidences $u_i g$ ($i\in T_g$), the ratio of endpoint weights is at most~$2$ in both directions: path edges double with $\ell$, the hub clique weights lie in $\{4\cdot 2^{24},8\cdot 2^{24}\}$, portals $u_j$ ($j\ne i$) have weight $2^{59}=K/2$ against gate weight~$K$, and gate/intermediate/terminal weights lie in $\{K,2K\}$. Thus $L_i$ cannot increase along any non-crossing edge. At an incidence $u_i g$, we have $w_i(u_i)=16K$ and $w_i(g)=K$: a forward move $u_i\to g$ changes $L_i$ by $K-32K=-31K$ (matching the drop of $31K$ in $(39+31z_i)K$), while a return move $g\to u_i$ changes $L_i$ by $16K-2K=+14K<31K$ (strictly less than the rise of $31K$ in $(39+31z_i)K$). By induction on the number of moves,
+\[
+ L_i(Y) < (39+31z_i)K
+\]
+holds at every stage $Y$ of the play. At~$X$, the two pebbles at $m_a$ and two pebbles at the distinct vertex $m_b$ contribute at least $(2+2)\cdot 2K=8K$ to $L_i(X)$. Hence $8<39+31z_i$, so $31z_i>-31$, which forces $z_i\ge 0$ because $z_i$ is an integer.
+\end{proof}
+
+\section{The obstruction at the two donors}
+For any subset $U\subseteq I$, define $c_i=2$ if $i\in U$ and $c_i=1$ otherwise. For each gate~$g$, set $e(g)=2$ if $T_g\subseteq U$ and $e(g)=1$ otherwise. Define a second weight function $w_U$ giving each gate~$g$ weight $e(g)$, each intermediate $m_g$ weight $2e(g)$, both terminals weight~$2$, and all other vertices weight~$0$. Denote its load by $F_U=L_{w_U}$.
+
+\begin{lemma}[Cut bound for each index subset]\label{lem:cut}
+For every $U\subseteq I$ and every play from $C_*$ to a configuration $Y$,
+\[
+ F_U(Y)+\sum_{i\in I} c_i z_i \le \sum_{i\in I} c_i q_i.
+\]
+\end{lemma}
+\begin{proof}
+Initially $F_U(C_*)=0$ and $z_i=q_i$, so equality holds. For every portal-gate incidence $i\in T_g$, we have $e(g)\le c_i\le 2e(g)$: indeed, if $e(g)=2$ then $T_g\subseteq U$ forces $c_i=2$, while if $e(g)=1$ then $c_i\in\{1,2\}$. A forward crossing $u_i\to g$ changes $F_U$ by $+e(g)$ and $\sum_k c_k z_k$ by $-c_i$, giving net change $e(g)-c_i\le 0$. A return crossing $g\to u_i$ changes $F_U$ by $-2e(g)$ and $\sum_k c_k z_k$ by $+c_i$, giving net change $c_i-2e(g)\le 0$. Along every remaining edge of~$G$, the two endpoint weights are either both~$0$ or within a factor of~$2$ (including edges within the gate clique where $e(g)\in\{1,2\}$, within the intermediate clique where $2e(g)\in\{2,4\}$, along $g m_g$, and along $m_g A$ or $m_g B$), so $F_U$ cannot increase while $z$ is unchanged.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gap}]
+Suppose for contradiction that $C_*$ solves $D=e_A+e_B$, and let $a,b,X$ be as in Lemma~\ref{lem:stop}. Since $m_a\ne m_b$, combining Lemmas~\ref{lem:net} and~\ref{lem:cut} yields, for every choice of $U\subseteq I$,
+\[
+ 4e(a)+4e(b) \le F_U(X) \le \sum_{i\in I} c_i q_i = 8 + \sum_{i\in U} q_i.
+\]
+\begin{itemize}
+\item If $4\notin T_a$, choose $U=T_a$. Then $e(a)=2$ and $e(b)\ge 1$, so the left-hand side is at least~$12$, whereas $U\subseteq\{0,1,2,3\}$ has $|U|=3$ and gives right-hand side $8+3=11$, a contradiction. The case $4\notin T_b$ is identical with $U=T_b$.
+\item If $4\in T_a$ and $4\in T_b$, choose $U=T_a\cup T_b$. Then $e(a)=e(b)=2$, so the left-hand side is~$16$. Now $T_a\setminus\{4\}\in\{03,12\}$ and $T_b\setminus\{4\}\in\{01,02,13,23\}$. Every one of the four pairs for~$B$ intersects both $03$ and $12$, so $|U\cap\{0,1,2,3\}|\le 3$. Hence $\sum_{i\in U}q_i\le 4+3=7$, giving right-hand side at most $8+7=15<16$, a contradiction.
+\end{itemize}
+Therefore $C_*$ fails to solve~$D$, proving $\pi(G,D)>|C_*|=391\cdot 2^{55}$. Together with Proposition~\ref{prop:upper} ($\pi_2(G)\le 388\cdot 2^{55}$) and integrality of $\pi(G,D)$, this gives $\pi(G,D)-\pi_2(G)\ge 3\cdot 2^{55}+1$. Finally, removing pebbles arbitrarily from $C_*$ down to exact mass $\pi_2(G)$ leaves a configuration that still fails~$D$, since any solution on a subconfiguration would also solve~$D$ from~$C_*$.
+\end{proof}
+
+\verification{The Core Lean~4.34.1 proof establishes the bounds in \texttt{Five.prices}, the gap in \texttt{Five.separation}, exact-budget failure in \texttt{Five.exact\_budget\_failure}, and both universal negations in \texttt{Five.refute\_target} and \texttt{Five.refute\_strong\_target} (using only the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, replayed cleanly via \texttt{leanchecker --fresh}). Within that core proof, \texttt{Five.small} establishes $|V(G)|\le 340$; the supplementary Lean declaration \texttt{Five.exact\_order} independently certifies $|V(G)|=340$. Separately, the standalone Python checker \texttt{verify.py} confirms $340$ vertices, $567$ edges, diameter~$62$, and all finite grouping and weight inequalities. The written argument above is self-contained.}
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

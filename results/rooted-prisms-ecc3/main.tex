@@ -1,0 +1,321 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\definecolor{tint}{HTML}{F5F6F8}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Rooted Prisms of Two-Connected Graphs at Eccentricity Three},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+\DeclareMathOperator{\ecc}{ecc}
+\DeclareMathOperator{\diam}{diam}
+\DeclareMathOperator{\dist}{dist}
+
+\title{\bfseries Rooted Prisms of Two-Connected Graphs\\at Eccentricity Three}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Graham's pebbling conjecture fails unconditionally for Cartesian prisms $G\square K_2$, as shown by Gu's construction at large eccentricity. We prove that the rooted prism inequality nonetheless holds unconditionally once $G$ is $2$-vertex-connected and the target root $r$ has eccentricity at most~$3$:
+\[
+  \pi(G\square K_2,(r,0))\le 2\pi(G,r)
+\]
+for every finite simple $2$-vertex-connected graph $G$ with $\ecc_G(r)\le 3$ and every initial distribution of pebbles across the two fibres. Note that $\ecc_G(r)\le 3$ imposes no bound below~$6$ on the global diameter of~$G$. The theorem is backed by a complete, Mathlib-free Core Lean~4.34.1 proof spanning $381$ modules ($169{,}059$ lines), paired with an independent board-level readback equivalence (\texttt{SevenReadback}). We present the conceptual proof architecture, the complete reduction DAG, an exhaustive module-group index covering all $381$ modules, two supporting formalized results---the small-receiver theorem for all rooted prices and the existence of a zero-loss move in $3$-vertex-connected graphs at eccentricity at most~$3$---and the explicit order-$12$ and order-$13$ obstructions showing why a naive single-copy six-pair lemma fails.
+\end{abstract}
+
+\section{Definitions and main theorem}
+Throughout, $G=(V,E)$ is a finite simple undirected graph of order $n=|V|$. A \emph{configuration} (or \emph{board}) $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns a nonnegative integer number of pebbles to each vertex, with \emph{mass} $|C|=\sum_{v\in V}C(v)$. A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and adds one pebble to~$v$, leaving every other vertex unchanged; moves may follow arbitrary edges in either direction with no ordering or acyclicity restriction. A configuration~$C$ \emph{delivers} $k$ pebbles to a target $t\in V$ if some finite (possibly empty) sequence of legal moves transforms~$C$ into a configuration~$E$ with $E(t)\ge k$. The \emph{exact rooted $k$-pebbling number} $\pi_k(G,r)$ is the least integer~$p$ such that every configuration of mass at least~$p$ delivers $k$ pebbles to~$r$. We write $\pi(G,r)=\pi_1(G,r)$ and $\pi(G)=\max_{r\in V}\pi(G,r)$.
+
+The \emph{Cartesian prism} $G\square K_2$ has vertex set $V\times\{0,1\}$ and edges joining $(x,i)$ to $(y,j)$ whenever either $x=y$ and $i\ne j$ (\emph{crossing edges}), or $i=j$ and $xy\in E$ (\emph{fibre edges}). For a prism board~$C$, write $A(v)=C(v,0)$ for the \emph{receiver fibre} (containing the target $(r,0)$) and $B(v)=C(v,1)$ for the \emph{donor fibre}. For any board~$X$ on~$G$, let
+\begin{align*}
+  \operatorname{pairs}(X) &= \sum_{v\in V}\lfloor X(v)/2\rfloor, \\
+  \operatorname{odd}(X) &= |\{v\in V : X(v)\equiv 1\pmod 2\}|,\qquad
+  \operatorname{even}(X) = |\{v\in V : X(v)\equiv 0\pmod 2\}|,
+\end{align*}
+so that $|X|=2\operatorname{pairs}(X)+\operatorname{odd}(X)$ and $\operatorname{even}(X)+\operatorname{odd}(X)=n$. The \emph{eccentricity} of $r$ in~$G$ is $\ecc_G(r)=\max_{v\in V}\dist_G(v,r)$, and $G$ is \emph{$k$-vertex-connected} if $n\ge k+1$ and deleting any fewer than~$k$ vertices leaves a connected graph.
+
+\begin{theorem}[Rooted prisms at eccentricity at most three]\label{thm:main}
+Let $G=(V,E)$ be a finite simple $2$-vertex-connected graph ($n\ge 3$) and let $r\in V$ satisfy $\ecc_G(r)\le 3$. Then
+\[
+  \pi(G\square K_2,(r,0))\le 2\pi(G,r).
+\]
+Equivalently, for every integer $p\ge 0$ such that every configuration of mass at least~$p$ on~$G$ delivers one pebble to~$r$, every configuration of mass at least~$2p$ on $G\square K_2$ delivers one pebble to $(r,0)$, regardless of how the pebbles are split between the two fibres.
+\end{theorem}
+
+The first sentence matches the exact Core Lean statement \texttt{Seven.goal\_unfolded} (proved as \texttt{Seven.goal\_holds} in \texttt{SevenSixGoal.lean}), while the equivalent board-level statement matches \texttt{SevenReadback.Boards} (proved equivalent in \texttt{SevenReadback.lean} via \texttt{equivalent}). Crucially, the inequality compares the \emph{rooted} one-pebble prices on both sides---neither the global price $\pi(G)$ nor the two-pebble price $\pi_2(G,r)$ is substituted. The formal predicate \texttt{HasExactRootedPrice} enforces both the upper bound on all boards of mass at least~$p$ and the existence of a failing board of mass $p-1$ whenever $p>0$.
+
+\section{Eccentricity versus diameter, and Gu's counterexample}
+Theorem~\ref{thm:main} requires two hypotheses beyond connectivity: $2$-vertex-connectivity and $\ecc_G(r)\le 3$. Two boundary distinctions are essential and must not be blurred.
+
+\subsection{Root eccentricity is not global diameter}
+The condition $\ecc_G(r)\le 3$ asserts only that every vertex lies at distance at most~$3$ from the distinguished root~$r$. By the triangle inequality, two nonroot vertices may lie at distance up to~$6$, so Theorem~\ref{thm:main} applies to graphs with $\diam(G)\in\{4,5,6\}$ whenever a vertex of eccentricity at most~$3$ is chosen as the root. (The formal predicate \texttt{Within G r} checks $\forall v\,\exists k\le 3,\ \operatorname{WalkLen}(G,v,r,k)$ and places no distance condition on nonroot pairs.)
+
+\subsection{Contrast with Gu's edge-factor counterexample}
+Graham's conjecture~\cite{chung1989} predicts $\pi(G\square H)\le\pi(G)\pi(H)$ for all connected graphs $G$ and $H$, and in particular $\pi(G\square K_2)\le 2\pi(G)$. Gu~\cite{gu2026} constructed a finite connected graph $H$ with target vertex~$s$ satisfying $\pi(H,s)=\pi(H)=Q=2^{10^{32}}$ and the strict global prism violation $\pi(H\square K_2)>2\pi(H)$; combining Gu's construction with a sole-pile parity extension (established in a companion paper on quantitative Cartesian product bounds) strengthens this to
+\[
+  \pi(H,s)=\pi(H)=Q,\qquad \pi(H\square K_2,(s,0))\ge 2Q+2,
+\]
+refuting the unrestricted prism inequality even in the rooted form. Gu's graph contains large cliques and has $\ecc_H(s)>3$, so it lies strictly outside the hypothesis of Theorem~\ref{thm:main}. Theorem~\ref{thm:main} shows that no analogous failure can arise on any $2$-vertex-connected graph at a root of eccentricity at most~$3$. In particular, for a vertex-transitive graph of diameter at most~$3$ (which is $2$-vertex-connected whenever $n\ge 3$ and has $\ecc(r)\le 3$ at every vertex), no prism loss of the form $\pi(G\square K_2)>2\pi(G)$ exists.
+
+\subsection{Boundary of what is claimed}
+We make no claim here for $1$-connected graphs with cut vertices, for roots of eccentricity~$4$ or more, for products $G\square H$ with $|V(H)|\ge 3$, or for strong products.
+
+\section{Layered structure and overview of the proof}
+Write $r$ for the root, and partition $V(G)\setminus\{r\}$ by distance from~$r$ into three layers:
+\begin{align*}
+  L_1 &= \{v:\dist_G(v,r)=1\}\ (\text{\emph{gates}}), &
+  L_2 &= \{v:\dist_G(v,r)=2\}\ (\text{\emph{middle}}), \\
+  L_3 &= \{v:\dist_G(v,r)=3\}\ (\text{\emph{distant}}).
+\end{align*}
+Because $G$ is $2$-vertex-connected and $n\ge 3$, every vertex has degree at least~$2$, and deleting any single vertex leaves all other vertices connected to~$r$.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=Latex]
+% Layer bands
+\fill[tint,rounded corners=4pt] (-0.35,-0.55) rectangle (10.35,0.55);
+\fill[tint,rounded corners=4pt] (-0.35,1.05) rectangle (10.35,2.25);
+\fill[tint,rounded corners=4pt] (-0.35,2.75) rectangle (10.35,3.95);
+% Layer labels on left
+\node[ink,font=\footnotesize\bfseries,anchor=west] at (-0.15,3.52) {Layer $L_3$};
+\node[ink!75,font=\scriptsize,anchor=west] at (-0.15,3.14) {pair sources (schematic)};
+\node[ink,font=\footnotesize\bfseries,anchor=west] at (-0.15,1.82) {Layer $L_2$};
+\node[ink!75,font=\scriptsize,anchor=west] at (-0.15,1.44) {hubs $h_i$ ($D=1$, odd)};
+\node[ink,font=\footnotesize\bfseries,anchor=west] at (-0.15,0.17) {Layer $L_1$};
+\node[ink!75,font=\scriptsize,anchor=west] at (-0.15,-0.21) {doors $w_i$ ($D=0$, empty)};
+\node[ink,font=\footnotesize\bfseries,anchor=west] at (-0.15,-1.15) {Root};
+% Root node
+\node[draw=ink,fill=ink,text=white,circle,inner sep=2.4pt] (r) at (6.5,-1.15) {$r$};
+% Doors (all three guaranteed in L_1)
+\node[draw=teal,fill=white,thick,circle,inner sep=2pt] (w1) at (4.2,0.0) {$w_1$};
+\node[draw=teal,fill=white,thick,circle,inner sep=2pt] (w2) at (6.5,0.0) {$w_2$};
+\node[draw=teal,fill=white,thick,circle,inner sep=2pt] (w3) at (8.8,0.0) {$w_3$};
+% Hubs (all three guaranteed in L_2)
+\node[draw=ink,fill=white,thick,circle,inner sep=2pt] (h1) at (4.2,1.65) {$h_1$};
+\node[draw=ink,fill=white,thick,circle,inner sep=2pt] (h2) at (6.5,1.65) {$h_2$};
+\node[draw=ink,fill=white,thick,circle,inner sep=2pt] (h3) at (8.8,1.65) {$h_3$};
+% Pair sources (neighbors of h_i in O, shown schematically in L_3)
+\node[draw=ink,fill=ink!18,thick,circle,inner sep=1.7pt] (a1) at (3.7,3.35) {$a_1$};
+\node[draw=ink,fill=ink!18,thick,circle,inner sep=1.7pt] (b1) at (4.7,3.35) {$b_1$};
+\node[draw=ink,fill=ink!18,thick,circle,inner sep=1.7pt] (a2) at (6.0,3.35) {$a_2$};
+\node[draw=ink,fill=ink!18,thick,circle,inner sep=1.7pt] (b2) at (7.0,3.35) {$b_2$};
+\node[draw=ink,fill=ink!18,thick,circle,inner sep=1.7pt] (a3) at (8.3,3.35) {$a_3$};
+\node[draw=ink,fill=ink!18,thick,circle,inner sep=1.7pt] (b3) at (9.3,3.35) {$b_3$};
+% Edges
+\draw[teal,thick] (w1)--(r) (w2)--(r) (w3)--(r);
+\draw[ink,thick] (h1)--(w1) (h2)--(w2) (h3)--(w3);
+\draw[ink] (a1)--(h1) (b1)--(h1) (a2)--(h2) (b2)--(h2) (a3)--(h3) (b3)--(h3);
+% Odd sea annotation
+\draw[teal!80,dotted,thick,rounded corners=6pt] (3.25,1.2) rectangle (9.85,3.82);
+\node[teal,font=\scriptsize,anchor=west] at (10.55,3.20) {odd sea $O$};
+\node[teal!80,font=\scriptsize,anchor=west] at (10.55,2.82) {($D$ odd)};
+% Spare empty site z (not restricted to L_1, no forced edge to r)
+\draw[ink!45,dashed,rounded corners=4pt] (10.55,-0.55) rectangle (12.85,2.25);
+\node[draw=teal!80,fill=white,dashed,thick,circle,inner sep=2.2pt] (z) at (11.70,1.20) {$z$};
+\node[ink!80,font=\scriptsize,align=center,anchor=north] at (11.70,0.72) {spare empty\\site ($D(z)=0$,\\any layer)};
+\end{tikzpicture}
+\end{center}
+\noindent\emph{Schematic of the terminal Shape~6B configuration ($2,2,2,0$):} five empty (even) sites---the root~$r$, three active doors $w_1,w_2,w_3\in L_1$, and one spare empty site~$z$ (which need not lie in~$L_1$ or be adjacent to~$r$)---three hubs $h_1,h_2,h_3\in L_2$ of odd count~$1$, and six pair sources $a_i,b_i\in N(h_i)\cap O$ (possibly coinciding, drawn schematically in~$L_3$) whose odd-vertex connectivity divides the terminal analysis into four exhaustive cases.
+
+\medskip
+The proof proceeds through six conceptual stages, shown in the reduction diagram below. Every arrow represents a verified Lean implication with no remaining open hypotheses.
+
+\begin{center}
+\begin{tikzpicture}[
+  scale=0.84, transform shape,
+  box/.style={draw=ink,rounded corners=3pt,fill=tint,align=center,font=\footnotesize,inner sep=4.5pt,minimum width=2.4cm},
+  done/.style={draw=teal,rounded corners=3pt,fill=teal!9,align=center,font=\footnotesize,inner sep=4.5pt,minimum width=2.4cm},
+  arr/.style={->,ink,thick},
+  node distance=0.55cm and 0.5cm
+]
+\node[done] (goal) {\textbf{Goal}\\$\pi(G\square K_2,(r,0))\le 2\pi(G,r)$};
+\node[box,below left=0.6cm and 0.65cm of goal] (recv) {\textbf{Small receiver}\\$|A|\le 2$: all prices $p$};
+\node[box,below right=0.6cm and 0.65cm of goal] (parts) {\textbf{Six parts}\\$p=n$ or $p\le n+1$};
+\node[box,below=0.55cm of parts,xshift=-1.45cm] (near) {\texttt{NearLeft} $\checkmark$\\\texttt{FarLeft 0,1,2} $\checkmark$\\\texttt{ManyDouble} $\checkmark$};
+\node[box,below=0.55cm of parts,xshift=1.50cm] (tight) {\texttt{ManyTight}\\$p=n$, $\ge 7$ pairs};
+\node[box,below=0.55cm of tight] (leaf6) {\texttt{LeafSix}\\1 copy, 7 pairs, 6 even};
+\node[done,below left=0.55cm and 0.30cm of leaf6] (spare) {Filled 7 / 5 pairs,\\6-NF-A (\texttt{sixSpare}) $\checkmark$};
+\node[done,below right=0.55cm and 0.30cm of leaf6] (full) {6-FF (\texttt{sixFull}, 6 pairs, 5 even) $\checkmark$\\6A $(2,2,1,1)$, 6B $(2,2,2,0)$};
+\draw[arr] (recv) -- (goal);
+\draw[arr] (parts) -- (goal);
+\draw[arr] (near) -- (parts);
+\draw[arr] (tight) -- (parts);
+\draw[arr] (leaf6) -- (tight);
+\draw[arr] (spare) -- (leaf6);
+\draw[arr] (full) -- (leaf6);
+\end{tikzpicture}
+\end{center}
+
+\section{Supporting result: small receiver layer across all prices}
+Before attacking balanced splits across the two fibres, the proof eliminates every board with at most two pebbles in the target fibre~$A$.
+
+\begin{theorem}[Small receiver layer]\label{thm:small-receiver}
+Let $G$ be a finite simple $2$-vertex-connected graph with $\ecc_G(r)\le 3$, and put $p=\pi(G,r)$. Every configuration $C$ on $G\square K_2$ of mass at least~$2p$ with receiver mass $|A|\le 2$ delivers one pebble to $(r,0)$. In particular, for $p\ge 10$ we have $\pi_2(G,r)\le 2p-2$, and for every $p$, any single-copy board $B$ of mass at least $2p-2$ with $\operatorname{odd}(B)\ge 4$ delivers two pebbles to~$r$.
+\end{theorem}
+
+Formalized as \texttt{Prepub.Last.prism}, \texttt{Prepub.Last.two\_price}, and \texttt{Prepub.Last.four\_odd} in \texttt{PrismComplete.lean}, combining three price regimes:
+\begin{itemize}
+\item \textbf{$p\le 9$ (\textnormal{\texttt{SmallPrism.lean}}).} If $|A|+\operatorname{pairs}(B)\ge p$, drop all donor pairs vertically and solve in the receiver fibre. Otherwise $B$ is an odd-2PP failure of mass at least $2p-2$ (with either $\operatorname{odd}(B)\ge 4$ or $|B|\ge 2p-1$), forbidding any solution of cost at most $|B|-p$. Per-gate energy weights cap the distant layer size at $d\le p-7$, remote occupied sites at $p-8$, and distant pile heights at~$5$ (at $p=8$, height~$6$ leaves no room for four odd piles; at $p=9$, $B(x)\ge 6$ empties all middle neighbors). Letting $t$ count middle sites with a pair, $e$ empty gates, and $h$ distant piles of size $\ge 4$, the inequalities $t\le e$, $1+2t+d\le n$, and $|B|+1+e\le n+2t+2d+2h$ yield a contradiction.
+\item \textbf{$p\in\{10,11\}$ (\textnormal{\texttt{LastCount.lean}}, \textnormal{\texttt{LastGuard.lean}}, \textnormal{\texttt{LastBound.lean}}).} Distance weights $8,4,2,1$ on layers $0,1,2,3$ forbid any weighted solution of cost at most~$8$. First-gate weights $8,4,2,1$ cap the number of large distant sites ($\ge 4$) at $h\le p-9$. Assigning distant charge $\lfloor b/2\rfloor+4$ and sweeping pairs inward gives $|B|\le g+t+2d+q+h+s$, which excludes $p=10$ and $p=11$ without a pile of size~$7$; holding a single~$7$ until last recovers $\deg(x)-1$ extra savings and eliminates $p=11$.
+\item \textbf{$p\ge 12$ (\textnormal{\texttt{TenPrism.lean}}, \textnormal{\texttt{PrismPrice.lean}}).} Charge-packing arguments on the distant and middle layers directly prove $\pi_2(G,r)\le 2p-2$, so sweeping at most two receiver pebbles still leaves $|B|\ge 2p-2$ in the donor fibre to deliver two pebbles to~$r$.
+\end{itemize}
+
+\section{Conceptual proof of Theorem~\ref{thm:main}}
+We trace the exact logical chain from \texttt{SevenStart.lean} through \texttt{SevenSixGoal.lean}, explaining each core mechanism.
+
+\subsection{Minimal-loss reduction and edge-maximality}
+Suppose for contradiction that a counterexample exists, and take one of minimum order~$n$. For fixed~$n$, minimize the board measure $m(m+1)+P$, where $m$ is total mass and $P$ is total number of pairs: lowering~$m$ strictly decreases the measure regardless of pair changes, and at fixed~$m$ lowering~$P$ strictly decreases it. Finally, add edges to~$G$ while preserving failure of $(r,0)$ until $G$ is edge-maximal for that failure. Adding edges preserves $n$, $\ecc_G(r)\le 3$, and $2$-connectivity, and can only lower $\pi(G,r)$, keeping the budget $2\pi(G,r)$ sufficient.
+
+\subsection{Exact six-part decomposition}
+Using the donor-receiver splitting lemmas and the rich-door counting inequality, the reduction splits the main goal into six exhaustive branches (module \texttt{SevenParts.lean}):
+\begin{align*}
+  \mathrm{Goal} \iff{} & \mathrm{NearLeft} \wedge \mathrm{FarLeft}(0) \wedge \mathrm{FarLeft}(1) \\
+  & \wedge \mathrm{FarLeft}(2) \wedge \mathrm{ManyTight} \wedge \mathrm{ManyDouble}.
+\end{align*}
+Here a \emph{rich door} is an even neighbor of~$r$ backed by either two pairs behind an odd site or three behind an even site. The six branches exhaust every edge-maximal loss:
+\begin{itemize}
+\item \emph{Near-centre losses} ($\mathrm{NearLeft}$: 6 donor pairs, two near centres, $p=n$, 5 even sites): the six units split $4$--$2$ or $3$--$3$ between the two centres $e,f$, and both splits fail whether the centres use two distinct doors or one shared door (\texttt{SevenNearClosed.lean}).
+\item \emph{One far centre} ($\mathrm{FarLeft}(k)$, $k\in\{0,1,2\}$: 6 donor pairs, one far centre, weight~$k$ away from the near centre): each weight value is ruled out separately (\texttt{SevenFarZero}, \texttt{SevenFarOneClosed}, \texttt{SevenFarTwoClosed}, \texttt{SevenFarShut}).
+\item \emph{Surplus-two losses} ($\mathrm{ManyDouble}$: $\operatorname{odd}(B)+\operatorname{pairs}(B)=n+2$, $p\le n+1$, at least~$3$ rich doors): ruled out in \texttt{SevenManyDouble.lean}.
+\item \emph{Tight many-pair losses} ($\mathrm{ManyTight}$: $p=n$, $|A|+|B|=2n$, $\operatorname{odd}(B)+\operatorname{pairs}(B)=n+1$, at least~$7$ total pairs, no win of cost $\le 8$, at least~$2$ rich doors, and every smaller-pair board winning): this single remaining branch is equivalent to the main goal.
+\end{itemize}
+
+\subsection{Reduction to the single-copy seven-pair leaf}
+In the tight many-pair branch, $p=\pi(G,r)=n$. Dropping all pairs of the receiver fibre~$A$ across into~$B$ yields a single-copy board on~$G$ with $\operatorname{odd}+\operatorname{pairs}=n+1$. If that board could deliver two pebbles to~$r$, one final crossing would solve $(r,0)$; thus it fails two pebbles, while every winning play inside it must cost at least~$9$ (otherwise the remaining mass is at least~$n=p$, reaching~$r$ a second time). Inducting downward on the pair count (\texttt{SevenRigid.lean} handles $\ge 8$ pairs) reduces the branch to a single-copy leaf configuration~$C$ on~$G$ (\texttt{LeafSix}) with $p=n$, $7$ pairs, $6$ even sites, $r$ empty, and no win of cost $\le 8$.
+
+\subsection{The four filling alternatives}
+Starting from~$C$, apply \emph{filling} moves (an even pile gives up a pebble, or a pair steps onto an empty neighbor) while preserving the failure and up-lifting invariant. Theorem~\texttt{Filled.finish65} (\texttt{SevenLeafSixBridge.lean}) yields four exhaustive cases:
+\begin{enumerate}
+\item Seven fill-free pairs: closed in \texttt{SevenLeafSixSeven.lean}.
+\item Six pairs, fill-free (case \textbf{6-FF}): closed in \texttt{SevenSixGoal.lean}, detailed in Section~5.5 below.
+\item Six pairs, one explicit fill step left above a fill-free five-pair board (case \textbf{6-NF-A}): dropping the sixth pair reduces to five pairs and three empty doors, where every door-free odd component containing a unit has at least three exits (else three pairs lose against five empty sites, violating $p=n$); uncrossing cuts and crossing-door analysis close the case (\texttt{SevenQuintDone.lean}).
+\item Five pairs reached from six by a fill step: closed in \texttt{SevenLeafSixFive.lean}.
+\end{enumerate}
+
+\subsection{Closing case 6-FF}
+In case 6-FF, the reduced board~$D$ is fill-free, has $6$ pairs, and has exactly $5$ even (empty) sites: the root~$r$ and four nonroot empty sites. Every pair maps to a unique hub $h_i\in L_2$ (odd, $D(h_i)=1$) and its door $w_i\in L_1$ ($D(w_i)=0$, $w_i\in N(r)$), with no hub adjacent to~$r$ or to any other door. Each nonroot empty site receives at most~$2$ pairs (and every site with positive load is necessarily a door in~$L_1$), so the sorted loads on the four nonroot empty sites are either $(2,2,1,1)$ (four doors $w_1,w_2,w_3,w_4\in L_1$) or $(2,2,2,0)$ (three doors $w_1,w_2,w_3\in L_1$ and one spare empty site~$z$, not required to lie in~$L_1$):
+\begin{itemize}
+\item \textbf{Shape 6A, loads $(2,2,1,1)$:} two full doors with two pairs each and two half doors with one pair each, closed in \texttt{SevenLeafSixSixA6.lean} (including all degenerate cases in which a separator coincides with a hub).
+\item \textbf{Shape 6B, loads $(2,2,2,0)$:} three full groups $(a_i,b_i,h_i,w_i)$ for $i\in\{0,1,2\}$ and one unused empty site~$z$; every other vertex lies in the odd sea~$O$ (\texttt{SevenSixClosedB.lean}). Consider the connected components of~$O$:
+  \begin{itemize}
+  \item \emph{All three hubs in distinct components:} closed in \texttt{SevenLeafSixSixB1b.lean}.
+  \item \emph{Exactly two hubs in one component, or all three hubs in one component adjacent to~$r$:} closed directly inside \texttt{SevenSixClosedB.lean}.
+  \item \emph{All three hubs in one component~$K$ with no edge to~$r$:} closed by contradiction in \texttt{SevenSixShut.lean}. For each group~$l\in\{0,1,2\}$, a single vertex $c_l\in K$ separates both of its pairs from the other two doors; the three cut-off arms are disjoint, while the rest of~$K$ connects all three $c_l$. The proof then splits on whether $z$ reaches~$r$ through odd sites outside~$K$ (denoted $E=O\setminus K$):
+    \begin{itemize}
+    \item If $z$ reaches~$r$ through~$E$, then by pigeonhole either two arms have separators keeping them away from~$z$---yielding a contradicting single-copy board with two pairs in one arm, one in the other, and at most~$5$ empty sites---or two arms can both reach~$z$ without a separating cut, producing two deliveries to~$r$.
+    \item If $z$ does \emph{not} reach~$r$ through~$E$, then no subset of~$K$ has only two exits, so every arm reaches both $c_l$ and~$z$ avoiding its hub. A path from~$z$ to any door yields two wins. Otherwise, three door-specific potential weights each start at most~$7$ on the auxiliary board (mass $\ge n-6+6=n$), never increase past~$7$ along any legal move, and would require weight~$8$ to place a pair at the corresponding door---contradicting $p=n$.
+    \end{itemize}
+  \end{itemize}
+\end{itemize}
+Degenerate coincidences---both pairs of a group on one vertex, two separators $c_i=c_j$, or a separator equal to its own or another hub---are all handled uniformly inside \texttt{SevenSixShut.lean}, completing the proof of Theorem~\ref{thm:main}.
+
+\subsection{Note on the matching reduction and companion exchange observation}
+Inside the $381$-module proof, \texttt{SevenSixMatch.lean}, \texttt{SevenSixSplit.lean}, and \texttt{SevenSixTwo.lean} prove that any six-pair loss has matching number at most~$2$ against nonroot even sites and hence splits into either two centres or one centre plus one extra pair (\texttt{coreSix\_iff\_centres}). Separately (as an auxiliary observation outside the $382$-module Lean release archive), an elementary induction on play length gives a general one-copy exchange property: on any graph and root~$r$, for any nonroot vertex $w\ne r$, if $K(w)$ is even, $K$ fails~$r$, and $K+e_w$ solves~$r$, then some site $v\ne w$ with $K(v)\ge 2$ satisfies $K-2e_v+2e_w$ solving~$r$. Indeed, since $w\ne r$ and $K(w)$ is even, the first move $u\to z$ of a winning play for $K+e_w$ is already legal on~$K$, producing a losing board $K'=K-2e_u+e_z$; if $z=w$ then $v=u$ works immediately, and otherwise induction on $K'+e_w$ gives $v\ne w$ with $K'(v)\ge 2$ and $K'-2e_v+2e_w$ winning, whence $u$ works if $v=z$ (forcing $u\ne w$, since $K$ loses) and $v$ works after first executing $u\to z$ if $v\ne z$.
+
+\section{Exhaustive branch index of the 381-module proof}
+Table~\ref{tab:index} partitions the entire transitive import closure of \texttt{SevenGoalAudit.lean} ($381$ modules, $169{,}059$ lines) into fifteen pairwise-disjoint groups whose counts sum exactly to~$381$, plus the independent board-readback module \texttt{SevenReadback.lean} ($1$ module, $81$ lines; $382$ modules total). The complete module-by-module roster appears in \texttt{PROOF.md}.
+
+\begin{table}[tbp]
+\centering
+\caption{Exhaustive partition of all $381$ modules in \texttt{SevenGoalAudit} plus \texttt{SevenReadback}.}
+\label{tab:index}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}lrr>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+\toprule
+Group & Mods & Lines & Mathematical role & Representative modules / declarations \\
+\midrule
+G1 & $6$ & $12{,}851$ & Core definitions \& Papers D--F libraries & \texttt{PebblingCore}, \texttt{Splitting}, \texttt{PaperD\_TwoPebbling}, \texttt{PaperF\_Universal} \\
+G2 & $41$ & $4{,}924$ & Routing, $\ecc\le 2$, transfers, vertex cuts & \texttt{EccTwo}, \texttt{FarCore}, \texttt{TwoFarCores}, \texttt{TransferExact}, \texttt{VertexFree} \\
+G3 & $10$ & $989$ & $3$-connected zero-loss move (Thm.~\ref{thm:zeroloss}) & \texttt{ZLBase}, \texttt{ZLAssign}, \texttt{ZLMoves}, \texttt{ZLBounce}, \texttt{ZeroLoss} \\
+G4 & $26$ & $2{,}585$ & Receiver $|A|\le 2$, all prices (Thm.~\ref{thm:small-receiver}) & \texttt{SmallPrism}, \texttt{TenPrism}, \texttt{LastBound}, \texttt{PrismComplete} \\
+G5 & $135$ & $53{,}121$ & Minimal loss, rich doors, flows, parts wiring & \texttt{SevenStart}, \texttt{SevenLeast}, \texttt{SevenRich}, \texttt{SevenParts}, \texttt{SevenFewTools} \\
+G6 & $23$ & $4{,}859$ & Law, solo-centre \& one-centre reductions & \texttt{SevenOneCentre}, \texttt{SevenSolo}, \texttt{SevenLawMain}, \texttt{SevenLawEnd} \\
+G7 & $10$ & $2{,}275$ & \texttt{Wide} branch ($p-n+s\le 2$ reduction) & \texttt{SevenWideLast}, \texttt{SevenWideHub}, \texttt{SevenWideRest}, \texttt{SevenOneTarget} \\
+G8 & $13$ & $2{,}747$ & \texttt{CoreSix} star / shape-1 branch & \texttt{SevenCoreMain}, \texttt{SevenCoreStar}, \texttt{SevenCorePile}, \texttt{SevenCoreEnd} \\
+G9 & $6$ & $4{,}857$ & \texttt{FarLeft} $0,1,2$ (one far centre) & \texttt{SevenFarZero}, \texttt{SevenFarOneClosed}, \texttt{SevenFarTwoClosed}, \texttt{SevenFarShut} \\
+G10 & $32$ & $10{,}323$ & \texttt{NearLeft}, \texttt{Quad}, \texttt{Tri}, shared door & \texttt{SevenNearClosed}, \texttt{SevenQuad}, \texttt{SevenTri}, \texttt{SevenSharedTail} \\
+G11 & $20$ & $38{,}367$ & \texttt{LeafSix} core, 7-pair, 5-from-6, $\ge 8$ pairs & \texttt{SevenLeafSixBridge}, \texttt{SevenLeafSixSeven}, \texttt{SevenLeafSixFive}, \texttt{SevenRigid} \\
+G12 & $23$ & $5{,}450$ & Case 6-NF-A (one fill step left) & \texttt{SevenSparePair}, \texttt{SevenQuintDone}, \texttt{SevenSpareAudit} \\
+G13 & $12$ & $2{,}231$ & Six-pair matching \& centre split & \texttt{SevenSixMatch}, \texttt{SevenSixSplit}, \texttt{SevenSixTwo}, \texttt{SevenSixRest} \\
+G14 & $7$ & $15{,}990$ & Case 6-FF Shape 6A (loads $2,2,1,1$) & \texttt{SevenLeafSixSixA6} (\texttt{FFHH.delivers\_two}) \\
+G15 & $17$ & $7{,}490$ & Case 6-FF Shape 6B ($2,2,2,0$), \texttt{Goal} & \texttt{SevenSixShut}, \texttt{SevenSixClosedB}, \texttt{SevenSixGoal}, \texttt{SevenGoalAudit} \\
+\midrule
+\textbf{Proof} & \textbf{381} & \textbf{169,059} & Transitive closure of \texttt{SevenGoalAudit} & \texttt{Seven.goal\_unfolded}, \texttt{Seven.goal\_holds} \\
+R0 & $1$ & $81$ & Independent board-level readback & \texttt{SevenReadback} (\texttt{equivalent}, \texttt{all\_boards}) \\
+\midrule
+\textbf{Total} & \textbf{382} & \textbf{169,140} & Complete Core Lean~4.34.1 library & Zero missing imports, acyclic DAG \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Separate formalized result: zero-loss move at three-connectivity}
+Within the same Core Lean~4.34.1 library (Group~G3, $52$-module transitive closure), we obtain an independent structural result under the stronger hypothesis of $3$-vertex-connectivity. A \emph{zero-loss step} from~$B$ to~$D$ moves two pebbles from a site $x$ with $B(x)\ge 2$ onto an adjacent site~$y$ with $B(y)$ \emph{odd}, preserving the total number of pairs while strictly reducing $\sum_v \lceil B(v)/2\rceil$.
+
+\begin{theorem}[Zero-loss move at connectivity three]\label{thm:zeroloss}
+Let $G$ be a finite simple $3$-vertex-connected graph ($n\ge 4$), let $r\in V$ satisfy $\ecc_G(r)\le 3$, and set $p=\pi(G,r)$. Every odd-2PP failure $B$ on $(G,r)$ at threshold~$p$ (that is, $\sum_v\lceil B(v)/2\rceil\ge p+1$ and $B$ fails to deliver two pebbles to~$r$) admits a legal zero-loss step.
+\end{theorem}
+
+Formalized as \texttt{Prepub.Zero.zero\_loss} in \texttt{ZeroLoss.lean} (using \texttt{ZLBase}--\texttt{ZLBounce}). Suppose for contradiction that every neighbor of every pair site is even, and set $P=\operatorname{pairs}(B)$ and $M=\operatorname{even}(B)$, so $P\ge M+1$ and no solution has cost at most $P+1$.
+\begin{itemize}
+\item \emph{Case $P\le 6$.} Some middle vertex $u\in L_2$ must adjoin at least two distant pairs (else every pair injects into distinct even middle sites and empty gates, giving $P\le M$). Each distant pair site has at least three even neighbors outside $L_1\cup\{r\}$, giving $M\ge 4$ and $P\ge 5$; sending two pairs to~$u$ forces an adjacent empty gate $g$, so $M\ge 5$ and $P=6$, with no pairs in $L_2$. Deleting $\{r,g\}$ by $3$-connectivity yields an occupied path from the last of the three common neighbors of the distant pairs to another gate, delivering one pebble via that path while the remaining four pairs deliver a second via $u$ and~$g$.
+\item \emph{Case $P\ge 7$.} Assign each distant pair to an adjacent vertex in $L_2$ so as to maximize the number of \emph{active} sites $u$ with $t(u)=B(u)+q(u)\ge 2$ (\texttt{ZLAssign.lean}). Active sites have disjoint empty gate neighborhoods, and the only budget excess occurs at \emph{pure} groups ($q=t=3$, all contributing sources odd), costing one unit per pure group. Each pure group picks a contributing source $x$ with at least two other empty neighbors $y$ (neither can have $q=1$ by maximality, nor $q=3$ by a cost-$8$ win). For $P\le 9$, there are at most three pure groups and the root's spare unit covers the residual excess. For $P\ge 10$, a cost-$11$ return move rules out $q(y)=2$ and triple-shared $y$ (\texttt{ZLBounce.lean}), so the $2m$ incidences supply at least $m$ distinct spare units, contradicting $\sum_v\lceil B(v)/2\rceil\ge n+1$.
+\end{itemize}
+Notice that Theorem~\ref{thm:zeroloss} lowers $\sum_v\lceil B(v)/2\rceil$ while leaving $\operatorname{pairs}(B)$ unchanged, so by itself it does not induct directly to odd-2PP; it is an independent structural property complementing Theorem~\ref{thm:main}.
+
+\section{Why a single-copy six-pair law fails}
+A natural strategy for closing the six-pair branch of Theorem~\ref{thm:main} would be to prove a purely single-copy statement (\texttt{SixLaw}): on any $2$-connected graph with $\ecc_G(r)\le 3$ and $p=\pi(G,r)=n$, every board~$C$ with $6$ pairs, $5$ even sites (including~$r$), and $C(r)=0$ delivers two pebbles to~$r$. That tempting shortcut is \emph{false}.
+
+\begin{proposition}[Failure of single-copy \texttt{SixLaw}; computational evidence]\label{prop:sixlaw}
+There exist finite simple $2$-vertex-connected graphs with root $r=0$ of eccentricity~$3$ and boards~$C$ having $6$ pairs, $5$ even sites (including~$r$), $C(r)=0$, and $\pi(G,r)=n$ that fail to deliver two pebbles to~$r$:
+\begin{enumerate}
+\item Order $n=12$, $33$ edges, mass $|C|=19$, with $C=(0,7,7,0,0,0,0,1,1,1,1,1)$ and edge set
+\begin{quote}\small\raggedright
+$0$--$4$, $0$--$5$, $0$--$6$, $1$--$2$, $1$--$3$, $1$--$7$, $1$--$8$, $1$--$9$, $2$--$3$, $2$--$7$, $2$--$8$, $2$--$9$, $3$--$4$, $3$--$5$, $3$--$7$, $3$--$8$, $3$--$9$, $3$--$10$, $4$--$5$, $4$--$11$, $5$--$6$, $5$--$11$, $6$--$10$, $7$--$8$, $7$--$9$, $7$--$10$, $7$--$11$, $8$--$9$, $8$--$10$, $8$--$11$, $9$--$10$, $9$--$11$, $10$--$11$.
+\end{quote}
+\item Order $n=13$, $35$ edges, mass $|C|=20$, with $C=(0,5,5,3,3,0,0,0,0,1,1,1,1)$ and edge set
+\begin{quote}\small\raggedright
+$0$--$6$, $0$--$7$, $1$--$2$, $1$--$3$, $1$--$4$, $1$--$5$, $1$--$9$, $1$--$10$, $2$--$3$, $2$--$4$, $2$--$5$, $2$--$9$, $2$--$10$, $3$--$4$, $3$--$5$, $3$--$9$, $3$--$10$, $3$--$11$, $4$--$5$, $5$--$6$, $5$--$8$, $5$--$9$, $5$--$11$, $6$--$7$, $6$--$12$, $7$--$8$, $7$--$11$, $8$--$9$, $8$--$10$, $8$--$11$, $8$--$12$, $9$--$10$, $10$--$11$, $10$--$12$, $11$--$12$.
+\end{quote}
+\end{enumerate}
+\end{proposition}
+
+\emph{Evidence status.} The structural properties of both graphs ($n$, $|E|$, $2$-vertex-connectivity, $\ecc(0)=3$, mass, pair count~$6$, even-site count~$5$) are checked directly by elementary computation. Non-delivery of two pebbles to~$0$ and the exact price $\pi(G,0)=n$ rest on two separate exact \emph{computational searches} (not Lean), both reproduced directly by \texttt{verify.py}. First, a complete forward reachability search from~$C$ explores all $168{,}420$ reachable boards (for $n=12$) and all $661{,}564$ reachable boards (for $n=13$), confirming that $C$ delivers one pebble to~$0$ but never two. Second, a separate exhaustive losing-board search over mass-$n$ configurations (growing losing sub-boards monotonically) finds no losing board of mass~$n$, while the trivial all-ones board $(0,1,\dots,1)$ of mass~$n-1$ loses, confirming $\pi(G,0)=n$ in both cases. Neither example refutes Theorem~\ref{thm:main}, because in $G\square K_2$ the corresponding donor board wins as soon as the receiver fibre holds a single pebble. Proposition~\ref{prop:sixlaw} explains why the proof of Theorem~\ref{thm:main} had to retain two-layer information and case-split on the exact door loads in \texttt{LeafSix} rather than appealing to a single-copy six-pair law.
+
+\section{Limitations and open questions}
+Theorem~\ref{thm:main} closes the $2$-vertex-connected eccentricity-at-most-$3$ case of the rooted prism inequality completely. Three natural boundaries remain open:
+\begin{itemize}
+\item \emph{Connectivity~$1$:} Does $\pi(G\square K_2,(r,0))\le 2\pi(G,r)$ hold when $G$ has cut vertices and $\ecc_G(r)=3$? (The case $\ecc_G(r)\le 2$ already follows unconditionally from rooted odd-$2$PP~\cite{paperD} and the prism hierarchy.)
+\item \emph{Higher eccentricity:} What is the smallest eccentricity $e\ge 4$ at which a $2$-vertex-connected graph admits $\pi(G\square K_2,(r,0))>2\pi(G,r)$?
+\item \emph{Larger second factors:} Does the analogue $\pi(G\square H,(r,s))\le \pi(G,r)\pi(H,s)$ hold when $G$ is $2$-connected with $\ecc_G(r)\le 3$ and $H$ is a small graph beyond $K_2$?
+\end{itemize}
+Also note that the formal proof is large (over $169{,}000$ lines across $381$ modules); distilling the casework of Shapes~6A and~6B into a short human-readable combinatorial proof remains a worthwhile expository goal.
+
+\verification{The Core Lean~4.34.1 proof uses no Mathlib, \texttt{sorry}, \texttt{native\_decide}, or custom axioms. All $382$ accompanying \texttt{.lean} files (the $381$-module transitive closure of \texttt{SevenGoalAudit.lean} plus \texttt{SevenReadback.lean}) match their pinned SHA-256 digests and form a strict acyclic import DAG ($502$ directed import edges). A fresh standalone Core Lean~4.34.1 build of all $382$ modules verified all $23$ axiom declarations ($6$ in \texttt{SevenGoalAudit}, $11$ in \texttt{SevenReadback}, and $6$ across \texttt{ZeroLoss}, \texttt{SmallPrism}, and \texttt{PrismComplete}; all within \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}) together with \texttt{leanchecker --fresh -v} kernel replays of \texttt{SevenGoalAudit}, \texttt{SevenReadback}, and \texttt{ZeroLoss}. Proposition~\ref{prop:sixlaw} rests on two exact computational searches rather than Lean, reproduced directly by the accompanying read-only script \texttt{verify.py} (complete forward reachability searches exploring $168{,}420$ and $661{,}564$ reachable boards from~$C$ to confirm non-delivery of two pebbles, plus separate exhaustive mass-$n$ losing-board searches confirming the exact rooted prices $12$ and $13$). Background results from Papers~D--F~\cite{paperD,paperE,paperF} are included verbatim in the transitive closure.}
+\begingroup\small\raggedright
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}
