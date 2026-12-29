@@ -1,32 +1,39 @@
 \documentclass[11pt]{article}
-\usepackage[letterpaper,left=1.12in,right=1.12in,top=1.04in,bottom=1.05in,headheight=14pt]{geometry}
+\usepackage[letterpaper,margin=1in]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,fancyhdr}
-\definecolor{ink}{HTML}{163E51}
-\definecolor{teal}{HTML}{006353}
-\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
-\hypersetup{pdftitle={Two-pebbling failures in a 3-connected Class 0 graph},pdfauthor={Sulaiman Appozai},pdfsubject={Graph pebbling}}
-\newcommand{\running}{Two-pebbling and connectivity}
-\pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\small\color{ink}\sffamily GRAPH PEBBLING}
-\fancyhead[R]{\small\itshape\running}
-\fancyfoot[R]{\small\thepage}
-\renewcommand{\headrulewidth}{0.35pt}
-\setlength{\parindent}{1.1em}
-\setlength{\parskip}{2pt}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Two-pebbling failures in a 3-connected Class 0 graph},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
 \setlength{\emergencystretch}{1.2em}
 \raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
 \newtheorem{theorem}{Theorem}
-\newcommand{\heading}[1]{\par\medskip\noindent{\color{ink}\sffamily\large\bfseries #1}\par\nobreak\smallskip\noindent\ignorespaces}
-\newcommand{\verification}[1]{\par\bigskip\noindent\hrulefill\par\noindent{\small\textbf{Formal verification and disclosure.} #1 AI tools assisted in proof development, Lean formalization, drafting and checks. This preprint has not undergone external peer review.\par}}
+\newcommand{\verification}[1]{\section*{Formal verification and disclosure}\begingroup\small #1 AI tools assisted in proof development, Lean formalization, drafting and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Two-pebbling failures in a 3-connected Class 0 graph}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
 \begin{document}
-{\noindent\color{ink}\sffamily\LARGE\bfseries Two-pebbling failures in a 3-connected Class 0 graph\par}
-{\noindent\sffamily Sulaiman Appozai\par}
-\medskip
+\maketitle
 
-\noindent\textbf{Abstract.} We exhibit a graph on 16 vertices with pebbling number 16 in which 26 pebbles on eight odd piles cannot deliver two pebbles to a specified target. The graph has diameter four, vertex connectivity three and no pair of vertices with the same closed neighborhood. A parity argument proves the obstruction. The proof of the one-pebble upper bound uses seven formal root calculations. We also give a rooted extension with unbounded connectivity.
+\begin{abstract}
+We exhibit a graph on 16 vertices with pebbling number 16 in which 26 pebbles on eight odd piles cannot deliver two pebbles to a specified target. The graph has diameter four, vertex connectivity three and no pair of vertices with the same closed neighborhood. A parity argument proves the obstruction. The proof of the one-pebble upper bound uses seven formal root calculations. We also give a rooted extension with unbounded connectivity.
+\end{abstract}
 
-\heading{1. A graph with seven target types}
+\section{A graph with seven target types}
 A move removes two pebbles at a vertex and places one on a neighbor. For a nonnegative integral configuration $C$, write $|C|$ for its mass, $s(C)$ for the number of occupied vertices and $o(C)$ for the number of odd piles. The rooted price $\pi(G,r)$ is the least mass guaranteeing a pebble at $r$. Put $\pi(G)=\max_r\pi(G,r)$. A graph of order $\pi(G)$ is Class 0. The two-pebbling property requires two pebbles at any chosen vertex whenever $|C|+s(C)>2\pi(G)$. Odd two-pebbling uses $o(C)$ in place of $s(C)$. For background on the distinction see~\cite{CBP}.
 
 \begin{theorem}
@@ -49,8 +56,7 @@ Layer & Vertices & Edges within the layer\\
 \end{center}
 Join $r$ to all of $U$, join $U$ completely to the triangle, join each $v_i$ to precisely $X_i$ in layer 3, and join $x$ to all of $X$. These are the only edges between layers. The edge count is $4+12+3+7+15+7=48$.
 
-\newpage
-\heading{2. The obstruction}
+\section{The obstruction}
 Every vertex lies on a four-edge $r$--$x$ path. A pair in layers $i,j$ can meet via either endpoint in at most $\min(i+j,8-i-j)\le4$ steps. The two endpoints are four steps apart. After deleting at most two vertices, the surviving parts of the first three layers are connected, as are those of the last two. At least one of $5$--$8$, $6$--$11$, $7$--$14$ survives. Deleting the triangle disconnects the graph. Finally, adjacent vertices in consecutive layers differ in their neighbors in an outer layer. Adjacent vertices within the same layer differ in the incident group $X_i$ or gate $v_i$. Thus there are no true twins.
 
 Place nineteen pebbles on $x$, one on each vertex of $X$, and none elsewhere. Give each pebble in layer $i$ weight $2^{4-i}$. A move toward $r$ preserves total weight. A move within a layer costs at least two units, and a move away costs at least three. The initial weight is
@@ -69,11 +75,10 @@ Every site of $X$ starts occupied and must end empty, so every site must send at
 \]
 contradicting the required eight. Since $s(C)=o(C)=8$, both test scores are $26+8=34$. It remains to verify that $\pi(G)=16$.
 
-\heading{3. The one-pebble price}
+\section{The one-pebble price}
 For every target, putting one pebble on each of the other fifteen vertices proves the lower bound. Permute $U$ freely and permute each $X_i$ internally. Interchanging the two three-element groups along with their gates is also an automorphism. Consequently it suffices to check targets $0,1,5,7,8,14,15$.
 
-\newpage
-\heading{The seven upper bounds}
+\subsection*{The seven upper bounds}
 We use a computer-assisted proof. The following is the precise family of lemmas used from \texttt{PaperD\_G16.lean}. For each listed target $a$ the corresponding declaration proves the rooted price, including the implication
 \[
  \forall C:\{0,\ldots,15\}\longrightarrow\mathbb N,\quad
@@ -103,8 +108,7 @@ Spend $z$ pairs to complete odd piles, then send the remaining pairs to a single
 
 The seven formal calculations supply the case analyses for arbitrary initial piles. The lemma \texttt{g16\_orbit\_rep} transports a target to one of the seven representatives. Automorphisms preserve mass and every move, so \texttt{g16\_global\_class0} gives $\pi(G)=16$. Now $34>2\pi(G)$, which completes the proof of Theorem 1. \hfill$\square$
 
-\newpage
-\heading{4. An extension at a specified root}
+\section{An extension at a specified root}
 Let $D\ge4$, $m=2^{D-3}$, and choose an integer $k$ with
 \[
  2\le k\le 2m,\qquad 2m-2\le (D-3)k\le 3m-3 .
@@ -126,7 +130,9 @@ Taking $k=\lceil(2m-2)/(D-3)\rceil$ works for all sufficiently large $D$, since 
 
 \verification{Lean 4.34.1 checks the declarations used above. The complete case proofs accompany this article. Run the D check described in the collection index.}
 
-\begin{thebibliography}{9}\small
+\begingroup\small
+\begin{thebibliography}{9}
 \bibitem{CBP} C. A. Cusack, A. Bekmetjev and M. Powers. Two-pebbling and odd-two-pebbling are not equivalent. \emph{Discrete Mathematics} 342 (2019), 777--783.
 \end{thebibliography}
+\endgroup
 \end{document}

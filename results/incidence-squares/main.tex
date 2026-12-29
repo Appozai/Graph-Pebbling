@@ -1,6 +1,6 @@
 \documentclass[11pt]{article}
 
-\usepackage[margin=1in]{geometry}
+\usepackage[letterpaper,margin=1in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -8,8 +8,14 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{enumitem}
+\usepackage{xcolor}
 \usepackage{tikz}
-\usepackage[hidelinks]{hyperref}
+\definecolor{teal}{HTML}{1E4E79}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
 \expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\_\do\.}
 
 \newcommand{\leanid}[1]{\nolinkurl{#1}}
@@ -19,6 +25,10 @@
   pdfauthor={Sulaiman Appozai},
   pdfsubject={Graph pebbling, Graham's pebbling conjecture, Cartesian squares}
 }
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
 
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
@@ -41,9 +51,9 @@
 \newcommand{\cL}{\mathcal{L}}
 \newcommand{\cM}{\mathcal{M}}
 
-\title{Cartesian squares violating Graham's pebbling inequality}
-\author{Sulaiman Appozai}
-\date{Preprint \textbullet\ December 2026}
+\title{\bfseries Cartesian squares violating Graham's pebbling inequality}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
 
 \begin{document}
 \maketitle

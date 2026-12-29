@@ -25,6 +25,7 @@ The included [source pins](SOURCES.sha256) cover all **1,420 Lean files** across
 - `leanchecker --fresh -v Release` replayed all imported constants in a fresh environment. The test suite rejected a type mismatch and detected an admitted proof.
 - The separate arithmetic checker for B passed and rejected five corrupted input logs.
 - The [manuscript builder](build_papers.py) compiled all seven articles in isolation with shell escape disabled. The page counts for A–G were 23, 17, 2, 4, 8, 4 and 2 (60 pages total).
+- On 29 December 2026, Papers B–G were reformatted to the uniform article layout (with author email footnotes and no mathematical or Lean source changes) and rebuilt cleanly via `build_papers.py`, giving page counts 23, 17, 3, 3, 8, 4 and 3 for A–G (61 pages total).
 
 ### Scope limits (Papers A–G)
 
