@@ -1,6 +1,6 @@
 # Verification record
 
-The included [source pins](SOURCES.sha256) cover all **1,420 Lean files** across `core/` and all 21 paper directories plus the root [toolchain selection](lean-toolchain) (**1,421 entries total**). The [expected declarations](expected-axioms.tsv) record the paper/scope, check module, declaration name, and allowed axioms for each of the **1,151 axiom reports** (**29 check modules**, **1,098 distinct declaration names**). The root [verifier](verify.py) checks both manifests, compiles Papers **A–G** together in their original shared closure and each Wave 1 / Wave 2 paper in its own isolated temporary directory without Mathlib, verifies every axiom report against `{propext, Classical.choice, Quot.sound}`, and runs `leanchecker --fresh -v` on every replay target.
+The included root [source pins](SOURCES.sha256) cover all **1,420 Core Lean 4.34.1 files** across `core/` and Waves 0–2 (Papers A–G, V–W, L–R) plus the root [toolchain selection](lean-toolchain) (**1,421 entries total**). The root [expected declarations](expected-axioms.tsv) record the paper/scope, check module, declaration name, and allowed axioms for each of the **1,151 axiom reports** (**29 check modules**, **1,098 distinct declaration names**) in Waves 0–2. Waves 3–6 (27 papers) each ship a self-contained `package/` bundle with its own `package/SOURCES.sha256` (**788 pinned package inputs total**) and standalone read-only `package/verify.py` (26 Lean 4.37.1 + Mathlib `v4.37.1` Lake projects plus Paper **Z**'s 515-module zero-Mathlib Core Lean 4.34.1 package). The root [verifier](verify.py) checks Waves 0–2 against `SOURCES.sha256` and `expected-axioms.tsv` with fresh `leanchecker --fresh -v` replays, and checks Waves 3–6 package pins, standalone verifiers (including `python3 -O` rejection and `L2`'s supplement), and optional `--with-lean` Lake / Core Lean replays.
 
 ---
 
@@ -105,3 +105,70 @@ Paper **J**'s `lean/` directory pins 191 files: the 188-module transitive closur
 - **Paper N**, Sections 5–7: Theorems 10, 12, 14 and Corollary 13 are written proofs; Proposition 15 and Theorem 17 (five odd tori) are verified by `results/positive-surplus-products/verify.py` using the 37 pinned exact integer certificates in `results/positive-surplus-products/certs/`.
 - **Paper P**: component slope, deficit, scaling, sparse-gap, and eccentricity-3 theorems (including the unrestricted root-departure harvest bound `harvest_upper_all_k_unrestricted`) are formalized in `PaperPAudit.lean` (62 declarations); graph-level flow telescoping (Lemma 4, Theorem 14) is written; finite tower upper bounds ($k=3\ldots 6$), exact $\kappa=3$ connectivity across all six towers, exhaustive 576-state arm BFS, and legal-move replays are verified by `results/higher-order-odd-pebbling/verify.py`; Proposition 13 ($k=7$) is explicitly conditional on an external 4-branch DP upper-bound certificate.
 - **Paper R**: Theorem 1, the tree chain inequality of Corollary 3, and Proposition 8(2a) are formalized in `PaperRAudit.lean`; Sections 4–5 (Lemmas 4–6, Theorem 7, Proposition 8(1, 2b–2e), Corollary 10, Theorem 11) are self-contained written proofs in `main.tex`.
+
+---
+
+## Waves 3–6: 27 Papers (351 pages, 788 pinned package inputs)
+
+Each Wave 3–6 paper lives under `results/<slug>/` with its own self-contained `package/` directory containing `SOURCES.sha256`, `verify.py`, `lean-toolchain`, `src/*.lean`, and (for the 26 Mathlib packages) `lakefile.toml` + `lake-manifest.json`. All 26 Lake packages pin `leanprover/lean4:v4.37.1` and Mathlib `v4.37.1`; Paper **Z** is a zero-Mathlib Core Lean `4.34.1` package (`515` modules).
+
+### Wave 3 (7 papers, 92 pages)
+
+| Paper | Toolchain | Audit module | Lean files | Package pins | `#print axioms` | Standalone verifier |
+|---|---|---|---:|---:|---:|---|
+| **L2** | Lean 4.37.1 + Mathlib | [PaperL2Audit](results/two-source-flux-separations/package/src/PaperL2Audit.lean) | 7 | 15 | 89 | [verify.py](results/two-source-flux-separations/package/verify.py) + [validate.py](results/two-source-flux-separations/package/supplement/validate.py) |
+| **J2** | Lean 4.37.1 + Mathlib | [PaperJ2Audit](results/kneser-beyond-diam3/package/src/PaperJ2Audit.lean) | 7 | 11 | 48 | [verify.py](results/kneser-beyond-diam3/package/verify.py) |
+| **X2** | Lean 4.37.1 + Mathlib | [PaperX2Audit](results/weighted-eventual-linearity/package/src/PaperX2Audit.lean) | 5 | 9 | 29 | [verify.py](results/weighted-eventual-linearity/package/verify.py) |
+| **T** | Lean 4.37.1 + Mathlib | [PaperTAudit](results/firing-component-packing/package/src/PaperTAudit.lean) | 7 | 11 | 54 | [verify.py](results/firing-component-packing/package/verify.py) |
+| **Y** | Lean 4.37.1 + Mathlib | [PaperYAudit](results/combinatorial-pebbling-characterizations/package/src/PaperYAudit.lean) | 5 | 9 | 45 | [verify.py](results/combinatorial-pebbling-characterizations/package/verify.py) |
+| **R2** | Lean 4.37.1 + Mathlib | [PaperR2Audit](results/safe-cloning-weak-covers/package/src/PaperR2Audit.lean) | 6 | 10 | 25 | [verify.py](results/safe-cloning-weak-covers/package/verify.py) |
+| **M2** | Lean 4.37.1 + Mathlib | [PaperM2Audit](results/local-neighborhood-zero-loss/package/src/PaperM2Audit.lean) | 6 | 10 | 20 | [verify.py](results/local-neighborhood-zero-loss/package/verify.py) |
+
+### Wave 4 (7 papers, 112 pages)
+
+| Paper | Toolchain | Audit module | Lean files | Package pins | `#print axioms` | Standalone verifier |
+|---|---|---|---:|---:|---:|---|
+| **Q2** | Lean 4.37.1 + Mathlib | [PaperQ2Audit](results/tree-attachments-polymatroids/package/src/PaperQ2Audit.lean) | 5 | 9 | 60 | [verify.py](results/tree-attachments-polymatroids/package/verify.py) |
+| **N2** | Lean 4.37.1 + Mathlib | [PaperN2Audit](results/restricted-schedules-cylinders-tori/package/src/PaperN2Audit.lean) | 8 | 12 | 48 | [verify.py](results/restricted-schedules-cylinders-tori/package/verify.py) |
+| **T2** | Lean 4.37.1 + Mathlib | [PaperT2Audit](results/restricted-class0-products/package/src/PaperT2Audit.lean) | 5 | 9 | 41 | [verify.py](results/restricted-class0-products/package/verify.py) |
+| **R3** | Lean 4.37.1 + Mathlib | [PaperR3Audit](results/twin-class-stabilization/package/src/PaperR3Audit.lean) | 6 | 10 | 39 | [verify.py](results/twin-class-stabilization/package/verify.py) |
+| **B21** | Lean 4.37.1 + Mathlib | [PaperB21Audit](results/laplacian-spectra-products/package/src/PaperB21Audit.lean) | 15 | 19 | 75 | [verify.py](results/laplacian-spectra-products/package/verify.py) |
+| **S** | Lean 4.37.1 + Mathlib | [PaperSAudit](results/non-2pp-product-bounds/package/src/PaperSAudit.lean) | 4 | 8 | 46 | [verify.py](results/non-2pp-product-bounds/package/verify.py) |
+| **Z** | Core Lean 4.34.1 (no Mathlib) | [PaperZAudit](results/vertex-transitive-two-pebbling/package/src/PaperZAudit.lean) + [CutAudit](results/vertex-transitive-two-pebbling/package/src/CutAudit.lean) | 515 | 517 | 36 (79 across 4 audit files) | [verify.py](results/vertex-transitive-two-pebbling/package/verify.py) |
+
+### Wave 5 (7 papers, 83 pages)
+
+| Paper | Toolchain | Audit module | Lean files | Package pins | `#print axioms` | Standalone verifier |
+|---|---|---|---:|---:|---:|---|
+| **D2** | Lean 4.37.1 + Mathlib | [PaperD2Audit](results/exact-multi-target-stages/package/src/PaperD2Audit.lean) | 6 | 10 | 52 | [verify.py](results/exact-multi-target-stages/package/verify.py) |
+| **Y2** | Lean 4.37.1 + Mathlib | [PaperY2Audit](results/biclique-block-trees/package/src/PaperY2Audit.lean) | 5 | 9 | 40 | [verify.py](results/biclique-block-trees/package/verify.py) |
+| **L3** | Lean 4.37.1 + Mathlib | [PaperL3Audit](results/source-elimination-pebbling/package/src/PaperL3Audit.lean) | 8 | 12 | 49 | [verify.py](results/source-elimination-pebbling/package/verify.py) |
+| **R4** | Lean 4.37.1 + Mathlib | [PaperR4Audit](results/geodesic-rigidity-powers/package/src/PaperR4Audit.lean) | 6 | 10 | 60 | [verify.py](results/geodesic-rigidity-powers/package/verify.py) |
+| **T3** | Lean 4.37.1 + Mathlib | [PaperT3Audit](results/fan-capacities-certificates/package/src/PaperT3Audit.lean) | 7 | 11 | 48 | [verify.py](results/fan-capacities-certificates/package/verify.py) |
+| **C2** | Lean 4.37.1 + Mathlib | [PaperC2Audit](results/joint-mass-support-spectra/package/src/PaperC2Audit.lean) | 8 | 12 | 55 | [verify.py](results/joint-mass-support-spectra/package/verify.py) |
+| **U** | Lean 4.37.1 + Mathlib | [PaperUAudit](results/proof-strategy-barriers/package/src/PaperUAudit.lean) | 7 | 11 | 72 | [verify.py](results/proof-strategy-barriers/package/verify.py) |
+
+### Wave 6 (6 papers, 64 pages)
+
+| Paper | Toolchain | Audit module | Lean files | Package pins | `#print axioms` | Standalone verifier |
+|---|---|---|---:|---:|---:|---|
+| **L4** | Lean 4.37.1 + Mathlib | [PaperL4](results/priced-pebbling-helpers/package/src/PaperL4.lean) | 1 | 5 | 18 | [verify.py](results/priced-pebbling-helpers/package/verify.py) |
+| **X3** | Lean 4.37.1 + Mathlib | [PaperX3Audit](results/counting-losing-configurations/package/src/PaperX3Audit.lean) | 11 | 15 | 56 | [verify.py](results/counting-losing-configurations/package/verify.py) |
+| **D3** | Lean 4.37.1 + Mathlib | [PaperD3Audit](results/series-parallel-demand-curves/package/src/PaperD3Audit.lean) | 4 | 8 | 40 | [verify.py](results/series-parallel-demand-curves/package/verify.py) |
+| **R5** | Lean 4.37.1 + Mathlib | [PaperR5Audit](results/tree-capacities-weight-limits/package/src/PaperR5Audit.lean) | 6 | 10 | 39 | [verify.py](results/tree-capacities-weight-limits/package/verify.py) |
+| **Y3** | Lean 4.37.1 + Mathlib | [PaperY3Audit](results/schedules-linear-independence/package/src/PaperY3Audit.lean) | 7 | 11 | 41 | [verify.py](results/schedules-linear-independence/package/verify.py) |
+| **P2** | Lean 4.37.1 + Mathlib | [PaperP2](results/seventh-order-odd-pebbling/package/src/PaperP2.lean) | 1 | 5 | 10 | [verify.py](results/seventh-order-odd-pebbling/package/verify.py) |
+
+### Local integration checks on 31 December 2026 (Waves 3–6)
+
+- **Package integrity & standalone verifiers:** `python3 -B verify.py --wave 3`, `--wave 4`, `--wave 5`, and `--wave 6` verified all 788/788 pinned package entries across the 27 `package/SOURCES.sha256` files, ran all 27/27 read-only `package/verify.py` scripts (exit 0), confirmed all 27/27 reject `python3 -O -B verify.py`, and passed Paper **L2**'s `package/supplement/validate.py`.
+- **Manuscript builds:** `python3 -B build_papers.py --wave 3` through `--wave 6` compiled all 27 manuscripts in isolation with `-no-shell-escape`, zero LaTeX/package/BibTeX warnings, zero undefined references or citations, and zero missing characters (`92 + 112 + 83 + 64 = 351` pages total; 25/27 have zero box warnings, while the frozen TeX sources for **S** and **R4** produce one sub-1pt `Overfull \hbox` (`0.73pt`) and two bibliography `Underfull \hbox` notices respectively under TeX Live 2026).
+- **Lean builds:** Each of the 26 Mathlib packages pins `leanprover/lean4:v4.37.1` and Mathlib `v4.37.1` in `package/lean-toolchain` and `package/lake-manifest.json` (`lake build <Target> && lake env leanchecker --fresh -v <Target>`, or `python3 verify.py --paper <CODE> --with-lean`); Paper **Z** compiles in zero-Mathlib Core Lean `4.34.1` (`python3 verify.py --paper Z --with-lean`).
+
+### Scope limits (Waves 3–6)
+
+- Formal checks verify the exact Lean definitions and theorem statements packaged in each paper's `package/src/`. Mathematical exposition, written-only theorems, and references require human review.
+- **Paper L2:** `PaperL2Audit.lean` audits 89 selected declarations; the 436-vertex diameter-12 fixed-stock witness at the end of Section 6 is verified by the standalone Python supplement `package/supplement/validate.py` rather than Lean, and graph realizability of other abstract $Q=32$ menus remains open.
+- **Paper Z:** Universal vertex-transitive two-pebbling (`Cut.Target`) remains **open**. The non-VT cubic 10-vertex witness, cubic diameter-3 enumeration (orders 6–22), $C_9$ one-pile refutation, and Moore/frontier tables are checked by `package/verify.py` rather than Lean.
+- **Paper P2:** Applies to the seventh order and the stated tower; combines Lean arithmetic (`PaperP2.lean`) with a written graph construction and an external finite integer verifier (`package/verify.py`).
+- **Written-only / hybrid clauses:** `C2` (Section 6 nine-excess activation), `J2` (Theorem 2 two-schedule extension), `L4` (written metric-potential / DP / cycle reductions), `M2` (ecc $\ge 3$ and full 3-pile islands), `S` (local square certificate assembly), `T` (unrestricted root-wedge gluing remains open), `T2` (written Menger fan lemmas and sharpness examples), `U` (flagged written potentials), `Y` (Theorem 19(a) bisimulation), and `Y2` (Section 5 block-tree lower/DP proofs) delineate their exact Lean vs. written/Python boundaries inside each paper's `PROOF.md`.

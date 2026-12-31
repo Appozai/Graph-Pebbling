@@ -1,0 +1,523 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\definecolor{softgray}{HTML}{F4F5F7}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Compressing Pebbling Demand Curves on Series-Parallel Networks},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\pos}[1]{\bigl(#1\bigr)_{+}}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Compressing Pebbling Demand Curves on\\Series--Parallel Networks}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $N$ be a valid directed two-terminal series--parallel network in which every physical arc~$e$ points forward and has integer firing cost $a_e\ge 2$ producing one arrival per firing, with arbitrary fixed nonnegative internal pebble stocks~$C$ and both terminal stocks excluded. Write $F_N(q)$ for the minimum source supply required to deliver $q\ge 0$ new arrivals to the sink under \emph{arbitrary} legal interleavings of moves along the arcs of~$N$. We first prove both attainability and necessity of the exact composition law
+\[
+  F_e(q)=a_e q,\qquad
+  F_{A\parallel B}(q)=\min_{0\le i\le q}\bigl(F_A(i)+F_B(q-i)\bigr),\qquad
+  F_{A\circ B}(q)=F_A\bigl(\pos{F_B(q)-C(m)}\bigr),
+\]
+where $m$ is the unique join vertex owned by the series composition $A\circ B$.
+
+Our main theorem establishes that $F_N$ is discrete convex and admits a sharp finite compression \emph{independent of all stock magnitudes}. Specifically, the entire infinite marginal sequence $\Delta F_N(q)=F_N(q)-F_N(q-1)$ ($q\ge 1$) has the canonical form
+\[
+  0^z,\; b_1,\dots,b_E,\; \lambda,\lambda,\dots,
+  \qquad 0<b_1\le\cdots\le b_E<\lambda,
+\]
+where $\lambda$ is the minimum product of arc costs along any directed source-to-sink path in~$N$, the free run satisfies $z\le \sum_v C(v)$ (over interior vertices), and the number of intermediate marginals (counted with multiplicity) satisfies $E\le s$, where $s$ is the number of series joins in the decomposition. The bound is exact: $k\ge 1$ parallel two-edge paths with $a_e=2$ and unit midpoint stock attain $E=k=s$, and a three-edge path with unit stock at its first interior vertex has marginals $6,8,8,\dots$, showing that intermediate marginals need not be powers of two. Using monotone cursors and direct multiplication/division on the tails, parallel merge and series composition evaluate directly on the compressed tuples $(z,[b_1,\dots,b_E],\lambda)$ in linear time in the child descriptions, yielding $O(m^2)$ node-level arithmetic operations and stored entries across an $m$-node decomposition (improving on the $O(|N|M)$ mass-capped truncated profile bound for large stocks), together with polynomial bit lengths controlled by $F_N(q)\le q\lambda$ and $\lambda\le \prod_e a_e$. We also prove sharp pointwise stock-interval bounds $F_U\le F_C\le F_L$ for $L\le C\le U$, exact budget-query inversion, and exact mass-capped prefix truncation using an absent suffix. Finally, we prove that an embedded ordinary-cost network (two pebbles per move) supplies a sufficient strategy in any ambient simple graph while exhibiting a concrete $K_3$ separation showing that failure on chosen directed arcs gives no ordinary lower bound. All core theorems are formalized end-to-end in a standalone Lean~4.37.1 and Mathlib~v4.37.1 package (\texttt{PaperD3Audit}, zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}) and cross-checked by an independent Python verifier.
+\end{abstract}
+
+\section{Introduction and relation to prior work}\label{sec:intro}
+
+In graph pebbling~\cite{chung1989,moews1992,hurlbert1999,bccmw2005}, moving a pebble across a directed arc~$e=(u,v)$ of firing cost $a_e\ge 2$ consumes $a_e$ pebbles at~$u$ and places one pebble at~$v$ (ordinary pebbling takes $a_e=2$). When computing minimum source supplies on structured two-terminal subnetworks~\cite{valdes1982} with arbitrary fixed internal helper piles~$C$, a naive demand table stores $F_N(q)$ for every $q$ up to a mass budget~$M$, incurring work and storage proportional to~$M$ even when the internal stocks are written in binary and may be astronomically large.
+
+This paper proves that on any directed two-terminal series--parallel network~$N$, the entire \emph{infinite} demand curve $F_N\colon\mathbb{Z}_{\ge 0}\to\mathbb{Z}_{\ge 0}$ is discrete convex and collapses to a canonical triple $(z,[b_1,\dots,b_E],\lambda)$ recording its free run~$z$, its sorted intermediate marginals $0<b_1\le\cdots\le b_E<\lambda$, and its constant tail slope~$\lambda$, with $E\le s$ bounded solely by the number of series joins~$s$ and completely independent of the stock vector~$C$.
+
+\paragraph{Comparison with companion papers.}
+Our results complement three companion preprints without overlap:
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item \textbf{Paper~Y~\cite{paperY}} characterizes unrestricted pebbling via edge-flow deficits and derives closed-form path formulas and two-inequality uniform multi-output fan criteria. Those path and fan formulas appear here only as concrete special cases (such as the three-edge path in Proposition~\ref{prop:nonpow2}).
+  \item \textbf{Paper~T3~\cite{paperT3}} determines exact capacities of \emph{selected feeder--fan--downstream architectures} consisting of a feeder tree, a single fan vertex, and a downstream tree with nested targets. Here the routing topology is an arbitrary directed two-terminal series--parallel decomposition with general arc costs $a_e\ge 2$, and the central theorem compresses the \emph{entire infinite demand curve} to size at most $s+2$.
+  \item \textbf{Paper~D2~\cite{paperD2}} proves exact multi-target minimal-demand packing and exact equivalence for arbitrary prescribed coordinate words $W\in\{H,V\}^*$ on Cartesian products $G\cart H$. Here the restriction is to a fixed directed two-terminal SP arc set rather than a stage-word sequence on a product graph.
+\end{itemize}
+
+\paragraph{Scope guardrail.}
+Every lower bound in this paper holds strictly inside the prescribed directed two-terminal SP network~$N$. When $N$ (with $a_e=2$) is embedded in a larger undirected simple graph~$G$, any delivery witness on~$N$ lifts to a valid ordinary pebbling witness in~$G$ (Proposition~\ref{prop:ambient}(a)). However, failure on the chosen directed arcs of~$N$ does \emph{not} certify ordinary pebbling failure in~$G$ (Proposition~\ref{prop:ambient}(b) gives an explicit $K_3$ separation).
+
+\begin{table}[tp]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.28\textwidth}>{\raggedright\arraybackslash}p{0.39\textwidth}@{}}
+\toprule
+Result & Main statement & Lean module and key declarations \\
+\midrule
+Path cost product (Prop.~\ref{prop:minpath}) & $\lambda(N)=\min$ path cost product; $2\le\lambda\le\prod_e a_e$ & \texttt{Network}: \texttt{exists\_minPath}, \texttt{minPathCost\_le\_of\_path} \\
+Exact composition (Thm.~\ref{thm:comp}) & Arbitrary interleavings $\iff F_N(q)\le p$ & \texttt{Network}: \texttt{parallel\_trace\_split}, \texttt{series\_trace\_split}, \texttt{delivers\_iff\_demand\_le} \\
+Parallel merge (Lem.~\ref{lem:merge}) & Greedy cursor merge attains min-plus convolution & \texttt{Compression}: \texttt{sum\_mergeSeq\_eq\_inf}, \texttt{eval\_mergeCurve\_exact} \\
+Disjoint-block bound (Lem.~\ref{lem:block}) & At most $E_A+E_B+1$ intermediate series blocks & \texttt{Compression}: \texttt{series\_intermediate\_count\_le} \\
+Sharp compression (Thm.~\ref{thm:compress}) & Convex; $0^z,b_1,\dots,b_E,\lambda^\infty$; $E\le s$; $z\le\sum C$ & \texttt{Compression}: \texttt{compressNet\_evalFast}, \texttt{compressNet\_mid\_length\_le\_seriesCount}, \texttt{demand\_convex} \\
+Sharpness \& examples (Thm.~\ref{thm:sharp}, Prop.~\ref{prop:nonpow2}) & $k$ parallel 2-paths attain $E=k=s$; $(6,8,8,\dots)$ & \texttt{Bounds}: \texttt{sharpFamily\_mid\_length\_eq\_seriesCount}, \texttt{threeEdgePath\_compress} \\
+Stock intervals \& cap (Thm.~\ref{thm:intervals}, Prop.~\ref{prop:cap}) & $F_U\le F_C\le F_L$; absent-suffix truncation & \texttt{Bounds}: \texttt{demand\_interval\_bounds}, \texttt{truncProfile\_getElem?\_eq\_capEval} \\
+Complexity \& inversion (Thm.~\ref{thm:complexity}, Prop.~\ref{prop:invert}) & $\le 4m^2$ node-work model; exact budget query & \texttt{Bounds}: \texttt{totalMidStored\_le}, \texttt{totalNodeWork\_le\_four\_mul\_sq}, \texttt{maxDeliverable\_spec} \\
+Ambient guardrail (Prop.~\ref{prop:ambient}) & Sufficiency lift; $K_3$ directed-vs-ordinary gap & \texttt{Bounds}: \texttt{embedded\_sp\_steps\_lift}, \texttt{k3\_ambient\_separation} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of results in Paper~D3 and their exact Lean~4.37.1 declarations (\texttt{PaperD3Audit}, three source modules: \texttt{Network}, \texttt{Compression}, and \texttt{Bounds}).}
+\label{tab:overview}
+\end{table}
+
+\section{Directed series--parallel networks and operational semantics}\label{sec:network}
+
+A \emph{physical directed arc} is a quadruple $e=(\mathrm{id},u,v,a)$ consisting of a unique identifier $\mathrm{id}\in\mathbb{Z}_{\ge 0}$, a source $u\in V$, a target $v\in V$, and an integer firing cost $a\in\mathbb{Z}_{\ge 0}$. A \emph{directed two-terminal series--parallel decomposition} $N$ over a vertex set~$V$ is generated inductively from single arcs $\mathrm{edge}(\mathrm{id},s,t,a)$ by binary \emph{parallel composition} $A\parallel B$ and binary \emph{series composition} $A\circ B$. We define recursively its source $\mathrm{src}(N)$, sink $\mathrm{snk}(N)$, interior vertex set $\mathrm{int}(N)$, arc identifier set $\mathrm{arcs}(N)$, node count $m(N)$, series-join count $s(N)$, minimum path cost $\lambda(N)$, and total arc product $\Pi(N)$ by:
+\begin{align*}
+  \mathrm{src}(\mathrm{edge}(\mathrm{id},s,t,a)) &= s, & \mathrm{snk}(\mathrm{edge}) &= t, & \mathrm{int}(\mathrm{edge}) &= \varnothing, \\
+  \mathrm{src}(A\parallel B) &= \mathrm{src}(A), & \mathrm{snk}(A\parallel B) &= \mathrm{snk}(A), & \mathrm{int}(A\parallel B) &= \mathrm{int}(A)\cup\mathrm{int}(B), \\
+  \mathrm{src}(A\circ B) &= \mathrm{src}(A), & \mathrm{snk}(A\circ B) &= \mathrm{snk}(B), & \mathrm{int}(A\circ B) &= \mathrm{int}(A)\cup\{\mathrm{snk}(A)\}\cup\mathrm{int}(B),
+\end{align*}
+\[
+  \mathrm{arcs}(\mathrm{edge}(\mathrm{id},s,t,a))=\{\mathrm{id}\},\qquad
+  \mathrm{arcs}(A\parallel B)=\mathrm{arcs}(A\circ B)=\mathrm{arcs}(A)\cup\mathrm{arcs}(B),
+\]
+and
+\[
+  s(\mathrm{edge})=0,\quad s(A\parallel B)=s(A)+s(B),\quad s(A\circ B)=s(A)+s(B)+1,
+\]
+\[
+  \lambda(\mathrm{edge})=a,\quad \lambda(A\parallel B)=\min(\lambda(A),\lambda(B)),\quad \lambda(A\circ B)=\lambda(A)\lambda(B),
+\]
+with $m(\mathrm{edge})=1$, $m(A\parallel B)=m(A\circ B)=m(A)+m(B)+1$, $\Pi(\mathrm{edge})=a$, and $\Pi(A\parallel B)=\Pi(A\circ B)=\Pi(A)\Pi(B)$. Note that a straightforward structural induction gives $2s(N)+1\le m(N)$ for every decomposition~$N$.
+
+\begin{definition}[Validity]\label{def:valid}
+A decomposition~$N$ is \emph{valid} if:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item Every leaf $\mathrm{edge}(\mathrm{id},s,t,a)$ satisfies $a\ge 2$ and $s\ne t$.
+  \item Every parallel node $A\parallel B$ has valid children with $\mathrm{src}(A)=\mathrm{src}(B)$, $\mathrm{snk}(A)=\mathrm{snk}(B)$, $\mathrm{int}(A)\cap\mathrm{int}(B)=\varnothing$, and $\mathrm{arcs}(A)\cap\mathrm{arcs}(B)=\varnothing$.
+  \item Every series node $A\circ B$ has valid children with join vertex $m=\mathrm{snk}(A)=\mathrm{src}(B)$, $\mathrm{src}(A)\ne\mathrm{snk}(B)$, $\mathrm{src}(A)\notin\mathrm{int}(B)$, $\mathrm{snk}(B)\notin\mathrm{int}(A)$, $\mathrm{int}(A)\cap\mathrm{int}(B)=\varnothing$, and $\mathrm{arcs}(A)\cap\mathrm{arcs}(B)=\varnothing$.
+\end{enumerate}
+\end{definition}
+
+Using distinct arc identifiers allows parallel multi-edges between the same pair of vertices without conflating physical arcs. Structural induction immediately yields $\mathrm{src}(N)\ne\mathrm{snk}(N)$, neither terminal lies in $\mathrm{int}(N)$, every arc points forward (no arc leaves $\mathrm{snk}(N)$ and no arc enters $\mathrm{src}(N)$), and the internal stocks decompose additively:
+\begin{align*}
+  \sum_{v\in\mathrm{int}(A\parallel B)} C(v) &= \sum_{v\in\mathrm{int}(A)} C(v) + \sum_{v\in\mathrm{int}(B)} C(v), \\
+  \sum_{v\in\mathrm{int}(A\circ B)} C(v) &= \sum_{v\in\mathrm{int}(A)} C(v) + C(\mathrm{snk}(A)) + \sum_{v\in\mathrm{int}(B)} C(v).
+\end{align*}
+In particular, each series join owns its fixed internal stock $C(m)$ exactly once.
+
+\begin{proposition}[Minimum path cost product]\label{prop:minpath}
+For every valid decomposition~$N$, $\lambda(N)$ equals the exact minimum product $\prod_{e\in P} a_e$ over all directed source-to-sink paths~$P$ using arcs of~$N$, and satisfies $2\le \lambda(N)\le \Pi(N)$.
+\end{proposition}
+\begin{proof}
+Attainability follows by picking the cheaper child path at each parallel node and concatenating child paths at each series node. Conversely, because no arc leaves a sink or enters a source and child interiors are disjoint, any directed path from $\mathrm{src}(A\parallel B)$ to $\mathrm{snk}(A\parallel B)$ remains entirely inside one child, and any directed path from $\mathrm{src}(A\circ B)$ to $\mathrm{snk}(A\circ B)$ splits uniquely as a path in~$A$ followed by a path in~$B$ meeting at the join~$m$. Induction establishes $\lambda(N)\le \prod_{e\in P} a_e$. The bounds $2\le\lambda(N)\le\Pi(N)$ follow directly from $a_e\ge 2$.
+\end{proof}
+
+\paragraph{Operational play under arbitrary interleavings.}
+Given a configuration $X\colon V\to\mathbb{Z}_{\ge 0}$, a \emph{legal directed move} along a physical arc $e=(\mathrm{id},u,v,a)\in N$ requires $X(u)\ge a$ and produces $\mathrm{fire}(e,X)$, which replaces $X(u)$ by $X(u)-a$, replaces $X(v)$ by $X(v)+1$, and leaves all other vertices unchanged. Write $X\to_N^* Y$ for any finite (possibly empty) sequence of legal moves along arcs of~$N$. For a fixed internal stock $C\colon V\to\mathbb{Z}_{\ge 0}$, write $\mathrm{set}_N(C,p,t_0)$ for the configuration placing~$p$ at $\mathrm{src}(N)$, $t_0$ at $\mathrm{snk}(N)$, and $C(v)$ at every other vertex. We say that $N$ \emph{delivers $q$ new sink arrivals from source supply~$p$} (written $N,C\vdash p\Rightarrow q$) if there exists $Y$ with $\mathrm{set}_N(C,p,0)\to_N^* Y$ and $Y(\mathrm{snk}(N))\ge q$. Both terminal stocks of~$C$ are excluded by definition.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  x=1cm,y=1cm,font=\small,
+  vtx/.style={circle,draw=accent,fill=white,thick,minimum size=6.2mm,inner sep=0pt},
+  arr/.style={-{Stealth[length=2.2mm,width=1.6mm]},thick,accent},
+  panel/.style={rounded corners=7pt,draw=accent!30,fill=softblue}
+]
+  % Edge panel
+  \draw[panel] (0,0) rectangle (3.9,2.85);
+  \node[font=\scriptsize\bfseries,accent] at (1.95,2.48) {Leaf edge $e$};
+  \node[vtx] (es) at (0.85,1.35) {$s$};
+  \node[vtx] (et) at (3.05,1.35) {$t$};
+  \draw[arr] (es) -- node[above=2pt,font=\footnotesize] {$a_e\ge 2$} (et);
+  \node[font=\footnotesize,ink] at (1.95,0.45) {$F_e(q)=a_e q$};
+
+  % Parallel panel
+  \draw[panel] (4.2,0) rectangle (9.9,2.85);
+  \node[font=\scriptsize\bfseries,accent] at (7.05,2.48) {Parallel $A\parallel B$ (disjoint interiors/arcs)};
+  \node[vtx] (ps) at (4.95,1.42) {$s$};
+  \node[vtx] (pt) at (9.15,1.42) {$t$};
+  \draw[rounded corners=4pt,fill=white,draw=accent!70,thick] (6.10,1.56) rectangle (8.00,2.12);
+  \node[font=\footnotesize] at (7.05,1.84) {$A\;(i)$};
+  \draw[rounded corners=4pt,fill=white,draw=warm!70,thick] (6.10,0.74) rectangle (8.00,1.30);
+  \node[font=\footnotesize] at (7.05,1.02) {$B\;(q-i)$};
+  \draw[arr] (ps) -- (6.10,1.84);
+  \draw[arr] (8.00,1.84) -- (pt);
+  \draw[arr,warm] (ps) -- (6.10,1.02);
+  \draw[arr,warm] (8.00,1.02) -- (pt);
+  \node[font=\scriptsize,ink] at (7.05,0.34) {$F_{A\parallel B}(q)=\min_{0\le i\le q}\bigl(F_A(i)+F_B(q-i)\bigr)$};
+
+  % Series panel
+  \draw[panel] (10.2,0) rectangle (16.0,2.85);
+  \node[font=\scriptsize\bfseries,accent] at (13.10,2.48) {Series $A\circ B$ (join $m$ owned once)};
+  \node[vtx] (ss) at (10.80,1.35) {$s$};
+  \node[vtx,fill=softwarm,draw=warm] (sm) at (13.10,1.35) {$m$};
+  \node[vtx] (st) at (15.40,1.35) {$t$};
+  \draw[rounded corners=4pt,fill=white,draw=accent!70,thick] (11.28,1.02) rectangle (12.60,1.68);
+  \node[font=\footnotesize] at (11.94,1.35) {$A$};
+  \draw[rounded corners=4pt,fill=white,draw=warm!70,thick] (13.60,1.02) rectangle (14.92,1.68);
+  \node[font=\footnotesize] at (14.26,1.35) {$B$};
+  \draw[arr] (ss) -- (11.28,1.35);
+  \draw[arr] (12.60,1.35) -- (sm);
+  \draw[arr,warm] (sm) -- (13.60,1.35);
+  \draw[arr,warm] (14.92,1.35) -- (st);
+  \node[font=\scriptsize,warm] at (13.10,1.93) {stock $C(m)$};
+  \node[font=\footnotesize,ink] at (13.10,0.40) {$F_{A\circ B}(q)=F_A\bigl(\pos{F_B(q)-C(m)}\bigr)$};
+\end{tikzpicture}
+\caption{Directed two-terminal series--parallel decomposition constructors and their exact demand recurrences (Theorem~\ref{thm:comp}). All arcs point forward; terminal stocks are excluded from each child curve, and each series join stock $C(m)$ is counted exactly once.}
+\label{fig:sp-ops}
+\end{figure}
+
+Define the recursive demand function $F_N(C;q)$ (written $F_N(q)$ when $C$ is fixed) by
+\begin{align}\label{eq:comp}
+  F_{\mathrm{edge}(\mathrm{id},s,t,a)}(q) &= a q, \nonumber\\
+  F_{A\parallel B}(q) &= \min_{0\le i\le q}\bigl(F_A(i)+F_B(q-i)\bigr), &
+  F_{A\circ B}(q) &= F_A\bigl(\pos{F_B(q)-C(\mathrm{snk}(A))}\bigr),
+\end{align}
+where $\pos{x}=\max(x,0)$ (truncated natural subtraction).
+
+\begin{theorem}[Exact composition under arbitrary interleavings]\label{thm:comp}
+For every valid decomposition~$N$, internal stock~$C$, source supply $p\ge 0$, and requested sink arrival count $q\ge 0$,
+\[
+  N,C\vdash p\Rightarrow q \quad\Longleftrightarrow\quad F_N(C;q) \le p.
+\]
+In particular, $F_N(C;0)=0$, and when every arc has cost $a_e=2$ we have $F_e(q)=2q$.
+\end{theorem}
+
+\begin{proof}
+The proof uses two elementary invariants of $\to_N^*$: \emph{reserve lifting} (adding a nonnegative stock~$R$ pointwise preserves legality of every trace) and \emph{locality} (a trace on~$N$ leaves every vertex outside $\mathrm{int}(N)\cup\{\mathrm{src}(N),\mathrm{snk}(N)\}$ unchanged and depends only on the initial values inside that set). We induct on the structure of~$N$.
+
+\emph{Leaf edge $e=(\mathrm{id},s,t,a)$.}
+Each firing subtracts~$a$ from~$s$ and adds~$1$ to~$t$. Induction on a trace $X\to_e^* Y$ yields $a(Y(t)-X(t))\le X(s)-Y(s)\le X(s)$, so $a q\le p$ is necessary. Conversely, firing~$e$ exactly $q$ times succeeds whenever $p\ge aq$.
+
+\emph{Parallel composition $A\parallel B$.}
+We first prove a \emph{trace-splitting lemma}: for any arbitrarily interleaved trace $X\to_{A\parallel B}^* Y$, there exist integers $s_A,s_B,t_A,t_B\ge 0$ with $s_A+s_B\le X(s)$, $Y(t)\le X(t)+t_A+t_B$, $A,X\vdash s_A\Rightarrow t_A$, and $B,X\vdash s_B\Rightarrow t_B$. This follows by induction on trace length. For the empty trace take $s_A=s_B=t_A=t_B=0$. For a first step $e\colon X\to X'$ followed by $X'\to_{A\parallel B}^* Y$, assume without loss of generality that $e\in A$. Since $\mathrm{int}(A)$ and $\mathrm{int}(B)$ are disjoint and $e$ neither enters~$s$ nor leaves~$t$, $X'$ agrees with $X$ on $\mathrm{int}(B)$, so the inductive witness for~$B$ persists unchanged. For~$A$, let $\delta_s=a_e$ if $e$ leaves~$s$ (else $0$) and $\delta_t=1$ if $e$ enters~$t$ (else $0$). Prepending~$e$ to the inductive witness for~$A$ (with reserve $\delta_t$ at~$t$ when $\delta_t=1$) yields $A,X\vdash s_A+\delta_s\Rightarrow t_A+\delta_t$, maintaining $(s_A+\delta_s)+s_B\le X(s)$ and $Y(t)\le X(t)+(t_A+\delta_t)+t_B$. Applying the splitting lemma to $\mathrm{set}_{A\parallel B}(C,p,0)\to_{A\parallel B}^* Y$ with $Y(t)\ge q$, setting $i=\min(t_A,q)$, and invoking the induction hypotheses gives $F_A(i)+F_B(q-i)\le s_A+s_B\le p$.
+
+For sufficiency, pick a minimizing $i\in\{0,\dots,q\}$ with $p_A+p_B\le p$, where $p_A=F_A(i)$ and $p_B=F_B(q-i)$. Execute the witness for~$A$ from $p_A$ while holding $p_B$ as reserve at~$s$; by locality, $\mathrm{int}(B)$ remains equal to~$C$ while $t$ receives at least~$i$ pebbles. Then execute the witness for~$B$ from the reserved~$p_B$ at~$s$ while holding $A$'s sink arrivals and interior remainder as reserve, ending with at least $i+(q-i)=q$ pebbles at~$t$.
+
+\emph{Series composition $A\circ B$ with join $m=\mathrm{snk}(A)=\mathrm{src}(B)$.}
+A parallel induction on trace length proves that every interleaved trace $X\to_{A\circ B}^* Y$ admits $k\ge 0$ with $A,X\vdash X(s)\Rightarrow k$ and $B,X\vdash X(m)+k\Rightarrow Y(t)-X(t)$. Specifically, a move $e\in A$ leaves $\mathrm{int}(B)\cup\{t\}$ unchanged and increments~$k$ by~$1$ precisely when $e$ enters~$m$; a move $e\in B$ leaves $\mathrm{int}(A)\cup\{s\}$ unchanged and prepends directly to~$B$'s trace (lifting by reserve~$1$ at~$t$ if $e$ enters~$t$). Starting from $\mathrm{set}_{A\circ B}(C,p,0)$ with $Y(t)\ge q$, the induction hypothesis on~$B$ gives $F_B(q)\le C(m)+k$, so $\pos{F_B(q)-C(m)}\le k$. By target monotonicity and the induction hypothesis on~$A$, $F_A(\pos{F_B(q)-C(m)})\le p$. Conversely, let $r=\pos{F_B(q)-C(m)}\ge 0$. If $F_A(r)\le p$, execute $A$'s witness (holding $C(m)$ as reserve at~$m$) to place at least $C(m)+r\ge F_B(q)$ pebbles at~$m$ without touching $\mathrm{int}(B)$, then execute $B$'s witness to deliver at least~$q$ pebbles to~$t$.
+\end{proof}
+
+\section{Discrete convexity and sharp finite compression}\label{sec:compress}
+
+Define a \emph{compressed demand curve} to be a triple $c=(z,[b_1,\dots,b_E],\lambda)$ with $z,\lambda\in\mathbb{Z}_{\ge 0}$ and $b_i\in\mathbb{Z}_{\ge 0}$. It is \emph{well-formed} if $\lambda\ge 2$, $b_1\le\cdots\le b_E$, and $0<b_i<\lambda$ for every $i=1,\dots,E$ (repetitions allowed; $E=0$ is allowed). Its zero-indexed marginal sequence $\mu_c\colon\mathbb{Z}_{\ge 0}\to\mathbb{Z}_{\ge 0}$ is
+\[
+  \mu_c(i) = \begin{cases}
+    0, & i < z, \\
+    b_{i-z+1}, & z \le i < z+E, \\
+    \lambda, & i \ge z+E,
+  \end{cases}
+\]
+and its cumulative demand is $\mathrm{eval}_c(q)=\sum_{i=0}^{q-1}\mu_c(i)$. Clearly $\mu_c$ is nonnegative and nondecreasing, $\mathrm{eval}_c(0)=0$, $\mathrm{eval}_c(q)=0\iff q\le z$, $\mathrm{eval}_c(q)\le q\lambda$, and $\mathrm{eval}_c(q)$ is computed directly in $O(E)$ arithmetic operations via prefix sums of $[b_1,\dots,b_E]$ and the tail formula $\sum_j b_j + (q-z-E)\lambda$.
+
+\subsection{Parallel merge by two-cursor exchange}
+
+For any two sequences $f,g\colon\mathbb{Z}_{\ge 0}\to\mathbb{Z}_{\ge 0}$, define their greedy sorted merge sequence $\mathrm{merge}(f,g)$ by maintaining cursors $(i,j)$ initialized at $(0,0)$, repeatedly outputting $\min(f(i),g(j))$, and advancing~$i$ if $f(i)\le g(j)$ and~$j$ otherwise (breaking ties in favor of~$f$).
+
+\begin{lemma}[Optimality of sorted marginal merge]\label{lem:merge}
+Let $f,g\colon\mathbb{Z}_{\ge 0}\to\mathbb{Z}_{\ge 0}$ be nondecreasing. Then for every $q\ge 0$,
+\[
+  \sum_{n=0}^{q-1} \mathrm{merge}(f,g)(n) = \min_{0\le i\le q}\left(\sum_{a=0}^{i-1} f(a) + \sum_{b=0}^{q-i-1} g(b)\right).
+\]
+Consequently, for well-formed compressed curves $c_A=(z_A,\mathbf{b}_A,\lambda_A)$ and $c_B=(z_B,\mathbf{b}_B,\lambda_B)$, setting $\lambda=\min(\lambda_A,\lambda_B)$ and defining
+\[
+  c_A\parallel c_B := \bigl(z_A+z_B,\; \mathrm{merge}_{<\lambda}(\mathbf{b}_A,\mathbf{b}_B),\; \lambda\bigr)
+\]
+(where $\mathrm{merge}_{<\lambda}$ merges the two sorted lists and halts as soon as the next entry is $\ge\lambda$) yields a well-formed compressed curve satisfying $\mathrm{eval}_{c_A\parallel c_B}(q)=\min_{0\le i\le q}(\mathrm{eval}_{c_A}(i)+\mathrm{eval}_{c_B}(q-i))$ for all $q\ge 0$ and $|\mathrm{mid}(c_A\parallel c_B)|\le |\mathbf{b}_A|+|\mathbf{b}_B|$.
+\end{lemma}
+
+\begin{proof}
+Let $(i_0,j_0)$ be the cursor pair after $q$ steps of merging $f$ and~$g$. By induction on~$q$, we have $i_0+j_0=q$, every $a<i_0$ satisfies $f(a)\le g(j_0)$, every $b<j_0$ satisfies $g(b)\le f(i_0)$, and $\sum_{n<q}\mathrm{merge}(f,g)(n)=\sum_{a<i_0}f(a)+\sum_{b<j_0}g(b)$. For any split $(i,j)$ with $i+j=q$: if $i\le i_0$, then $j_0\le j$ and $i_0-i=j-j_0$, so
+\[
+  \sum_{a=i}^{i_0-1} f(a) \le (i_0-i)g(j_0) = (j-j_0)g(j_0) \le \sum_{b=j_0}^{j-1} g(b)
+\]
+by monotonicity of~$g$, giving $\sum_{a<i_0}f(a)+\sum_{b<j_0}g(b)\le \sum_{a<i}f(a)+\sum_{b<j}g(b)$. The case $i_0\le i$ is symmetric.
+
+For compressed curves, all $z_A+z_B$ zero entries are emitted first. Once the remaining sequences are strictly positive, assume without loss of generality that $\lambda=\lambda_B\le\lambda_A$. Because every entry of $\mu_{c_B}$ is at most~$\lambda$, replacing every entry of $\mu_{c_A}$ above~$\lambda$ by~$\lambda$ leaves the merged sequence unchanged. Halting the list merge at the first entry $\ge\lambda$ therefore computes the exact marginal sequence of the merge, preserves sortedness and strict bounds $0<b<\lambda$, and emits at most $|\mathbf{b}_A|+|\mathbf{b}_B|$ intermediate entries.
+\end{proof}
+
+\subsection{Series composition and the disjoint-block bound}
+
+Given well-formed compressed curves $c_A=(z_A,\mathbf{b}_A,\lambda_A)$ and $c_B=(z_B,\mathbf{b}_B,\lambda_B)$ and an arbitrary join stock $c\in\mathbb{Z}_{\ge 0}$, define the exact series marginal sequence
+\[
+  \Delta_q := \mathrm{eval}_{c_A}\bigl(\pos{\mathrm{eval}_{c_B}(q+1)-c}\bigr) - \mathrm{eval}_{c_A}\bigl(\pos{\mathrm{eval}_{c_B}(q)-c}\bigr) \qquad (q\ge 0).
+\]
+Extend $\mu_{c_A}$ to all integers $x\in\mathbb{Z}$ by setting $\tilde{\mu}_A(x)=0$ for $x<0$ and $\tilde{\mu}_A(x)=\mu_{c_A}(x)$ for $x\ge 0$. For each $q\ge 0$, define the half-open integer block
+\[
+  B_q := \bigl[\mathrm{eval}_{c_B}(q)-c,\; \mathrm{eval}_{c_B}(q+1)-c\bigr) \cap \mathbb{Z}.
+\]
+Because $\tilde{\mu}_A$ vanishes on negative integers, we have the exact identity (with \emph{no} special case at the join crossing!)
+\begin{equation}\label{eq:block-sum}
+  \Delta_q = \sum_{x\in B_q} \tilde{\mu}_A(x), \qquad |B_q| = \mu_{c_B}(q) \le \lambda_B,
+\end{equation}
+and the blocks $\{B_q\}_{q\ge 0}$ are pairwise disjoint because $\mathrm{eval}_{c_B}$ is nondecreasing.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.82cm,y=0.95cm,font=\footnotesize]
+  % Regions of tilde{mu}_A (drawn first)
+  \fill[softgray] (-2.0,0.06) rectangle (3.0,0.66);
+  \fill[softblue,draw=accent!60] (3.0,0.06) rectangle (8.6,1.18);
+  \fill[softwarm,draw=warm!60] (8.6,0.06) rectangle (13.6,1.66);
+
+  % Dashed vertical guides behind text labels
+  \draw[dashed,ink!45] (0, -0.15) -- (0, 1.55) node[above,font=\scriptsize,ink] {$0$};
+  \draw[dashed,warm!80,thick] (3.0, -0.15) -- (3.0, 2.05) node[above,font=\scriptsize,warm] {$z_A$};
+  \draw[dashed,accent!70,thick] (8.6, -0.15) -- (8.6, 2.05) node[above,font=\scriptsize,accent] {$z_A+E_A$};
+
+  % Axis
+  \draw[thick,accent!45,->] (-2.2,0) -- (14.1,0) node[right,ink] {$x\in\mathbb{Z}$};
+
+  % Region labels with clean background padding so dashed line never crosses text
+  \node[ink,fill=softgray,inner sep=1.5pt,font=\scriptsize] at (1.50,0.36) {$\tilde{\mu}_A=0$ ($x<z_A$)};
+  \node[accent,align=center,font=\scriptsize] at (5.80,0.62) {$0 < b_1 \le \cdots \le b_{E_A} < \lambda_A$\\[-1pt]($E_A$ indices)};
+  \node[warm,font=\scriptsize] at (11.10,0.86) {$\tilde{\mu}_A(x)=\lambda_A$ (tail)};
+
+  % Disjoint blocks B_q below axis
+  \draw[thick,ink!60,|-|] (-1.8,-0.55) -- (-0.9,-0.55) node[midway,below=2pt,font=\scriptsize] {$B_{q_0}$};
+  \draw[thick,accent,|-|] (1.6,-0.55) -- (4.2,-0.55) node[midway,below=2pt,font=\scriptsize,accent] {$S_A$};
+  \draw[thick,accent,|-|] (4.35,-0.55) -- (7.05,-0.55) node[midway,below=2pt,font=\scriptsize,accent] {$S_A$ ($\cap\,\mathrm{mid}_A\ne\varnothing$)};
+  \draw[thick,warm,|-|] (7.20,-0.55) -- (9.80,-0.55) node[midway,below=2pt,font=\scriptsize,warm] {$S_A$};
+  \draw[thick,ink!60,|-|] (9.95,-0.55) -- (12.55,-0.55) node[midway,below=2pt,font=\scriptsize] {tail $\lambda_A\lambda_B$};
+
+  % Legend line
+  \node[font=\scriptsize,ink] at (5.9,-1.40) {For $q\in S$:\quad $S_B$: $|B_q|<\lambda_B$ ($\le E_B$). \quad $S_A$: hits $[z_A,z_A+E_A)$ ($\le E_A$). \quad $S_0$: crosses $z_A$ strictly ($\le 1$).};
+\end{tikzpicture}
+\caption{The disjoint-block counting argument (Lemma~\ref{lem:block}). Extending $\mu_{c_A}$ by zero to negative indices makes every block $B_q=[\mathrm{eval}_{c_B}(q)-c,\mathrm{eval}_{c_B}(q+1)-c)$ have exact length $\mu_{c_B}(q)\le\lambda_B$ and be pairwise disjoint, bounding the number of intermediate series marginals by $E_A+E_B+1$ independently of the join stock~$c$.}
+\label{fig:block-count}
+\end{figure}
+
+\begin{lemma}[Convexity and disjoint-block bound for series composition]\label{lem:block}
+Let $c_A=(z_A,\mathbf{b}_A,\lambda_A)$ and $c_B=(z_B,\mathbf{b}_B,\lambda_B)$ be well-formed compressed curves with $E_A=|\mathbf{b}_A|$ and $E_B=|\mathbf{b}_B|$, and let $c\in\mathbb{Z}_{\ge 0}$. Then:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] The sequence $(\Delta_q)_{q\ge 0}$ is nonnegative and nondecreasing, and for every $n\ge 0$,
+  $\sum_{q=0}^{n-1}\Delta_q = \mathrm{eval}_{c_A}\bigl(\pos{\mathrm{eval}_{c_B}(n)-c}\bigr)$.
+  \item[\textup{(b)}] Every term satisfies $\Delta_q\le\lambda_A\lambda_B$, and $\bigl|\{q\ge 0 : 0 < \Delta_q < \lambda_A\lambda_B\}\bigr| \le E_A + E_B + 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(a), $\sum_{q=0}^{n-1}\Delta_q$ telescopes to $\mathrm{eval}_{c_A}(\pos{\mathrm{eval}_{c_B}(n)-c})$. If $q_1\le q_2$, then the starting index $\ell_q=\mathrm{eval}_{c_B}(q)-c$ satisfies $\ell_{q_1}\le\ell_{q_2}$ and the block length satisfies $|B_{q_1}|=\mu_{c_B}(q_1)\le\mu_{c_B}(q_2)=|B_{q_2}|$. Since $\tilde{\mu}_A$ is nonnegative and nondecreasing on~$\mathbb{Z}$,
+\[
+  \Delta_{q_1} = \sum_{k=0}^{|B_{q_1}|-1} \tilde{\mu}_A(\ell_{q_1}+k)
+  \le \sum_{k=0}^{|B_{q_1}|-1} \tilde{\mu}_A(\ell_{q_2}+k)
+  \le \sum_{k=0}^{|B_{q_2}|-1} \tilde{\mu}_A(\ell_{q_2}+k) = \Delta_{q_2}.
+\]
+
+For~(b), let $S=\{q\ge 0 : 0<\Delta_q<\lambda_A\lambda_B\}$ and cover $S$ by three subsets (note $S_B$ and $S_A$ may overlap; Figure~\ref{fig:block-count}):
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $S_B=\{q\in S : \mu_{c_B}(q)<\lambda_B\}$. Since $\Delta_q>0$ forces $\mu_{c_B}(q)>0$, we have $S_B\subseteq [z_B, z_B+E_B)$, so $|S_B|\le E_B$.
+  \item $S_A=\{q\in S : B_q\cap [z_A, z_A+E_A)\ne\varnothing\}$. Choosing one witness integer $x_q\in B_q\cap [z_A,z_A+E_A)$ for each $q\in S_A$ gives an injection into $[z_A,z_A+E_A)$ because the blocks $B_q$ are pairwise disjoint; hence $|S_A|\le E_A$.
+  \item $S_0=S\setminus(S_B\cup S_A)$. Any $q\in S_0$ has $|B_q|=\lambda_B$ and avoids $[z_A,z_A+E_A)$. If $\ell_q\ge z_A$, every $x\in B_q$ would lie in $[z_A+E_A,\infty)$ and have $\tilde{\mu}_A(x)=\lambda_A$, forcing $\Delta_q=\lambda_A\lambda_B$. If $\ell_q+|B_q|\le z_A$, every $x\in B_q$ would have $\tilde{\mu}_A(x)=0$, forcing $\Delta_q=0$. Hence $\ell_q < z_A < \ell_q+|B_q|$. Because the blocks $B_q$ are pairwise disjoint, $|S_0|\le 1$.
+\end{itemize}
+Therefore $|S|\le |S_B|+|S_A|+|S_0|\le E_A+E_B+1$.
+\end{proof}
+
+\paragraph{Cursor-based series algorithm.}
+To construct $c_A\circ_c c_B$ directly from the compressed representations without stepping through any zero run or tail:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item Set $T=c+z_A$ and compute the exact largest integer $z\ge 0$ with $\mathrm{eval}_{c_B}(z)\le T$ by scanning $\mathbf{b}_B$ and using integer division $\lfloor(T-\mathrm{acc})/\lambda_B\rfloor$ once $\mathbf{b}_B$ is exhausted.
+  \item Initialize a cursor on~$c_A$ with remaining zero skip $T-\mathrm{eval}_{c_B}(z)$ followed by $\mathbf{b}_A$ and tail $\lambda_A$. (This avoids negative indices completely, whether $\mathrm{eval}_{c_B}(z)\le c$ or $c<\mathrm{eval}_{c_B}(z)\le c+z_A$.)
+  \item Advance through the remaining entries of $\mathbf{b}_B$ starting at index $\max(0,z-z_B)$, and then repeatedly consume blocks of length~$\lambda_B$ from the $c_A$ cursor, multiplying directly on the tail of~$c_A$. Emit each block sum $\Delta$ while $\Delta<\lambda_A\lambda_B$, and stop immediately on encountering $\Delta=\lambda_A\lambda_B$.
+\end{enumerate}
+Let $\mathrm{compress}(N,C)$ denote the result of applying this recursion bottom-up on~$N$ (initializing each leaf edge of cost~$a$ to $(0,[],a)$).
+
+\begin{theorem}[Discrete convexity and sharp compression]\label{thm:compress}
+For every valid directed two-terminal series--parallel network~$N$ with $s$ series joins, minimum path cost product~$\lambda$, and fixed internal stock~$C$, the triple $\mathrm{compress}(N,C)=(z,[b_1,\dots,b_E],\lambda')$ is well-formed and satisfies:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(1)}] $\mathrm{eval}_{\mathrm{compress}(N,C)}(q) = F_N(C;q)$ for every $q\ge 0$; in particular, $N,C\vdash p\Rightarrow q \iff \mathrm{eval}_{\mathrm{compress}(N,C)}(q)\le p$, and $F_N(C;\cdot)$ is nonnegative, nondecreasing, and discrete convex:
+  \[
+    0 \le F_N(C;q)-F_N(C;q-1) \le F_N(C;q+1)-F_N(C;q) \qquad (q\ge 1).
+  \]
+  \item[\textup{(2)}] $\lambda'=\lambda(N)$, $z\le \sum_{v\in\mathrm{int}(N)} C(v)$, and $E\le s(N)$ (completely independent of~$C$).
+  \item[\textup{(3)}] $F_N(C;q)\le q\,\lambda(N)$ for every $q\ge 0$, and every intermediate marginal satisfies $b_i<\lambda(N)\le\Pi(N)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Induct on the validity of~$N$. At a leaf edge of cost~$a$, $(0,[],a)$ satisfies all claims with $z=0$, $E=0=s$, and $\lambda'=a$. At a parallel node $A\parallel B$, Lemma~\ref{lem:merge} preserves well-formedness, computes the exact min-plus convolution (matching Theorem~\ref{thm:comp}), yields $\lambda'=\min(\lambda_A,\lambda_B)$, $z=z_A+z_B\le\sum_{\mathrm{int}(A)}C+\sum_{\mathrm{int}(B)}C=\sum_{\mathrm{int}(A\parallel B)}C$, and $E\le E_A+E_B\le s(A)+s(B)=s(A\parallel B)$.
+
+At a series node $A\circ B$ with join stock $c=C(\mathrm{snk}(A))$, since $T-\mathrm{eval}_{c_B}(z)\ge 0$, the initialized cursor $c_A^{(0)}=(T-\mathrm{eval}_{c_B}(z),\mathbf{b}_A,\lambda_A)$ satisfies $\mathrm{eval}_{c_A^{(0)}}(d)=\mathrm{eval}_{c_A}(\pos{\mathrm{eval}_{c_B}(z)+d-c})$ for all $d\ge 0$. By choice of~$z$, every $q<z$ satisfies $\mathrm{eval}_{c_B}(q+1)\le c+z_A$ and hence $\Delta_q=0$, while $\mathrm{eval}_{c_B}(z+1)>c+z_A$ forces $\Delta_z>0$; by monotonicity (Lemma~\ref{lem:block}(a)), every subsequent marginal is strictly positive. Halting at the first block reaching $\lambda_A\lambda_B$ reproduces $(\Delta_q)_{q\ge 0}$ identically, so the output is well-formed with $\lambda'=\lambda_A\lambda_B$ and evaluates to $F_{A\circ B}(q)$. Lemma~\ref{lem:block}(b) gives $E\le E_A+E_B+1\le s(A)+s(B)+1=s(A\circ B)$. For the free run, $\mathrm{eval}_{c_B}(z)\le c+z_A$ and every marginal of $c_B$ at index $\ge z_B$ is at least~$1$, so $\pos{z-z_B}\le\mathrm{eval}_{c_B}(z)\le c+z_A$, yielding $z\le z_A+c+z_B\le\sum_{\mathrm{int}(A\circ B)}C$. Finally, discrete convexity and $F_N(C;q)\le q\lambda(N)$ follow immediately from well-formedness.
+\end{proof}
+
+\section{Sharpness, stock intervals, truncation, and complexity}\label{sec:bounds}
+
+\begin{theorem}[Sharpness of $E\le s$]\label{thm:sharp}
+For every integer $k\ge 1$, let $H_k$ be the parallel composition of $k$ interior- and arc-disjoint two-edge directed paths from~$s$ to~$t$, each with arc costs~$2$ and unit initial stock at its midpoint. Then $H_k$ is valid, has $s(H_k)=k$ series joins, and has exact compressed curve $(0,[\underbrace{2,\dots,2}_{k}],4)$, attaining $E=k=s(H_k)$.
+\end{theorem}
+\begin{proof}
+Each two-edge path has curve $(0,[2],4)$ (since $F(1)=2(2-1)=2$ and $\Delta_q=4$ for $q\ge 1$). Parallel merging of $k$ copies of $(0,[2],4)$ keeps all $k$ copies of $2<4$ and preserves $\lambda=4$ and $z=0$.
+\end{proof}
+
+\begin{proposition}[Non-power-of-two intermediate marginal]\label{prop:nonpow2}
+Let $P_3$ be the three-edge directed path $0\to 1\to 2\to 3$ with all arc costs~$2$ and internal stock $C(1)=1$, $C(2)=0$. Its exact compressed curve is $(0,[6],8)$, so its marginal sequence is $6,8,8,\dots$ and $F_{P_3}(q)=0,6,14,22,\dots$ for $q=0,1,2,3,\dots$.
+\end{proposition}
+\begin{proof}
+The suffix $1\to 2\to 3$ has curve $(0,[],4)$. Composing in series with $0\to 1$ at join stock $C(1)=1$ gives $F(1)=2(4-1)=6$ and $\Delta_q=2\cdot 4=8$ for all $q\ge 1$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  x=1cm,y=1cm,font=\small,
+  vtx/.style={circle,draw=accent,fill=white,thick,minimum size=6mm,inner sep=0pt},
+  arr/.style={-{Stealth[length=2.1mm,width=1.5mm]},thick,accent},
+  panel/.style={rounded corners=7pt,draw=accent!30,fill=softblue}
+]
+  % Left panel: Equality family H_k
+  \draw[panel] (0,0) rectangle (8.3,3.8);
+  \node[font=\footnotesize\bfseries,accent] at (4.15,3.42) {Sharpness family $H_k$ ($E=k=s$)};
+  \node[vtx] (hs) at (1.0,2.05) {$s$};
+  \node[vtx] (ht) at (7.3,2.05) {$t$};
+  \node[vtx,fill=softwarm,draw=warm,minimum size=5.2mm] (m1) at (4.15,2.78) {$1$};
+  \node[vtx,fill=softwarm,draw=warm,minimum size=5.2mm] (m2) at (4.15,2.05) {$1$};
+  \node[font=\normalsize,ink] at (4.15,1.56) {$\vdots$};
+  \node[vtx,fill=softwarm,draw=warm,minimum size=5.2mm] (mk) at (4.15,1.12) {$1$};
+  \draw[arr] (hs) -- node[above,sloped,font=\scriptsize] {$2$} (m1);
+  \draw[arr] (m1) -- node[above,sloped,font=\scriptsize] {$2$} (ht);
+  \draw[arr] (hs) -- (m2);
+  \draw[arr] (m2) -- (ht);
+  \draw[arr] (hs) -- (mk);
+  \draw[arr] (mk) -- (ht);
+  \node[font=\scriptsize,ink] at (4.15,0.40) {marginals: $\underbrace{2,\dots,2}_{k},\,4,4,\dots$ ($k$ copies, all $<4$)};
+
+  % Right panel: K_3 separation witness
+  \draw[panel,fill=softwarm,draw=warm!40] (8.8,0) rectangle (16.0,3.8);
+  \node[font=\footnotesize\bfseries,warm] at (12.4,3.42) {Ambient $K_3$ separation (Prop.~\ref{prop:ambient})};
+  \node[vtx,fill=white,draw=ink] (k0) at (10.15,1.45) {$0$};
+  \node[vtx,fill=white,draw=ink] (k1) at (12.4,2.65) {$1$};
+  \node[vtx,fill=white,draw=ink] (k2) at (14.65,1.45) {$2$};
+  \draw[arr] (k0) -- node[above,sloped,font=\scriptsize] {chosen $2$} (k1);
+  \draw[arr] (k1) -- node[above,sloped,font=\scriptsize] {chosen $2$} (k2);
+  \draw[dashed,warm,very thick] (k0) -- node[above=2pt,font=\scriptsize,warm] {ambient $0\text{--}2$ wins} (k2);
+  \node[font=\scriptsize,ink] at (10.15,0.88) {$C(0)=2$};
+  \node[font=\scriptsize,ink,anchor=west] at (12.82,2.78) {$C(1)=0$};
+  \node[font=\scriptsize,ink] at (14.65,0.88) {$C(2)=0$};
+  \node[font=\scriptsize,warm] at (12.4,0.34) {SP fails ($F(1)=4>2$); ordinary $K_3$ wins in 1 move};
+\end{tikzpicture}
+\caption{Left: the sharpness family $H_k$ (Theorem~\ref{thm:sharp}) attaining $E=k=s$ with all midpoint stocks equal to~$1$ and arc costs~$2$. Right: the $K_3$ scope-guardrail witness (Proposition~\ref{prop:ambient}(b)) showing that failure on an embedded directed SP network gives no ordinary lower bound in the ambient graph.}
+\label{fig:sharp-and-sep}
+\end{figure}
+
+\subsection{Stock intervals, mass-capped truncation, and complexity}
+
+\begin{theorem}[Stock monotonicity and sharp interval bounds]\label{thm:intervals}
+Let $N$ be valid and let $L,C,U\colon V\to\mathbb{Z}_{\ge 0}$ satisfy $L(v)\le C(v)\le U(v)$ for all $v\in\mathrm{int}(N)$. Then for every $q\ge 0$,
+\[
+  F_N(U;q) \le F_N(C;q) \le F_N(L;q).
+\]
+Moreover, both endpoints are sharp (attained at $C=U$ and $C=L$).
+\end{theorem}
+\begin{proof}
+It suffices to show $L\le C$ implies $F_N(C;q)\le F_N(L;q)$, by induction on~$N$. Leaf edges ignore internal stock. At parallel nodes take the pointwise minimum over the same split index~$i$. At a series node $A\circ B$, $F_B(C;q)\le F_B(L;q)$ and $L(m)\le C(m)$ imply $\pos{F_B(C;q)-C(m)}\le \pos{F_B(L;q)-L(m)}$; combine the induction hypothesis on~$A$ with monotonicity of $F_A(L;\cdot)$.
+\end{proof}
+
+\begin{proposition}[Mass-capped prefix truncation]\label{prop:cap}
+For a finite mass cap $M\ge 0$, define the capped evaluation $\mathrm{cap}(N,C,M,q)$ to equal $\mathrm{some}(F_N(C;q))$ when $F_N(C;q)\le M$ and $\mathrm{none}$ (absent suffix) when $F_N(C;q)>M$. Let $q_{\max}=\max\{q\ge 0:F_N(C;q)\le M\}$ and let $\mathrm{trunc}(N,C,M)=[F_N(C;0),\dots,F_N(C;q_{\max})]$. Then for every $q\ge 0$, entry~$q$ of $\mathrm{trunc}(N,C,M)$ equals $\mathrm{cap}(N,C,M,q)$, and the list length is at most $M+1+\sum_{v\in\mathrm{int}(N)}C(v)$ (hence at most $M+1$ whenever $z=0$).
+\end{proposition}
+\begin{proof}
+Monotonicity of $F_N(C;\cdot)$ ensures $\{q:F_N(C;q)\le M\}=[0,q_{\max}]$, so the absent suffix represents precisely the unachievable requests $F_N(C;q)>M$ without ever subtracting stock from a finite sentinel. Because every marginal past~$z$ is at least~$1$, $\pos{q_{\max}-z}\le F_N(C;q_{\max})\le M$, so $q_{\max}+1\le M+1+z\le M+1+\sum_{\mathrm{int}(N)}C$.
+\end{proof}
+
+\begin{theorem}[Quadratic node-level complexity and bit-length control]\label{thm:complexity}
+Let $N$ be valid with $m=m(N)$ decomposition nodes and $s=s(N)$ series joins.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(1)}] Retaining the compressed curve at every node of~$N$, the total number of stored intermediate marginals is at most $m\cdot s\le m^2$, independent of all stock values~$C$.
+  \item[\textup{(2)}] Under the abstract node-cost model charging $1$ at each leaf, $E_A+E_B+1$ at each parallel node, and $2(E_A+E_B)+4$ at each series node, the total assigned node work is at most $4m^2$ (note that the unfused Lean implementation \texttt{seriesCurve} performs separate passes for \texttt{countLE}, \texttt{sumTake}, and \texttt{drop}, so realizing this exact constant factor with literal cursor visits requires fusing those three scans into a single pass).
+  \item[\textup{(3)}] \textup{(Bit complexity and replay separation.)} At each stored decomposition node~$N'$, every intermediate marginal is at most $\lambda(N')\le\Pi(N')\le\Pi(N)$ (and at the root node~$N$, at most $\lambda(N)\le\Pi(N)$), every cumulative demand satisfies $F_{N'}(C|_{N'};q)\le q\lambda(N')\le q\Pi(N)$, and every free run satisfies $z\le\sum_{v\in\mathrm{int}(N)}C(v)$. Thus all arithmetic operates on integers of bit length polynomial in the binary encoding of $(N,C,q)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Parts~(1) and~(2) follow by structural induction using $E_N\le s(N)$ (Theorem~\ref{thm:compress}(2)) and $2s(N)+1\le m(N)$. For~(1), at a parallel node $m_A s_A + m_B s_B + (s_A+s_B)\le (m_A+m_B+1)(s_A+s_B)$, and at a series node $m_A s_A + m_B s_B + (s_A+s_B+1)\le (m_A+m_B+1)(s_A+s_B+1)$. For~(2), using $E_A\le m_A$ and $E_B\le m_B$, the inductive sum satisfies $4m_A^2+4m_B^2+2(m_A+m_B)+4\le 4(m_A+m_B+1)^2$.
+
+For~(3), the numerical bounds follow from Proposition~\ref{prop:minpath} and Theorem~\ref{thm:compress}(2)--(3) (applied to each subnetwork~$N'$ using its own minimum path cost $\lambda(N')$, which may exceed the root $\lambda(N)$ when a cheaper parallel shortcut exists; globally $\lambda(N')\le\Pi(N')\le\Pi(N)$). Because each arc cost product $\Pi(N)$ has bit length at most $\sum_e \lceil\log_2(a_e+1)\rceil$, every value created during merging, series block summation, and division has polynomial bit length. By contrast, a truncated dense profile~\cite{paperY} stores up to $O(|N|M)$ entries when $M$ caps the total stock (a source-only cap permits arbitrarily large intermediate piles and free runs), and outputting a \emph{literal} move-by-move schedule can require length linear in~$q$ or~$M$; storing split quotas and arc counts yields a compact witness instead.
+\end{proof}
+
+\begin{proposition}[Exact source-budget query inversion]\label{prop:invert}
+For any valid network~$N$, internal stock~$C$, and source supply budget $P\ge 0$, let $q^*(P)=\mathrm{countLE}(\mathrm{compress}(N,C),P)$ be computed by scanning the intermediate list and dividing on the tail. Then for every $q\ge 0$,
+\[
+  N,C\vdash P\Rightarrow q \quad\Longleftrightarrow\quad q\le q^*(P).
+\]
+\end{proposition}
+\begin{proof}
+Immediate from Theorem~\ref{thm:compress}(1) and $q\le\mathrm{countLE}(c,P)\iff \mathrm{eval}_c(q)\le P$.
+\end{proof}
+
+\begin{proposition}[Ambient-graph sufficiency and separation]\label{prop:ambient}
+Let $G=(V,E_G)$ be a finite simple undirected graph.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] If $N$ is a directed SP network over~$V$ such that every arc $e=(\mathrm{id},u,v,a)\in N$ satisfies $a=2$ and $uv\in E_G$, then every legal directed trace $X\to_N^* Y$ is a valid ordinary pebbling trace in~$G$.
+  \item[\textup{(b)}] On $G=K_3$ with vertices $\{0,1,2\}$, let $N$ be the embedded two-edge directed path $0\to 1\to 2$ ($a_e=2$) and let $C=(2,0,0)$. Then $F_N(C;1)=4$, so $N,C\nvdash 2\Rightarrow 1$, yet ordinary pebbling in~$K_3$ reaches~$1$ pebble at vertex~$2$ in one move ($0\to 2$).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Part~(a) maps each directed move $\mathrm{fire}(e,X)$ directly to the ordinary move along the undirected edge $uv\in E_G$. Part~(b) is immediate from Theorem~\ref{thm:comp} and Figure~\ref{fig:sharp-and-sep}.
+\end{proof}
+
+\section{Independent computational verification}\label{sec:verify}
+
+A standalone, single-threaded, standard-library Python~3.9+ verifier (\texttt{package/verify.py}) independently cross-checks every theorem in this paper and enforces an \texttt{if not \_\_debug\_\_} guard so optimized execution (\texttt{python3 -O}) is rejected. It also verifies all SHA-256 pins in \texttt{package/SOURCES.sha256} covering the toolchain, Lake settings, manifest, verifier, and all Lean source modules.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
+\toprule
+Check suite & Verified coverage in \texttt{package/verify.py} \\
+\midrule
+(a) Package pin integrity & Exact SHA-256 verification of all 8 package files in \texttt{SOURCES.sha256} (fails closed on missing/unpinned/modified files). \\
+(b) Exhaustive DP vs compressed & All ordered 1--4 edge directed SP networks with costs $\{2,3\}$ ($q=0..16$; exhaustive stocks $\{0..4\}$ for 1--3 edges; for 4 edges, $\{0,1,3\}$ for 1--2 interiors and $\{0,2,4\}\times\{0,1,3\}\times\{0,1,4\}$ for 3 interiors; 5,722 pairs): exact equality, discrete convexity, $E\le s$, $z\le\sum C$, $\lambda'=\lambda\le\Pi(N)$, $F(q)\le q\lambda$, and exact budget inversion. \\
+(c) Literal directed BFS \& huge stock & Legal-move BFS on 1--3 edge networks ($q\in\{0..3\}$ with exact cost $\le 10$), tied parallel branches ($[2,2]$ vs direct cost~$4$), and pre-stocked join ($C(2)=10$ paying $B(1..3)$): 1,162 BFS checks. Separately, compressed evaluation vs closed form (no BFS) at huge join stock $10^{100}+1$ verifying exact free run $q_{\mathrm{free}}=\lfloor(10^{100}+3)/4\rfloor=10^{100}/4$ and $E\le s$. \\
+(d) Sharpness \& examples & Equality family $H_k$ for $k=1,\dots,12$ ($\mathrm{mid}=[2]^k$, $\lambda=4$, $E=k=s$) and $P_3$ with $C=(0,1,0,0)$ ($\mathrm{mid}=[6]$, $\lambda=8$, $F(0..5)=0,6,14,22,30,38$). \\
+(e) Intervals \& truncation & All 3-edge networks with costs $\{2,3\}$ over $L=0\le C\le U=3$ (400 checks): $F_U\le F_C\le F_L$ pointwise and exact absent-suffix match against DP truncation for $M\in\{0,3,8,15\}$. \\
+(f) Ambient separation & $K_3$ with embedded $0\to 1\to 2$ and $C=(2,0,0)$: directed SP BFS fails at $p=2$ ($F(1)=4$), ordinary $K_3$ BFS wins via $0\to 2$. \\
+\bottomrule
+\end{tabular}
+\caption{Summary of independent checks performed by \texttt{package/verify.py}.}
+\label{tab:verify}
+\end{table}
+
+\section{Concluding remarks}\label{sec:conclusion}
+
+The exact compression theorem (Theorem~\ref{thm:compress}) shows that on any directed two-terminal series--parallel network, internal pebble stocks can create arbitrarily long free runs~$z$ (in suitable families with interior vertices) and shift intermediate marginal prices away from powers of two (e.g., on the three-edge path), yet across every SP network create \emph{at most one intermediate marginal price per series join} (a single arc has $z=0, E=0$, and an ordinary two-edge series path has increments in $\{0,2,4\}$). Thus the entire infinite demand curve admits an exact representation of $O(s+1)$ integer fields that evaluates, merges, composes, and inverts in polynomial bit time (depending on the input bit lengths).
+
+Two questions merit further study. First, extending sharp finite compression to graphs of bounded treewidth or two-terminal networks with a small number of cross-edges (such as the Wheatstone bridge) requires handling non-disjoint cycles where our trace-splitting lemma fails. Second, while the compact representation eliminates the dependence on stock magnitudes~$M$, finding an optimal \emph{portfolio} of embedded directed SP networks covering an ambient undirected graph (cf.~Papers~T3~\cite{paperT3} and~Y~\cite{paperY}) remains a separate structural problem.
+
+\verification{Every theorem, lemma, and proposition marked Lean-verified in Table~\ref{tab:overview} is formalized end-to-end in a standalone Lean~4.37.1 package with Mathlib~v4.37.1 (entry point \texttt{PaperD3Audit}, three source modules: \texttt{Network}, \texttt{Compression}, and \texttt{Bounds}; 40 audited declarations). In Theorem~\ref{thm:complexity}(3), the quantitative bounds $\lambda\le\Pi(N)$, $F_N(C;q)\le q\lambda$, and $z\le\sum_{\mathrm{int}(N)}C$ are Lean-verified; the surrounding asymptotic bit-complexity model and literal-replay discussion are written arguments. Fresh kernel replay via \texttt{leanchecker --fresh -v} passed with exit status~0; \texttt{\#print axioms} confirms that every audited theorem uses only the standard axioms \texttt{\{propext, Classical.choice, Quot.sound\}}, with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}. The standalone verifier \texttt{package/verify.py} passed all checks (Table~\ref{tab:verify}, 1.65\,s) without optimization flags and properly rejected \texttt{python3 -O}.}
+
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

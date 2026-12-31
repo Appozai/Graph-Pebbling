@@ -1,0 +1,15 @@
+name = "paper_d2"
+defaultTargets = ["PaperD2Audit"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PaperD2"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PaperD2Audit"
+srcDir = "src"

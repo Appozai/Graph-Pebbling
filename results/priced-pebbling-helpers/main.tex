@@ -1,0 +1,194 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Priced Pebbling with Bounded Helpers and Multiple Demands},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+
+\newtheorem{remark}[theorem]{Remark}
+\title{\bfseries Priced Pebbling with Bounded Helpers and Multiple Demands}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study ordinary graph pebbling with a fixed free stock and a choice of priced initial suppliers. For total free mass $B$ we give an exact algorithm with running time $3^B$ times a polynomial in the binary input length. Neither the number of suppliers nor the total demand enters the exponent. The method separates a shortest-path calculation for pure purchases from a finite allocation of helpers to disjoint delivery trees. We give locally checkable bounds for the optimum. On cycles two disjoint sets of singleton helpers can each save nothing and together save all but two units of the pure source cost. Finally we identify the minimal helper sets at source budget two and exhibit exponentially many of them.
+\end{abstract}
+
+\section{A purchasing problem}
+Let $G=(V,E)$ be a finite connected simple undirected graph of order $n$. An ordinary move replaces two pebbles at one vertex by one at a neighbor~\cite{chung}. All moves in both directions are permitted, including returns to a supplier. We write $C\leadsto D$ if a legal sequence from $C$ leaves at least $D$ coordinatewise. In the usual target problem one asks for enough mass to guarantee a prescribed demand against all placements~\cite{prior}. Here some placement is already fixed and the remaining initial tokens can be bought.
+
+Let $H\in\mathbb N^V$ be the free stock, $B=\sum_v H_v$, and $D\in\mathbb N^V$ the requested stock. Each site $s$ of a nonempty set $S$ sells arbitrary initial quantities at price $p_s\in\mathbb Z_{>0}$. The three supports may intersect. We seek
+\[
+ \mathcal P(H,D)=
+ \min_{\substack{\supp(P)\subseteq S\\H+P\leadsto D}}\sum_{s\in S}p_sP_s .
+\]
+This includes the least pile needed at a single source, when other piles are bounded in advance. A target is a final requirement. There is no restriction on its intermediate occupancy.
+
+\begin{theorem}\label{thm:main}
+The value $\mathcal P(H,D)$ is computable in $3^B$ times a polynomial in the binary input length. For each fixed $H$ and price system the function of $D$ is exactly affine beyond $B$ in each coordinate separately, with slope
+\[
+ \lambda_v=\min_{s\in S}p_s\,2^{d(s,v)}
+\]
+in coordinate $v$. A certificate for the optimum may record repeated pure deliveries by multiplicity.
+\end{theorem}
+
+\section{A physical decomposition}
+Write $e_v$ for the unit stock at $v$. A delivery tree for $v$ is either a single token there or a pair of delivery trees for a common neighbor $u$, followed by the move $u\to v$. The leaf vector counts initial tokens. Each fork has two separate children even if they have equal leaf vectors. Along a path in a tree, a graph vertex can occur more than once.
+
+\begin{lemma}[Disjoint outputs]\label{lem:forest}
+For an ordered list $v_1,\ldots,v_t$ with sum of unit vectors $D$, we have $C\leadsto D$ if and only if there are delivery trees $T_i$ for the respective vertices whose leaf vectors sum to at most $C$.
+\end{lemma}
+\begin{proof}
+Give each initial token a distinct identity. An execution creates a fresh identity at each move, with the two consumed tokens as its children. Keep the ancestries of the chosen final tokens. A consumed identity never reappears, so these trees are disjoint even when the corresponding paths share vertices. Conversely assign disjoint initial identities to all leaves. Execute the trees in postorder, preserving previously completed outputs. This proves the assertion including repeated vertices and the empty list.
+\end{proof}
+
+The decomposition also works backwards. Given the trees after a move $u\to v$, either the arrival is unused, or it is a leaf of just one tree. In the latter case expand it to two leaves at $u$. This is the basis of the formal proof of Lemma~\ref{lem:forest}. To separate free and paid counts pointwise, when $a+b=h+p$ first assign $\min(a,h)$ from $h$ to the first tree. Its remaining requirement is $(a-h)_+$ from $p$. The residual counts total $b$. Repeating this operation gives independent accounting at sites that supply both kinds of stock.
+
+\begin{lemma}[The pure price]\label{lem:pure}
+A single delivery at $v$ with no helper costs exactly $\lambda_v$. A list of pure deliveries costs the sum of their pure prices.
+\end{lemma}
+\begin{proof}
+The potential $\sum_w C_w2^{-d(w,v)}$ never increases. Each bought token contributes at most its price divided by $\lambda_v$. Reaching one at $v$ therefore requires payment at least $\lambda_v$. Buy $2^{d(s,v)}$ at a minimizing supplier and use a shortest path. For several requests apply Lemma~\ref{lem:forest} to separate the payments.
+\end{proof}
+
+For example, on a path $s,u,v$ with price three only at $s$, the pure cost at $v$ is twelve. A free token at $u$ reduces the first delivery to six. Each subsequent delivery costs twelve, even if unused intermediate tokens may be carried between deliveries.
+
+\section{The exact resource table}
+For $0\le a\le H$ let $f_v(a)$ be the least paid cost of a tree for $v$ with exactly $a$ free leaves by location. Use $+\infty$ for an impossible exact vector. In particular $f_v(0)=\lambda_v$. Exact consumption prevents the same helper from being offered to two forks. We take a downward minimum only at the end.
+
+\begin{theorem}[Shortest-path closure]\label{thm:closure}
+Process nonzero vectors $a$ in order of increasing mass. For each vertex $v$ form a seed $s_v(a)$ by taking the minimum of
+\begin{enumerate}
+\item zero if $a=e_v$,
+\item $f_u(b)+f_u(a-b)$ over neighbors $u$ of $v$ and $0\le b\le a$ with $b\ne0,a$.
+\end{enumerate}
+Use a new source with arc price $s_v(a)$ into $v$, omitting infinite seeds. Price each oriented edge $u\to v$ by $\lambda_u$. Distances from the new source are exactly $f_v(a)$.
+\end{theorem}
+\begin{proof}
+The initial free leaf and every proper split construct the indicated trees by induction. At an extension $u\to v$ join the current tree at $u$ with a pure tree at $u$ and pay $\lambda_u$. Hence every finite path realizes its cost.
+
+Conversely, from the root of a tree with nonzero free vector descend through the unique child containing all free tokens for as long as such a child exists. The descent stops at a free leaf or at a proper split. Each skipped sibling was pure and costs at least its site price by Lemma~\ref{lem:pure}. Reading the chain in reverse yields a path of cost no greater than the original payment. All arc prices after the seed are positive, so a minimizing path can be taken simple. No assumption of monotonicity in graph distance enters this argument.
+\end{proof}
+
+Equal halves in a split are essential. On a single edge with two free pebbles at one endpoint and demand one at the other, the zero-payment witness consists of exactly two such equal children. A helper pile of two also changes parity phenomena. On the path $a,z,v$ one pebble bought at $z$ together with two free at $a$ suffices for $v$, whereas the free stock alone does not.
+
+\subsection{One free token}
+For a sole unit-price supplier $z$ and a free token at $h\ne z$, write $w_u=2^{d(z,u)}$. If the token is used for $v$, Theorem~\ref{thm:closure} prices a path $h\leadsto v$ by
+\[
+ \sum_{u\to t}w_u=w_v-w_h+\sum_{u\to t}(2w_u-w_t).
+\]
+Every summand in the last sum is nonnegative. A path increasing distance from $z$ at each step exists exactly when $h$ lies on a shortest $z$--$v$ path. In this case the price is $w_v-w_h$, including zero at $h=v$. Otherwise the first step that fails to increase distance contributes at least $w_h$, and the pure purchase at cost $w_v$ is optimal. This calculation permits returns to the supplier.
+
+\section{Many requests and binary encoding}
+For a list of demands define
+\[
+ (f*g)(a)=\min_{0\le b\le a}\{f(b)+g(a-b)\}.
+\]
+The identity for this operation is zero at the zero vector and infinite elsewhere. The convolution of the one-output tables in any list order, followed by minimization over all $a\le H$, gives the exact price by Lemma~\ref{lem:forest}. A direct expansion of the list would depend on the numerical mass of $D$.
+
+\begin{proposition}[Removing pure units]\label{prop:truncate}
+Let $D'_v=\min(D_v,B)$. Then
+\[
+ \mathcal P(H,D)=\mathcal P(H,D')+
+     \sum_{v\in V}(D_v-B)_+\lambda_v .
+\]
+\end{proposition}
+\begin{proof}
+At most $B$ retained outputs have a free leaf, across the entire graph. For each $v$ remove $(D_v-B)_+$ pure outputs from an optimal forest and charge at least their pure prices. The remaining forest is feasible for $D'$. Conversely restore those units from cheapest pure routes. This also proves the formula for $B=0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $K=\prod_v(H_v+1)\le2^B$. The number of ordered pairs $(a,b)$ with $b\le a\le H$ is
+\[
+ J=\prod_v\binom{H_v+2}{2}\le3^B,
+\]
+since successive ratios of a factor are at most three. Compute pure prices by shortest unweighted distances from suppliers. Proper splits require at most $2|E|J$ comparisons of sums. The $K-1$ shortest-path problems have $n+1$ vertices and at most $2|E|+n$ arcs each. Proposition~\ref{prop:truncate} leaves at most $nB$ convolutions, each examining $J$ pairs. The factor $B$ can also be absorbed in the polynomial in the binary input length when the splits are counted jointly as follows.
+
+If all helper counts are one then $J=3^B$ and $B\le n$. In general put $h=|\supp(H)|$. Each additional copy after a site's first multiplies its factor of $J$ by at most two. Thus $J\le3^h2^{B-h}$ and $BJ/3^B\le h+(B-h)(2/3)^{B-h}\le n+2$. Vector operations contribute only a polynomial factor.
+
+For bit complexity let $\Lambda=\max_v\lambda_v$. A finite exact one-output cost with $j\ge1$ free leaves is at most $(2j-1)n\Lambda$. Indeed the proper split tree has $2j-1$ nodes counting free leaves, each with a simple extension path of length less than $n$. Pure prices have bit length at most $n$ plus the maximum input price length. Finite convolution entries are bounded by the sum of the one-output bounds, allowing pure terms as well. Binary multiplicities enter only the final sum. The affine assertion follows by increasing one coordinate in Proposition~\ref{prop:truncate}.
+\end{proof}
+
+\section{Certificates for an optimum}
+A lower table $\ell_v(a)$ with nonnegative entries must obey
+\[
+ \ell_s(0)\le p_s\quad(s\in S),\qquad
+ \ell_v(e_v)=0\quad(H_v>0),\qquad
+ \ell_v(a+b)\le\ell_u(a)+\ell_u(b)
+\]
+on every oriented edge $u\to v$ and every feasible sum. Include zero parts. Tree induction bounds the label by the actual payment for any feasible ancestry. Convolving the lower tables gives a lower bound on the residual problem. For the removed outputs use the independently computed pure prices. These bounds attain equality with the computed tables. If finite labels are desired, truncate them uniformly above a known feasible total payment. For a nonnegative split the truncation preserves the inequality, since any truncated summand alone covers the truncated left side.
+
+For the matching upper bound retain the allocation splits, a minimizing seed or extension predecessor in each used cell, and the shortest pure routes. Every proper child has smaller helper mass. In a same-vector extension the paid cost decreases strictly when following the predecessor backwards. Thus a finite record suffices, with separate multiplicities for each use of a repeated subtree. Expanding it may take longer than computing the optimum. On the earlier three-vertex path, buy two tokens at $s$, move the pair to $u$ and use the helper to send one to $v$. For $10^{80}$ requests at $v$ record this tree once and the pure tree $10^{80}-1$ times, for total cost $12\cdot10^{80}-6$.
+
+\section{Complementary helpers}
+Suppose now that $z$ is the only supplier at unit price. For singleton helpers at $S$ off $z,t$, let $P(S)$ be the price of one delivery at $t$.
+
+\begin{theorem}\label{thm:cycles}
+For every $d\ge2$ there is a cycle of length $3d-1$ with two disjoint helper sets $A,B'$ satisfying
+\[
+  P(\varnothing)=P(A)=P(B')=2^d,\qquad P(A\cup B')=2 .
+\]
+The joint saving less the two individual savings attains the largest possible value $2^d-2$ at pure cost $2^d$.
+\end{theorem}
+\begin{proof}
+Use arcs from $z$ to $t$ of lengths $d$ and $2d-1$. On the long arc place $A$ at the first $d-1$ internal sites and $B'$ at the last $d-1$ sites. To justify single-arc pricing, take a winning move count and cancel directed cycles by removing one copy of each participating move. Final balances only increase. An acyclic table is executable in topological order by the balance inequalities. Stop at the first hit and retain just its ancestry. Every internal site needs an incoming move before spending a pair. Tracing positive edges backwards must therefore lead to $z$. In particular no edge enters $z$. The last edge determines the whole arc of the retained ancestry.
+
+On the long arc the required source pile is $2^{2d-1}-\sum_{j}2^j$, summing occupied positions counted from the source. This follows by replacing a request $u$ at a site with local bit $h$ by $2(u-h)$ at its predecessor. With $B'$ alone it equals $2^d$, with $A$ alone it is at least $2^d$, and with both it is two. The short arc always costs $2^d$. Finally any stock with at most one at $z$ is immobile and $t$ is empty. Thus combined savings cannot exceed $2^d-2$, and separate savings are nonnegative.
+\end{proof}
+
+\setlength{\intextsep}{7pt}
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1.32cm,y=0.81cm,
+ site/.style={circle,draw=black!65,fill=white,minimum size=6.5mm,inner sep=1.5pt,font=\small},
+ leftbit/.style={site,draw=blue!70!black,fill=blue!11},
+ rightbit/.style={site,draw=teal!70!black,fill=teal!13}]
+ \draw[thick] (0,0)--(1.5,1.25)--(3.5,1.25)--(5,0)--(4,-1.25)--(3,-1.25)--(2,-1.25)--(1,-1.25)--cycle;
+ \node[site] at (0,0) {$z$};
+ \node[site] at (5,0) {$t$};
+ \foreach \x in {1.5,3.5} \node[site] at (\x,1.25) {$0$};
+ \foreach \x in {1,2} \node[leftbit] at (\x,-1.25) {$1$};
+ \foreach \x in {3,4} \node[rightbit] at (\x,-1.25) {$1$};
+ \draw[blue!70!black,thick] (0.68,-1.88)--(2.32,-1.88) node[midway,below] {$A$};
+ \draw[teal!70!black,thick] (2.68,-1.88)--(4.32,-1.88) node[midway,below] {$B'$};
+ \node[font=\small] at (2.5,0.22) {short arc costs eight};
+ \node[font=\small] at (2.5,-0.33) {full relay costs two};
+\end{tikzpicture}
+\small\caption{The cycle for $d=3$. The long arc costs $32$ with neither group, $26$ with only $A$, $8$ with only $B'$, and $2$ with both. The price is the smaller of the two arc costs.}
+\end{figure}
+
+\begin{proposition}\label{prop:masks}
+At budget two the minimal enabling helper sets are precisely the internal vertex sets of induced $z$--$t$ paths. A graph on $2k+2$ vertices can have $2^k$ such minimal sets.
+\end{proposition}
+\begin{proof}
+Initially there is just one pair. It must move to an occupied helper or the target, and every departed vertex becomes empty. Reentering it before success strands the only mobile pebble. Thus success requires a path through helpers, and such a path suffices. A chord shortcuts an internal vertex, whereas deleting any internal vertex of an induced path breaks the connection on those sites. Put $k$ layers of two vertices between $z$ and $t$ and join consecutive layers completely, with no other edges. A minimal set chooses one site per layer.
+\end{proof}
+
+\verification{Lean 4.37.1 with Mathlib proves the legal-play equivalence on simple graphs, the two-stock partition, the simultaneous budget characterization, an additive label bound and the budget equivalence for removing repeated pure outputs given their unit price. The distance calculation, finite algorithm, complexity estimates and example families are proved in the text. The Python verifier checks 6,240 priced requests by independent legal play, a request of size $10^{80}$, the three smallest cycle examples and all masks through five two-choice layers.}
+\small\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,40 @@
+name = "paper_n2"
+version = "0.1.0"
+defaultTargets = ["PaperN2Audit"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "N2Base"
+srcDir = "src"
+
+[[lean_lib]]
+name = "StageWord"
+srcDir = "src"
+
+[[lean_lib]]
+name = "OddTori"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Cylinder"
+srcDir = "src"
+
+[[lean_lib]]
+name = "OddTwoPP"
+srcDir = "src"
+
+[[lean_lib]]
+name = "C5Capacity"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Clipping"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PaperN2Audit"
+srcDir = "src"

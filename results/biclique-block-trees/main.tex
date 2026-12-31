@@ -1,0 +1,611 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,array,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\definecolor{softgreen}{HTML}{EDF5EE}
+\definecolor{pine}{HTML}{2F6B3B}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Exact Pebbling Capacities on Bicliques and Biclique Block Trees},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\pos}[1]{(#1)_+}
+\newcommand{\carry}{\operatorname{carry}}
+\newcommand{\resp}{\operatorname{resp}}
+\newcommand{\none}{\mathsf{none}}
+\newcommand{\some}{\mathsf{some}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small\sloppy #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Exact Pebbling Capacities on Bicliques\\and Biclique Block Trees}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine exact feasibility criteria, guarded-root responses, and maximum losing excess capacities for ordinary unweighted graph pebbling on complete bipartite graphs, saturated radius-two graphs, and supplied trees of complete bipartite blocks. First, on any complete bipartite graph $K_{a,b}$ with both parts nonempty ($a,b\ge 1$), simultaneous reachability of an arbitrary target reserve vector $D$ from initial stock $C$ and already-present arrival stock $I$ is equivalent to a three-case criterion in six nonnegative integers: available pairs $P_A,P_B$, deficits $N_A,N_B$, and odd surpluses $O_A,O_B$ computed sitewise from $(C+I)-D$ on each side. Second, for a distinguished root $h$ with final reserves $g\le C$ at every vertex (where temporary borrowing of reserves during play is allowed), the exact maximum attainable final stock at $h$ is
+\[
+  C(h) + S + \min\Bigl(K,\Bigl\lfloor\frac{K+O}{2}\Bigr\rfloor\Bigr),
+\]
+where $S$ and $O$ count available pairs and odd residues in the middle layer $M$ and $K$ counts available pairs in the far layer $F$. The same formula remains exact on every saturated radius-two graph, permitting arbitrary extra edges inside $M$ and inside $F$. Specializing to $K_{2,m}$ ($m\ge 1$) with positive branches and far hub, root baseline $L\in\{0,1\}$, target $T>L$, $a$ guarded branches, and far-hub guard $g\in\{0,1\}$ yields the closed exact maximum losing mass
+\[
+  M^* = \max(2T - 1 - L + m + a + g,\; 4T - 1 - 3L - m + 2a + g)
+\]
+and exact losing excess $\mathrm{cap} = M^* - (m+1+L)$. Third, along any supplied rooted tree of biclique blocks (including $K_{1,m}$ stars and $K_{1,1}$ bridges), single-root guarded responses compose exactly when each shared articulation vertex's initial stock is counted once. An $\mathsf{Option}$-valued max-plus dynamic program with explicit finite pullback bounds ($2B+g_v+1$ for middle children and $4B+g_v+3$ for far children) computes exact maximum losing excess capacities while keeping a missing maximum ($\none$, meaning no admissible losing stock exists) strictly distinct from maximum zero ($\some\,0$). For general graphs, any spanning biclique block tree gives a valid upper bound on losing capacity. Core theorems are formalized in a standalone Lean~4.37.1 package with Mathlib~v4.37.1 over \texttt{SimpleGraph}, verified against an independent exact Python checker.
+\end{abstract}
+
+\section{Introduction and relation to prior work}\label{sec:intro}
+
+Let $G=(V,E)$ be a finite simple undirected graph. A \emph{configuration} is a function $C\colon V\to\mathbb{Z}_{\ge 0}$, with total \emph{mass} $|C|=\sum_{v\in V}C(v)$. A \emph{pebbling move} along an edge $uv\in E$ requires $C(u)\ge 2$, removes two pebbles from~$u$, and adds one pebble to~$v$. Unless restricted explicitly, moves may occur along all edges in arbitrary order with no acyclicity, monotonicity, or reserve-preservation requirement during intermediate steps. A configuration $C$ \emph{covers} a demand $D\colon V\to\mathbb{Z}_{\ge 0}$ if some finite sequence of legal moves transforms $C$ into a configuration $E$ with $E(v)\ge D(v)$ for all $v\in V$. For a distinguished root $r\in V$ and final reserve vector $g\colon V\to\mathbb{Z}_{\ge 0}$, $C$ satisfies \emph{guarded reachability} of $q\in\mathbb{Z}_{\ge 0}$ at~$r$ if some legal sequence reaches $E$ with $E(r)\ge q$ and $E(v)\ge g(v)$ for all $v\in V$. Notice that final reserves constrain only the terminal configuration; intermediate states may borrow from reserved vertices and replenish them later.
+
+For classical background on graph pebbling see Chung~\cite{chung1989}, Hurlbert~\cite{hurlbert1999}, Bunde, Chambers, Cranston, Milans, and West~\cite{bccmw2005}, and Herscovici, Hester, and Hurlbert~\cite{hhh2011}.
+
+\paragraph{Relation to companion preprints.}
+Four companion preprints provide distinct baselines that we cite rather than duplicate:
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{Paper~D~\cite{paperD}} proves two-pebbling failures in a 3-connected Class~0 graph (while directed integer-flow balance equivalence and cycle cancellation follow~\cite{bccmw2005} and~\cite{paperY}). Here we package a self-contained finite-graph balance characterization with direct cycle cancellation on \texttt{SimpleGraph} solely as infrastructure for our bipartite and block-tree proofs.
+\item \textbf{Paper~Q~\cite{paperQ}} establishes outside- and inside-boundary integral vertex-cut characterizations and real-to-integer equality-case analysis.
+\item \textbf{Paper~Y~\cite{paperY}} develops general global characterizations (Hall inequalities on per-vertex firing totals, unit-source parity stripping, independent-emitter deletion, joint donor-to-terminal cuts), equality-shell kernels, uniform multi-output fans, and local geometric bounds. By contrast, this paper solves the exact \emph{simultaneous reserve} and \emph{guarded-root} problems on complete bipartite graphs, saturated radius-two graphs, and biclique block trees, together with exact losing-capacity dynamic programming.
+\item \textbf{Paper~Q2~\cite{paperQ2}} studies pendant-tree attachments onto arbitrary connected cores (where each attached tree contributes a linear height-weight price $W_v=2^{d_v}$), finite reductions for star tests, and Gale polymatroids for zero-loss delivery capacities. Our biclique block trees are strictly different: blocks are complete bipartite graphs $K_{a,b}$ (possibly of diameter~$2$ with nonlinear odd-credit $\carry(K,O)$ coupling between middle and far sides), final reserves $g$ are permitted to be borrowed temporarily, and the losing-capacity recurrence optimizes initial mass over exact effective-stock states rather than height-weighted tree compression.
+\end{itemize}
+
+\paragraph{Scope boundaries and explicit exclusions.}
+We state the boundaries of every proved theorem explicitly:
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item In Theorem~\ref{thm:six-agg}, both parts of $K_{a,b}$ must be nonempty ($a\ge 1$ and $b\ge 1$), and the arrival stock $I$ represents pebbles \emph{already present} in the initial configuration $C+I$ (not deferred external arrivals). This exact simultaneous-demand characterization applies to complete bipartite blocks $K_{a,b}$ (the remaining classes in this paper treat a single guarded target).
+\item In every guarded losing-capacity formula (Theorem~\ref{thm:fan-cap} and Theorem~\ref{thm:blocktree-dp}), all base constraints, guard constraints, and allowed-excess restrictions must be retained explicitly.
+\item For losing-capacity optimization on a biclique block tree, a missing maximum ($\none$) means \emph{no admissible losing stock exists} (for example, when the target is $T=0$ or when every admissible stock already achieves response at least~$T$). This is strictly distinct from a maximum equal to zero ($\some\,0$), which means an admissible losing stock exists and has maximum excess~$0$.
+\item Exactness of block-tree response and losing capacity applies to a \emph{supplied} tree of exact complete bipartite blocks with single articulation vertices. \emph{Additional ambient edges} outside the supplied blocks yield only an upper bound on losing capacity (Theorem~\ref{thm:spanning-upper}), not exactness. \emph{Arbitrary multi-target block trees} (requiring correlated losses across multiple roots or distinct reserve scenarios) and \emph{polynomial-time block-tree recognition algorithms} lie outside the proved theorems.
+\end{enumerate}
+
+\section{Preliminaries: integer balance and finite transport}\label{sec:prelim}
+
+Write $\pos{x}=\max(x,0)$. For a move multiplicity table $f\colon V\times V\to\mathbb{Z}_{\ge 0}$, define
+\[
+  I_f(v) = \sum_{u\in V} f(u,v), \qquad O_f(v) = \sum_{w\in V} f(v,w), \qquad |f| = \sum_{u,v\in V} f(u,v).
+\]
+Notice the handshaking identity $\sum_{v\in V} I_f(v) = \sum_{v\in V} O_f(v) = |f|$.
+
+\begin{lemma}[Edge-supported integer-balance equivalence]\label{lem:balance}
+Let $G=(V,E)$ be a finite simple graph and let $C,D\colon V\to\mathbb{Z}_{\ge 0}$. Then $C$ covers $D$ on $G$ if and only if there exists $f\colon V\times V\to\mathbb{Z}_{\ge 0}$ such that $f(u,v)>0\implies uv\in E$ and
+\begin{equation}\label{eq:balance}
+  D(v) + 2O_f(v) \le C(v) + I_f(v) \qquad \text{for every } v\in V.
+\end{equation}
+\end{lemma}
+\begin{proof}
+This is the standard flow characterization~\cite{bccmw2005,paperD}; we recall the direct proof by strong induction on $|f|$ used in our Lean formalization. Necessity follows immediately by induction on move sequences: starting from $f=0$, each legal move $u\to v$ increments $f(u,v)$ by~$1$, decreasing $C(u)$ by~$2$ while increasing $O_f(u)$ by~$1$, and increasing both $C(v)$ and $I_f(v)$ by~$1$.
+
+For sufficiency, if $|f|=0$ then $D\le C$ pointwise and zero moves suffice. Otherwise, if some positive arc $u\to v$ has $C(u)\ge 2$, fire one move $u\to v$ and decrement $f(u,v)$ by~$1$; this preserves~\eqref{eq:balance} and strictly reduces~$|f|$. If no such arc exists, then every vertex $u$ with $O_f(u)>0$ satisfies $C(u)\le 1$, so~\eqref{eq:balance} yields $2O_f(u)\le 1+I_f(u)$ and hence $O_f(u)\le I_f(u)$ everywhere. By handshaking, $O_f(u)=I_f(u)$ for every $u\in V$. In particular, every vertex in the nonempty set $S=\{u\in V:O_f(u)>0\}$ has at least one outgoing positive arc into~$S$. By the pigeonhole principle on the finite set $S$, iterating such arcs yields a simple directed cycle $v_0,v_1,\dots,v_{k-1},v_0$ ($k\ge 1$) of distinct vertices with $f(v_i,v_{i+1\bmod k})>0$. Subtracting~$1$ from each cycle arc lowers $|f|$ by~$k$, leaves off-cycle balances unchanged, and increases $C(v_i)+I_f(v_i)-2O_f(v_i)$ by~$1$ at every cycle vertex. Induction completes the proof.
+\end{proof}
+
+\begin{lemma}[Finite bounded allocation and exact transportation]\label{lem:transport}
+\leavevmode
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] Given a finite set $S$, capacities $\kappa\colon S\to\mathbb{Z}_{\ge 0}$, and $t\in\mathbb{Z}_{\ge 0}$ with $t\le\sum_{i\in S}\kappa(i)$, there exists $x\colon S\to\mathbb{Z}_{\ge 0}$ with $0\le x(i)\le\kappa(i)$ and $\sum_{i\in S}x(i)=t$.
+\item[\textup{(b)}] Given finite nonnegative vectors $r\colon R\to\mathbb{Z}_{\ge 0}$ and $c\colon U\to\mathbb{Z}_{\ge 0}$ with $\sum_{i\in R}r(i)=\sum_{j\in U}c(j)$, there exists a matrix $m\colon R\times U\to\mathbb{Z}_{\ge 0}$ with row sums $r$ and column sums~$c$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Part~(a) follows by greedy induction on $|S|$, assigning $\min(t,\kappa(i))$ to one element and recursing on $t-\min(t,\kappa(i))$. Part~(b) follows by induction on $n=\sum_{i\in R}r(i)$: if $n=0$ take $m=0$; otherwise choose $i_0,j_0$ with $r(i_0)>0$ and $c(j_0)>0$, decrement both by~$1$, apply the induction hypothesis to get $m'$, and add~$1$ to $m'(i_0,j_0)$.
+\end{proof}
+
+\section{Exact six-aggregate characterization on complete bipartite graphs}\label{sec:six-agg}
+
+Let $K_{a,b}$ have bipartition $A\sqcup B$ with $|A|=a\ge 1$ and $|B|=b\ge 1$. For any two nonnegative integers $x,y\in\mathbb{Z}_{\ge 0}$, define the signed surplus-deficit profile
+\begin{align*}
+  p(x,y) &= \begin{cases}\lfloor(x-y)/2\rfloor & \text{if } y\le x,\\ 0 & \text{if } x<y,\end{cases}
+  &
+  n(x,y) &= \begin{cases}0 & \text{if } y\le x,\\ y-x & \text{if } x<y,\end{cases}
+  \\[4pt]
+  o(x,y) &= \begin{cases}(x-y)\bmod 2 & \text{if } y\le x,\\ 0 & \text{if } x<y.\end{cases}
+\end{align*}
+Observe that for every $x,y\in\mathbb{Z}_{\ge 0}$, we have $o(x,y)\in\{0,1\}$, either $n(x,y)=0$ or $p(x,y)=o(x,y)=0$, and $x-y = 2p(x,y)+o(x,y)-n(x,y)$. Given initial stock $C$, already-present arrival stock $I$, and target reserve vector $D$ on $A\sqcup B$, set $S=C+I$ pointwise and define the six aggregate totals
+\begin{align*}
+  P_A &= \sum_{u\in A} p(S(u),D(u)), &
+  N_A &= \sum_{u\in A} n(S(u),D(u)), &
+  O_A &= \sum_{u\in A} o(S(u),D(u)), \\
+  P_B &= \sum_{w\in B} p(S(w),D(w)), &
+  N_B &= \sum_{w\in B} n(S(w),D(w)), &
+  O_B &= \sum_{w\in B} o(S(w),D(w)).
+\end{align*}
+Define the two signed cross-bank slacks
+\[
+  s_A = P_A - N_B, \qquad s_B = P_B - N_A.
+\]
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,transform shape,scale=0.95]
+  \fill[softblue,rounded corners=10pt] (0,0) rectangle (15.6,4.25);
+  \draw[accent,thick,rounded corners=10pt] (0,0) rectangle (15.6,4.25);
+  \node[accent,font=\bfseries\small] at (7.8,3.88) {Six-aggregate simultaneous reserve transfer on $K_{a,b}$ (Theorem~\ref{thm:six-agg})};
+
+  % Side A box
+  \fill[white,rounded corners=7pt] (0.4,0.95) rectangle (5.2,3.40);
+  \draw[accent,thick,rounded corners=7pt] (0.4,0.95) rectangle (5.2,3.40);
+  \node[accent,font=\bfseries\footnotesize] at (2.8,3.06) {Side $A$ ($a\ge 1$)};
+  \node[ink,font=\scriptsize,align=left] at (2.8,2.14) {
+    Pairs: $P_A = \sum_{A} p(S_u,D_u)$\\[4pt]
+    Deficit: $N_A = \sum_{A} n(S_u,D_u)$\\[4pt]
+    Odd: $O_A = \sum_{A} o(S_u,D_u)$
+  };
+  \node[accent,font=\scriptsize] at (2.8,1.22) {slack $s_A = P_A - N_B$};
+
+  % Side B box
+  \fill[softwarm,rounded corners=7pt] (10.4,0.95) rectangle (15.2,3.40);
+  \draw[warm,thick,rounded corners=7pt] (10.4,0.95) rectangle (15.2,3.40);
+  \node[warm,font=\bfseries\footnotesize] at (12.8,3.06) {Side $B$ ($b\ge 1$)};
+  \node[ink,font=\scriptsize,align=left] at (12.8,2.14) {
+    Pairs: $P_B = \sum_{B} p(S_w,D_w)$\\[4pt]
+    Deficit: $N_B = \sum_{B} n(S_w,D_w)$\\[4pt]
+    Odd: $O_B = \sum_{B} o(S_w,D_w)$
+  };
+  \node[warm,font=\scriptsize] at (12.8,1.22) {slack $s_B = P_B - N_A$};
+
+  % Arrows between A and B
+  \draw[-{Stealth[length=2.2mm]},thick,accent] (5.25,2.78) -- node[above,font=\scriptsize]{repair $N_B + i$ pairs} (10.35,2.78);
+  \draw[-{Stealth[length=2.2mm]},thick,warm] (10.35,1.52) -- node[below,font=\scriptsize]{repair $N_A + j$ pairs} (5.25,1.52);
+  \node[ink,font=\scriptsize,align=center,fill=white,rounded corners=4pt,inner sep=3pt,draw=ink!25] at (7.8,2.15) {odd-credit\\bank $F$};
+  \node[ink,font=\scriptsize,align=center] at (7.8,0.44) {Criterion: $(s_A\ge 0 \land s_B\ge 0) \;\lor\; (s_A<0 \land s_B \ge -s_A + \pos{-s_A-O_A})$\\[2pt]$\lor\; (s_B<0 \land s_A \ge -s_B + \pos{-s_B-O_B})$.};
+\end{tikzpicture}
+\caption{Six-aggregate characterization on $K_{a,b}$ (Theorem~\ref{thm:six-agg}), where $S=C+I$ combines initial stock and already-present arrival stock. Cross-bank deficits $N_B,N_A$ are paid first; when one slack is negative, the opposite bank must supply both the shortfall and any excess above the deficit side's odd-credit count.}
+\label{fig:six-agg}
+\end{figure}
+
+\begin{lemma}[Reduced crossing-count algebra]\label{lem:crossing}
+For any $P_A,N_A,O_A,P_B,N_B,O_B\in\mathbb{Z}_{\ge 0}$, there exist integers $i,j\ge 0$ satisfying
+\begin{equation}\label{eq:cross-ij}
+  i-j\le s_A,\qquad 2i-j\le 2s_A+O_A,\qquad j-i\le s_B,\qquad 2j-i\le 2s_B+O_B
+\end{equation}
+if and only if at least one of the following holds:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(i)}] $s_A\ge 0$ and $s_B\ge 0$;
+\item[\textup{(ii)}] $s_A<0$ and $s_B\ge -s_A + \pos{-s_A-O_A}$;
+\item[\textup{(iii)}] $s_B<0$ and $s_A\ge -s_B + \pos{-s_B-O_B}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For sufficiency, take $(i,j)=(0,0)$ in case~(i); in case~(ii), set $d=-s_A>0$, $i=0$, and $j=d+\pos{d-O_A}$, which satisfies $0\le j\le s_B$, $-j\le -d=s_A$, $-j\le -2d+O_A=2s_A+O_A$, and $2j-0\le 2s_B\le 2s_B+O_B$; case~(iii) is symmetric with $(i,j)=(d+\pos{d-O_B},0)$.
+
+For necessity, adding $i-j\le s_A$ and $j-i\le s_B$ gives $s_A+s_B\ge 0$, so $s_A$ and $s_B$ cannot both be negative. If both are nonnegative, (i) holds. If $s_A<0\le s_B$, let $d=-s_A>0$. From $i-j\le -d$ and $j-i\le s_B$ we obtain $s_B\ge d$, and from $2i-j\le -2d+O_A$ and $j-i\le s_B$ we obtain $s_B\ge j-i\ge i+2d-O_A\ge 2d-O_A$. Since $\max(d,2d-O_A)=d+\pos{d-O_A}$, case~(ii) holds. Case~(iii) is symmetric.
+\end{proof}
+
+\begin{lemma}[One-bank odd-credit supply]\label{lem:side-supply}
+Let $U$ be a nonempty finite set, let $S,D\colon U\to\mathbb{Z}_{\ge 0}$, and let $P=\sum_{u\in U}p(S(u),D(u))$ and $O=\sum_{u\in U}o(S(u),D(u))$. For any $F,\mathrm{out}\in\mathbb{Z}_{\ge 0}$ satisfying
+\[
+  \mathrm{out} \le P + \min(F,O) + \Bigl\lfloor\frac{\pos{F-O}}{2}\Bigr\rfloor,
+\]
+there exist functions $e,\sigma\colon U\to\mathbb{Z}_{\ge 0}$ with $\sum_{u\in U}e(u)=F$, $\sum_{u\in U}\sigma(u)=\mathrm{out}$, and
+\[
+  D(u) + 2\sigma(u) \le S(u) + n(S(u),D(u)) + e(u) \qquad \text{for every } u\in U.
+\]
+\end{lemma}
+\begin{proof}
+Let $\mathcal{O}=\{u\in U : o(S(u),D(u))=1\}$, so $|\mathcal{O}|=O$, and put $\tilde{S}(u)=\pos{S(u)-D(u)}$. Then $\lfloor\tilde{S}(u)/2\rfloor=p(S(u),D(u))$ and $\tilde{S}(u)\bmod 2=o(S(u),D(u))$. If $F\le O$, pick a subset $T\subseteq\mathcal{O}$ of size~$F$ and set $e=\mathbf{1}_T$; each site in $T$ completes one additional pair, so $\sum_u\lfloor(\tilde{S}(u)+e(u))/2\rfloor=P+F\ge\mathrm{out}$. If $F>O$, pick any $u_0\in U$ (using $U\ne\emptyset$) and set $e(u)=\mathbf{1}_{u\in\mathcal{O}}+(F-O)\mathbf{1}_{u=u_0}$. Then $\sum_u e(u)=F$ and
+\[
+  \sum_{u\in U}\Bigl\lfloor\frac{\tilde{S}(u)+e(u)}{2}\Bigr\rfloor
+  \ge \sum_{u\in U}\Bigl(p(S(u),D(u))+\mathbf{1}_{u\in\mathcal{O}}+\Bigl\lfloor\frac{F-O}{2}\Bigr\rfloor\mathbf{1}_{u=u_0}\Bigr)
+  = P + O + \Bigl\lfloor\frac{F-O}{2}\Bigr\rfloor \ge \mathrm{out}.
+\]
+Applying Lemma~\ref{lem:transport}(a) with capacities $\kappa(u)=\lfloor(\tilde{S}(u)+e(u))/2\rfloor$ gives $\sigma$ summing to $\mathrm{out}$. Since $S(u)+n(S(u),D(u))=D(u)+\tilde{S}(u)$, we obtain $D(u)+2\sigma(u)\le D(u)+\tilde{S}(u)+e(u)=S(u)+n(S(u),D(u))+e(u)$ everywhere.
+\end{proof}
+
+\begin{theorem}[Six-aggregate characterization on $K_{a,b}$]\label{thm:six-agg}
+Let $a,b\ge 1$, and let $C,I,D\colon A\sqcup B\to\mathbb{Z}_{\ge 0}$ be initial stock, already-present arrival stock, and target demand on $K_{a,b}$. Put $S=C+I$. Then $S$ covers $D$ on $K_{a,b}$ under arbitrary legal moves if and only if the six aggregates $(P_A,N_A,O_A,P_B,N_B,O_B)$ satisfy condition~\textup{(i)}, \textup{(ii)}, or~\textup{(iii)} of Lemma~\ref{lem:crossing}.
+\end{theorem}
+\begin{proof}
+\emph{Necessity.} By Lemma~\ref{lem:balance}, any legal sequence covering $D$ yields an edge-supported table $f$ supported on cross-edges between $A$ and $B$ satisfying~\eqref{eq:balance}. Let $X=\sum_{u\in A,w\in B}f(u,w)$ and $Y=\sum_{w\in B,u\in A}f(w,u)$. At each vertex $u\in A$ with profile $(p_u,n_u,o_u)=(p(S_u,D_u),n(S_u,D_u),o(S_u,D_u))$, balance~\eqref{eq:balance} gives $n_u+2O_f(u)\le 2p_u+o_u+I_f(u)$. Since either $n_u=0$ or $p_u=o_u=0$, this implies both $n_u\le I_f(u)$ and $O_f(u)+n_u\le p_u+I_f(u)$ (as $o_u\le 1$ implies $2O_f(u)\le 2p_u+o_u+I_f(u)\implies O_f(u)\le p_u+I_f(u)$ when $n_u=0$, and $O_f(u)\le (I_f(u)-n_u)/2\le I_f(u)-n_u$ when $p_u=o_u=0$). Summing over $A$ yields $N_A\le Y$, $X+N_A\le P_A+Y$, and $2X+N_A\le 2P_A+O_A+Y$. Symmetrically, summing over $B$ yields $N_B\le X$, $Y+N_B\le P_B+X$, and $2Y+N_B\le 2P_B+O_B+X$. Setting $i=X-N_B\ge 0$ and $j=Y-N_A\ge 0$ satisfies~\eqref{eq:cross-ij}, so Lemma~\ref{lem:crossing} yields one of~(i)--(iii).
+
+\emph{Sufficiency.} First suppose condition~(i) or~(ii) holds. In case~(i), set $F=0$; in case~(ii), set $d=N_B-P_A>0$ and $F=d+\pos{d-O_A}$. In both cases, we verify $N_A+F\le P_B$ and $N_B\le P_A+\min(F,O_A)+\lfloor\pos{F-O_A}/2\rfloor$:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item In case~(i), $F=0$, $N_A\le P_B$, and $N_B\le P_A$ directly.
+\item In case~(ii), $N_A+F=N_A+d+\pos{d-O_A}\le P_B$ by hypothesis. If $d\le O_A$, then $F=d$ and $\min(F,O_A)=d$, giving $P_A+d=N_B$. If $d>O_A$, then $F=2d-O_A$, $\min(F,O_A)=O_A$, and $\lfloor(F-O_A)/2\rfloor=\lfloor(2d-2O_A)/2\rfloor=d-O_A$, again giving $P_A+O_A+(d-O_A)=N_B$.
+\end{itemize}
+Because $A\ne\emptyset$, Lemma~\ref{lem:side-supply} gives $e,\sigma_A\colon A\to\mathbb{Z}_{\ge 0}$ with $\sum_A e=F$, $\sum_A\sigma_A=N_B$, and $D(u)+2\sigma_A(u)\le S(u)+n(S(u),D(u))+e(u)$. Because $N_A+F\le P_B$, Lemma~\ref{lem:transport}(a) gives $\sigma_B\colon B\to\mathbb{Z}_{\ge 0}$ with $\sigma_B(w)\le p(S(w),D(w))$ and $\sum_B\sigma_B=N_A+F$. Since $\sum_A\sigma_A=N_B=\sum_B n(S_w,D_w)$ and $\sum_B\sigma_B=N_A+F=\sum_A(n(S_u,D_u)+e(u))$, two applications of Lemma~\ref{lem:transport}(b) produce nonnegative cross-edge matrices $m_{AB}\colon A\times B\to\mathbb{Z}_{\ge 0}$ and $m_{BA}\colon B\times A\to\mathbb{Z}_{\ge 0}$ realizing these exact row and column totals. The resulting table $f$ satisfies~\eqref{eq:balance} at every vertex of $A\sqcup B$, so Lemma~\ref{lem:balance} constructs a legal execution covering~$D$. Case~(iii) follows identically by swapping the bipartition sides $A$ and~$B$ (using $B\ne\emptyset$).
+\end{proof}
+
+\begin{remark}
+Both nonemptiness assumptions $a\ge 1$ and $b\ge 1$ are required for the theorem to remain true: if $A=\emptyset$, $B=\{u,v\}$, $S=(4,0)$, and $D=(0,1)$, then $P_B=2$, $N_B=1$, $s_A=-1$, $O_A=0$, and $s_B=2$, so condition~(ii) holds even though the edgeless graph on~$B$ admits no move at all (and the side-supply construction also requires a vertex $u_0\in A$ to absorb excess arrivals when $F>O_A$).
+\end{remark}
+
+\section{Guarded bicliques, saturated radius-two graphs, and sharp fan capacities}\label{sec:guarded}
+
+For any $K,O\in\mathbb{Z}_{\ge 0}$, define the \emph{odd-credit carry} function
+\[
+  \carry(K,O) = \min\Bigl(K,\;\Bigl\lfloor\frac{K+O}{2}\Bigr\rfloor\Bigr).
+\]
+We collect its elementary properties used throughout Sections~\ref{sec:guarded}--\ref{sec:blocktree}.
+
+\begin{lemma}[Properties of $\carry$]\label{lem:carry}
+For all $K,K_1,K_2,O,d,R\in\mathbb{Z}_{\ge 0}$:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] $\carry(K,O)\le K$ and $2\,\carry(K,O)\le K+O$;
+\item[\textup{(b)}] if $K_1\le K_2$ then $\carry(K_1,O)\le\carry(K_2,O)$ (monotonicity);
+\item[\textup{(c)}] $\carry(K+d,O)\le\carry(K,O)+d$ ($1$-Lipschitz in the first argument);
+\item[\textup{(d)}] $\carry(K,O)\le R \iff K\le R \text{ or } K+O\le 2R+1$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Parts~(a) and~(b) are immediate from the definition. For~(c), if $\carry(K,O)=K$ then $\carry(K+d,O)\le K+d=\carry(K,O)+d$; if $\carry(K,O)=\lfloor(K+O)/2\rfloor$ then $\carry(K+d,O)\le\lfloor(K+O+d)/2\rfloor\le\lfloor(K+O)/2\rfloor+d$ because $d\le 2d$. For~(d), $\min(K,\lfloor(K+O)/2\rfloor)\le R$ holds iff $K\le R$ or $\lfloor(K+O)/2\rfloor\le R$, and the latter is equivalent to $K+O\le 2R+1$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,transform shape,scale=0.95]
+  % Left: Saturated radius-2 graph
+  \begin{scope}[shift={(0,0)}]
+    \fill[softblue,rounded corners=10pt] (0,0) rectangle (6.6,4.25);
+    \draw[accent,thick,rounded corners=10pt] (0,0) rectangle (6.6,4.25);
+    \node[accent,font=\bfseries\footnotesize] at (3.3,3.86) {Saturated radius-$2$ graph (Thm.~\ref{thm:sat-rad2})};
+    \node[circle,draw=warm,fill=softwarm,thick,minimum size=7mm] (r) at (0.95,1.95) {$h$};
+    % Middle layer
+    \fill[white,rounded corners=6pt,draw=accent,thick] (2.25,0.68) rectangle (4.05,3.38);
+    \node[accent,font=\scriptsize\bfseries] at (3.15,3.08) {$M$ ($|M|\ge 1$)};
+    \node[circle,draw=accent,fill=softblue,inner sep=2pt] (m1) at (3.15,2.45) {};
+    \node[circle,draw=accent,fill=softblue,inner sep=2pt] (m2) at (3.15,1.80) {};
+    \node[circle,draw=accent,fill=softblue,inner sep=2pt] (m3) at (3.15,1.15) {};
+    \draw[accent!65,dashed,thick] (m1) to[bend left=30] (m2);
+    \draw[accent!65,dashed,thick] (m2) to[bend left=30] (m3);
+    % Far layer
+    \fill[softwarm,rounded corners=6pt,draw=warm,thick] (4.90,0.88) rectangle (6.20,3.15);
+    \node[warm,font=\scriptsize\bfseries] at (5.55,2.85) {$F$};
+    \node[circle,draw=warm,fill=white,inner sep=2pt] (f1) at (5.55,2.20) {};
+    \node[circle,draw=warm,fill=white,inner sep=2pt] (f2) at (5.55,1.38) {};
+    \draw[warm!65,dashed,thick] (f1) to[bend left=25] (f2);
+    % Cross edges
+    \draw[accent,thick] (r)--(m1) (r)--(m2) (r)--(m3);
+    \draw[ink!55] (m1)--(f1) (m1)--(f2) (m2)--(f1) (m2)--(f2) (m3)--(f1) (m3)--(f2);
+    \node[ink,font=\scriptsize] at (3.3,0.32) {Dashed same-layer edges optional; $hF$ forbidden.};
+  \end{scope}
+
+  % Right: Formula and K_{2,m} fan
+  \begin{scope}[shift={(7.0,0)}]
+    \fill[softwarm,rounded corners=10pt] (0,0) rectangle (8.8,4.25);
+    \draw[warm,thick,rounded corners=10pt] (0,0) rectangle (8.8,4.25);
+    \node[warm,font=\bfseries\footnotesize] at (4.4,3.86) {Exact guarded response \& $K_{2,m}$ fan};
+    \fill[white,rounded corners=6pt,draw=warm!70,thick] (0.35,2.08) rectangle (8.45,3.56);
+    \node[ink,font=\small] at (4.4,3.31) {$H + S + \carry(K,O)$};
+    \node[ink,font=\scriptsize,align=center] at (4.4,2.62) {
+      $H{=}C(h),\quad S{=}\sum_M\lfloor(C_i{-}g_i)/2\rfloor$\\[5pt]
+      $O{=}\sum_M((C_i{-}g_i)\bmod 2),\quad K{=}\sum_F\lfloor(C_j{-}g_j)/2\rfloor$
+    };
+    \fill[softgreen,rounded corners=6pt,draw=pine,thick] (0.35,0.64) rectangle (8.45,1.94);
+    \node[pine,font=\scriptsize\bfseries] at (4.4,1.66) {Positive $K_{2,m}$ fan (Thm.~\ref{thm:fan-cap})};
+    \node[ink,font=\scriptsize,align=center] at (4.4,1.10) {
+      $M^*{=}\max(2T{-}1{-}L{+}m{+}a{+}g,\;4T{-}1{-}3L{-}m{+}2a{+}g)$\\[3pt]
+      $m\ge 1,\;L\in\{0,1\},\;T>L,\;0\le a\le m,\;g\in\{0,1\}$
+    };
+    \node[ink,font=\scriptsize] at (4.4,0.32) {Guards $g\le C$ constrain final state only (loans allowed).};
+  \end{scope}
+\end{tikzpicture}
+\caption{Left: a saturated radius-$2$ graph around root $h$, with nonempty middle layer $M$, optional far layer $F$, complete cross adjacencies $h$--$M$ and $M$--$F$, no edges $h$--$F$, and arbitrary optional edges inside $M$ and inside $F$ (dashed). Right: the exact guarded response formula (Theorem~\ref{thm:sat-rad2}) and its sharp specialization to positive $K_{2,m}$ fans (Theorem~\ref{thm:fan-cap}).}
+\label{fig:guarded-sat}
+\end{figure}
+
+\begin{definition}[Saturated radius-two graph]\label{def:sat-rad2}
+A finite simple graph $G=(V,E)$ is \emph{saturated radius-two} around a root $h\in V$ with layers $(M,F)$ if $V=\{h\}\sqcup M\sqcup F$ is a partition, $M\ne\emptyset$, every $m\in M$ is adjacent to $h$ and to every $f\in F$, and no $f\in F$ is adjacent to~$h$. Arbitrary edges inside $M$ and inside $F$ are permitted.
+\end{definition}
+
+In particular, every complete bipartite graph $K_{a,b}$ with $a,b\ge 1$ and root $h\in A$ is saturated radius-two with $M=B$, $F=A\setminus\{h\}$, and no internal edges in $M$ or~$F$.
+
+\begin{theorem}[Exact guarded response on saturated radius-two graphs]\label{thm:sat-rad2}
+Let $G=(V,E)$ be saturated radius-two around $h$ with layers $(M,F)$. Let $C,g\colon V\to\mathbb{Z}_{\ge 0}$ satisfy $g(v)\le C(v)$ for all $v\in V$. Set
+\begin{align*}
+  H &= C(h), &
+  S &= \sum_{m\in M}\Bigl\lfloor\frac{C(m)-g(m)}{2}\Bigr\rfloor, \\
+  O &= \sum_{m\in M}\bigl((C(m)-g(m))\bmod 2\bigr), &
+  K &= \sum_{f\in F}\Bigl\lfloor\frac{C(f)-g(f)}{2}\Bigr\rfloor.
+\end{align*}
+Then for every $q\in\mathbb{Z}_{\ge 0}$, $C$ reaches at least $q$ pebbles at $h$ while keeping final stock at least $g$ everywhere if and only if
+\[
+  q \le H + S + \carry(K,O).
+\]
+In particular, the exact maximum guarded stock at $h$ is $H+S+\carry(K,O)$, and this bound holds against all legal move sequences (including those that temporarily borrow from guards, fire from~$h$, or use edges inside $M$ or~$F$).
+\end{theorem}
+\begin{proof}
+\emph{Upper bound.} Suppose some legal sequence achieves $E(h)\ge q$ and $E\ge g$ pointwise. Apply Lemma~\ref{lem:balance} with demand $D(h)=\max(q,g(h))$ and $D(v)=g(v)$ for $v\ne h$ to obtain an edge-supported table $f$ satisfying~\eqref{eq:balance}. Define the aggregated flow totals
+\begin{align*}
+  Y &= \sum_{m\in M} f(m,h), & R_{\mathrm{out}} &= \sum_{m\in M} f(h,m), &
+  X &= \sum_{j\in F}\sum_{m\in M} f(j,m), \\
+  Z &= \sum_{m\in M}\sum_{j\in F} f(m,j), &
+  U &= \sum_{m,m'\in M} f(m,m'), &
+  V_{\mathrm{fl}} &= \sum_{j,j'\in F} f(j,j').
+\end{align*}
+Because $h$ has no edges to $F$ and no self-loops, balance at $h$ reads
+\[
+  q + 2R_{\mathrm{out}} \le H + Y.
+\]
+For each $j\in F$, write $C(j)-g(j)=2p_j+s_j$ with $s_j\in\{0,1\}$. Balance~\eqref{eq:balance} gives $O_f(j)\le\lfloor(2p_j+s_j+I_f(j))/2\rfloor\le p_j+I_f(j)$. Summing over $F$ gives $X+V_{\mathrm{fl}}\le K+Z+V_{\mathrm{fl}}$, hence $X\le K+Z$.
+
+For each $m\in M$, write $C(m)-g(m)=2q_m+r_m$ with $r_m\in\{0,1\}$. Balance gives $O_f(m)\le q_m+\lfloor(r_m+I_f(m))/2\rfloor$. Note that for any nonnegative integers $r_m\in\{0,1\}$ and $a_m=I_f(m)$, we have $\sum_M\lfloor(r_m+a_m)/2\rfloor\le\sum_M a_m$ termwise and $2\sum_M\lfloor(r_m+a_m)/2\rfloor\le\sum_M(r_m+a_m)=O+\sum_M a_m$, so
+\[
+  \sum_{m\in M}\Bigl\lfloor\frac{r_m+I_f(m)}{2}\Bigr\rfloor \le \carry\Bigl(\sum_{m\in M}I_f(m),\,O\Bigr).
+\]
+Summing $O_f(m)$ over $M$ yields $Y+Z+U\le S+\carry(X+U+R_{\mathrm{out}},O)$. Combining $X\le K+Z$ with parts~(b) and~(c) of Lemma~\ref{lem:carry} gives
+\[
+  \carry(X+U+R_{\mathrm{out}},O)
+  \le \carry(K+Z+U+R_{\mathrm{out}},O)
+  \le \carry(K,O) + Z + U + R_{\mathrm{out}}.
+\]
+Thus $Y\le S+\carry(K,O)+R_{\mathrm{out}}$. Substituting into $q+2R_{\mathrm{out}}\le H+Y$ cancels one $R_{\mathrm{out}}$ and leaves $q\le H+S+\carry(K,O)-R_{\mathrm{out}}\le H+S+\carry(K,O)$.
+
+\emph{Attainment.} It suffices to construct an edge-supported table $f$ using only cross-edges $F\to M\to h$ that achieves balance for $D(h)=\max(H+S+\carry(K,O),g(h))$ and $D(v)=g(v)$ for $v\ne h$. Pick any $m_0\in M$ (using $M\ne\emptyset$) and let $\mathcal{O}_M=\{m\in M:(C(m)-g(m))\bmod 2=1\}$, so $|\mathcal{O}_M|=O$. If $K\le O$, select $T\subseteq\mathcal{O}_M$ of size $K$ and set $e=\mathbf{1}_T$ on $M$; otherwise set $e(m)=\mathbf{1}_{m\in\mathcal{O}_M}+(K-O)\mathbf{1}_{m=m_0}$ on~$M$. In both cases $\sum_{m\in M}e(m)=K$ and
+\[
+  \sum_{m\in M}\Bigl\lfloor\frac{(C(m)-g(m))\bmod 2+e(m)}{2}\Bigr\rfloor \ge \carry(K,O).
+\]
+By Lemma~\ref{lem:transport}(b), there is a matrix $t\colon F\times M\to\mathbb{Z}_{\ge 0}$ with row sums $\lfloor(C(j)-g(j))/2\rfloor$ and column sums $e(m)$. Send $t(j,m)$ moves from $j\in F$ to $m\in M$, and send $\lfloor(C(m)-g(m))/2\rfloor+\lfloor((C(m)-g(m))\bmod 2+e(m))/2\rfloor$ moves from $m\in M$ to~$h$. Every vertex satisfies~\eqref{eq:balance}, so Lemma~\ref{lem:balance} executes the plan legally; by the upper bound, the resulting root stock equals $H+S+\carry(K,O)$ exactly.
+\end{proof}
+
+\begin{corollary}[Guarded and unguarded biclique responses]\label{cor:guarded-biclique}
+On $K_{a,b}$ with $b\ge 1$, root $h\in A$, and initial reserves $g\le C$, the exact maximum guarded stock at $h$ is $\resp(C,g,h)=C(h)+S+\carry(K,O)$, where $M=B$ and $F=A\setminus\{h\}$. Taking $g\equiv 0$, $C$ reaches $q$ pebbles at $h$ (without reserves) if and only if
+\begin{align*}
+  q &\le C(h) + \sum_{u\in A\setminus\{h\}}\Bigl\lfloor\frac{C(u)}{2}\Bigr\rfloor + \sum_{w\in B}\Bigl\lfloor\frac{C(w)}{2}\Bigr\rfloor, \\
+  2q &\le 2C(h) + 2\sum_{w\in B}\Bigl\lfloor\frac{C(w)}{2}\Bigr\rfloor + \sum_{w\in B}(C(w)\bmod 2) + \sum_{u\in A\setminus\{h\}}\Bigl\lfloor\frac{C(u)}{2}\Bigr\rfloor.
+\end{align*}
+\end{corollary}
+
+\begin{theorem}[Sharp positive $K_{2,m}$ guarded fan capacities]\label{thm:fan-cap}
+Consider $K_{2,m}$ with $m\ge 1$, hubs $h,f$, and branch set $B$ of size~$m$. Fix a root baseline $L\in\{0,1\}$, a target $T>L$ at $h$, a subset $G_B\subseteq B$ of size $a=|G_B|\in\{0,\dots,m\}$, and a far-hub guard $g\in\{0,1\}$. Call a configuration $C$ \emph{admissible} if $C(h)=0$ (when $L=0$) or $C(h)\ge 1$ (when $L=1$), and $C(v)\ge 1$ for every $v\in B\cup\{f\}$. Require final guards $g'(v)=1$ for $v\in G_B$, $g'(f)=g$, and $g'(v)=0$ otherwise. Then the exact maximum total mass of an admissible configuration failing guarded reachability of $T$ at $h$ is
+\begin{equation}\label{eq:fan-mass}
+  M^* = \max(2T - 1 - L + m + a + g,\; 4T - 1 - 3L - m + 2a + g),
+\end{equation}
+and the exact maximum losing excess above the initial baseline $m+1+L$ is
+\begin{equation}\label{eq:fan-cap}
+  \mathrm{cap} = M^* - (m+1+L) = \max(2T - 2 - 2L + a + g,\; 4T - 2 - 4L - 2m + 2a + g).
+\end{equation}
+\end{theorem}
+\begin{proof}
+Notice $g'\le C$ for every admissible $C$, and put $u=m-a$ (the number of unguarded branches). By Corollary~\ref{cor:guarded-biclique}, $C$ fails guarded reachability of $T$ iff $H+S+\carry(K,O)\le T-1$, where $H=C(h)\ge L$, $S=\sum_{B}\lfloor(C_v-g'_v)/2\rfloor$, $O=\sum_{B}((C_v-g'_v)\bmod 2)$, and $K=\lfloor(C(f)-g)/2\rfloor$. Every unguarded branch has $C_v\ge 1$, so $2S+O\ge u$; also $O\le m$. Moreover,
+\[
+  |C| \le H + (2S+O+a) + (2K+g+1) = H + 2S + O + 2K + a + g + 1.
+\]
+Put $R=T-1-H-S\ge 0$. By Lemma~\ref{lem:carry}(d), $\carry(K,O)\le R$ splits into two cases:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item If $K\le R$, then $|C|\le H+2S+O+2(T-1-H-S)+a+g+1 = 2T-1-H+O+a+g \le 2T-1-L+m+a+g$.
+\item If $K+O\le 2R+1$, then $2K+O\le 4R+2-O$, so $|C|\le H+2S+4(T-1-H-S)-O+a+g+3 = 4T-1-3H-(2S+O)+a+g \le 4T-1-3L-u+a+g = 4T-1-3L-m+2a+g$.
+\end{itemize}
+This establishes $|C|\le M^*$ and $|C|-(m+1+L)\le\mathrm{cap}$.
+
+For sharpness, set $R_0=T-1-L\ge 0$, so the first term of~\eqref{eq:fan-mass} is $M_1=2R_0+1+L+m+a+g$ and the second is $M_2=4R_0+3+L-m+2a+g$. Observe that $M_1-M_2 = m+u-(2R_0+2)$.
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item If $m+u\ge 2R_0+2$ (so $M^*=M_1$), then since $u\le m$ we have $m\ge R_0+1$. Set $C(h)=L$, $C(v)=2$ for $v\in G_B$, $C(v)=1$ for $v\in B\setminus G_B$, and $C(f)=2R_0+g+1$. Then $S=0$, $O=m$, $K=R_0$, $\carry(K,O)=R_0$, response is $L+R_0=T-1$, and $|C|=M_1=M^*$.
+\item If $m+u<2R_0+2$ (so $M^*=M_2$), then since $u\le m$ we have $2u\le m+u\le 2R_0+1$, hence $u\le R_0$. Set $C(h)=L$, $C(v)=1$ for all $v\in B$, and $C(f)=2(2R_0+1-u)+g+1$. Then $S=0$, $O=u$, $K=2R_0+1-u\ge R_0+1$, so $\carry(K,O)=\min(K,\lfloor(2R_0+1)/2\rfloor)=R_0$. The exact response is $L+R_0=T-1$ and $|C|=M_2=M^*$.
+\end{itemize}
+In both cases Corollary~\ref{cor:guarded-biclique} certifies that the witness fails guarded reachability of $T$ even under arbitrary guard-borrowing move sequences.
+\end{proof}
+
+\begin{remark}
+The exact case split for sharpness is $m+u\ge 2R_0+2$ (equivalently $M_1\ge M_2$), not merely $m\ge R_0+1$. For example, when $m=2$, $a=2$, $L=0$, $T=2$, $g=0$ ($R_0=1$, $u=0$), we have $m=2=R_0+1$, yet $m+u=2<4=2R_0+2$ and $M_2=9>7=M_1$; the second construction gives $C=(0,7,1,1)$ with exact response~$1$ and mass~$9$.
+\end{remark}
+
+\section{Biclique block-tree composition and exact losing capacities}\label{sec:blocktree}
+
+We now compose single-root guarded responses along a \emph{supplied} rooted tree of complete bipartite blocks, including stars $K_{1,m}$ and bridges $K_{1,1}$.
+
+\begin{definition}[Rooted biclique block tree]\label{def:inc-tree}
+A \emph{rooted biclique block tree} over a finite vertex set $V$ is a pair of mutually recursive structures:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item A \emph{vertex node} $T=\mathrm{vertex}(r,\mathcal{B})$ has root vertex $r\in V$ and a list $\mathcal{B}$ of child block nodes.
+\item A \emph{block node} $b=\mathrm{block}(\mathcal{M},\mathcal{F})$ (attached to its parent vertex~$h$, which is excluded from $\mathcal{M}$ and $\mathcal{F}$) has a nonempty list $\mathcal{M}$ of middle child vertex nodes and a possibly empty list $\mathcal{F}$ of far child vertex nodes.
+\end{itemize}
+$T$ is \emph{valid} if every block node has $\mathcal{M}\ne\emptyset$ and all vertex labels occurring across $T$ are pairwise distinct. Its induced graph $G(T)$ puts edges between each vertex node's root $h$ and every middle-child root of its child blocks, and between every middle-child root and every far-child root inside each block. We say $T$ \emph{realizes} a simple graph $G=(V,E)$ rooted at $\mathrm{root}$ if $T$ is valid, has root $\mathrm{root}$, contains every vertex of $V$ (each exactly once), and satisfies $E=E(G(T))$.
+\end{definition}
+
+For a stock $C$ and final reserves $g$ on $V$, define the bottom-up \emph{effective stock} $\resp(T;C,g)$ and \emph{block increment} $\mathrm{inc}(b;C,g)$ mutually by
+\begin{align}
+  \resp(\mathrm{vertex}(r,\mathcal{B});C,g) &= C(r) + \sum_{b\in\mathcal{B}} \mathrm{inc}(b;C,g), \label{eq:bt-resp}\\
+  \mathrm{inc}(\mathrm{block}(\mathcal{M},\mathcal{F});C,g) &= S_{\mathcal{M}} + \carry(K_{\mathcal{F}}, O_{\mathcal{M}}), \label{eq:bt-inc}
+\end{align}
+where
+\begin{align*}
+  S_{\mathcal{M}} &= \sum_{t\in\mathcal{M}}\Bigl\lfloor\frac{\resp(t;C,g)-g(t.\mathrm{root})}{2}\Bigr\rfloor,
+  &
+  O_{\mathcal{M}} &= \sum_{t\in\mathcal{M}}\bigl((\resp(t;C,g)-g(t.\mathrm{root}))\bmod 2\bigr),
+  \\
+  K_{\mathcal{F}} &= \sum_{t\in\mathcal{F}}\Bigl\lfloor\frac{\resp(t;C,g)-g(t.\mathrm{root})}{2}\Bigr\rfloor.
+\end{align*}
+Crucially, $\mathrm{inc}(b;C,g)$ excludes the parent articulation vertex's own stock $C(h)$, so each shared articulation vertex is counted \emph{exactly once} in~\eqref{eq:bt-resp}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,transform shape,scale=0.95]
+  \fill[softblue,rounded corners=10pt] (0,0) rectangle (15.8,4.65);
+  \draw[accent,thick,rounded corners=10pt] (0,0) rectangle (15.8,4.65);
+  \node[accent,font=\bfseries\small] at (7.9,4.28) {Single-articulation biclique block-tree composition (Theorems~\ref{thm:bt-exact} and~\ref{thm:blocktree-dp})};
+
+  % Root vertex r
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=7.5mm] (r) at (1.50,2.30) {$r$};
+  \node[warm,font=\scriptsize,align=center,above] at (1.50,2.74) {owns $C(r)$\\once};
+
+  % Block B1 box
+  \fill[white,rounded corners=7pt,draw=accent,thick,dashed] (2.85,1.02) rectangle (7.65,3.72);
+  \node[accent,font=\scriptsize\bfseries] at (5.25,3.42) {Block $B_1$ (increment $p_1$ to $r$)};
+  \node[circle,draw=accent,fill=softblue,thick,minimum size=7mm] (h) at (4.20,2.62) {$h$};
+  \node[circle,draw=accent,fill=softblue,thick,minimum size=7mm] (m2) at (4.20,1.48) {$m_2$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=7mm] (f1) at (6.55,2.05) {$f_1$};
+  \draw[accent,thick] (r)--(h) (r)--(m2);
+  \draw[ink!60,thick] (h)--(f1) (m2)--(f1);
+  \node[accent,font=\scriptsize] at (4.20,2.05) {articulation};
+
+  % Block B2 attached to articulation h
+  \fill[softgreen,rounded corners=7pt,draw=pine,thick,dashed] (8.55,2.02) rectangle (15.40,3.72);
+  \node[pine,font=\scriptsize\bfseries] at (11.975,3.42) {Block $B_2$ (increment $p_2$, excludes $C(h)$)};
+  \node[circle,draw=pine,fill=white,thick,minimum size=6.5mm] (u1) at (10.35,2.62) {$u_1$};
+  \node[circle,draw=pine,fill=white,thick,minimum size=6.5mm] (u2) at (13.35,2.62) {$u_2$};
+  \draw[pine,thick] (h) -- node[above,font=\scriptsize,pos=0.62]{$p_2$} (u1);
+  \draw[pine,thick] (h) .. controls (5.3,3.18) and (11.6,3.25) .. (u2);
+
+  % Pullback callout
+  \fill[softwarm,rounded corners=6pt,draw=warm,thick] (8.55,1.02) rectangle (15.40,1.76);
+  \node[warm,font=\scriptsize,align=center] at (11.975,1.39) {Pullback bounds for budget $B$:\\[2pt]mid $q\le 2B+g_v+1$,\qquad far $q\le 4B+g_v+3$};
+
+  % Bottom note distinguishing none vs some 0
+  \node[ink,font=\scriptsize,align=center] at (7.9,0.48) {Root effective stock: $\resp(r)=C(r)+p_1$, where $h$ enters $B_1$ with $\resp(h)=C(h)+p_2$.\\[2pt]Losing capacity returns $\none$ (no admissible loser) $\neq \some\,0$ (maximum excess $0$).};
+\end{tikzpicture}
+\caption{Composition of guarded biclique responses along a supplied biclique block tree. The shared articulation vertex $h$ owns its initial stock $C(h)$ once and receives increment $p_2$ from child block $B_2$ (which excludes $C(h)$); block $B_1$ then uses effective stock $\resp(h)=C(h)+p_2$ to emit increment $p_1$ to~$r$ (excluding $C(r)$).}
+\label{fig:blocktree}
+\end{figure}
+
+\begin{theorem}[Exact guarded response on biclique block trees]\label{thm:bt-exact}
+Let $T$ realize a finite simple graph $G=(V,E)$ rooted at $\mathrm{root}$, and let $C,g\colon V\to\mathbb{Z}_{\ge 0}$ satisfy $g\le C$ pointwise. Then for every $q\in\mathbb{Z}_{\ge 0}$, $C$ reaches at least $q$ pebbles at $\mathrm{root}$ while keeping final reserves $g$ everywhere if and only if $q\le\resp(T;C,g)$. Consequently, the exact maximum guarded stock at $\mathrm{root}$ equals $\resp(T;C,g)$ and is attained by a legal execution.
+\end{theorem}
+\begin{proof}
+We establish the stronger crossing-flow invariant by mutual structural induction on vertex nodes $t$ and block nodes $b$ (with parent articulation~$h$). For any subset $W\subseteq V$ and flow table $f$, write $I_W(f,v)=\sum_{u\in W}f(u,v)$ and $O_W(f,v)=\sum_{w\in W}f(v,w)$.
+
+\emph{Upper bound.} Take any edge-supported table $f$ on $G$ satisfying~\eqref{eq:balance} with $D(\mathrm{root})=\max(q,g(\mathrm{root}))$ and $D(v)=g(v)$ for $v\ne\mathrm{root}$. We prove inductively that for every vertex node $t$ with vertex set $V(t)$ and every block node $b$ attached at $h$ with private vertex set $V(b)$:
+\begin{align}
+  I_{V(t)}(f,t.\mathrm{root}) &\le \bigl(\resp(t;C,g)-C(t.\mathrm{root})\bigr) + O_{V(t)}(f,t.\mathrm{root}), \label{eq:bt-ind-t}\\
+  I_{V(b)}(f,h) &\le \mathrm{inc}(b;C,g) + O_{V(b)}(f,h). \label{eq:bt-ind-b}
+\end{align}
+At a vertex node $t=\mathrm{vertex}(r,\mathcal{B})$, the private vertex sets of the child blocks $b\in\mathcal{B}$ are pairwise disjoint, exclude $r$, and have no edges between distinct blocks; summing~\eqref{eq:bt-ind-b} over $b\in\mathcal{B}$ immediately yields~\eqref{eq:bt-ind-t}. At a block node $b=\mathrm{block}(\mathcal{M},\mathcal{F})$ attached at~$h$, the only edges leaving a child subtree $t\in\mathcal{M}$ connect $t.\mathrm{root}$ to $\{h\}\cup\{t'.\mathrm{root}:t'\in\mathcal{F}\}$; combining~\eqref{eq:bt-ind-t} with balance~\eqref{eq:balance} at $t.\mathrm{root}$ cancels $O_{V(t)}(f,t.\mathrm{root})$ and leaves
+\[
+  g(t.\mathrm{root}) + 2\bigl(f(t.\mathrm{root},h) + O_{R_{\mathcal{F}}}(f,t.\mathrm{root})\bigr)
+  \le \resp(t;C,g) + \bigl(f(h,t.\mathrm{root}) + I_{R_{\mathcal{F}}}(f,t.\mathrm{root})\bigr),
+\]
+where $R_{\mathcal{F}}=\{t'.\mathrm{root}:t'\in\mathcal{F}\}$. Similarly, for each $t\in\mathcal{F}$, combining~\eqref{eq:bt-ind-t} with balance at $t.\mathrm{root}$ yields
+\[
+  g(t.\mathrm{root}) + 2\,O_{R_{\mathcal{M}}}(f,t.\mathrm{root})
+  \le \resp(t;C,g) + I_{R_{\mathcal{M}}}(f,t.\mathrm{root}).
+\]
+Notice that these are precisely the middle- and far-layer inequalities from the proof of Theorem~\ref{thm:sat-rad2}, with initial stocks replaced by effective stocks $\resp(t;C,g)\ge g(t.\mathrm{root})$. Applying the identical $\carry$ calculation yields~\eqref{eq:bt-ind-b}. At the global root $T.\mathrm{root}=\mathrm{root}$, adding balance at $\mathrm{root}$ to~\eqref{eq:bt-ind-t} gives $q\le C(\mathrm{root})+(\resp(T;C,g)-C(\mathrm{root}))=\resp(T;C,g)$.
+
+\emph{Lower bound.} By the same mutual induction, construct a legal flow $f_t$ supported strictly inside $V(t)$ with zero flow out of $t.\mathrm{root}$ that delivers $\resp(t;C,g)-C(t.\mathrm{root})$ pebbles to $t.\mathrm{root}$ while maintaining~\eqref{eq:balance} with reserve $g$ at every non-root vertex of $V(t)$. At a vertex node, sum the disjoint child block flows (each leaving its parent articulation stock untouched). At a block node, combine the disjoint child tree flows with the cross-edge transport from Theorem~\ref{thm:sat-rad2} using effective stocks $\resp(t;C,g)$ on $\mathcal{M}\cup\mathcal{F}$. Applying Lemma~\ref{lem:balance} to $f_T$ executes a legal schedule attaining $\resp(T;C,g)$ while preserving all final reserves~$g$.
+\end{proof}
+
+\subsection{Exact max-plus losing capacities and finite pullback bounds}\label{sec:dp}
+
+Fix a rooted biclique block tree $T$ realizing $G=(V,E)$ at $\mathrm{root}$, a \emph{base} stock $\beta\colon V\to\mathbb{Z}_{\ge 0}$, \emph{final reserves} $g\colon V\to\mathbb{Z}_{\ge 0}$ with $g\le\beta$ pointwise, an \emph{allowed-excess} predicate $\mathcal{A}\subseteq V$, and a target $T_0\in\mathbb{Z}_{\ge 0}$. Call $C\colon V\to\mathbb{Z}_{\ge 0}$ \emph{admissible} if $C(v)\ge\beta(v)$ for all $v\in V$, $C(v)\ge g(v)$ for all $v\in V$, and $C(v)=\beta(v)$ for all $v\notin\mathcal{A}$. Notice that each admissible stock has nonnegative excess $|C|-|\beta|\ge 0$.
+
+\begin{lemma}[Complete finite pullback bounds]\label{lem:pullback}
+\leavevmode
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \textup{(Vertex pullback.)} If $c+\sum_{b\in\mathcal{B}} p_b\le B$, then $c\le B$ and $p_b\le B$ for every $b\in\mathcal{B}$.
+\item[\textup{(b)}] \textup{(Block pullback.)} If $S+\carry(K,O)\le B$, then $S\le B$ and $K\le 2B+1$.
+\item[\textup{(c)}] \textup{(Child-stock pullback.)} For any $q\ge g_v$: if $\lfloor(q-g_v)/2\rfloor\le B$, then $q\le 2B+g_v+1$; if $\lfloor(q-g_v)/2\rfloor\le 2B+1$, then $q\le 4B+g_v+3$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Part~(a) is immediate from nonnegativity. For~(b), $\carry(K,O)\le B-S\le B$; by Lemma~\ref{lem:carry}(d), either $K\le B\le 2B+1$, or $K\le K+O\le 2(B-S)+1\le 2B+1$. Part~(c) follows immediately from $q-g_v\le 2\lfloor(q-g_v)/2\rfloor+1$.
+\end{proof}
+
+Define the $\mathsf{Option}\,\mathbb{Z}_{\ge 0}$-valued max-plus messages mutually (using $\oplus$ for option maximum and $\otimes$ for option addition, where $\none$ acts as $-\infty$):
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item $M_t(B,q)$ for a vertex node $t=\mathrm{vertex}(r,\mathcal{B})$ and $q\le B$: maximize $c\otimes \bigoplus_{\sum p_b=q-c}\bigotimes_{b\in\mathcal{B}} E_b(B,p_b)$ over integers $c\in[0,q]$ satisfying $c\ge\max(\beta(r),g(r))$ and ($r\in\mathcal{A}$ or $c=\beta(r)$). For $q>B$, set $M_t(B,q)=\none$.
+\item $E_b(B,p)$ for a block node $b=\mathrm{block}(\mathcal{M},\mathcal{F})$ and $p\le B$: maximize $M_{\mathcal{M}}(p,S,O)\otimes M_{\mathcal{F}}(p,K)$ over $0\le S\le p$, $0\le O\le |\mathcal{M}|$, and $0\le K\le 2p+1$ satisfying $S+\carry(K,O)=p$.
+\item $M_{\mathcal{M}}(p,S,O)$: convolve middle-child messages $M_t(2p+g(t.\mathrm{root})+1,q_t)$ over $g(t.\mathrm{root})\le q_t\le 2p+g(t.\mathrm{root})+1$, tracking $\sum\lfloor(q_t-g(t.\mathrm{root}))/2\rfloor=S$ and $\sum((q_t-g(t.\mathrm{root}))\bmod 2)=O$.
+\item $M_{\mathcal{F}}(p,K)$: convolve far-child messages $M_t(4p+g(t.\mathrm{root})+3,q_t)$ over $g(t.\mathrm{root})\le q_t\le 4p+g(t.\mathrm{root})+3$, tracking $\sum\lfloor(q_t-g(t.\mathrm{root}))/2\rfloor=K$.
+\end{itemize}
+Finally, let $\mathcal{R}(T_0)=\{q\in\{0,\dots,T_0-1\}: M_T(T_0-1,q)\ne\none\}$ and define the \emph{losing excess capacity}
+\begin{equation}\label{eq:losing-cap}
+  \mathrm{cap}_{\mathrm{lose}}(T,\beta,g,\mathcal{A},T_0)
+  = \begin{cases}
+      \none & \text{if } \mathcal{R}(T_0)=\emptyset,\\
+      \some\Bigl(\max_{q\in\mathcal{R}(T_0)} M_T(T_0-1,q) - |\beta|\Bigr) & \text{if } \mathcal{R}(T_0)\ne\emptyset.
+    \end{cases}
+\end{equation}
+
+\begin{theorem}[Exact max-plus losing capacity on biclique block trees]\label{thm:blocktree-dp}
+Let $T$ realize $G=(V,E)$ rooted at $\mathrm{root}$, and fix $\beta,g,\mathcal{A}$ with $g\le\beta$ and target $T_0\in\mathbb{Z}_{\ge 0}$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] For every node $t$, budget $B$, and $q\le B$: $M_t(B,q)=\some\,m$ if and only if $m$ is the maximum initial subtree mass $\sum_{v\in V(t)}C(v)$ over admissible configurations with $\resp(t;C,g)=q$; and $M_t(B,q)=\none$ if and only if no such admissible configuration exists.
+\item[\textup{(b)}] If $\mathrm{cap}_{\mathrm{lose}}(T,\beta,g,\mathcal{A},T_0)=\some\,c$, then every admissible configuration $C$ failing guarded reachability of $T_0$ at $\mathrm{root}$ satisfies $|C|-|\beta|\le c$, and some admissible failing configuration attains $|C|-|\beta|=c$.
+\item[\textup{(c)}] $\mathrm{cap}_{\mathrm{lose}}(T,\beta,g,\mathcal{A},T_0)=\none$ if and only if no admissible configuration fails guarded reachability of $T_0$ at $\mathrm{root}$. In particular, at $T_0=0$, $\mathrm{cap}_{\mathrm{lose}}=\none$ (never $\some\,0$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(a) follows by mutual structural induction on $T$, using Lemma~\ref{lem:pullback} to verify that no admissible configuration realizing $q\le B$ (resp.\ $p\le B$) is ever truncated by the finite search ranges. Crucially, the vertex sets of child blocks at a vertex node, and of child vertex subtrees in $\mathcal{M}\cup\mathcal{F}$ at a block node, are pairwise disjoint and exclude the parent articulation vertex. Therefore, maximizing the sum of disjoint subtree initial masses subject to the exact aggregate states $(S,O)$ and $K$ is exact: any winning tuple of child messages can be combined into a single admissible configuration without overlap, and conversely any admissible configuration projects to a valid tuple of child states inside the pullback ranges. Notice that the child budget grows by at most the affine recurrence $B'\le 4B+\max g+3$ per block-tree depth (yielding $B_j\le 4^j B_0+(\max g+3)(4^j-1)/3$ at depth~$j$), so the recurrence is finite for every fixed tree and target (we make no uniform polynomial-time claim in depth).
+
+Parts~(b) and~(c) follow immediately from~(a) and Theorem~\ref{thm:bt-exact}, since $C$ fails guarded reachability of $T_0$ iff $\resp(T;C,g)\in\{0,\dots,T_0-1\}$, and every admissible configuration satisfies $|C|\ge|\beta|$. At $T_0=0$, the domain $\{0,\dots,T_0-1\}$ is empty, so $\mathcal{R}(0)=\emptyset$ and $\mathrm{cap}_{\mathrm{lose}}=\none$.
+\end{proof}
+
+\begin{proposition}[Separation of $\some\,0$ and $\none$]\label{prop:none-vs-zero}
+On $K_{1,1}$ with vertices $\{0,1\}$ rooted at~$0$:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item With $\beta\equiv 0$, $g\equiv 0$, $\mathcal{A}=\emptyset$, and $T_0=1$, the unique admissible stock $C\equiv 0$ loses at~$0$ with excess~$0$, so $\mathrm{cap}_{\mathrm{lose}}=\some\,0$.
+\item With $\beta\equiv 0$, $g\equiv 0$, $\mathcal{A}=\emptyset$, and $T_0=0$, no stock has response $<0$, so $\mathrm{cap}_{\mathrm{lose}}=\none$.
+\item With $\beta\equiv 1$, $g\equiv 0$, $\mathcal{A}=\{0,1\}$, and $T_0=1$, every admissible stock has $C(0)\ge 1=T_0$, so no admissible stock loses and $\mathrm{cap}_{\mathrm{lose}}=\none$ even though $T_0>0$.
+\end{itemize}
+\end{proposition}
+
+\begin{theorem}[Spanning biclique block-tree upper bound]\label{thm:spanning-upper}
+Let $G=(V,E)$ be a finite simple graph, and let $J=(V,E')$ be a spanning subgraph ($E'\subseteq E$) realized by a rooted biclique block tree $T$ at $\mathrm{root}$. Fix $\beta,g,\mathcal{A}$ with $g\le\beta$ and target $T_0$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] If $\mathrm{cap}_{\mathrm{lose}}(T,\beta,g,\mathcal{A},T_0)=\some\,c$, then every admissible configuration $C$ failing guarded reachability of $T_0$ at $\mathrm{root}$ in $G$ satisfies $|C|-|\beta|\le c$.
+\item[\textup{(b)}] If $\mathrm{cap}_{\mathrm{lose}}(T,\beta,g,\mathcal{A},T_0)=\none$, then every admissible configuration $C$ achieves guarded reachability of $T_0$ at $\mathrm{root}$ in~$G$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Every legal move sequence on $J$ is also a legal move sequence on $G$, since $E'\subseteq E$. Hence any configuration failing guarded reachability of $T_0$ at $\mathrm{root}$ in $G$ also fails it in $J$, so Theorem~\ref{thm:blocktree-dp}(b)--(c) applies directly.
+\end{proof}
+
+\section{Formalization and independent verification}\label{sec:verify}
+
+Table~\ref{tab:scope} summarizes the Lean~4.37.1 formalization (with Mathlib~v4.37.1 over \texttt{SimpleGraph}) and the independent written proofs. The Lean package builds cleanly with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}; every audited declaration depends strictly on the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Status & Formal / written location \\
+\midrule
+Edge-supported balance equivalence (Lem.~\ref{lem:balance}) & Lean~4.37.1 & \texttt{PebblingCore} \\
+Bounded allocation \& exact transport (Lem.~\ref{lem:transport}) & Lean~4.37.1 & \texttt{PebblingCore} \\
+Six-aggregate characterization on $K_{a,b}$ (Thm.~\ref{thm:six-agg}) & Lean~4.37.1 & \texttt{CompleteBipartiteExact} \\
+Odd-credit carry properties (Lem.~\ref{lem:carry}) & Lean~4.37.1 & \texttt{GuardedBiclique} \\
+Saturated radius-$2$ guarded response (Thm.~\ref{thm:sat-rad2}) & Lean~4.37.1 & \texttt{GuardedBiclique} \\
+Guarded/unguarded $K_{a,b}$ response (Cor.~\ref{cor:guarded-biclique}) & Lean~4.37.1 & \texttt{GuardedBiclique} \\
+Sharp positive $K_{2,m}$ fan capacity (Thm.~\ref{thm:fan-cap}) & Lean~4.37.1 & \texttt{GuardedBiclique} \\
+Block-tree guarded upper bound (Thm.~\ref{thm:bt-exact}, upper) & Lean~4.37.1 & \texttt{BicliqueBlockTree} \\
+Block-tree guarded attainment (Thm.~\ref{thm:bt-exact}, lower) & Written & Section~\ref{sec:blocktree} \\
+Pullback bounds \& $\none$ at $T_0=0$ (Lem.~\ref{lem:pullback}, Thm.~\ref{thm:blocktree-dp}(c)) & Lean~4.37.1 & \texttt{BicliqueBlockTree} \\
+Full block-tree max-plus DP exactness (Thm.~\ref{thm:blocktree-dp}(a)--(b)) & Written & Section~\ref{sec:dp} \\
+$\some\,0$ vs.\ $\none$ witnesses on $K_{1,1}$ (Prop.~\ref{prop:none-vs-zero}) & Lean~4.37.1 & \texttt{BicliqueBlockTree} \\
+Spanning block-tree upper bound (Thm.~\ref{thm:spanning-upper}) & Written & Section~\ref{sec:dp} \\
+\bottomrule
+\end{tabular}
+\caption{Exact formalization and written-proof scope for this preprint.}
+\label{tab:scope}
+\end{table}
+
+\paragraph{Independent computational checks.}
+A standalone read-only Python verifier (\texttt{verify.py}, enforcing enabled assertions via an \texttt{\_\_debug\_\_} guard) independently checks the following formulas against exact legal-move BFS or exhaustive enumeration:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{Six-aggregate criterion vs.\ exact BFS:} $137$ instances on $K_{2,2}$, $K_{2,3}$, and $K_{3,3}$ ($132$ seeded/deterministic cases plus $5$ explicit boundary checks on $K_{2,3}$, including tight negative-$A$ and transposed negative-$B$ success/failure pairs and prepaid arrival stock~$I$).
+\item \textbf{Guarded and saturated radius-$2$ response vs.\ exact BFS:} $79$ instances on $K_{1,2}$, $K_{2,2}$, $K_{2,3}$, $K_{3,2}$, and saturated radius-$2$ graphs with complete internal edges inside both $M$ and~$F$.
+\item \textbf{Sharp positive $K_{2,m}$ guarded fan capacities:} $126$ parameter tuples covering all $m\in\{1,2,3\}$, $L\in\{0,1\}$, $L<T\le 4$, $0\le a\le m$, and $g\in\{0,1\}$, evaluating the exact \texttt{sat\_rad2\_response} formula (itself BFS-checked above) to verify both the extremal witness attaining $M^*$ with response $T-1$ and the absence of any losing admissible stock of mass $M^*+1$.
+\item \textbf{Biclique block-tree composition vs.\ exact BFS:} $39$ instances on $P_3$, two $K_{1,1}$ blocks sharing a root articulation, and $K_{2,2}$ glued to $K_{1,1}$ with nonzero guards (tested on the tree's own graph; Theorem~\ref{thm:spanning-upper} for proper supergraphs is a written monotonicity deduction).
+\item \textbf{Max-plus $\mathsf{Option}$ losing-capacity DP vs.\ enumeration:} $8$ domains (three direct $K_{1,1}$ expected-value assertions plus five comparisons against enumerated \texttt{tree\_response} values using exact pullback-safe per-vertex ranges), explicitly verifying $\none$ at $T_0=0$, $\some\,0$ at $T_0=1$ with $\beta=g\equiv 0$ and $\mathcal{A}=\emptyset$, and $\none$ at $T_0=1$ with $\beta\equiv 1$.
+\end{itemize}
+All checks pass with zero discrepancies.
+
+\verification{Core definitions, the edge-supported balance equivalence, finite allocation and transportation lemmas, the complete bipartite six-aggregate characterization, the saturated radius-two guarded response, the sharp positive $K_{2,m}$ fan capacity theorem, the biclique block-tree guarded upper bound, the finite pullback bounds, and the $K_{1,1}$ $\some\,0$ versus $\none$ separation are formalized in a standalone Lean~4.37.1 package with Mathlib~v4.37.1 over \texttt{SimpleGraph}, using only the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Lower-bound attainment on general multi-block trees, full mutual DP exactness, and the spanning-subgraph upper bound are proved in full in Section~\ref{sec:blocktree}, and the first two are cross-checked on the tree's own graphs (not proper supergraphs) by \texttt{verify.py}.}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

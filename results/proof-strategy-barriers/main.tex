@@ -1,0 +1,549 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz,array}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Counterexamples to Proof Strategies and Surviving Statements in Graph Pebbling},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.6em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ecc}{\operatorname{ecc}}
+\newcommand{\deliv}{\operatorname{Deliv}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small\raggedright #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Counterexamples to Proof Strategies and\\Surviving Statements in Graph Pebbling}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Many natural heuristics for proving product inequalities and exact thresholds in graph pebbling fail even on small graphs, while weaker exact statements survive. We organize a self-contained suite of independently verified counterexamples into a five-class structural taxonomy determined by the exact mathematical invariant dropped by the refuted implication: (1)~chronological move-order, reserve-disposal, and stage-schedule coupling; (2)~metric dissipation, edge-addition non-monotonicity, and cut-vertex credit scaling; (3)~nonlinear discrete parity lost by tree-LP, diamond-DAG, and 1D-lifted affine relaxations; (4)~non-submodular threshold activation, scalar deficiency bounds, and convex inseparability; and (5)~catalogue-complexity lower bounds and missing cycle-carry axioms in black-box odd-two-pebbling transfers. For every witness we specify the failed implication, the explicit graph, root, stock, and budget, a proved winning legal play together with a certified losing obstruction (or exact counting/arithmetic disproof), and the strongest surviving replacement theorem, comparing directly with companion barrier results for odd graphs, diameter-three gate rows, positive-surplus products, sparse obstructions, real-move relaxations, and Hall-flow characterizations. Notably, we separate unrestricted two-stage \textup{HV}/\textup{VH} play from strictly restricted single-row Stage-2 protocols on even tori: on $C_6\cart C_4$, both unrestricted \textup{HV} and \textup{VH} win on the test configuration $\mathcal{C}^{(3,2)}$. Core witnesses and arithmetic/structural reductions across all five classes are formalized over \texttt{SimpleGraph} in Lean~4.37.1 with Mathlib~v4.37.1 using only standard axioms, and selected finite checks and replays are cross-checked by a standalone Python verifier.
+\end{abstract}
+
+\section{Introduction and structural taxonomy}\label{sec:intro}
+
+Let $G=(V,E)$ be a finite simple undirected graph. A \emph{configuration} is a function $C\colon V\to\mathbb{Z}_{\ge 0}$, with \emph{mass} $|C|=\sum_{v\in V}C(v)$ and \emph{support} $\supp(C)=\{v\in V:C(v)>0\}$. Write $e_v$ for the unit indicator at~$v$. A \emph{pebbling move} along $uv\in E$ requires $C(u)\ge 2$, removes two pebbles from~$u$, and places one pebble at~$v$. A configuration $C$ \emph{covers} a demand $D\colon V\to\mathbb{Z}_{\ge 0}$ if a finite legal sequence reaches $E\ge D$ pointwise, and \emph{solves} $r\in V$ if it covers $e_r$. The \emph{rooted pebbling number} $\pi(G,r)$ is the least $m$ such that every mass-$m$ board solves~$r$, and $\pi(G)=\max_{r\in V}\pi(G,r)$. A rooted graph $(G,r)$ satisfies the \emph{two-pebbling property} (\textup{2PP}) if every board $C$ with $|C|+|\supp(C)|>2\pi(G,r)$ covers $2e_r$ (and \textup{odd-2PP} when $|\supp(C)|$ is replaced by the number $o(C)$ of odd piles). On a Cartesian product $G\cart H$, we write \textup{HV} for all horizontal ($H$-factor) moves followed by all vertical ($G$-factor) moves, and \textup{VH} for the reverse order.
+
+For foundational background, see Chung~\cite{chung1989}, Pachter, Snevily, and Voxman~\cite{psv1995}, Clarke, Hochberg, and Hurlbert~\cite{chh1997}, Hurlbert~\cite{hurlbert1999,hurlbert2013}, Bunde, Chambers, Cranston, Milans, and West~\cite{bccmw2005}, and Herscovici, Hester, and Hurlbert~\cite{hhh2011}.
+
+\paragraph{Unifying thesis: five dropped invariants.}
+Rather than presenting an unstructured list of failed conjectures, we classify every refutation by the \emph{exact invariant} that the proposed implication discards:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item \textbf{Move-order and reserve coupling (Section~\ref{sec:b1}).} Dropping chronological order, signed catalytic flow, or simultaneous availability of alternative packets breaks reserve cancellation ($K_2\cart K_2$), two-stage sufficiency ($P_3^2, C_4^2$), one-way cut gluing ($P_3^2$), reserve disposal ($P_{d+1}^2$), and advance packet commitment ($C_4$).
+\item \textbf{Metric dissipation and monotonicity (Section~\ref{sec:b2}).} Ignoring $2^{-d}$ distance halving, non-monotonicity of \textup{2PP} under edge addition, or discrete parity pooling breaks naive block sums ($P_3\cup_{\{2\}}C_3$), edge-addition \textup{2PP} persistence ($T\subset L_{13}$), non-tree Lipschitz bounds ($\Theta(d^{2^{d-1}})$, $C_4$, and a $7$-vertex graph with source~$6$ of degree~$2$), balanced two-team gate splits ($Q_k\cart Q_k$), unhedged odd-cycle bounds ($C_7, C_9$), and naive spanning-tree / submodularity shortcuts ($C_4, T_{4,1}, C_5$).
+\item \textbf{Nonlinear discrete rounding and correlation (Section~\ref{sec:b3}).} Linearizing the floor function $\lfloor x/2\rfloor$ or combining only 1D strategy inequalities loses cross-coordinate parity and cycle merging: direct-gate linear inseparability and exact false-positive count $N_{\mathrm{FP}}(k)$, 2D affine-combining LP failure ($P_3\cart K_2$), naive 2D tensor transfer ($D_2\cart P_3$), tree-LP and diamond-DAG non-submultiplicativity ($Q_3, C_5\cart K_2, P_4^2$), hypercube split barriers ($Q_d$), and the one-surplus \textup{WFL} layer barrier.
+\item \textbf{Threshold activation and convexity (Section~\ref{sec:b4}).} Because $2\to 1$ firing is a step function rather than a concave or submodular operator, direct polymatroid-rank import fails on a single edge, scalar integer-deficiency certificates fail on $[0,1]^4$, pointwise fixed-budget multiconverters fail on the $4$-vertex star, joint demands and polymatroid exchange fail on $P_3$, linear two-side convex separation fails on $C_4\cart K_3$, and the local matching test fails on $Q_4\cart K_3$.
+\item \textbf{Catalogue and oracle expressivity (Section~\ref{sec:b5}).} Pointwise winning-core libraries incur exponential $\binom{2q}{q}$ size blowup against a single symbolic hub tree, scalar relay/merger potentials fail on $K_{3,2}$, and the stated six-axiom odd-\textup{2PP} oracle~$f$ and threshold rule~$g_q$ miss concrete cycle and far-edge carries on $C_5(0)$ and $H_7(2)$ (forcing $5.5q-1$ and $7.5q-3$ gaps at even~$q$).
+\end{enumerate}
+
+\paragraph{Relation to companion barrier results.}
+Our archive complements, without duplicating, six companion papers:
+\textbf{Paper~J}~\cite{paperJ} proves exponential \texttt{WeakCert} and \texttt{GateCert} weight-function barriers for hypercubes $Q_d$ and odd graphs $K(2k+1,k)$;
+\textbf{Paper~I}~\cite{paperI} constructs the $10$-vertex, $17$-edge diameter-$3$ graph $G_{10}$ (distinct from the $15$-edge cubic diameter-$3$ graph of the same order) showing its true pebbling number is $12$ while every gate-cover certificate $\mathrm{Cert}(G_{10},0,p)$ requires $p\ge 13$;
+\textbf{Paper~N}~\cite{paperN} handles positive-surplus eccentricity-$2$ products, grids, and odd tori alongside two-order separation witnesses;
+\textbf{Paper~P}~\cite{paperP} develops higher-order odd-$k$-pebbling failures and sparse layer-capacity obstructions;
+\textbf{Paper~Q}~\cite{paperQ} establishes integral vertex cuts and the $C_7$ real-to-integer gap ($\rho=9<11\le\pi$); and
+\textbf{Paper~Y}~\cite{paperY} provides the positive Hall-inequality, directed integer-deficit, equality-shell, and clamped-weight counterparts that survive these barriers.
+No minimality claim is asserted for any witness unless justified by an explicit proof or exhaustive check.
+
+\begin{sloppypar}
+\paragraph{Notation for Lean verification.}
+Most Lean counterexample proofs use two reusable lemmas proved in \texttt{PebblingCore.lean} over Mathlib's \texttt{SimpleGraph} (alongside direct counting and convexity checks): (i)~\emph{Lyapunov obstruction} (\texttt{potential\_\allowbreak no\_\allowbreak covers}), stating that if $\Phi\colon\mathbb{N}^V\to\mathbb{N}$ is dominance-monotone and non-increasing under legal moves with $\Phi(C)<\Phi(D)$ then $C$ cannot cover~$D$; and (ii)~\emph{integer move-count balance} (\texttt{covers\_\allowbreak implies\_\allowbreak balance}), stating that if $C$ covers~$D$ on a finite graph~$G$ then some $y\colon V\times V\to\mathbb{N}$ supported on $E(G)$ satisfies $D(v)+2\sum_w y(v,w)\le C(v)+\sum_u y(u,v)$ for every $v\in V$. Notice that~(ii) matches~\cite{bccmw2005,paperY} and yields search-free \texttt{omega} disproofs without state-space enumeration.
+\end{sloppypar}
+
+\section{Barrier Class 1: Move order, reserve disposal, and stage schedules}\label{sec:b1}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.96cm,y=1cm,font=\small]
+% (a) K2 x K2
+\begin{scope}[shift={(0,0)}]
+  \fill[softblue,rounded corners=7pt] (-0.55,-0.55) rectangle (2.95,2.75);
+  \draw[accent,thick,rounded corners=7pt] (-0.55,-0.55) rectangle (2.95,2.75);
+  \node[accent,font=\bfseries\scriptsize] at (1.2,2.45) {$K_2\cart K_2$ (\textup{HV} res.)};
+  \node[circle,draw=accent,fill=white,thick,minimum size=5.5mm,inner sep=0pt] (a00) at (0.35,1.45) {\scriptsize $0$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=5.5mm,inner sep=0pt] (a01) at (2.05,1.45) {\scriptsize $2$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=5.5mm,inner sep=0pt] (a10) at (0.35,0.22) {\scriptsize $0$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=5.5mm,inner sep=0pt] (a11) at (2.05,0.22) {\scriptsize $1$};
+  \draw[thick,accent] (a00)--(a01)--(a11)--(a10)--(a00);
+  \node[font=\tiny,above=2pt of a00] {$(0,0)$};
+  \node[font=\tiny,above=2pt of a01] {$(0,1)$};
+  \node[font=\tiny,below=2pt of a10] {$(1,0)$};
+  \node[font=\tiny,below=2pt of a11] {$(1,1)$};
+  \node[font=\scriptsize] at (1.2,-0.84) {(a) Thm.~\ref{thm:k2-reserve}};
+\end{scope}
+% (b) P3 u C3
+\begin{scope}[shift={(3.60,0)}]
+  \fill[softblue,rounded corners=7pt] (-0.25,-0.55) rectangle (3.35,2.75);
+  \draw[accent,thick,rounded corners=7pt] (-0.25,-0.55) rectangle (3.35,2.75);
+  \node[accent,font=\bfseries\scriptsize] at (1.55,2.45) {$P_3\cup_{\{2\}}C_3$ ($9>6$)};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=5.5mm,inner sep=0pt] (b0) at (0.25,0.92) {\scriptsize $r$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=5.5mm,inner sep=0pt] (b1) at (1.05,0.92) {\scriptsize $1$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=5.5mm,inner sep=0pt] (b2) at (1.85,0.92) {\scriptsize $2$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=5.5mm,inner sep=0pt] (b3) at (2.70,1.52) {\scriptsize $1$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=5.5mm,inner sep=0pt] (b4) at (2.70,0.32) {\scriptsize $7$};
+  \draw[thick,accent] (b0)--(b1)--(b2)--(b3)--(b4)--(b2);
+  \node[font=\tiny,below=2pt of b0] {$0$};
+  \node[font=\tiny,below=2pt of b1] {$1$};
+  \node[font=\tiny,below=2pt of b2] {$c=2$};
+  \node[font=\tiny,right=2pt of b3] {$3$};
+  \node[font=\tiny,right=2pt of b4] {$4$};
+  \node[font=\scriptsize] at (1.55,-0.84) {(b) Thm.~\ref{thm:p3uc3}};
+\end{scope}
+% (c) P3 x K2
+\begin{scope}[shift={(7.55,0)}]
+  \fill[softblue,rounded corners=7pt] (-0.25,-0.55) rectangle (3.35,2.75);
+  \draw[accent,thick,rounded corners=7pt] (-0.25,-0.55) rectangle (3.35,2.75);
+  \node[accent,font=\bfseries\scriptsize] at (1.55,2.45) {$P_3\cart K_2$ (affine LP)};
+  \node[circle,draw=accent,fill=white,thick,minimum size=5.5mm,inner sep=0pt] (c00) at (0.4,1.45) {\scriptsize $r$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=5.5mm,inner sep=0pt] (c10) at (1.55,1.45) {\scriptsize $0$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=5.5mm,inner sep=0pt] (c20) at (2.7,1.45) {\scriptsize $1$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=5.5mm,inner sep=0pt] (c01) at (0.4,0.22) {\scriptsize $0$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=5.5mm,inner sep=0pt] (c11) at (1.55,0.22) {\scriptsize $0$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=5.5mm,inner sep=0pt] (c21) at (2.7,0.22) {\scriptsize $7$};
+  \draw[thick,accent] (c00)--(c10)--(c20)--(c21)--(c11)--(c01)--(c00);
+  \draw[thick,accent] (c10)--(c11);
+  \node[font=\tiny,above=2pt of c00] {$(0,0)$};
+  \node[font=\tiny,above=2pt of c10] {$(1,0)$};
+  \node[font=\tiny,above=2pt of c20] {$(2,0)$};
+  \node[font=\tiny,below=2pt of c01] {$(0,1)$};
+  \node[font=\tiny,below=2pt of c11] {$(1,1)$};
+  \node[font=\tiny,below=2pt of c21] {$(2,1)$};
+  \node[font=\scriptsize] at (1.55,-0.84) {(c) Thm.~\ref{thm:p3k2-d2p3}(a)};
+\end{scope}
+% (d) Star 4
+\begin{scope}[shift={(11.50,0)}]
+  \fill[softblue,rounded corners=7pt] (-0.25,-0.55) rectangle (2.75,2.75);
+  \draw[accent,thick,rounded corners=7pt] (-0.25,-0.55) rectangle (2.75,2.75);
+  \node[accent,font=\bfseries\scriptsize] at (1.25,2.45) {Star $K_{1,3}$ (budget)};
+  \node[circle,draw=accent,fill=white,thick,minimum size=5.5mm,inner sep=0pt] (s3) at (1.25,0.92) {\scriptsize $0$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=5.5mm,inner sep=0pt] (s0) at (0.50,1.62) {\scriptsize $1$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=5.5mm,inner sep=0pt] (s1) at (2.00,1.62) {\scriptsize $0$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=5.5mm,inner sep=0pt] (s2) at (1.25,0.22) {\scriptsize $2$};
+  \draw[thick,accent] (s0)--(s3)--(s1);
+  \draw[thick,accent] (s2)--(s3);
+  \node[font=\tiny,left=2pt of s0] {$0$};
+  \node[font=\tiny,right=2pt of s1] {$1$};
+  \node[font=\tiny,right=2pt of s2] {$2$};
+  \node[font=\tiny,right=4pt of s3] {$3$};
+  \node[font=\scriptsize] at (1.25,-0.84) {(d) Thm.~\ref{thm:star4}};
+\end{scope}
+\end{tikzpicture}
+\caption{Four small counterexamples illustrating dropped invariants across Classes~1--4. (a)~Reduced stock $C'=(0,2,0,1)$ after subtracting reserve $b=(0,0,0,1)$ fails target $D'=(0,0,1,0)$ under fixed word \textup{HV} yet wins under \textup{VH}. (b)~Mass-$8$ losing board $(0,0,0,1,7)$ on $P_3\cup_{\{2\}}C_3$ refutes naive block-sum $\pi=6$. (c)~Mass-$8$ board $7e_{(2,1)}+e_{(2,0)}$ on $P_3\cart K_2$ passes all $7$ 1D-lifted affine inequalities yet solves $(0,0)$ in $6$ moves. (d)~On $K_{1,3}$ with stock $(1,0,2,0)$, move $2\to 3$ solves port~$3$ with actual departure $k=(0,0)$ while failing the fixed upper-bound network $k=(1,0)$.}
+\label{fig:four-small}
+\end{figure}
+
+\begin{theorem}[Failure of common-reserve cancellation under fixed stage words]\label{thm:k2-reserve}
+Common-reserve cancellation ($C$ covers $D$ iff $C-b$ covers $D-b$ for $0\le b\le\min(C,D)$) does \emph{not} extend to fixed coordinate-stage words. On $K_2\cart K_2$ with vertices $(i,j)\in\{0,1\}^2$ (Figure~\ref{fig:four-small}(a)), let $C=(0,2,0,2)$, $D=(0,0,1,1)$, and $b=(0,0,0,1)$ in row-major order $((0,0),(0,1),(1,0),(1,1))$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] Under \textup{HV}, $(C,D)$ wins: horizontal $(1,1)\to(1,0)$ produces $(0,2,1,0)$, followed by vertical $(0,1)\to(1,1)$ leaving $(0,0,1,1)=D$.
+\item[\textup{(b)}] For the reduced pair $C'=C-b=(0,2,0,1)$ and $D'=D-b=(0,0,1,0)$, $(C',D')$ \emph{loses} under \textup{HV}, yet \emph{wins} under \textup{VH} via $(0,1)\to(1,1)$ followed by $(1,1)\to(1,0)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+In~(b), Stage~1 (\textup{H}) starts from $C'=(0,2,0,1)$. If no horizontal move fires, Stage~2 (\textup{V}) keeps $M(0,0)+M(1,0)$ non-increasing, so vertex $(1,0)$ stays~$0$. The only legal horizontal move is $(0,1)\to(0,0)$, producing $(1,0,0,1)$, where every coordinate is at most~$1$ and no further move is legal; again $(1,0)$ stays~$0$. Both replays are immediate.
+\end{proof}
+\noindent\emph{Surviving theorem.} Under \emph{unrestricted} moves on any finite loopless digraph, common-reserve cancellation holds identically because $C+Ay\ge D\iff (C-b)+Ay\ge D-b$~\cite{bccmw2005,paperY}. Cross-stage caches must retain the word and actual boundary inventory.
+
+\begin{theorem}[Two-stage \textup{HV}$\lor$\textup{VH} fails at Graham mass on $P_3^2$ and $C_4^2$]\label{thm:twostage-p3c4}
+Even when both factors are \textup{2PP}, \textup{odd-2PP}, and \textup{WFL}-tight, two-stage play (\textup{HV} or \textup{VH}) fails at exact Graham mass $\pi(G)\pi(H)=16$ on both $P_3\cart P_3$ and $C_4\cart C_4$ (with root $(0,0)$ and antipode $(2,2)$). On either square, let $C=15e_{(2,2)}+e_{(1,1)}$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] $C$ fails both \textup{HV} and \textup{VH} at target $e_{(0,0)}$.
+\item[\textup{(b)}] $C$ solves $(0,0)$ in $12$ unrestricted legal moves (three stages, \textup{HVH}).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(a), each row $r$ carries the horizontal distance potential $\Phi_r(A)=4A(r,0)+2A(r,1)+A(r,2)$ on $P_3$ (adding $+2A(r,3)$ on $C_4$), which never increases under horizontal moves. From $C$, $\Phi_0=0$, $\Phi_1=2$, and $\Phi_2=15$. Since $\Phi_0=0$, row~$0$ finishes with $M(0,0)=0$; since $\Phi_1=2$, $M(1,0)\le 1$ (and in fact $M(1,0)=0$ because row~$1$ holds only a single pebble); and since $\Phi_2=15$, $M(2,0)\le 3$. Thus $4M(0,0)+2M(1,0)+M(2,0)\le 3<4$, ruling out $(0,0)$ in Stage~2. By symmetry, \textup{VH} also fails. For~(b), execute the $12$-move \textup{HVH} sequence
+\[
+(2,2)\!\to\!(2,1)\times 6,\quad (2,1)\!\to\!(1,1)\times 3,\quad (1,1)\!\to\!(0,1)\times 2,\quad (0,1)\!\to\!(0,0).
+\]
+\end{proof}
+\noindent\emph{Surviving theorem.} Three-stage interleaved protocols (\textup{VHV}/\textup{HVH}) close all grids $P_m\cart P_n$ (Paper~N~\cite{paperN}) and odd tori $C_{2a+1}\cart C_{2b+1}$ (Paper~N2~\cite{paperN2}, together with selected pairs in Paper~N~\cite{paperN}); exact stage-word decidability holds via stage-by-stage demand allocation~\cite{paperD2}.
+
+\begin{theorem}[Unrestricted \textup{HV}/\textup{VH} vs.\ single-row Stage~2 on even tori]\label{thm:eventorus}
+On $C_6\cart C_4$ ($N_H=4$, root $(0,0)$, with test budget parameter $P_G=7$; note $\pi(C_6)=8$), set $\mathcal{C}^{(3,2)}=24e_{(2,2)}+6e_{(3,2)}+24e_{(4,2)}$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] Both unrestricted \textup{HV} and unrestricted \textup{VH} \emph{solve} $(0,0)$ from $\mathcal{C}^{(3,2)}$.
+\item[\textup{(b)}] By contrast, for any integer parameters $P_G,N_H\ge 1$, any restricted single-row Stage-2 protocol whose vertical harvest is capped by $\lfloor (P_G-1)N_H/N_H\rfloor$ fails to reach threshold $P_G$ (and $2P_G$), because $\lfloor(P_G-1)N_H/N_H\rfloor = P_G-1 < P_G < 2P_G$ (missing a threshold bound does not by itself force loss of the target: e.g., $16$ of the $24$ pebbles at $(2,2)$ send $4$ to $(2,0)$, $2$ to $(1,0)$, and $1$ to $(0,0)$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For \textup{HV}, push $2$ pebbles from $(2,2)$ to $(2,0)$ (using $8$ pebbles), $1$ from $(3,2)$ to $(3,0)$ ($4$ pebbles), and $6$ from $(4,2)$ to $(4,0)$ ($24$ pebbles). In Stage~2 (\textup{V}), fire $(2,0)\to(3,0)\to(4,0)$, then $(4,0)\to(5,0)$ three times, and finally $(5,0)\to(0,0)$. For \textup{VH}, push $2$ pebbles from $(2,2)$ to $(0,2)$ via~$1$ ($8$ pebbles) and $2$ from $(4,2)$ to $(0,2)$ via~$5$ ($8$ pebbles), giving $4$ at $(0,2)$; Stage~2 (\textup{H}) sends $4@(0,2)\to 2@(0,1)\to 1@(0,0)$. Part~(b) is exact integer division.
+\end{proof}
+\noindent\emph{Remark (restricted versus unrestricted Stage~2).} Unrestricted \textup{HV} and \textup{VH} both win on $\mathcal{C}^{(3,2)}$; any even-torus Stage-2 obstruction must name the exact restricted Stage-2 protocol and its vertical-harvest cap.
+
+\begin{theorem}[Reserve disposal, pre-chosen packets, and one-way cut gluing]\label{thm:b1-misc}
+\leavevmode
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{Arithmetic shortfall of reserve disposal ($d\ge 2, q=2^d$).} For any parameter budget $(d+1)(q-1)$ (e.g.\ matching $P_{d+1}^2$ scale), discarding a reserved amount $(q-1)+1=q$ reduces the remaining budget to $(d+1)(q-1)-((q-1)+1)=d(q-1)-1 < d(q-1)$, strictly below $d(q-1)$. (In \texttt{Barrier1} and \texttt{verify.py}, only this arithmetic shortfall is asserted; no physical full-stock play is assumed here.)
+\item[\textup{(b)}] \emph{Pre-chosen relay packets on $C_4$.} Label $C_4$ as $0$--$1$--$3$--$2$--$0$ (root~$0$, opposite~$3$). Set $S=7e_3$ and $M=e_1+e_2+e_3$. After $S$ forwards $\lfloor S/2\rfloor=3e_3$ into $M$ (yielding $M+3e_3=(0,1,1,4)$), all six endings $(M,e_i)$ and $(e_i,M)$ ($i\in\{1,2,3\}$) have forward wins (hence also from $S+M=(0,1,1,8)$). Yet every one of the five maximal first-relay packets of $M+3e_3$ fails its matched ending:
+\begin{align*}
+&2e_3\text{ on }(M,e_3),\quad e_1+e_3\text{ on }(e_2,M),\quad e_2+e_3\text{ on }(e_1,M),\\
+&e_1+e_2\text{ on }(e_3,M),\quad e_0\text{ on }(e_1,M).
+\end{align*}
+\item[\textup{(c)}] \emph{One-way nonnegative $1$-cut gluing on $P_3\cart P_3$.} Split $P_3$ at cut-vertex $c=1$ into $B_1=\{0,1\}$ and $B_2=\{1,2\}$. On $C=2e_{(1,0)}+e_{(1,2)}+e_{(2,0)}+e_{(2,1)}+e_{(2,2)}$ (mass~$6$, target $(0,2)$), the $B_1\cart P_3$ sub-board alone fails (distance potential $6<8$) and $(B_2\setminus\{1\})\cart P_3$ has zero legal moves (every entry $\le 1$), yet the full square solves $(0,2)$ in $5$ moves: $(1,0)\to(2,0)\to(2,1)\to(2,2)\to(1,2)\to(0,2)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(a) is exact algebra (proving the numerical shortfall $d(q-1)-1<d(q-1)$). In~(b), from $M+2e_3=(0,1,1,3)$ (mass~$5$), the initial packet is $e_3$ (dominated by~$e_3$), the only legal first moves are $3\to 1$ and $3\to 2$ (yielding $(0,2,1,1)$ and $(0,1,2,1)$, each holding a single pair outside~$0$), and every subsequent move drops the total mass to at most~$3$ (where $\sum_{i=1}^3\lfloor E(i)/2\rfloor\le 1$ holds trivially). Moreover, the distance potential $\Phi(E)=4E(0)+2E(1)+2E(2)+E(3)$ never increases and starts at $\Phi(M+2e_3)=7<8$, forcing $E(0)\le 1$ (so $\lfloor E(0)/2\rfloor=0$, ruling out~$e_0$) at every reachable state. Hence every attainable outgoing packet $\lfloor E/2\rfloor$ is dominated by one of $e_1,e_2,e_3$; adding any of these to $e_3$ yields distance potential $4A(0)+2A(1)+2A(2)+A(3)\le 3<4$ and loses~$0$. For the remaining four packets, adding the first ending stock leaves every coordinate at most~$1$, forwarding only~$0$ into the losing board~$M$. In~(c), distance potential $8A(0,2)+4(A(0,1)+A(1,2))+2(A(0,0)+A(1,1))+A(1,0)$ equals $4\cdot 1+1\cdot 2=6<8$ on $B_1\cart P_3$, while the $5$-move trace wins via the signed catalytic interface transfer $(-2,0,+1)$.
+\end{proof}
+\noindent\emph{Surviving theorems.} Reserve tokens must remain available in the physical play; forward packet sets must be retained in full (not collapsed to a single advance choice); and $1$-cut gluing across $F_c=\{c\}\times V(H)$ becomes exact precisely when signed transfers $z\in\mathbb{Z}^{V(H)}$ are permitted.
+
+\section{Barrier Class 2: Metric dissipation, monotonicity, and cut-vertex credits}\label{sec:b2}
+
+\begin{theorem}[Cut-vertex block-sum failure on $P_3\cup_{\{2\}} C_3$]\label{thm:p3uc3}
+The naive block-sum identity $\pi(G_1\cup_{\{c\}}G_2)=\pi(G_1)+\pi(G_2)-1$ is false. Let $G=P_3\cup_{\{2\}} C_3$ (Figure~\ref{fig:four-small}(b)), with path $0$--$1$--$2$ and triangle $2$--$3$--$4$--$2$. Naive addition predicts $4+3-1=6$, whereas the exact rooted pebbling number at~$0$ is $\pi(G,0)=9$:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] The mass-$8$ board $C=(0,0,0,1,7)$ fails to solve~$0$. (By exact enumeration, all four mass-$8$ losers are $(0,0,0,1,7),(0,0,0,3,5),(0,0,0,5,3),(0,0,0,7,1)$.)
+\item[\textup{(b)}] Every mass-$9$ board solves~$0$; in particular $(0,0,0,1,8)$ solves~$0$ in $7$ moves: $4\to 2\ (\times 2)$, $2\to 1$, $4\to 2\ (\times 2)$, $2\to 1$, $1\to 0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Consider the potential $\Phi(A)=4A(0)+2A(1)+A(2)+\lfloor A(3)/2\rfloor+\lfloor A(4)/2\rfloor$. Direct check of all $10$ directed edges shows $\Phi$ never increases under any legal move: moves inside $C_3\setminus\{2\}$ drop $\lfloor A(u)/2\rfloor$ by~$1$ and raise $\lfloor A(v)/2\rfloor$ by at most~$1$; moves from $\{3,4\}$ to~$2$ trade $-1$ for $+1$; moves from~$2$ to $\{3,4\}$ trade $-2$ for at most $+1$; and moves along $P_3$ preserve or drop $4A(0)+2A(1)+A(2)$. On $(0,0,0,1,7)$, $\Phi=3<4=\Phi(e_0)$, proving unreachability. Conversely, note that $2\lfloor x/2\rfloor\ge x-1$ for every integer~$x\ge 0$, so
+\[
+  2\Phi(C) \ge 8C(0)+4C(1)+2C(2)+(C(3)-1)+(C(4)-1) \ge |C|-2.
+\]
+Hence every mass-$9$ board satisfies $2\Phi(C)\ge 7$, i.e.\ $\Phi(C)\ge 4$ by integrality. Pushing every pair on $\{3,4\}$ to~$2$ leaves $4C(0)+2C(1)+C(2)=\Phi(C)\ge 4$ on $P_3$, and greedy moves along $2\to 1\to 0$ then deliver $\lfloor\Phi(C)/4\rfloor\ge 1$ pebble to~$0$. (All $715$ mass-$9$ boards also win by direct enumeration in \texttt{verify.py}.)
+\end{proof}
+\noindent\emph{Remark.} The tempting universal recurrence $\pi(G_1\cup_{\{c\}}G_2,r)=\pi(G_1,r)+2^d(\pi(G_2,c)-1)$ ($d=\dist_{G_1}(r,c)$) is \emph{false} even on trees: take the star $K_{1,3}$ formed by joining $G_1$ ($r$--$c$--$u$, $\pi(G_1,r)=4$, $d=1$) and $G_2$ ($c$--$v$, $\pi(G_2,c)=2$). The formula predicts $4+2(2-1)=6$, whereas $\pi(K_{1,3},r)=5$ (with $r$ empty, solving~$r$ is equivalent to $C(c)+\lfloor C(u)/2\rfloor+\lfloor C(v)/2\rfloor\ge 2$, which holds on every mass-$5$ board while $(0,0,3,1)$ in order $(r,c,u,v)$ loses). Even in $P_3\cup_{\{2\}}C_3$ itself, $\pi(P_3,0)+2^2(\pi(C_3,2)-1)=4+4(3-1)=12\neq 9$; the value $9=1+2^2(3-1)$ comes from the potential proof above.
+
+\begin{theorem}[Edge-addition \textup{2PP} non-monotonicity via $T\subset L_{13}$]\label{thm:l13-2pp}
+The two-pebbling property is \emph{not} monotone under adding edges on a fixed vertex set. Let $L_{13}$ be the $8$-vertex, $13$-edge graph with edges
+\[
+\{01,02,16,23,25,27,34,36,45,46,47,56,67\},
+\]
+and let $T=\{01,02,16,23,25,27,34\}\subset L_{13}$ be a spanning tree (so $T$ satisfies \textup{2PP}~\cite{chung1989}). On $L_{13}$ at root~$0$ ($\pi(L_{13},0)=8$; verified in companion Paper~S~\cite{paperS} and checked over all $6{,}435$ mass-$8$ weak compositions in \texttt{verify.py}, of which $3{,}003$ are root-empty), the board $S_L=(0,0,0,1,9,1,1,1)$ has mass~$13$ and support~$5$ ($13+5=18>16=2\pi(L_{13},0)$), solves~$e_0$ in $7$ moves, yet \emph{cannot cover} $2e_0$.
+\end{theorem}
+\begin{proof}
+Suppose $S_L$ covers $2e_0$. By the integer move-count balance theorem, there exists a move table $y$ supported on $E(L_{13})$ with $D(v)+2O_y(v)\le S_L(v)+I_y(v)$ for all $v\in\mathrm{Fin}\,8$. Weighting vertex~$v$ by $w(v)=2^{3-\dist(v,0)}$ gives $w=(8,4,4,2,1,2,2,2)$, with $w\cdot S_L=17$ and $w\cdot 2e_0=16$. Hence total weight slack is at most~$1$: every move must be strictly rootward ($4\to\{3,5,6,7\}\to\{1,2\}\to 0$), and final residual stock must be $1$ at vertex~$4$ and $0$ everywhere else. Since $S_L(3)=S_L(5)=S_L(6)=S_L(7)=1$, each inflow $y_{4,v}$ ($v\in\{3,5,6,7\}$) must be odd; with $\sum_v y_{4,v}\le 4$, this forces $y_{4,3}=y_{4,5}=y_{4,6}=y_{4,7}=1$. Each vertex in layer~$2$ therefore emits exactly~$1$ pebble to layer~$1$. Because the unique layer-$1$ neighbor of~$6$ is~$1$ while $\{3,5,7\}$ connect only to~$2$, vertex~$1$ receives exactly~$1$ pebble and cannot reach residual~$0$—a contradiction.
+\end{proof}
+\noindent\emph{Remark.} Using $T\subset L_{13}$ avoids the common error of citing $P_4\to C_4$ as a \textup{2PP} non-monotonicity witness (the even cycle $C_4$ satisfies \textup{2PP}).
+
+\begin{theorem}[Non-tree distance-$d$ delivery Lipschitz jump $2^{d-1}$]\label{thm:lipschitz}
+The tree Lipschitz bound $h_b(C+2^d e_w)\le h_b(C)+1$ ($d=\dist_H(w,b)\ge 2$) fails for every $d\ge 2$ with jump $2^{d-1}$, and the degree-relaxed bound $\le \deg_H(w)$ also fails at $d=3$:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] On $C_4$ ($d=2$, $\deg(2)=2$), $C=(0,1,0,1)$ has $h_0(C)=0$, whereas $C+4e_2=(0,1,4,1)$ covers $2e_0$ in $4$ moves: $(2,1),(1,0),(2,3),(3,0)$ (refuting the $+1$ bound; here $2=\deg(2)$).
+\item[\textup{(b)}] On the $7$-vertex graph with edges $\{01,02,03,14,24,35,46,56\}$ ($d=\dist(6,0)=3$, source degree $\deg(6)=2$; vertices~$0$ and~$4$ have degree~$3$ and the remaining vertices have degree~$2$), $C=(0,1,1,1,1,1,0)$ has $h_0(C)=0$, whereas $C+8e_6$ covers $3e_0$ in $10$ moves (refuting both $+1$ and $\deg(6)=2$, with exact jump~$3$: the distance potential $\sum_v 2^{3-\dist(v,0)}A(v)$ equals $8+3\cdot 4+2\cdot 2=24<32$ on $C+8e_6$, ruling out $4e_0$).
+\item[\textup{(c)}] On the generalized theta graph $\Theta(d^{2^{d-1}})$ with $C=\mathbf{1}_{V\setminus\{b,w\}}$, $h_b(C)=0$ while $h_b(C+2^d e_w)=2^{d-1}$ (here $\deg(w)=2^{d-1}$; since $2^d=2\cdot 2^{d-1}$ feeds $2^{d-1}$ singleton-filled paths of length~$d$, and conversely each token arriving at~$b$ consumes at least two initial source tokens by its first ancestral move, $h_b(C+2^d e_w)\le 2^{d-1}$).
+\end{enumerate}
+\end{theorem}
+\noindent\emph{Surviving theorem.} On every rooted \emph{tree}, $h_b(C+2^d e_w)\le h_b(C)+1$ holds exactly. On non-trees, distance-graded barriers require structural capacity proofs rather than single-pile Lipschitz bounds.
+
+\begin{theorem}[Balanced two-team gate delivery fails unboundedly on $Q_k\cart Q_k$]\label{thm:qk-gate}
+For every $k\ge 2$, consider $Q_k\cart Q_k\cong Q_{2k}$ at full Class-$0$ mass $2^{2k}$ targeting $0^{2k}$, with stock
+\[
+C^{(2k)}=(2^{2k}-k)e_{1^{2k}}+\sum_{j=1}^k e_{(e_j,e_j)}.
+\]
+If $C^{(2k)}$ is partitioned into two teams $C_1+C_2$ both reaching the \emph{same} gate $g\in N(0^{2k})$ (distinct gates fail even at $k=2$: each team can take $7e_{1^4}$ plus a distinct diagonal singleton and reach its own adjacent gate), whichever team omits the unique singleton in the $g$-hemisphere requires at least $2^{2k-1}$ pebbles at $1^{2k}$. Indeed, let bit~$i$ identify~$g$, and for any $x\in\{0,1\}^{2k}$ let $j$ count the $1$s of~$x$ outside bit~$i$. Assign weight $2^{-j}$ when $x_i=1$ or ($x_i=0$ and $j\ge 3$); when $x_i=0$ and $j=2$ assign weight $1/4$ to each pebble \emph{above the first} (so a singleton contributes~$0$); and when $x_i=0$ and $j\le 1$ assign weight $2^{-j-1}$. Every legal move preserves or lowers total weight (ordinary sites pay twice their weight, enough for every neighbor; at $x_i=0,j=2$, firing drops at least~$1/4$ while any neighbor has weight at most~$1/4$), the excluded team starts with weight $c_1/2^{2k-1}$ (since every remaining singleton lies at $x_i=0,j=2$ and contributes~$0$), and reaching~$g$ requires weight at least~$1$, forcing $c_1\ge 2^{2k-1}$. Writing $c_1+c_2=2^{2k}-k$ with $c_1\ge 2^{2k-1}$, we obtain exact imbalance $c_1-c_2\ge k\to\infty$ (attained by sending $2^{2k-1}$ source pebbles along a geodesic for the excluded team, and using $2^{2k-2}$ of the remainder plus the hemisphere singleton for the other). At $k=2$ ($C_4^2$, mass~$16$), $\delta_{\min}\ge 2$. (\texttt{Barrier2} formalizes the arithmetic deduction from $c_1\ge 2^{2k-1}$; \texttt{verify.py} checks this arithmetic for $k=2\dots 9$.)
+\end{theorem}
+\noindent\emph{Surviving theorem.} No constant imbalance bound $\delta\le B$ holds universally across Class-$0$ products; balanced partitions must allow unbalanced source splits or relax single-team hemisphere independence.
+
+\begin{theorem}[Unhedged odd-cycle thresholds and minimal small rescues]\label{thm:cycles-rescues}
+\leavevmode
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{Odd cycles $C_7, C_9$~\cite{psv1995}.} Unhedged diameter-$d$ expectations ($2^d=8$ for $C_7$, $16$ for $C_9$) fail: on $C_7$, $(0,0,0,5,5,0,0)$ (mass~$10$) fails to solve~$0$ (proved search-free by integer balance in Lean), while $(0,0,0,6,5,0,0)$ (mass~$11$) solves~$0$ in $9$ moves; on $C_9$, $(0,0,0,0,10,10,0,0,0)$ (mass~$20$) loses while $(0,0,0,0,11,10,0,0,0)$ (mass~$21$) wins in $20$ moves.
+\item[\textup{(b)}] \emph{Helper-superadditivity witness ($C_5$).} For $S\subseteq\{3,4\}$, define the source-saving $s(S)=4-\min\{a\ge 0: ae_2+\mathbf{1}_S\text{ solves }0\}$. On $C_5$ (root~$0$, source~$2$, helpers $\{3,4\}$), $(0,0,2,1,1)$ solves~$0$ in $3$ moves, while $(0,0,2,1,0)$, $(0,0,2,0,1)$, $(0,0,3,1,0)$, $(0,0,3,0,1)$, and $(0,0,3,0,0)$ all lose (from $3e_2+e_4$, either first move leaves only singleton sites; losing $3e_2$ follows by deletion; and $4e_2$ wins), giving $s(\emptyset)=s(\{3\})=s(\{4\})=0$ and $s(\{3,4\})\ge 2$, hence $s(\emptyset)+s(\{3,4\})\ge 2>0=s(\{3\})+s(\{4\})$ (in fact $s(\{3,4\})=2$ since $e_2+e_3+e_4$ has no legal move).
+\item[\textup{(c)}] \emph{Spanning-tree delivery collapses ($C_4$ and $T_{4,1}$).} On $C_4$ (root~$0$), $(0,1,4,1)$ covers $2e_0$ in $4$ moves while every spanning tree delivers at most~$1$. On the $5$-vertex pan $T_{4,1}=\{01,12,13,24,34\}$ (root~$0$), $(0,0,1,1,4)$ solves~$0$ in $5$ moves while $(0,0,1,1,3)$ loses (distance potential $7<8$); moreover, every spanning tree of $T_{4,1}$ deletes one cycle edge and therefore retains a unique path from~$4$ to~$1$, so from $(0,0,1,1,4)$ at most~$1$ pebble reaches~$1$ along that length-$2$ branch while the other helper cannot reach~$1$ alone.
+\end{enumerate}
+\end{theorem}
+
+\section{Barrier Class 3: Weight functions, tree-LPs, and linear/affine relaxations}\label{sec:b3}
+
+\begin{theorem}[Direct gate dominance, primal inseparability, and exact $N_{\mathrm{FP}}(k)$]\label{thm:gate-nfp}
+Let $r$ have $k$ gates $g_1,\dots,g_k\in N(r)$ with an arbitrary induced subgraph $G[N(r)]$, and consider initial stocks $C$ supported on $N(r)$ with $y_i=C(g_i)$ and $C(r)=0$ (or equivalently restrict moves to $N[r]$).
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{Exact delivery.} The potential $I(C)=C(r)+\sum_{v\notin\{r\}}\lfloor C(v)/2\rfloor$ is invariant under direct moves $g_i\to r$ and non-increasing under every legal move not entering~$r$ (since $\lfloor(x+1)/2\rfloor-\lfloor x/2\rfloor\in\{0,1\}$), so for stocks supported on $N(r)$, $\deliv_r(y)=\sum_{i=1}^k\lfloor y_i/2\rfloor$ (even with arbitrary excursions outside $N[r]$ and root firings).
+\item[\textup{(b)}] \emph{Primal linear inseparability.} Let $Y_2=\{y\in\mathbb{Z}_{\ge 0}^k:\deliv_r(y)\ge 2\}$. Its convex hull is $\conv(Y_2)=\{y\ge 0:\sum_{i=1}^k y_i\ge 4\}$ (every $y\ge 0$ with $\sum y_i=4$ is a convex combination of $\{4e_i\}$ and $\{2e_i+2e_j\}\subseteq Y_2$, and $\conv(Y_2)$ is upward-closed under adding $\mathbb{R}_{\ge 0}^k$). The deadlocks $(2,1,1)$, $(3,1,0)$, $(3,1,1)$ ($k\ge 3$) and $(1,1,1,1)$ ($k\ge 4$) satisfy $\deliv_r(y)\le 1$ yet lie in $\conv(Y_2)$ via:
+\begin{align*}
+(2,1,1) &= \tfrac{1}{2}(2,2,0)+\tfrac{1}{2}(2,0,2), &
+(3,1,0) &= \tfrac{1}{2}(4,0,0)+\tfrac{1}{2}(2,2,0),\\
+(3,1,1) &= \tfrac{1}{2}(4,0,2)+\tfrac{1}{2}(2,2,0), &
+(1,1,1,1) &= \tfrac{1}{2}(2,2,0,0)+\tfrac{1}{2}(0,0,2,2).
+\end{align*}
+Thus \emph{no} linear inequality in $y$-space alone separates these deadlocks from $Y_2$.
+\item[\textup{(c)}] \emph{Exact false-positive count.} The number of integer vectors $y\in\mathbb{Z}_{\ge 0}^k$ with continuous potential $\sum y_i/2\ge 2$ yet $\deliv_r(y)\le 1$ is
+\[
+N_{\mathrm{FP}}(k)=\sum_{s=4}^k\binom{k}{s}+k\bigl(2^k-k-1\bigr).
+\]
+For $k=1,2,3,4,5$, this yields $0,2,12,45,136$ (matching exhaustive enumeration).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+In~(c), $\deliv_r(y)=0$ requires $y\in\{0,1\}^k$ with at least~$4$ ones, counted by $\sum_{s=4}^k\binom{k}{s}$. For $\deliv_r(y)=1$, one coordinate $i$ satisfies $y_i\in\{2,3\}$ and the remaining $k-1$ coordinates lie in $\{0,1\}$ with sum at least $4-y_i$: if $y_i=2$ there are $2^{k-1}-1-(k-1)=2^{k-1}-k$ choices; if $y_i=3$ there are $2^{k-1}-1$ choices (including $s=1$ singleton, $k-1$ vectors). Summing gives $k(2^k-k-1)$.
+\end{proof}
+\noindent\emph{Surviving theorem.} Lifting to extended integer delivery variables $2z_i\le y_i$, $\sum_{i=1}^k z_i\ge 2$, $z_i\in\mathbb{Z}_{\ge 0}$ enforces $z_i\le\lfloor y_i/2\rfloor$ and separates all direct-gate deadlocks. (Multi-hop pooling requires upstream floor rounding; see Paper~Q~\cite{paperQ} and Paper~I~\cite{paperI}.)
+
+\begin{theorem}[2D affine-combining LP and naive tensor transfer failures]\label{thm:p3k2-d2p3}
+\leavevmode
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{2D affine-combining LP fails on $P_3\cart K_2$ (Figure~\ref{fig:four-small}(c)).} Order the five non-root coordinates of $P_3\cart K_2$ as $((0,1),(1,0),(1,1),(2,0),(2,1))$, and consider the following seven-row subfamily (of the $25$ primitive tree rows of $P_3\cart K_2$; notably omitting the path row $4x_{(1,0)}+2x_{(2,0)}+x_{(2,1)}\le 7$ from $(0,0)$--$(1,0)$--$(2,0)$--$(2,1)$, which directly refutes $x=(0,0,0,1,7)$ since $2+7=9>7$):
+\[
+\begin{array}{@{}l@{\;}r@{\;}r@{\;}r@{\;}r@{\;}r@{\;\le\;}r@{\qquad}l@{\;}r@{\;}r@{\;}r@{\;}r@{\;}r@{\;\le\;}r@{}}
+\text{\scriptsize(1)} & (1,&0,&0,&0,&0) & 1, & \text{\scriptsize(5)} & (0,&4,&2,&2,&1) & 9,\\
+\text{\scriptsize(2)} & (0,&1,&0,&0,&0) & 1, & \text{\scriptsize(6)} & (2,&0,&1,&0,&0) & 3,\\
+\text{\scriptsize(3)} & (0,&2,&0,&1,&0) & 3, & \text{\scriptsize(7)} & (4,&0,&2,&0,&1) & 7,\\
+\text{\scriptsize(4)} & (0,&2,&1,&0,&0) & 3.
+\end{array}
+\]
+No nonnegative combination of these seven inequalities closes $P_3\cart K_2$ ($\pi=8$): the exact LP optimum is~$8$ (giving bound $9>8$), certified by primal $x=(0,0,0,1,7)$ (which satisfies all seven rows, with equality on the fifth and seventh) and dual weights $\tfrac12$ on the fifth row and $\tfrac12$ on the seventh row, summing to $(2,2,2,1,1)\ge \mathbf{1}_5$ with value $\tfrac12(9+7)=8$. Yet the mass-$8$ board $C=7e_{(2,1)}+e_{(2,0)}$ solves $(0,0)$ in $6$ legal moves: $(2,1)\to(1,1)\ (\times 2)$, $(1,1)\to(1,0)$, $(2,1)\to(2,0)$, $(2,0)\to(1,0)$, $(1,0)\to(0,0)$. (\texttt{Barrier3} proves the $6$-move win and mass~$8$; \texttt{verify.py} verifies exact rational primal/dual feasibility and optimality for all seven rows.)
+\item[\textup{(b)}] \emph{Naive 2D multiplicative tensor transfer fails on $D_2\cart P_3$ (Figure~\ref{fig:d2p3}).} For a rooted graph $(G,a)$ with nonnegative weight $w_G$ satisfying $w_G(a)=0$, write $M_w(1)=\max\{\sum_{x\in V(G)} w_G(x)C(x) : C\text{ loses }a\text{ on }G\}$. Against the endpoint-rooted path $P_d$ ($y=0,\dots,d-1$, weight $\psi_{P_d}(y)=2^{d-1-y}$, root weight $R_H=2^{d-1}$, total $\sum\psi_{P_d}=2^d-1$), the proposed naive multiplicative transfer inequality asserts that every $(a,0)$-losing board $C$ on $G\cart P_d$ satisfies
+\[
+  \sum_{x\in V(G)}\sum_{y=0}^{d-1} w_G(x)\psi_{P_d}(y)\,C(x,y)\;\le\;(M_w(1)+1)R_H-1.
+\]
+Here $D_2$ is the $5$-vertex rooted diamond $\{0,g,u_1,u_2,z\}$ (with edges $\{0g,gu_1,gu_2,u_1z,u_2z\}$), so $D_2\cart P_3$ has $15$ vertices. Extend $w_{D_2}=(0,2,1,1,1)$ (zero at root~$0$), for which $M_w(1)=7$ (attained over all $54$ losing boards of $D_2$ at $7e_z$). On the $12$-pebble board $C=\mathbf{1}_{(V(D_2)\setminus\{0\})\times V(P_3)}$ placing $0$ on the entire $0$-fibre and $1$ on the remaining $12$ sites, there are no legal moves and $(0,0)$ is empty, so $C$ loses $(0,0)$; yet with $\psi_{P_3}=(4,2,1)$ its reach-weight score is $W=(2+1+1+1)(4+2+1)=35>31=(7+1)\cdot 4-1$.
+\end{enumerate}
+\end{theorem}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+  \fill[softblue,rounded corners=8pt] (-1.95,-0.55) rectangle (11.15,3.25);
+  \draw[accent,thick,rounded corners=8pt] (-1.95,-0.55) rectangle (11.15,3.25);
+  \node[accent,font=\bfseries\scriptsize] at (4.6,2.92) {15-vertex $D_2\cart P_3$, zero $0$-fibre (mass $12$, losing): $W = 5\cdot 7 = 35 > 31 = (7\!+\!1)\cdot 4 - 1$};
+  % Three vertical copies of 5-vertex D_2 (0, g, u1, u2, z) for P_3 levels y=0,1,2
+  \foreach \x/\idx/\ylbl/\plbl in {0.9/0/{$y=0$}/{$\psi=4$}, 4.8/1/{$y=1$}/{$\psi=2$}, 8.7/2/{$y=2$}/{$\psi=1$}} {
+    \node[circle,draw=ink,fill=white,thick,minimum size=4.6mm,inner sep=0pt] (r\idx) at (\x,2.30) {\scriptsize $0$};
+    \node[circle,draw=accent,fill=white,thick,minimum size=4.6mm,inner sep=0pt] (g\idx) at (\x,1.66) {\scriptsize $1$};
+    \node[circle,draw=warm,fill=softwarm,thick,minimum size=4.6mm,inner sep=0pt] (u1\idx) at (\x-0.68,1.02) {\scriptsize $1$};
+    \node[circle,draw=warm,fill=softwarm,thick,minimum size=4.6mm,inner sep=0pt] (u2\idx) at (\x+0.68,1.02) {\scriptsize $1$};
+    \node[circle,draw=warm,fill=softwarm,thick,minimum size=4.6mm,inner sep=0pt] (z\idx) at (\x,0.38) {\scriptsize $1$};
+    \draw[thick,accent] (r\idx)--(g\idx)--(u1\idx)--(z\idx)--(u2\idx)--(g\idx);
+    \node[font=\scriptsize] at (\x,-0.16) {\ylbl,\;\plbl};
+  }
+  \node[font=\tiny,left=4pt of r0] {$0,\;w\!=\!0$};
+  \node[font=\tiny,left=4pt of g0] {$g,\;w\!=\!2$};
+  \node[font=\tiny,left=3pt of u10] {$u_1,\;w\!=\!1$};
+  \node[font=\tiny,right=2pt of u20] {$u_2$};
+  \node[font=\tiny,left=4pt of z0] {$z,\;w\!=\!1$};
+  \node[font=\tiny,right=3pt of r2] {$0$};
+  \node[font=\tiny,right=3pt of g2] {$g$};
+  \node[font=\tiny,right=3pt of u22] {$u_2,\,w\!=\!1$};
+  \node[font=\tiny,right=3pt of z2] {$z$};
+  % All 5 exact matching horizontal P_3 edges per interface
+  \foreach \a/\b in {0/1, 1/2} {
+    \draw[thick,warm,dashed] (r\a) -- (r\b);
+    \draw[thick,warm,dashed] (g\a) -- (g\b);
+    \draw[thick,warm,dashed] (u1\a) to[bend left=22] (u1\b);
+    \draw[thick,warm,dashed] (u2\a) to[bend right=22] (u2\b);
+    \draw[thick,warm,dashed] (z\a) -- (z\b);
+  }
+\end{tikzpicture}
+\caption{The $12$-pebble losing counterexample to naive 2D multiplicative tensor transfer on the $15$-vertex product $D_2\cart P_3$ (Theorem~\ref{thm:p3k2-d2p3}(b)). The entire $0$-fibre holds $0$ pebbles (with root $(0,0)$ in the top-left copy), while the other $12$ sites hold $1$ pebble each (zero pairs, hence no legal moves). All five matching horizontal $P_3$ edges are drawn between consecutive $D_2$-fibres.}
+\label{fig:d2p3}
+\end{figure}
+\noindent\emph{Surviving theorem.} Valid 2D LP closures must employ genuinely non-decomposable 2D inequalities on $G\cart H$, or exact reach-aware affine lifting preserving the reach-set indicator term.
+
+\begin{theorem}[Tree-LP and diamond-DAG non-submultiplicativity]\label{thm:treelp}
+For a rooted graph $(G,r)$, define each \emph{primitive tree row} by choosing one child of~$r$, enumerating successive nonempty disjoint layers in which every vertex has a neighbor in the preceding layer, and assigning each vertex at depth~$j$ weight proportional to~$2^{-j}$ (normalized to coprime integers). Any admissible weighted tree separates into branches at~$r$ whose depth-rescaled weights $2^{\mathrm{depth}(v)}w(v)$ are nonincreasing along root paths, so decomposing by positive level sets expresses it as a nonnegative combination of primitive tree rows. Let $\mathrm{LP}_{\mathrm{tree}}(G,r)=\max\{\sum_{v\neq r}x_v : x\ge 0,\; a^\top x\le \sum_v a_v\text{ for all primitive rows }a\}$. Similarly, let the rooted diamond $D_2$ have root~$0$, gate~$g$, two branch vertices~$u,v$, and merge vertex~$z$ (edges $\{0g,gu,gv,uz,vz\}$), and write $\mathcal{L}(D_2)$ for its $54$ losing non-root boards. Hurlbert's tree-strategy \textup{LP}~\cite{hurlbert2013} is not closed under Cartesian products, even when augmented with all embedded $D_2/D_3$ diamond-\textup{DAG} inequalities:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] Both $K_2$ ($1$ primitive row, $\mathrm{LP}_{\mathrm{tree}}=1$ with dual $1\cdot(1)$, $\pi=2$) and $C_4$ ($6$ primitive rows, $\mathrm{LP}_{\mathrm{tree}}=3$ attained at $(1,1,1)$ with dual $\tfrac12(0,1,2)+\tfrac12(2,1,0)$, $\pi=4$) are tree-\textup{LP} tight. Yet $Q_3\cong C_4\cart K_2$ ($\pi=8$, $294$ primitive rows) satisfies $\mathrm{LP}_{\mathrm{tree}}(Q_3,0)=8$ (bound $9>8$), certified over $\mathbb{Q}$ in \texttt{verify.py} by the mass-$8$ primal board $x=(0,0,1,0,1,1,5)$ (i.e.\ $5e_7+e_3+e_5+e_6$, indexed $1,\dots,7$) and the five-row dual
+\begin{align*}
+&\tfrac{17}{80}(4,0,2,0,0,0,1)+\tfrac{23}{80}(4,0,0,0,2,0,1)+\tfrac{3}{40}(0,0,1,8,4,4,2)\\
+&\quad +\tfrac{1}{10}(0,0,0,4,0,2,1)+\tfrac{1}{8}(0,8,4,0,1,4,2)
+\end{align*}
+covering $\mathbf{1}_7$ with objective~$8$. Yet $x$ solves~$0$ in $5$ moves: $(7,3),(3,1),(7,5),(5,1),(1,0)$.
+\item[\textup{(b)}] $C_5$ ($8$ primitive rows, $\mathrm{LP}_{\mathrm{tree}}=14/3$ at $(0,7/3,7/3,0)$ with dual $\tfrac13(0,1,2,4)+\tfrac13(4,2,1,0)$, $\pi=5$) and $K_2$ are tree-\textup{LP} tight. On $C_5\cart K_2$ ($\pi=10$, layer-major labels $x+5y$ excluding root~$0$, $1{,}526$ primitive rows), $\mathrm{LP}_{\mathrm{tree}}=32/3$ (bound $11>10$), certified over $\mathbb{Q}$ by the fractional primal $x^*=(0,1,1,0,0,1,\tfrac{11}{3},\tfrac{11}{3},\tfrac{1}{3})$ and the four-row dual
+\begin{align*}
+&\tfrac{1}{6}(0,2,4,8,0,0,1,2,0)+\tfrac{1}{24}(8,4,2,0,0,0,2,1,0)\\
+&\quad +\tfrac{1}{4}(0,0,1,0,8,4,2,2,4)+\tfrac{1}{8}(8,4,0,0,0,0,2,1,0)
+\end{align*}
+covering $\mathbf{1}_9$ with objective~$32/3$; the integer mass-$10$ board $x_{\mathbb{Z}}=(0,1,1,0,0,1,3,3,1)$ (i.e.\ $3e_{(2,1)}+3e_{(3,1)}+e_{(1,1)}+e_{(2,0)}+e_{(3,0)}+e_{(4,1)}$) also satisfies all $1{,}526$ rows. Because every neighbor of~$0$ has degree~$3$, there is no three-branch $D_3$ embedding, and the only two rooted $D_2$ embeddings $(g,u,v,z)$ are $(1,2,6,7)$ and $(4,9,3,8)$. All four restrictions lie in the downward convex hull of $\mathcal{L}(D_2)$:
+\begin{align*}
+(0,1,1,3) &\le \tfrac14(0,3,1,1)+\tfrac14(0,1,3,1)+\tfrac{5}{14}(0,0,0,7) & (\text{weight }\tfrac67\le 1),\\
+(0,1,1,\tfrac{11}{3}) &\le \tfrac14(0,3,1,1)+\tfrac14(0,1,3,1)+\tfrac{19}{42}(0,0,0,7) & (\text{weight }\tfrac{20}{21}\le 1),\\
+(0,\tfrac13,1,\tfrac{11}{3}) &\le \tfrac13(0,1,3,1)+\tfrac{10}{21}(0,0,0,7) & (\text{weight }\tfrac{17}{21}\le 1),
+\end{align*}
+where $(0,1,1,3)$ covers both embeddings of $x_{\mathbb{Z}}$, $(0,1,1,\tfrac{11}{3})$ covers $(1,2,6,7)$ of $x^*$, and $(0,\tfrac13,1,\tfrac{11}{3})$ covers $(4,9,3,8)$ of $x^*$. Hence both $x_{\mathbb{Z}}$ and $x^*$ satisfy every valid inequality supported on the embedded rooted $D_2$ (and vacuously $D_3$) copies, while $x_{\mathbb{Z}}$ solves $(0,0)$ in $5$ moves: $(2,1)\to(1,1)\to(0,1)$, $(3,1)\to(4,1)\to(0,1)$, $(0,1)\to(0,0)$. (\texttt{Barrier3} verifies the winning traces for $Q_3$ and $C_5\cart K_2$; \texttt{verify.py} enumerates all primitive rows and all $54$ boards of $\mathcal{L}(D_2)$ and verifies every primal and dual certificate over $\mathbb{Q}$.)
+\item[\textup{(c)}] Define the ceiling-rounded threshold $\rho_1(G,r)=1+\max\{\sum_{v\in V}\lceil C(v)/2\rceil : C\text{ loses }r\}$. On endpoint-rooted $P_4$, a losing board satisfies $C(0)=0$ and $4C(1)+2C(2)+C(3)\le 7$, whence $\sum_{v=1}^3\lceil C(v)/2\rceil \le 2C(1)+C(2)+\lceil C(3)/2\rceil \le 4$ (attained at $7e_3$), so $\rho_1(P_4,0)=5$. On $P_4\cart P_4$, the distance potential $\sum 2^{6-(i+j)}C(i,j)$ evaluates to $63<64$ on $63e_{(3,3)}$, certifying loss of $(0,0)$ and hence $\rho_1(P_4^2,(0,0))\ge 1+\lceil 63/2\rceil = 33 > 25 = 5^2 = \rho_1(P_4,0)^2$. (\texttt{Barrier3} proves the $63e_{(3,3)}$ loss; the $P_4$ bound and $1+\lceil 63/2\rceil=33>25=5^2$ follow directly.)
+\item[\textup{(d)}] For any integers $d,s\ge 0$, $s<2^{\lfloor d/2\rfloor}$ implies $2s<2^{\lfloor d/2\rfloor+1}$ (\texttt{hypercube\_wfl\_split\_ratio}). Any odd-split application on $Q_d$ requires a separate structural argument linking tree counts to antipodal-pair splits and is not formalized by this arithmetic lemma alone.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[One-surplus \textup{WFL} layer barrier]\label{thm:wfl-layer}
+Let $G$ be a finite simple graph, $r\in V$, $\dist(r,z)=k$, $2\le a\le k$, $C(r)=0$, all neighbors in $N(r)$ initially unoccupied, and place $s-1$ singleton helpers at distinct sites away from~$z$ at distance $\ge a$ from~$r$ together with $p=2^k-(s-1)>1$ pebbles at~$z$. If $s-1>2^{k-a+1}-2$, then \emph{every} ordinary \textup{WFL} tree row and every nonnegative linear combination of ordinary tree rows holds on~$C$.
+\end{theorem}
+\begin{proof}
+In an ordinary tree row, the only positive contribution to the excess sum can come from~$z$, so discarding off-path nonpositive terms preserves any violation and reduces the test to a simple $r$--$z$ path. Along such a path of length~$\ell$, every empty vertex at index~$i$ contributes at least $2^{\ell-i}$ times the source weight to the deficit, so violation occurs iff the integer source count is at least $2$ plus the sum of those empty-site costs (equivalently, iff that path wins using only its own pebbles by greedy firing). A length-$\ell$ path with $\ell\ge k+1$ needs source pile $p\ge 2^{\ell-1}+2\ge 2^k+2>p$, impossible. On a length-$k$ path, the maximum dyadic helper discount from vertices at distance $\ge a$ is $\sum_{i=a}^{k-1}2^{k-i}=2^{k-a+1}-2<s-1=2^k-p$, so no length-$k$ path wins either. Nonnegative mixtures preserve all satisfied inequalities.
+\end{proof}
+\noindent\emph{Surviving theorem.} Notice the stark contrast: \textup{WFL} rows remain sound and provide upper bounds on rooted pebbling prices, and companion Paper~J~\cite{paperJ} quantifies the analogous exponential \texttt{WeakCert}/\texttt{GateCert} gaps on $Q_d$ and odd graphs $K(2k+1,k)$.
+
+\section{Barrier Class 4: Submodularity, deficiency, and convex separation}\label{sec:b4}
+
+\begin{theorem}[Single-edge labelled-delivery submodularity failure]\label{thm:submod}
+On a single edge $s$--$r$ with empty root~$r$ and two labelled initial tokens $a,b$ at~$s$, the maximum root delivery $f(S)=\lfloor|S|/2\rfloor$ from subset $S\subseteq\{a,b\}$ satisfies $f(\emptyset)=f(\{a\})=f(\{b\})=0$ and $f(\{a,b\})=1$. Hence $f(\{a\}\cup\{b\})+f(\{a\}\cap\{b\})=1>0=f(\{a\})+f(\{b\})$, refuting direct polymatroid-rank import for pebbling delivery.
+\end{theorem}
+\noindent\emph{Surviving theorem.} Exact integer demand packing and Hall-inequality characterizations~\cite{paperY} replace naive submodular rank imports; genuine polymatroid structure appears only in separately proved matching subproblems.
+
+\begin{theorem}[Incompleteness of scalar integer-deficiency certificates on ${[0,1]}^4$]\label{thm:bool4}
+Consider the Boolean rectangle $[0,1]^4$ at exact mass $M=2$ and the six pair-demands $e_i+e_j$ ($0\le i<j\le 3$). Every mass-$2$ stock in $[0,1]^4$ dominates one of these six demands. Yet for \emph{every} choice of nonnegative weights $w_{ij}\ge 0$, offsets $z_v\ge 0$, and scale $K\ge 0$ satisfying $\sum_{j\neq v}w_{\{v,j\}}\le K+z_v$ (indexing unordered pairs $\{v,j\}$ with $0\le v,j\le 3$) at each coordinate $v\in\{0,1,2,3\}$, summing over all four coordinates yields
+\[
+2\sum_{i<j} w_{ij}\le 4K+\sum_{v=0}^3 z_v \implies B:=\sum_{i<j}w_{ij}-\sum_{v=0}^3 z_v\le 2K,
+\]
+ruling out the strict mass-$2$ certificate inequality $B>2K$.
+\end{theorem}
+\noindent\emph{Surviving theorem.} Exact completeness is restored by partitioning the rectangle into disjoint sub-boxes (trading certificate count for completeness) or compiling cofactor spectra.
+
+\begin{theorem}[Pointwise fixed-budget multiconverter failure on $K_{1,3}$]\label{thm:star4}
+On the oriented leaf-to-center $4$-vertex star $K_{1,3}$ (edges $0\to 3$, $1\to 3$, $2\to 3$; target port~$3$) with stock $C=(1,0,2,0)$ (Figure~\ref{fig:four-small}(d)), the legal move $2\to 3$ delivers $e_3$ with actual departure counts $k=(0,0)$ from special sites $\{0,1\}$. In the fixed multiconverter network at upper bound $k=(1,0)$ (requiring exact departure~$k_i$ from each special site~$i$), balance at leaf~$0$ requires $1+\mathrm{in}(0)\ge 2$, forcing $\mathrm{in}(0)\ge 1$, which is impossible without an incoming arc.
+\end{theorem}
+\noindent\emph{Surviving theorem.} Existence over the \emph{full} budget box of departure vectors remains equivalent to the bounded physical language; a single chosen upper bound need not cover smaller plays.
+
+\begin{theorem}[Joint-demand and polymatroid-exchange failures on $P_3$]\label{thm:p3-joint}
+On $P_3$ ($0$--$1$--$2$):
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] $C=(0,3,0)$ solves both~$0$ and~$2$ individually, yet cannot cover $e_0+e_2$ (potential $2A(0)+A(1)+2A(2)$ equals $3<4$).
+\item[\textup{(b)}] $X_1=(2,1,0)$ covers $e_0+e_1$ and $e_2$ (via $0\to 1\to 2$), yet cannot cover $e_0+e_2$ (its entire reachable set is $\{(2,1,0),(0,2,0),(1,0,0),(0,0,1)\}$). Moreover, neither $e_2+e_0$ nor $e_2+e_1$ is covered by~$X_1$, and for a fixed target~$0$ a single winning core cannot be dominated by both $(2,1,0)$ and $(0,1,2)$ simultaneously (each wins at~$0$, while their componentwise meet~$e_1$ fails~$0$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Convex inseparability on $C_4\cart K_3$]\label{thm:c4k3}
+In linear configuration space on $C_4\cart K_3$ at mass~$12$ (root $(0,0)$), two-stage \textup{HV} and \textup{VH} avoiders are \emph{not} linearly separable. Define $V_1=3e_{(1,1)}+e_{(2,1)}+7e_{(2,2)}+e_{(3,1)}$, let $V_2,V_3,V_4$ be its row-reversal ($1\leftrightarrow 3$) and column-swap ($1\leftrightarrow 2$) images, let $H_1=7e_{(2,1)}+e_{(2,2)}+e_{(1,1)}+e_{(1,2)}+e_{(3,1)}+e_{(3,2)}$, and let $H_2$ be the column-swap image of $H_1$. Then:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] Each $V_i$ fails \textup{VH} yet wins \textup{HV}; each $H_j$ fails \textup{HV} yet wins \textup{VH}.
+\item[\textup{(b)}] All six boards have mass~$12$ and satisfy $V_1+V_2+V_3+V_4=2(H_1+H_2)$ pointwise, so $\frac{1}{4}\sum_{i=1}^4 V_i = \frac{1}{2}(H_1+H_2)\in\conv(\mathcal{A}_{\mathrm{VH}})\cap\conv(\mathcal{A}_{\mathrm{HV}})$.
+\end{enumerate}
+\end{theorem}
+\noindent\emph{Surviving theorem.} Lifting configurations to pair-count features $\Phi(C)=(C,\lfloor C/2\rfloor)$ restores linear separation with $+1$ margin at exact Graham mass $np$ across $(\text{odd-2PP})\cart(\text{universal-root})$ products (where $(G,a)$ has price~$p$ and $H$ has $n$ vertices with universal root~$b$): put $S=|C_b|+\sum_{j\neq b}\sum_v\lfloor C(v,j)/2\rfloor$. Failure of \textup{HV} gives $S\le p-1$, whereas failure of \textup{VH} gives $\sum_v\lceil C(v,j)/2\rceil\le p$ for each $j\neq b$, hence $S\ge np-(n-1)p=p$.
+
+\begin{theorem}[Hall-deficit obstruction on $Q_4\cart K_3$]\label{thm:q4k3}
+In $Q_4\cart K_3$ ($48$ vertices, root $(15,0)$), let $A=\{0,1,2,3,4,5,6,8,9,10\}$ and $D=A\times V(K_3)$, so $|D|=30$ and $|N[D]|=45$ (the exterior guards are $\{7,11,12,13,14\}\times V(K_3)$). Place $3$ pebbles at $s=(0,0)$ and $1$ at each of its six neighbors (mass $9<45$, pair count $\sum\lfloor C(v)/2\rfloor=1$). Because the pair count never increases and strictly drops by~$1$ upon hitting any empty guard, the stock is trapped. The unique guard at distance~$2$ from~$s$ is $(12,0)$, producing Hall deficit~$1$ in the local matching graph to exterior guards alone. (In \texttt{Barrier4}, \texttt{q4k3\_hall\_deficit\_counts} checks the arithmetic counts only; the graph-level trapping witness is formalized in companion Paper~T2~\cite{paperT2}, Example~23, \texttt{q4k3\_sharpness\_witness}.)
+\end{theorem}
+\noindent\emph{Surviving theorem.} The vertices $(1,1)$ and $(1,2)$ lie inside~$D$ (holes, not exterior guards), and the single available pair is consumed upon arriving at either; therefore relay paths to $(1,1)$ and $(1,2)$ do \emph{not} repair a matching to guards alone (which still fails). Repairing the charging argument requires an enlarged charging problem that permits holes inside~$D$ as charged resources alongside exterior guards (compare Paper~T2~\cite{paperT2}, Example~23).
+
+\section{Barrier Class 5: Catalogue complexity and black-box transfers}\label{sec:b5}
+
+\begin{theorem}[Exponential minimal-point-core lower bound]\label{thm:point-core}
+Consider a directed hub tree with $k$ leaves feeding a hub at distance~$d$ from root~$r$ ($q=2^d$). For each $q$-subset $S\subseteq[k]$, define $C_S=2\sum_{i\in S}e_i$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] Every $C_S$ delivers $\sum_i\lfloor C_S(i)/2\rfloor = q$ pebbles to the hub (winning~$r$), whereas every coordinatewise strictly smaller stock $T<C_S$ delivers strictly fewer than~$q$.
+\item[\textup{(b)}] Saying a core~$T$ \emph{covers} (is dominated by) a stock~$C$ means $T\le C$ pointwise. No single winning point core~$T$ (of hub potential $\ge q$) can satisfy both $T\le C_{S_1}$ and $T\le C_{S_2}$ for distinct $q$-subsets $S_1\neq S_2$ (since $T\neq C_{S_1}$ forces $T<C_{S_1}$, hence hub potential $<q$ by~(a)). Hence any pointwise winning-core catalogue covering the $q$-active layer requires at least $\binom{k}{q}$ cores. At $k=2q$, $(2q+1)\binom{2q}{q}\ge 2^{2q}$, growing exponentially in~$q$, whereas a single symbolic hub-tree inequality covers the entire family.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Relay and merger scalar-potential failures on $K_{3,2}$]\label{thm:k32}
+On $K_{3,2}$ (root~$a=0$, neighbors $1,2$, far vertices $3,4$, exact price $p=\pi(K_{3,2},0)=5$: $(0,0,0,3,1)$ loses and $(0,0,0,3,2)$ wins in $3$ moves, and all $126$ mass-$5$ boards win), let $F\subseteq\mathbb{Z}_{\ge 0}^5$ be a finite forward packet family containing~$0$ with $0\notin\mathcal{R}(0,F)$. Write $\mathcal{R}(M,F)$ for the union over $v\in F$ of all single vertices reachable with at least one pebble from $M+v$, define the terminal value
+\[
+v(F)=p-1-\max\bigl\{|M|:0\notin\mathcal{R}(M,F)\bigr\},
+\]
+(which is well-defined whenever $0\notin\mathcal{R}(0,F)$), define the relay cost $c(M,F)=p-|M|+|\mathcal{R}(M,F)\setminus\{0\}|-n$ (here $p=n=5$), and define the updated packet family $F_M=\{w\in\mathbb{Z}_{\ge 0}^5:\exists\, v\in F,\; M+v\text{ covers }2w\}$. Exhaustive check in \texttt{verify.py} over all $126$ price-$5$ boards and all $126$ terminal stocks of mass at most~$4$ per family yields the following exact failures (\texttt{Barrier5} formalizes the price-$5$ witness and the two numeric comparisons):
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{Relay failure.} For $F=\{0,e_1,e_2,e_3,e_4,2e_3,2e_4,e_1+e_2,e_1+e_3,e_1+e_4\}$ and $M=e_2+e_3+e_4$, one gets $F_M=\{0,e_1,e_2,e_3,e_4\}$ and $|\mathcal{R}(M,F)\setminus\{0\}|=4$, while the maximal losing terminal masses for $F$ and $F_M$ are $0$ (at $0$) and $2$ (at $T=e_3+e_4$, which satisfies $0\notin\mathcal{R}(T,F_M)$). Thus $v(F)=4$, $c(M,F)=5-3+4-5=1$, and $v(F_M)=2$, violating $v(F)\le c(M,F)+v(F_M)$ ($4>1+2$).
+\item[\textup{(b)}] \emph{Merger failure.} For $U=\{0,e_3,e_4\}$ and $U+U=\{0,e_3,e_4,2e_3,e_3+e_4,2e_4\}$, the maximal losing terminal masses are $2$ (at $2e_4$) and $1$ (at $e_4$), so $v(U)=2$ and $v(U+U)=3<4=v(U)+v(U)$, refuting unconditional merger additivity even for disjoint children.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Black-box odd-\textup{2PP} transfer separations on $C_5(0)$ and $H_7(2)$]\label{thm:blackbox}
+\leavevmode
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item[\textup{(a)}] \emph{Six-axiom \textup{HVH} no-go ($p=4, M=20$).} Define $f(x_0,x_1,x_2)=x_0+\lfloor(x_1+x_2)/4\rfloor$. Then $f$ satisfies all six black-box odd-\textup{2PP} axioms: monotonicity, superadditivity, root-shifting ($f(x+e_0)=f(x)+1$), $1$-pebble subadditivity, mass threshold ($|x|\ge 4\Rightarrow f(x)\ge 1$), and rooted odd-\textup{2PP} ($u(x)=(|x|+o(x))/2\ge 5\Rightarrow f(x)\ge 2$, where $o(x)$ counts odd entries). \noindent Yet on the mass-$20$ board
+$C_{\mathrm{bb}}=\left(\begin{smallmatrix}0&0&0&0&0\\0&0&2&2&0\\0&0&7&9&0\end{smallmatrix}\right)$
+on $C_5(0)$ (rows indexed by $x_0,x_1,x_2$), every Stage-1 horizontal play yields a Stage-2 vector $y_j=f(C'_{\cdot,j})$ failing to solve~$0$ on $C_5$. (Initial check gives $y=(0,0,2,2,0)=r_1$; exhaustive check over all $9\times 892$ Stage-1 row pairs confirms zero wins.)
+\item[\textup{(b)}] \emph{Infinite even-$q$ threshold-oracle \textup{VHV} gaps.} Let $H_7$ be the $7$-vertex union of cycles $2$--$1$--$0$--$4$--$5$--$2$ and $2$--$3$--$6$--$5$--$2$ rooted at~$2$. For any even $q=2k$ ($k\ge 1$), consider the separate threshold rule $g_q(X)=\max(\{0\}\cup\{2m:\sum_i\lceil X_i/2\rceil\ge mq+1\}\cup\{2m+1:\sum_i X_i\ge(2m+1)q\})$ (this numerical rule is \emph{not} an instance of the six-axiom oracle~$f$ in~(a): e.g.\ $g_q(e_0)=0$ for $q\ge 2$) acting on each length-$q$ horizontal slice (row)~$X$ across the $2k$ columns ($k$ of type~$A$, $k-1$ of type~$B$, and $1$ of type~$C$), where
+\begin{align*}
+C_5(0)&:\; A=(0,0,3,3,0),\; B=(1,0,2,2,0),\; C=(0,0,2,2,0) & (\text{mass }11k-1),\\
+H_7(2)&:\; A=(3,0,0,1,3,0,1),\; B=(2,0,1,1,2,0,1),\; C=(2,0,0,0,2,0,0) & (\text{mass }15k-3).
+\end{align*}
+(The corresponding excesses over $n q$ are $k-1$ for $C_5(0)$ and $k-3$ for $H_7(2)$.)
+For every $k\ge 2$ on $C_5(0)$ we have $5(2k)<11k-1$, and for every $k\ge 4$ on $H_7(2)$ we have $7(2k)<15k-3$. Backward move closure from $e_r$ produces $11$ minimal winning demands on $C_5(0)$ and $17$ on $H_7(2)$. Because $X$ has length $q=2k$, we have $2\sum_{j=1}^q\lceil X_j/2\rceil\le \sum_{j=1}^q X_j+q$, so the even branch $2(m+1)$ of $g_q(X)$ also enforces $\sum X_j\ge (2m+1)q+2>(2m+1)q$; thus $g_q$ implies that each slice~$X$ covers odd $r>0$ only if $\sum X_j\ge 2rk$ and even $r>0$ only if $\sum\lceil X_j/2\rceil\ge rk+1$. For any minimal winning demand~$d$ and nonnegative weight vector $y$ supported on $\supp(d)$, define the column score
+\[
+\psi_{d,y}(c)=\sum_{i\in\supp(d)} y_i\cdot\begin{cases}c_i,&d_i\text{ odd},\\ \lceil c_i/2\rceil,&d_i\text{ even},\end{cases}
+\]
+with right-hand side $ak+b$ ($a=\sum_{d_i\text{ odd}}2y_id_i+\sum_{d_i\text{ even}}y_id_i$, $b=\sum_{d_i\text{ even}}y_i$). If the column-state maxima $u,v,w$ of $\psi_{d,y}$ over all legal reaches of $A,B,C$ ($21,9,9$ states on $C_5$; $26,9,9$ on $H_7$) satisfy $u+v\le a$ and $u+w<a+b$, then $ku+(k-1)v+w<ak+b$ for every integer $k\ge 1$, refuting coverage of~$d$ at the displayed masses. (\texttt{Barrier5} verifies the mass gaps; \texttt{verify.py} verifies the demand closure, reachable state counts, and explicit integer weights $y$ certifying $u+v\le a$ and $u+w<a+b$ for all $11$ demands on $C_5$ and all $17$ demands on $H_7$.)
+\end{enumerate}
+\end{theorem}
+\noindent\emph{Surviving theorem.} In these abstract models, neither the six axioms of~$f$ nor the threshold rule~$g_q$ suffices for a black-box $3$-stage closure of $(G,a)\cart C_5(0)$ or $(G,a)\cart H_7(2)$; such arguments must invoke stronger structural properties (such as concrete cycle connectivity or far-edge carries).
+
+\section{Master barrier-versus-surviving-theorem summary}\label{sec:summary}
+
+Table~\ref{tab:master} summarizes all five barrier classes, representative witnesses, verification status, and strongest surviving theorems.
+
+\begin{table}[!ht]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.82}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{2.20cm}
+  >{\raggedright\arraybackslash}p{2.30cm}
+  >{\raggedright\arraybackslash}p{2.38cm}
+  >{\raggedright\arraybackslash}p{3.75cm}
+  >{\raggedright\arraybackslash}p{1.55cm}
+  >{\raggedright\arraybackslash}p{1.72cm}@{}}
+\toprule
+\textbf{Failed implication} & \textbf{Witness / family} & \textbf{Win vs.\ loss} & \textbf{Strongest surviving theorem} & \textbf{Module} & \textbf{Companion}\\
+\midrule
+Fixed-word reserve cancel. & $K_2\cart K_2$, $(0,2,0,1)$ & \textup{VH} win vs.\ \textup{HV} loss & Unrestricted reserve cancel.\ ($C+Ay\ge D$) & \texttt{Barrier1} & Paper~Y~\cite{paperY}\\
+2-stage \textup{HV}$\lor$\textup{VH} at $\pi^2$ & $P_3^2, C_4^2$, $M=16$ & $12$-move win vs.\ $\Phi\le 3<4$ & 3-stage \textup{VHV}/\textup{HVH} on grids \& odd tori & \texttt{Barrier1} & Paper~N~\cite{paperN}\\
+Even-torus \textup{HV} barrier & $C_6\cart C_4$, $\mathcal{C}^{(3,2)}$ & \textup{HV}, \textup{VH} both win & Restricted single-row Stage-2 fails ($P_G-1<2P_G$) & \texttt{Barrier1} & Paper~N~\cite{paperN}\\
+Reserve disposal & $P_{d+1}^2$ ($d\ge 2$) & Full win vs.\ $d(q-1)-1$ & Retain reserved pieces in active play & \texttt{Barrier1} & ---\\
+Pre-chosen relay pkt & $C_4$, $S=7e_3$ & $6/6$ win vs.\ $5/5$ pkts fail & Retain full forward packet family & \texttt{Barrier1} & Paper~Q2~\cite{paperQ2}\\
+One-way $1$-cut ($z\ge 0$) & $P_3^2$, $M=6$ & $5$-move win vs.\ $\Phi=6<8$ & Signed $1$-cut transfers $z\in\mathbb{Z}^{V(H)}$ & \texttt{Barrier1} & Paper~Y~\cite{paperY}\\
+\midrule
+Block-sum cut-vertex & $P_3\cup_{\{2\}}C_3$ & $9$ wins vs.\ $8$ loses ($\Phi=3$) & Direct $\Phi$-proof $\pi=9$ ($K_{1,3}$ gives $5\neq 6$) & \texttt{Barrier2} & ---\\
+Edge-add \textup{2PP} mon. & $T\subset L_{13}$, $S_L$ & $e_0$ win vs.\ $2e_0$ loss & Tree \textup{2PP} vs.\ non-monotone supergraphs & \texttt{Barrier2} & Paper~P~\cite{paperP}\\
+Non-tree Lipschitz & $C_4$, $7$-v.\ $D_3$, $\Theta$ & $+2,+3,+2^{d-1}$ jumps & Exact $+1$ holds on rooted trees & \texttt{Barrier2} & Paper~O~\cite{paperO}\\
+Balanced 2-team split & $Q_k\cart Q_k$ ($k\ge 2$) & $\delta_{\min}\ge k\to\infty$ & Allow unbalanced source splits & \texttt{Barrier2} & Paper~J~\cite{paperJ}\\
+Unhedged odd cycles & $C_7, C_9$ & $11,21$ win vs.\ $10,20$ lose & Exact PSV formula~\cite{psv1995} & \texttt{Barrier2} & Paper~Q~\cite{paperQ}\\
+Small rescues & $C_5$, $C_4$, $T_{4,1}$ & $3,4,5$-move wins vs.\ losses & Explicit helper / spanning-tree conditions & \texttt{Barrier2} & Paper~Y~\cite{paperY}\\
+\midrule
+Primal $y$-space linear sep. & $4$ deadlocks; $k$ gates & Midpoints vs.\ $\deliv\le 1$ & Extended $(y,z)$ cuts; exact $N_{\mathrm{FP}}(k)$ & \texttt{Barrier3} & Paper~Q~\cite{paperQ}\\
+2D affine-combining LP & $P_3\cart K_2$, $M=8$ & $6$-move win vs.\ LP $9>8$ & Non-decomposable 2D inequalities & \texttt{Barrier3} & Paper~I~\cite{paperI}\\
+Naive 2D tensor trans. & $D_2\cart P_3$, $12$ pebbles (zero $0$-fibre) & Lose vs.\ $W=35>31$ & Reach-aware affine lifting & \texttt{Barrier3} & Paper~J~\cite{paperJ}\\
+Tree-LP / DAG prod. & $Q_3, C_5\cart K_2, P_4^2$ & $5$-move wins; $\rho_1:33>25$ & Exact $\mathbb{Q}$ duals; $D_2$ hull; $P_4^2$ & \texttt{Barrier3} & Paper~J~\cite{paperJ}\\
+One-surplus \textup{WFL} & $2\le a\le k$ & All tree rows satisfied & Tree-to-path collapse; non-tree strategies & \texttt{Barrier3} & Paper~J~\cite{paperJ}\\
+\midrule
+Direct submod. rank & $K_2$, $2$ tokens & $f(\{a,b\})=1>0$ & Exact integer demand packing & \texttt{Barrier4} & Paper~Y~\cite{paperY}\\
+Scalar int.\ deficiency & $[0,1]^4$, $M=2$ & All covered vs.\ $B\le 2K$ & Box partitioning / cofactor spectra & \texttt{Barrier4} & ---\\
+Pointwise multiconv. & $K_{1,3}$, $(1,0,2,0)$ & $2\to 3$ win vs.\ $k=(1,0)$ fail & Existential full-box budget region & \texttt{Barrier4} & Paper~Y~\cite{paperY}\\
+Joint / exchange & $P_3$, $(0,3,0), (2,1,0)$ & Individual win vs.\ $\Phi=3<4$ & Simultaneous balance inequalities & \texttt{Barrier4} & Paper~Y~\cite{paperY}\\
+Linear 2-side sep. & $C_4\cart K_3$, $M=12$ & $\sum V_i=2\sum H_j$ & Pair-feature lift $(C,\lfloor C/2\rfloor)$ & \texttt{Barrier4} & Paper~N~\cite{paperN}\\
+Local matching test & $Q_4\cart K_3$, $M=9$ & Trapped; deficit $1$ & Enlarged hole-charging problem & \texttt{Barrier4} & Paper~T2~\cite{paperT2}\\
+\midrule
+Point-core catalogue & $k$-leaf hub tree & $\binom{k}{q}$ cores vs.\ $1$ tree & Symbolic tree/quota policies & \texttt{Barrier5} & Paper~Y~\cite{paperY}\\
+Scalar relay / merger & $K_{3,2}$, $\pi=5$ & $4>1+2$; $3<2+2$ & Family-coupled invariants & \texttt{Barrier5} & Paper~Y~\cite{paperY}\\
+Black-box odd-\textup{2PP} & $C_5(0), H_7(2)$ & $6$ axioms vs.\ $C_{\mathrm{bb}}$ & Concrete cycle \& far-edge carry axioms & \texttt{Barrier5} & Paper~N~\cite{paperN}\\
+\bottomrule
+\end{tabular}
+\caption{Master taxonomy of the five barrier classes, their certified witnesses, Lean~4.37.1 formalization modules, and strongest surviving theorems compared against companion papers.}
+\label{tab:master}
+\end{table}
+
+\clearpage
+\verification{Every theorem listed in the Lean~4.37.1 modules (\texttt{PebblingCore}, \texttt{Barrier1\_\allowbreak OrdersAndStages}, \texttt{Barrier2\_\allowbreak StructureAndMonotonicity}, \texttt{Barrier3\_\allowbreak WeightsAndLPs}, \texttt{Barrier4\_\allowbreak SubmodAndDeficiency}, \texttt{Barrier5\_\allowbreak CatalogueAndBlackBox}) was compiled with Mathlib~v4.37.1, checked by \texttt{leanchecker}, and audited in \texttt{PaperUAudit.lean} with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}; all printed axioms lie strictly inside $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$. A standalone read-only Python verifier (\texttt{package/verify.py}, guarded against \texttt{-O}) independently rechecks the displayed legal-move replays (note \texttt{B1.2} uses an equivalent $12$-move witness), exact losing obstructions (including all four mass-$8$ losers and all $715$ mass-$9$ winners on $P_3\cup_{\{2\}}C_3$, plus all $6{,}435$ mass-$8$ boards on $L_{13}$, of which $3{,}003$ are root-empty), exact $N_{\mathrm{FP}}(1..5)=(0,2,12,45,136)$ enumeration, the $C_6\cart C_4$ positive \textup{HV}/\textup{VH} replays, arithmetic inequalities for \texttt{B1.4}, \texttt{B2.4}, and \texttt{B3.5}, the $C_4\cart K_3$ barycenter and stage-word separation, the exact $\mathbb{Q}$ primal/dual certificates for the $7$-row $P_3\cart K_2$ affine LP, the primitive tree-LPs ($K_2,C_4,C_5,Q_3,C_5\cart K_2$), and all four embedded rooted-$D_2$ hull restrictions, the exhaustive $K_{3,2}$ relay and merger values over all $126$ price-$5$ boards and $126$ terminal stocks per family, the exhaustive $9\times 892$ Stage-1 check of $C_{\mathrm{bb}}$ on $C_5(0)$, the $11$/$17$-demand Farkas weights for $C_5(0)$ and $H_7(2)$, and all \texttt{SOURCES.sha256} pins. Proof obligations outside the Lean kernel (the hemisphere potential proof in Theorem~\ref{thm:qk-gate}, the exact $P_3\cup_{\{2\}}C_3$ mass-$9$ potential proof, the full $P_4$ $\rho_1$ bound, any $Q_d$ odd-split theorem beyond the arithmetic lemma, the graph-level $Q_4\cart K_3$ trapping witness in Paper~T2~\cite{paperT2}, and any general minimality of small witnesses) are stated explicitly in the text and proof map.}
+
+\begingroup\footnotesize
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+
+\end{document}

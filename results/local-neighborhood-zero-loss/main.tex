@@ -1,0 +1,654 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=0.96in,right=0.96in,top=0.90in,bottom=0.90in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\definecolor{accent}{HTML}{8B2E2E}
+\definecolor{tint}{HTML}{EEF3F7}
+\definecolor{shade}{HTML}{F7ECEC}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Local Neighborhoods, All-Multiplicity Bounds, and Zero-Loss Transfers},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\odd}{odd}
+\DeclareMathOperator{\ecc}{ecc}
+\DeclareMathOperator{\dist}{dist}
+
+\title{\bfseries Local Neighborhoods, All-Multiplicity Bounds,\\and Zero-Loss Transfers}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a suite of structural, quantitative, and transfer theorems governing rooted graph pebbling across arbitrary multiplicities, local neighborhoods, and zero-loss reductions. First, we identify the exact finite affine-loss invariant characterizing $\pi_t(G,a)\le \pi(G,a)+2^{\ecc(a)}(t-1)$ simultaneously for all $t\ge 1$, and prove that this bound holds unconditionally for every connected rooted graph with at most five nonneighbors $|V(G)\setminus N[a]|\le 5$ (and, at eccentricity~$2$, for arbitrarily many nonneighbors whenever at most $\pi(G,a)-|V|+4$ distinct gates are the unique gate of some far vertex). This cleanly separates positive all-$t$ affine growth at $|V\setminus N[a]|\le 5$ both from the odd two-pebbling threshold at four nonneighbors and from unbounded diameter-$3$ growth counterexamples. Second, we give a six-line inductive proof that rooted ordinary two-pebbling implies the general support-score $t$-pebbling bound $h_a(B)\le t-1\implies |B|+s(B)\le t\pi(G,a)$ for every $t\ge 2$, together with a universal four-line piece-excess bound $|P|-|R_G(P)|\le \pi(G,a)-|V|$ valid for every minimal $a$-winning configuration~$P$ on every connected graph. Third, we develop exact subset pair-conservation ($\Phi$-conservation), arbitrary nested-cut $\Phi$-parity with interior three-pile islands, the ball-complement lower bound $\pi(G,a)\ge |V_{\ge D}|+2^D-1$ ($1\le D\le\ecc_G(a)$), the universal $2^{r+1}$-modular ball-lift (with exact multi-pile and $N_1$-only sharpness obstructions), the exact path characterization of losing $2$-splits $h_a(2e_x+\mathbf{1}_O)=0$, and Clone--Menger multi-drop post-zero-loss delivery on $r$-connected odd components. Fourth, we prove the sharp eccentricity-$2$ bound $\pi_2(G,a)\le\max(\pi(G,a)+4,\lfloor(3n-1)/2\rfloor)$ (sharp on $C_5$), all-$k$ odd-$k$-pebbling at eccentricity at most~$2$, complete rooted prism closure $\pi(G\square K_2,(a,0))\le 2\pi(G,a)$ and leaf-rooted claw closure $\pi(G\square K_{1,3},(a,b))\le 5\pi(G,a)$ for all connected graphs of eccentricity at most~$2$, the exact tree mass-surplus law $f(h,m)=2^h(m+1)-2h-3$ (for height $h\le 2$, identifying the height-$3$ branching phase transition), and the unconditional all-connectivity threshold $a_0\ge 15$ for one-pile zero-loss-free boards, closing $\ecc_G(a)\le 3$ completely via the modular $4\leftrightarrow 7$ lift and narrowing $D=4$ to the numerical candidates $a_0\in\{15,\dots,23,25,26,27\}$. Core theorems are formalized in Lean~4.37.1 with Mathlib~v4.37.1 over \texttt{SimpleGraph}.
+\end{abstract}
+
+\section{Introduction and notation}\label{sec:intro}
+
+Let $G=(V,E)$ be a finite connected simple undirected graph on $n=|V|$ vertices with root $a\in V$. A \emph{configuration} is a function $C\colon V\to\mathbb{Z}_{\ge 0}$ with \emph{mass} $|C|=\sum_{v\in V}C(v)$. A \emph{pebbling move} $u\to v$ along an edge $uv\in E$ subtracts~$2$ from~$u$ and adds~$1$ to~$v$. Write $\supp(C)=\{v\in V:C(v)>0\}$, $s(C)=|\supp(C)|$, $O(C)=\{v\in V:C(v)\equiv 1\pmod 2\}$, $o(C)=|O(C)|$, $P_+(C)=\{v\in V:C(v)\ge 2\}$, and
+\[
+  \Phi_A(C)=\sum_{v\in A}\left\lfloor\frac{C(v)}{2}\right\rfloor,\qquad
+  \Phi(C)=\Phi_V(C),\qquad
+  u(C)=\sum_{v\in V}\left\lceil\frac{C(v)}{2}\right\rceil.
+\]
+Note the exact identities $|C|+o(C)=2u(C)$, $u(C)=\Phi(C)+o(C)$, and $|C|=\Phi(C)+u(C)$. For $x\in V$ and $k\ge 0$, write $ke_x$ for the configuration placing $k$ pebbles at~$x$ and~$0$ elsewhere; for $S\subseteq V$, write $\mathbf{1}_S$ for the indicator configuration of~$S$.
+
+For a vertex $r\in V$, the \emph{harvest} $h_r^G(C)$ (written $h_r(C)$ when $G$ is clear) is the maximum integer $t\ge 0$ such that some finite sequence of legal moves transforms~$C$ into a configuration with at least~$t$ pebbles at~$r$. The \emph{rooted $t$-pebbling price} $\pi_t(G,r)$ is the least integer $m$ such that every configuration of mass at least~$m$ satisfies $h_r(C)\ge t$. Write $p=\pi(G,a)=\pi_1(G,a)$, $L_j=\{v\in V:\dist_G(a,v)=j\}$, $B_d(a)=\bigcup_{j=0}^d L_j$, $V_{\ge d}=V\setminus B_{d-1}(a)$, $N[a]=\{a\}\cup L_1$, and $e=\ecc_G(a)=\max_{v\in V}\dist_G(a,v)$. The \emph{reach set} of a configuration~$P$ is
+\[
+  R_G(P)=\bigl\{v\in V : h_v^G(P)\ge 1\bigr\}.
+\]
+A root~$a$ satisfies \emph{rooted ordinary two-pebbling} (2PP) if every $B$ with $h_a(B)\le 1$ obeys $|B|+s(B)\le 2p$, and \emph{rooted odd two-pebbling} (odd-2PP) if every $B$ with $h_a(B)\le 1$ obeys $|B|+o(B)\le 2p$ (equivalently $u(B)\le p$). The distinction originates with Chung~\cite{chung} and Pachter--Snevily--Voxman~\cite{psv}; strict separation was established by Cusack--Bekmetjev--Powers~\cite{cbp}, and $t$-pebbling extensions were studied by Herscovici--Hester--Hurlbert~\cite{hhh}.
+
+A move $u\to v$ is \emph{zero-loss} if the destination $v$ currently holds an odd number of pebbles, so that $\Phi(C)$ is preserved. Write $\mathcal{P}_{\mathrm{ZL}}(X)$ for the set of pair-vectors reachable from $\lfloor X/2\rfloor$ by legal zero-loss moves in~$X$. A configuration $B$ is \emph{zero-loss-free} if no move $u\to v$ from a vertex $u\in P_+(B)$ lands on an odd vertex $v\in O(B)$ (equivalently, every neighbor of $P_+(B)$ holds an even number of pebbles). For a configuration $X$ with $h_a(X)\le 1$, post-zero-loss two-pebbling (PZL-2PP) asks whether every root-empty receiver $A$ of complementary mass $|A|=\pi(G,a)-|\lfloor X/2\rfloor|$ (matching the convention of Theorem~\ref{thm:clone-menger} below) yields a solution $A+q$ for some $q\in\mathcal{P}_{\mathrm{ZL}}(X)$.
+
+\paragraph{Relation to prior work and scope.}
+This paper develops positive local, all-multiplicity, and zero-loss transfer tools complementing five companion papers:
+\begin{itemize}
+  \item Paper~\cite{m} proves rooted odd-2PP whenever $|V\setminus N[a]|\le 4$, which fails at $|V\setminus N[a]|=5$ on an $8$-vertex, $13$-edge graph~\cite{d} (Figure~\ref{fig:five-far}). Theorem~\ref{thm:five-nonneighbor} shows that although odd-2PP fails at five nonneighbors, the \emph{all-multiplicity affine bound} $\pi_t(G,a)\le p+2^{\ecc(a)}(t-1)$ continues to hold unconditionally for \emph{all} $t\ge 1$ whenever $|V\setminus N[a]|\le 5$.
+  \item Papers~\cite{k} and~\cite{p} establish negative growth results at diameter~$3$ and eccentricity~$3$ (including large increments and higher-order odd-pebbling counterexamples). Our positive bounds at $|V\setminus N[a]|\le 5$, at eccentricity at most~$2$, and on tree mass surplus establish an upper-bound threshold for all-$t$ affine growth at five nonneighbors and pinpoint where higher-eccentricity and branching obstructions appear.
+  \item Paper~\cite{o} develops quantitative bounds for Cartesian product pebbling, and Paper~\cite{w} proves rooted prism bounds for $2$-connected graphs at eccentricity~$3$. Theorem~\ref{thm:ecc2-prism} closes rooted prisms and leaf-rooted claws for \emph{all} connected ($\kappa\ge 1$) graphs of eccentricity at most~$2$ directly via the eccentricity-$2$ odd-2PP property, without requiring $2$-connectivity.
+\end{itemize}
+Throughout, we separate results formalized in Lean~4.37.1 with Mathlib~v4.37.1 from results given complete written proofs; the exact partition appears in Section~\ref{sec:summary} and the Verification and disclosure note.
+
+\section{Optimal affine loss, all-multiplicity bounds, and piece excess}\label{sec:affine}
+
+Fix a connected rooted graph $(G,a)$ with $n=|V|$, $p=\pi(G,a)$, $e=\ecc_G(a)$, and $D=2^e$. A \emph{cheap delivery} in a configuration~$C$ is a subconfiguration $W\le C$ with $|W|\le D$ and $h_a(W)\ge 1$. Call $C$ \emph{cheap-free} if no such~$W$ exists.
+
+\begin{theorem}[Optimal affine-loss invariant]\label{thm:affine-loss}
+The least integer $L$ such that $|C|\le D\,h_a(C)+L$ for every configuration~$C$ on~$G$ is
+\[
+  L \;=\; \max_{C\text{ cheap-free}}\bigl(|C|-D\,h_a(C)\bigr).
+\]
+Every cheap-free configuration obeys $C(a)=0$ and $0\le C(v)<2^{\dist_G(a,v)}$ for all $v\in V$, so the maximum is taken over a finite set and satisfies $L\ge p-1$. Moreover,
+\[
+  \pi_t(G,a)\le p+D(t-1)\quad\text{for all }t\ge 1
+  \qquad\Longleftrightarrow\qquad
+  L=p-1.
+\]
+In particular, if every cheap-free configuration has mass $|C|\le p+D-1$, then $\pi_t(G,a)\le p+D(t-1)$ holds for all $t\ge 1$.
+\end{theorem}
+
+\begin{proof}
+For any $C$, if $C$ contains a cheap delivery $W\le C$ ($|W|\le D$, $h_a(W)\ge 1$), set $C_1=C-W$. Note $|W|\ge 1$ because the zero configuration cannot deliver a pebble to~$a$. Superadditivity of harvest gives $h_a(C)\ge h_a(W)+h_a(C_1)\ge 1+h_a(C_1)$, so
+\[
+  |C|-D\,h_a(C)\;\le\;(|C_1|+|W|)-D(h_a(C_1)+1)\;\le\;|C_1|-D\,h_a(C_1).
+\]
+Repeating until no cheap delivery remains produces a cheap-free $C'\le C$ with $|C|-D\,h_a(C)\le |C'|-D\,h_a(C')$. A stack of $2^{\dist_G(a,v)}\le D$ pebbles at~$v$ delivers~$1$ pebble to~$a$ along a shortest $(v,a)$-path, so every cheap-free~$C$ satisfies $C(v)<2^{\dist_G(a,v)}$ (hence $C(a)=0$), ensuring finiteness. Any maximum-mass $1$-pebble avoider is cheap-free of mass $p-1$ with $h_a=0$, giving $L\ge p-1$.
+
+For the equivalence: if $\pi_t(G,a)\le p+D(t-1)$ for all $t\ge 1$, applying it at $t=h_a(C)+1$ gives $|C|<p+D\,h_a(C)$, i.e.\ $|C|\le D\,h_a(C)+(p-1)$, so $L=p-1$. Conversely, if $L=p-1$ and $|C|\ge p+D(t-1)$, then $D\,h_a(C)+(p-1)\ge |C|\ge p+D(t-1)$ forces $h_a(C)>t-1$, i.e.\ $h_a(C)\ge t$. Finally, if every cheap-free~$C$ obeys $|C|\le p+D-1$, then either $h_a(C)=0$ (so $|C|\le p-1$) or $h_a(C)\ge 1$ (so $|C|-D\,h_a(C)\le (p+D-1)-D=p-1$), yielding $L=p-1$.
+\end{proof}
+
+\begin{theorem}[All-$t$ affine bound for at most five nonneighbors]\label{thm:five-nonneighbor}
+Let $(G,a)$ be a finite connected rooted graph with $k=|V(G)\setminus N[a]|\le 5$, $n=|V|$, $p=\pi(G,a)$, and $e=\ecc_G(a)$. Then for every integer $t\ge 1$,
+\begin{equation}\label{eq:five-nn}
+  \pi_t(G,a)\;\le\;p+2^e(t-1).
+\end{equation}
+No restriction is placed on order, degree, or edges among gates or among nonneighbors. Moreover, when $e=2$, the bound~\eqref{eq:five-nn} holds for arbitrary~$k$ whenever the number $g_{\mathrm{uniq}}$ of distinct gates $g\in L_1$ that are the unique root-neighbor of some vertex in~$L_2$ satisfies $g_{\mathrm{uniq}}\le p-n+4$.
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=Latex,line cap=round]
+  % Left panel: 5-nonneighbor star forcing at ecc=2
+  \begin{scope}[shift={(0,0)}]
+    \node[font=\footnotesize\bfseries,teal] at (2.2,2.55) {(a) Five singly gated triples forming $K_{1,4}$};
+    \node[circle,fill=ink,inner sep=2.4pt,label=left:$a$] (a) at (0,0.4) {};
+    \foreach \i/\y in {1/1.8,2/1.1,3/0.4,4/-0.3,5/-1.0} {
+      \node[circle,draw=teal,fill=white,thick,inner sep=2pt,label=below:{\scriptsize $0$}] (g\i) at (1.5,\y) {};
+      \draw[teal,thick] (a) -- (g\i);
+    }
+    % Far star: center c = f1, leaves f2..f5
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.2pt] (f1) at (3.2,1.8) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.2pt] (f2) at (3.2,1.1) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.2pt] (f3) at (3.2,0.4) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.2pt] (f4) at (3.2,-0.3) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.2pt] (f5) at (3.2,-1.0) {};
+    \foreach \i in {1,...,5} {
+      \draw[teal] (g\i) -- (f\i);
+    }
+    \draw[accent,thick] (f1) -- (f2);
+    \draw[accent,thick] (f1) .. controls (4.35,1.65) and (4.35,0.55) .. (f3);
+    \draw[accent,thick] (f1) .. controls (4.70,1.75) and (4.70,-0.15) .. (f4);
+    \draw[accent,thick] (f1) .. controls (5.05,1.85) and (5.05,-0.85) .. (f5);
+    \node[fill=white,fill opacity=0.95,text opacity=1,inner sep=1pt,rounded corners=1.5pt,right=3pt of f1,font=\scriptsize] {$3$ ($c$)};
+    \node[fill=white,fill opacity=0.95,text opacity=1,inner sep=1pt,rounded corners=1.5pt,right=3pt of f2,font=\scriptsize] {$3$ ($\ell_1$)};
+    \node[fill=white,fill opacity=0.95,text opacity=1,inner sep=1pt,rounded corners=1.5pt,right=3pt of f3,font=\scriptsize] {$3$ ($\ell_2$)};
+    \node[fill=white,fill opacity=0.95,text opacity=1,inner sep=1pt,rounded corners=1.5pt,right=3pt of f4,font=\scriptsize] {$3$ ($\ell_3$)};
+    \node[fill=white,fill opacity=0.95,text opacity=1,inner sep=1pt,rounded corners=1.5pt,right=3pt of f5,font=\scriptsize] {$3$ ($\ell_4$)};
+    \node[font=\scriptsize,align=center,color=ink!80] at (2.15,-1.95)
+      {$c\!\to\!\ell_1,\ \ell_2\!\to\!c,\ c\!\to\!\ell_3 \implies 4@\ell_1,\,4@\ell_3$\\[-1pt]
+       giving two disjoint wins at $a$};
+  \end{scope}
+
+  % Right panel: 8-vertex 5-nonneighbor odd-2PP failure (Paper D / M)
+  \begin{scope}[shift={(7.5,0)}]
+    \node[font=\footnotesize\bfseries,accent] at (2.6,2.55) {(b) Odd-2PP failure at $|V\setminus N[1]|=5$};
+    \node[circle,fill=ink,inner sep=2.4pt,label=left:{\scriptsize $1$ (root)}] (v1) at (0,0.4) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.1pt,label=above:{\scriptsize $0$}] (v0) at (1.5,1.5) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.1pt,label=below:{\scriptsize $2$}] (v2) at (1.5,-0.7) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.1pt,label=above:{\scriptsize $6$ ($1$)}] (v6) at (3.2,1.65) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.1pt] (v3) at (3.2,0.8) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.1pt] (v5) at (3.2,-0.05) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.1pt,label=below:{\scriptsize $7$ ($1$)}] (v7) at (3.2,-0.9) {};
+    \node[circle,draw=accent,fill=accent!25,thick,inner sep=2.3pt,label=right:{\scriptsize $4$ ($9$)}] (v4) at (4.85,0.4) {};
+    % 13 exact edges: (0,1),(0,6),(1,2),(2,3),(2,5),(2,7),(3,4),(3,6),(4,5),(4,6),(4,7),(5,6),(6,7)
+    \draw[teal,thick] (v0)--(v1) (v1)--(v2);
+    \draw[teal] (v0)--(v6) (v2)--(v3) (v2)--(v5) (v2)--(v7);
+    \draw[accent] (v3)--(v4) (v4)--(v5) (v4)--(v6) (v4)--(v7);
+    \draw[ink!55] (v3)--(v6) (v5) .. controls (3.85,0.45) and (3.85,1.15) .. (v6) (v6) .. controls (6.15,1.75) and (6.15,-1.0) .. (v7);
+    \node[fill=white,fill opacity=0.95,text opacity=1,inner sep=1pt,rounded corners=1.5pt,above left=2pt and 1pt of v3,font=\scriptsize] {$3$ ($1$)};
+    \node[fill=white,fill opacity=0.95,text opacity=1,inner sep=1pt,rounded corners=1.5pt,below left=2pt and 1pt of v5,font=\scriptsize] {$5$ ($1$)};
+    \node[font=\scriptsize,align=center,color=ink!80] at (2.55,-1.95)
+      {$|C|=13,\ o(C)=5,\ |C|+o(C)=18>16$\\[-1pt]
+       yet $h_1(C)=1$ (dual weight $17>16$); affine $\pi_2\le 16$ holds};
+  \end{scope}
+\end{tikzpicture}
+\caption{Contrast at five nonneighbors. (a)~At eccentricity~$2$ and mass $n+4$, five singly gated triples with distinct gates and no isolates or matching of size~$2$ must form a star, yielding two disjoint deliveries to~$a$. (b)~The $8$-vertex, $13$-edge witness from~\cite{d} fails odd-2PP (mass~$13$, odd score~$18>2\cdot 8$), yet obeys Theorem~\ref{thm:five-nonneighbor}'s all-$t$ affine bound $\pi_t\le 8+8(t-1)$.}\label{fig:five-far}
+\end{figure}
+
+\begin{proof}
+We first treat the eccentricity-$2$ charging lemma, which covers both the unique-gate extension and the $e=2$ exceptional case.
+
+\emph{Eccentricity-$2$ charging.}
+Suppose $e\le 2$, and let $C$ be any configuration on~$G$ containing no winning subconfiguration of mass at most~$4$ (in particular, any cheap-free configuration at $e\le 2$). Then $C(a)=0$, $C(g)\le 1$ for all $g\in L_1$, and $C(x)\le 3$ for all $x\in L_2$. Let $P_2=\{x\in L_2:C(x)\ge 2\}$, and for each $x\in L_2$ write $G_x=N_G(x)\cap L_1\ne\varnothing$. For every $x\in P_2$, every gate $g\in G_x$ satisfies $C(g)=0$ (else $2e_x+e_g$ wins at mass~$3$), and distinct $x,y\in P_2$ have disjoint gate sets $G_x\cap G_y=\varnothing$ (else $2e_x+2e_y\to 2e_g\to e_a$ wins at mass~$4$). Charging each empty gate $g\in G_x$ against its unique owner $x\in P_2$ relative to the baseline of~$1$ pebble per nonroot vertex, each $x\in P_2$ contributes $(C(x)-1)-|G_x|\le 2-|G_x|\le 1$, with equality if and only if $C(x)=3$ and $|G_x|=1$; every nonroot vertex outside $P_2\cup\bigcup_{x\in P_2}G_x$ contributes at most~$0$. Letting $U_2=\{x\in P_2:C(x)=3,\ |G_x|=1\}$, we obtain
+\begin{equation}\label{eq:ecc2-charge}
+  |C|\;\le\;(n-1)+|U_2|\;\le\;(n-1)+g_{\mathrm{uniq}}.
+\end{equation}
+For the unique-gate claim: if $g_{\mathrm{uniq}}\le p-n+4$, then~\eqref{eq:ecc2-charge} yields $|C|\le p+3=p+2^2-1$ for every cheap-free~$C$, and Theorem~\ref{thm:affine-loss} finishes all $t\ge 1$.
+
+\emph{Tree estimate.}
+Let $T$ be a BFS spanning tree of $(G,a)$ of height~$e$. If $e=0$ then $n=p=1$ and $\pi_t(G,a)=t=p+2^0(t-1)$ immediately, so assume $e\ge 1$. In a maximum path partition of $T$ into edge-disjoint paths $P_1,\dots,P_r$ of lengths $j_1,\dots,j_r$ (cf.~\cite{hhh}), we have $\pi(T,a)=1+\sum_{i=1}^r(2^{j_i}-1)=n+\sum_{i=1}^r(2^{j_i}-1-j_i)$, $r\ge\deg_G(a)$, and therefore $\sum_{i=1}^r b_i\le k$ where $b_i=j_i-1\in\{0,\dots,e-1\}$ (with equality iff $r=\deg_G(a)$, i.e.\ every branch of $T$ below~$a$ is a single path). Because any delivery in $T$ has a pruned acyclic binary ancestry of depth at most~$e$, hence at most $2^e$ leaves, every cheap-free stock on~$G$ is also cheap-free on~$T$ and has mass at most $\pi(T,a)-1$. Since $b\mapsto 2^{b+1}-b-2$ is convex and vanishes at~$0$, filling the largest permitted parts first yields upper bounds on $\pi(T,a)-n$ at $k\le 5$:
+\[
+  e=1:0,\quad e=2:5,\quad e=3:9,\quad e=4:15,\quad e=5:27,\quad e\ge 6:57.
+\]
+Comparing with $2^e$: for $e=1$, $e\ge 4$, or $p\ge n+1$, we have $\pi(T,a)-1\le p+2^e-1$, so Theorem~\ref{thm:affine-loss} finishes all $t\ge 1$ immediately. Only $k=5$, $p=n$, and $e\in\{2,3\}$ remain.
+
+\emph{Case $e=2$, $k=5$, $p=n$.}
+By~\eqref{eq:ecc2-charge}, every cheap-free~$C$ has mass $|C|\le n+4=p+2^2$. If $|C|\le n+3$, then $|C|-4h_a(C)\le p-1$ as in Theorem~\ref{thm:affine-loss}. Suppose $|C|=n+4$. Equality in~\eqref{eq:ecc2-charge} forces all five vertices of~$L_2$ to be singly gated triples with pairwise distinct empty gates (and all remaining vertices of~$L_1$ holding~$1$). No vertex $x\in L_2$ can be isolated in $G[L_2]$, for otherwise $x$ is a leaf adjacent only to its nonroot gate $g_x$, and $3e_x+\mathbf{1}_{V\setminus\{a,g_x,x\}}$ is a mass-$n$ avoider contradicting $p=n$. Two disjoint edges $xy,zw$ in $G[L_2]$ would yield two disjoint deliveries (push $2e_y\to e_x$ to form $4e_x\to 2e_{g_x}\to e_a$, and independently $2e_w\to e_z$ to form $4e_z\to 2e_{g_z}\to e_a$), giving $h_a(C)\ge 2$. A $5$-vertex graph with no isolated vertices and matching number~$1$ must be a star $K_{1,4}$ (pairwise intersecting edges either share a center or form a triangle, leaving no room for the remaining two vertices without a matching of size~$2$). In the star with center~$c$ and leaves $\ell_1,\ell_2,\ell_3,\ell_4$ (Figure~\ref{fig:five-far}(a)), moving $c\to\ell_1$, $\ell_2\to c$, and $c\to\ell_3$ leaves four pebbles at each of $\ell_1$ and $\ell_3$, delivering two pebbles to~$a$ via their distinct empty gates. Thus $h_a(C)\ge 2$ whenever $|C|=n+4$, so $|C|-4h_a(C)\le n-4\le p-1$. Theorem~\ref{thm:affine-loss} concludes all $t\ge 1$.
+
+\emph{Case $e=3$, $k=5$, $p=n$.}
+If $|C|\le n+7=p+2^3-1$ for every cheap-free~$C$, Theorem~\ref{thm:affine-loss} finishes all $t\ge 1$. Suppose a cheap-free~$C$ has mass $n+8=\pi(T,a)-1$. The unique multiset of positive $b_i\le 2$ with $\sum b_i\le 5$ achieving overhead~$9$ is $\{2,2,1\}$ (path lengths $3,3,2$, with all remaining paths of length~$1$), and $\sum b_i=5=k$ forces $r=\deg_G(a)$, so every branch of~$T$ below~$a$ is a single path. Since $C$ has no delivery of mass $\le 8=2^3$, each path $P_i$ of length $j_i$ contains at most $2^{j_i}-1$ pebbles; summing forces exact saturation on every path, and by strictly increasing dyadic weights toward~$a$ ($2^{e-j}$ at distance~$j$), the unique largest avoider on a length-$j_i$ path places $2^{j_i}-1$ pebbles at its tip and~$0$ elsewhere. Thus the two length-$3$ tips $x,y$ hold~$7$, the length-$2$ tip $z$ holds~$3$, all length-$1$ tips hold~$1$, and every other vertex is empty. Any extra edge from $z$ outside its tree parent $g_z$ yields a delivery of mass $\le 8$: to a length-$1$ tip $g'$ ($2e_z+e_{g'}\to e_a$, mass~$3$), to a length-$3$ gate $g_x$ ($2e_z+4e_x\to 2e_{g_x}\to e_a$, mass~$6$), to a length-$3$ distance-$2$ vertex $u_x$ ($4e_x+3e_z\to 4e_z\to e_a$, mass~$7$), or to a length-$3$ tip $x$ ($2e_x+3e_z\to 4e_z\to e_a$, mass~$5$). Cheap-freeness therefore forces $z$ to be a leaf attached only to the nonroot vertex $g_z$, so $3e_z+\mathbf{1}_{V\setminus\{a,g_z,z\}}$ is a mass-$n$ avoider contradicting $p=n$. Hence every cheap-free~$C$ has mass $\le n+7$, completing the proof.
+\end{proof}
+
+Next we show that rooted ordinary 2PP automatically upgrades to all higher multiplicities $t\ge 2$ without any additional hypothesis, and we record two elementary tools used throughout the sequel.
+
+\begin{theorem}[Support-score $t$-pebbling from rooted 2PP]\label{thm:2pp-to-tpp}
+Let $(G,a)$ be a finite connected rooted graph satisfying rooted ordinary 2PP ($h_a(X)\le 1\implies |X|+s(X)\le 2p$). Then for every integer $t\ge 2$ and every configuration~$B$ on~$G$,
+\[
+  h_a(B)\le t-1 \;\Longrightarrow\; |B|+s(B)\le t\,p
+  \qquad\text{and}\qquad
+  u(B)\le \frac{t}{2}\,p.
+\]
+\end{theorem}
+
+\begin{proof}
+We induct on $t\ge 2$. The base case $t=2$ is ordinary 2PP. For $t\ge 3$, suppose $|B|+s(B)\ge tp+1$; we show $h_a(B)\ge t$. If $p=1$ then $n=1$ and $B(a)\ge t$ trivially, so assume $p\ge 2$. Let $S=\supp(B)$ and $s=|S|$.
+\begin{itemize}
+  \item If $a\in S$, set $B_1=B-e_a$. Then $|B_1|=|B|-1$ and $s(B_1)\ge s-1$, so $|B_1|+s(B_1)\ge tp-1\ge (t-1)p+1$ (as $p\ge 2$). By induction, $h_a(B_1)\ge t-1$, and adding $e_a$ gives $h_a(B)\ge t$.
+  \item If $a\notin S$, then $s\le n-1\le p-1$. The configuration $B'=B-\mathbf{1}_S\ge 0$ has mass
+  \[
+    |B'| = (|B|+s)-2s \ge (tp+1)-2(p-1) = (t-2)p+3 > p,
+  \]
+  so $B'$ contains a minimal $a$-winning subconfiguration $P\le B'$ with $|P|\le p$ and $h_a(P)\ge 1$. Set $B_{\mathrm{rem}}=B-P=(B'-P)+\mathbf{1}_S\ge \mathbf{1}_S$. Since $B_{\mathrm{rem}}$ preserves the full support $S$, we have $s(B_{\mathrm{rem}})=s$ and $|B_{\mathrm{rem}}|+s(B_{\mathrm{rem}})=(|B|+s)-|P|\ge (t-1)p+1$. By induction $h_a(B_{\mathrm{rem}})\ge t-1$, so superadditivity yields $h_a(B)\ge h_a(P)+h_a(B_{\mathrm{rem}})\ge t$.
+\end{itemize}
+Finally, $2u(B)=|B|+o(B)\le |B|+s(B)\le tp$ yields $u(B)\le (t/2)p$.
+\end{proof}
+
+\begin{theorem}[Universal piece-excess bound]\label{thm:piece-excess}
+Let $(G,a)$ be any finite connected rooted graph with surplus $\alpha=p-n\ge 0$. For every minimal $a$-winning configuration~$P$ on~$G$ (i.e.\ $h_a(P)\ge 1$ and $h_a(P-e_x)=0$ for every $x\in\supp(P)$),
+\[
+  |P|-|R_G(P)|\;\le\;\alpha.
+\]
+\end{theorem}
+
+\begin{proof}
+Since $P\ne 0$, pick any $x\in\supp(P)$ and set $P'=P-e_x$. By minimality, $a\notin R_G(P')$. Let $T=V\setminus(R_G(P')\cup\{a\})$. Adding $\mathbf{1}_T$ to $P'$ cannot deliver a pebble to~$a$ (no vertex of $T$ is reached by $P'$, so every vertex of~$T$ starts at~$1$ and never receives a pebble, hence never fires; thus $P'+\mathbf{1}_T$ has the exact same reachable vertices outside~$T$ as $P'$). Hence $h_a(P'+\mathbf{1}_T)=0$, so $|P'|+|T|\le p-1$. Because $|T|=n-1-|R_G(P')|$, this reads $|P'|-|R_G(P')|\le p-n=\alpha$. Finally, $R_G(P')\cup\{a\}\subseteq R_G(P)$ with $a\notin R_G(P')$, so $|R_G(P)|\ge |R_G(P')|+1$, giving $|P|-|R_G(P)|=(|P'|+1)-|R_G(P)|\le |P'|-|R_G(P')|\le\alpha$.
+\end{proof}
+
+\begin{lemma}[Exact all-odd substock extraction]\label{lem:all-odd}
+Let $B$ be a configuration on~$V$ with positive even-pile count $e_+(B)=|\{v:B(v)\ge 2,\ B(v)\text{ even}\}|$, maximal all-odd subconfiguration $C_{\max}(v)=B(v)-\mathbf{1}_{v\in E_+(B)}$ (mass $|B|-e_+(B)$), and minimum positive entry $c_{\min}=\min_{v\in\supp(B)}C_{\max}(v)$ (set to $0$ if $B=0$). For any integer $M\ge 0$, $B$ contains an all-odd subconfiguration $C^*\le B$ of exact mass~$M$ if and only if, setting $\Delta=(|B|-e_+(B))-M$,
+\[
+  \Delta\ge 0
+  \qquad\text{and}\qquad
+  \bigl(\Delta\text{ is even}\;\lor\;c_{\min}\le\Delta\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Every all-odd $C^*\le B$ obeys $C^*\le C_{\max}$, so $|C^*|\le |C_{\max}|$ ($\Delta\ge 0$), and for every $v\in\supp(C_{\max})$, either $C_{\max}(v)-C^*(v)$ is even or $C^*(v)=0$ (contributing $C_{\max}(v)\ge c_{\min}$ to $\Delta$). If $\Delta$ is odd, at least one vertex must be zeroed out, forcing $c_{\min}\le\Delta$. Conversely, if $\Delta\ge 0$ is even, greedily subtract~$2$ from entries $\ge 3$ and then zero pairs of~$1$-entries until mass drops by~$\Delta$; if $\Delta$ is odd and $c_{\min}\le\Delta$, zero out a vertex attaining $c_{\min}$ (leaving an even nonnegative deficit $\Delta-c_{\min}$) and apply the even case.
+\end{proof}
+
+\section{Subset \texorpdfstring{$\Phi$}{Phi}-conservation, nested cuts, and modular lifts}\label{sec:phi}
+
+For any legal pebbling play $\sigma=(m_1,\dots,m_T)$ starting at $C_0$ and ending at $C_T$, with $m_t=(u_t\to v_t)$ and intermediate configurations $C_{t-1}$, define the even-landing loss indicator $\ell_t=\mathbf{1}_{C_{t-1}(v_t)\equiv 0\pmod 2}$, and write $m(v)=\#\{t:v_t=v\}$ for the number of moves landing on~$v$.
+
+\begin{theorem}[Nested-cut $\Phi$-parity with interior $3$-pile islands]\label{thm:phi-nested}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Exact subset $\Phi$-conservation.)} For every subset $A\subseteq V$ and every legal play $\sigma$ from $C_0$ to $C_T$,
+  \begin{equation}\label{eq:phi-law}
+    \Phi_A(C_0)-\Phi_A(C_T)
+    \;=\;\sum_{t:v_t\in A}\ell_t
+    \;+\;\#\{t:u_t\in A,\ v_t\notin A\}
+    \;-\;\#\{t:u_t\notin A,\ v_t\in A\}.
+  \end{equation}
+  Moreover, for every vertex $v\in V$ with $C_0(v)=0$, the exact loss identity $\sum_{t:v_t=v}\ell_t=\lceil m(v)/2\rceil$ holds.
+  \item \emph{(Nested-cut $\Phi$-parity with interior $3$-pile islands.)} Fix $r\ge 0$. Let $C_1,\dots,C_k\subseteq V\setminus\{a\}$ be nonempty subsets with boundaries $K_i=N_G(C_i)\setminus C_i$ such that $S_i=C_i\cup K_i$ are pairwise disjoint, and let $U=V\setminus\bigsqcup_{i=1}^k S_i$ contain a nested chain $\{a\}=A_0\subsetneq A_1\subsetneq\dots\subsetneq A_r\subseteq U$ with shell cuts $Z_0=\{a\}$, $Z_j\subseteq A_j\setminus A_{j-1}$ separating $A_{j-1}$ from $V\setminus A_j$ under the explicit hypothesis that no edge joins $B_j=A_j\setminus Z_j$ to $V\setminus A_j$. Let $D_1,\dots,D_m\subseteq U\setminus\bigcup_{j=0}^r Z_j$ be nonempty subsets with boundaries $M_\ell=N_G(D_\ell)\setminus D_\ell$ such that the islands $R_\ell=D_\ell\cup M_\ell$ are pairwise disjoint from each other, from $\bigsqcup S_i$, and from $\bigcup Z_j$, each lying wholly inside a single region $B_j\setminus A_{j-1}$ or $U\setminus A_r$ (Figure~\ref{fig:nested}). If $C_0$ satisfies $C_0=0$ on $\bigcup Z_j\cup\bigcup K_i\cup\bigcup M_\ell$, $C_0\le 1$ on $U_{\mathrm{free}}=U\setminus\bigsqcup R_\ell$, $\Phi_{D_\ell}(C_0)\le 1$ for all~$\ell$, and
+  \[
+    \sum_{i=1}^k\left\lfloor\frac{\Phi_{C_i}(C_0)}{2}\right\rfloor\;\le\;2^r-1,
+  \]
+  then $h_a(C_0)=0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=Latex,line cap=round]
+  % Outer U rectangle
+  \draw[rounded corners=5pt,fill=tint!45,draw=teal!60,thick] (-0.2,-1.65) rectangle (11.2,1.65);
+  \node[font=\footnotesize,teal] at (10.55,1.35) {$U$};
+
+  % A_2 region
+  \draw[rounded corners=4pt,fill=white,draw=teal,dashed,thick] (0.1,-1.35) rectangle (6.2,1.35);
+  % Z_2 shell band
+  \draw[rounded corners=3pt,fill=shade,draw=accent,thick] (5.15,-1.15) rectangle (5.95,1.15);
+  \node[accent,align=center,font=\scriptsize] at (5.55,0) {$Z_2$\\[-1pt]$C_0\!=\!0$};
+
+  % A_1 region
+  \draw[rounded corners=4pt,fill=tint!60,draw=teal,thick] (0.35,-1.05) rectangle (3.55,1.05);
+  % Z_1 shell band
+  \draw[rounded corners=3pt,fill=shade,draw=accent,thick] (2.55,-0.88) rectangle (3.35,0.88);
+  \node[accent,align=center,font=\scriptsize] at (2.95,0) {$Z_1$\\[-1pt]$C_0\!=\!0$};
+
+  % Root a = A_0 = Z_0
+  \node[circle,fill=ink,inner sep=2.8pt,label=below:{\scriptsize $a=A_0$}] (root) at (1.05,0) {};
+  \node[font=\scriptsize,teal,align=center] at (1.85,0.52) {$B_1\!\setminus\!A_0$\\$C_0\!\le\!1$};
+  \node[circle,draw=teal,fill=white,inner sep=1.7pt] at (1.85,-0.32) {};
+  \node[font=\scriptsize,teal] at (2.1,-0.32) {$1$};
+
+  % Interior 3-pile island R_1 inside B_2 \ A_1
+  \draw[rounded corners=3pt,fill=tint,draw=teal,thick] (3.8,-0.8) rectangle (4.9,0.8);
+  \node[font=\scriptsize,teal,align=center] at (4.35,0.32) {$R_1$\\$\Phi_{D_1}\!\le\!1$};
+  \node[font=\scriptsize,accent] at (4.35,-0.32) {$M_1\!:\!0$};
+
+  % Outer components S_1, S_2
+  \draw[rounded corners=3pt,fill=shade!65,draw=accent,thick] (6.8,0.18) rectangle (9.8,1.25);
+  \node[font=\scriptsize,accent,align=center] at (7.45,0.72) {$K_1$\\$0$};
+  \draw[accent,dashed] (7.95,0.28) -- (7.95,1.15);
+  \node[font=\scriptsize,accent,align=center] at (8.9,0.72) {$C_1$ ($c_1$)};
+
+  \draw[rounded corners=3pt,fill=shade!65,draw=accent,thick] (6.8,-1.25) rectangle (9.8,-0.18);
+  \node[font=\scriptsize,accent,align=center] at (7.45,-0.72) {$K_2$\\$0$};
+  \draw[accent,dashed] (7.95,-1.15) -- (7.95,-0.28);
+  \node[font=\scriptsize,accent,align=center] at (8.9,-0.72) {$C_2$ ($c_2$)};
+
+  % Arrows showing required cumulative loss
+  \draw[->,teal,thick] (6.8,0.72) -- (5.95,0.72);
+  \draw[->,teal,thick] (6.8,-0.72) -- (5.95,-0.72);
+  \draw[->,teal,thick] (5.15,0) -- (3.35,0);
+  \draw[->,teal,thick] (2.55,0) -- (1.22,0);
+  \node[font=\scriptsize,color=ink!80] at (1.05,-1.95) {$L_0^*\ge 1$};
+  \node[font=\scriptsize,color=ink!80] at (2.95,-1.95) {$L_1^*\ge 2$};
+  \node[font=\scriptsize,color=ink!80] at (5.55,-1.95) {$L_2^*\ge 4$};
+  \node[font=\scriptsize,color=ink!80] at (8.3,-1.95) {$\sum \lfloor c_i/2\rfloor \le 2^r-1$};
+\end{tikzpicture}
+\caption{Nested-cut $\Phi$-parity (Theorem~\ref{thm:phi-nested}(2)) for $r=2$: empty shell cuts $Z_j$ double the required even-landing loss ($L_j^*\ge 2^j$), interior $3$-pile islands $R_\ell$ have nonpositive net export ($\#\{R_\ell\to\bar R_\ell\}-\#\{\bar R_\ell\to R_\ell\}\le 0$), and arbitrary $1$-pebble vertices are permitted between consecutive cuts.}\label{fig:nested}
+\end{figure}
+
+\begin{proof}
+(1) A single move $u\to v$ decreases $\lfloor C(u)/2\rfloor$ by exactly~$1$, changes $\lfloor C(v)/2\rfloor$ by $+1-\ell_t$ (since $\lfloor(x+1)/2\rfloor+\mathbf{1}_{x\text{ even}}=\lfloor x/2\rfloor+1$), and leaves all other vertices fixed. Checking the four membership cases for $(u,v)$ against~$A$ and summing over $t=1,\dots,T$ yields~\eqref{eq:phi-law}. If $C_0(v)=0$, landings on~$v$ alternate between even and odd states, starting even, so $\ell_t=1$ on precisely the odd-numbered landings, giving $\lceil m(v)/2\rceil$.
+
+(2) First observe that for any subset $S=C\cup K$ with $K=N_G(C)\setminus C$ and $C_0|_K=0$, applying~\eqref{eq:phi-law} to~$S$ gives
+\[
+  \#\{S\to\bar S\}-\#\{\bar S\to S\}\;\le\;\Phi_C(C_0)-\sum_{t:v_t\in K}\ell_t.
+\]
+Since every move leaving~$S$ originates in~$K$ (as $N_G(C)\subseteq S$) and $C_0|_K=0$, we have $\sum_{t:v_t\in K}\ell_t\ge\lceil m(K)/2\rceil\ge \#\{S\to\bar S\}$. Adding yields $2\#\{S\to\bar S\}-\#\{\bar S\to S\}\le \Phi_C(C_0)$, hence $\#\{S\to\bar S\}-\#\{\bar S\to S\}\le\lfloor\Phi_C(C_0)/2\rfloor$. In particular, every interior island $R_\ell$ obeys $\#\{R_\ell\to\bar R_\ell\}-\#\{\bar R_\ell\to R_\ell\}\le\lfloor 1/2\rfloor=0$.
+
+Suppose for contradiction a play delivers a pebble to~$a$. Let $L_j^*=\sum_{t:v_t\in A_j\cap U_{\mathrm{free}}}\ell_t$. We prove $L_j^*\ge 2^j$ by induction on $j=0,\dots,r$. For $j=0$, $C_0(a)=0$ and $C_T(a)\ge 1$ force $m(a)\ge 1$, so $L_0^*=\lceil m(a)/2\rceil\ge 1$. For $j\ge 1$, write $B_j=B'_j\sqcup\bigsqcup_{\ell\in I_j}R_\ell$ where $B'_j=B_j\cap U_{\mathrm{free}}$. Since $\Phi_{B'_j}(C_0)=0$, applying~\eqref{eq:phi-law} to~$B'_j$ and adding the zero-flow bounds for each $R_\ell$ ($\ell\in I_j$) cancels all internal moves within $B_j$ and gives
+\[
+  2^{j-1}\;\le\;L_{j-1}^*\;\le\;\sum_{t:v_t\in B'_j}\ell_t\;\le\;\#\{\bar B_j\to B_j\}-\#\{B_j\to\bar B_j\}\;\le\;\#\{Z_j\to B_j\},
+\]
+because no edge joins $B_j$ to $V\setminus A_j$. Since $C_0|_{Z_j}=0$, leaving $Z_j$ costs~$2$ pebbles per move, so $m(Z_j)\ge 2\#\{Z_j\to B_j\}\ge 2^j$, hence $\sum_{t:v_t\in Z_j}\ell_t\ge\lceil m(Z_j)/2\rceil\ge 2^{j-1}$. Disjointness of $Z_j$ and $A_{j-1}$ yields $L_j^*\ge 2^{j-1}+2^{j-1}=2^j$.
+
+Finally, applying~\eqref{eq:phi-law} to $U_{\mathrm{free}}$ (where $\Phi_{U_{\mathrm{free}}}(C_0)=0$) and adding the per-component bounds for all $S_i$ and all $R_\ell$ cancels every boundary move and gives
+\[
+  2^r\;\le\;L_r^*\;\le\;\sum_{t:v_t\in U_{\mathrm{free}}}\ell_t\;\le\;\sum_{i=1}^k\left\lfloor\frac{\Phi_{C_i}(C_0)}{2}\right\rfloor\;\le\;2^r-1,
+\]
+a contradiction.
+\end{proof}
+
+\begin{corollary}[Ball-complement bound and disjoint-neighborhood depth-$D$ weight inequality]\label{cor:ball-comp}
+\leavevmode
+\begin{enumerate}
+  \item For every connected rooted graph $(G,a)$ and every integer $1\le D\le \ecc_G(a)$ (equivalently $D\ge 1$ with $V_{\ge D}\ne\varnothing$),
+  \[
+    \pi(G,a)\;\ge\;|V_{\ge D}|+2^D-1.
+  \]
+  \item For every root-empty zero-loss-free stock $B=2p_0+\mathbf{1}_S$ with $h_a(B)\le 1$ and $u(B)\ge p+1$, set $w(v)=\lfloor B(v)/2\rfloor$ for $v\in P_+(B)$ and $E=P_+(B)\cup S$. For any integer $D\ge 2$ and any nonempty subset $I\subseteq P_+(B)\cap V_{\ge D}$ whose vertices have pairwise disjoint closed neighborhoods and no neighbors in $P_+(B)$ (for example, any nonempty subset of odd-pair piles in $P_+(B)\cap V_{\ge D}$ with pairwise disjoint closed neighborhoods when $B$ has no adjacent piles), we have
+  \[
+    \sum_{v\in P_+(B)} w(v)\;\ge\;2^D+2|I|-2-|S\cap B_{D-2}(a)|-|P_+(B)\cap B_{D-2}(a)|.
+  \]
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(1) Pick any $x\in V_{\ge D}$ and set $C_0=(2^D-1)e_x+\mathbf{1}_{V_{\ge D}\setminus\{x\}}$, of mass $|V_{\ge D}|+2^D-2$. Apply Theorem~\ref{thm:phi-nested}(2) with $r=D-2$ (when $D\ge 2$; for $D=1$ simply note $C_0(a)=0$ and $C_0\le 1$ elsewhere), $A_j=B_j(a)$, $Z_j=L_j$, $k=1$, $C_1=V_{\ge D}$ ($K_1\subseteq L_{D-1}$, empty), and $m=0$. Since $\Phi_{C_1}(C_0)=2^{D-1}-1$, we have $\lfloor\Phi_{C_1}(C_0)/2\rfloor=2^{D-2}-1$, so $h_a(C_0)=0$ and $\pi(G,a)\ge |C_0|+1=|V_{\ge D}|+2^D-1$.
+
+(2) Fix any nonempty $I\subseteq P_+(B)\cap V_{\ge D}$ whose vertices have pairwise disjoint closed neighborhoods and no neighbors in $P_+(B)$. Because $B$ is zero-loss-free and $I$ has no neighbors in $P_+(B)$, every $x\in I$ has empty boundary $K_x=N_G(x)\subseteq V\setminus E$. Keep $S=O(B)$ in the decomposition $B=2p_0+\mathbf{1}_S$, and define the disjoint odd-singleton subset $S_1=O(B)\setminus P_+(B)$ so that $E=P_+(B)\sqcup S_1$, giving $\sum_{v\in P_+(B)}w(v)+|E|=u(B)+|P_+(B)\setminus O(B)|\ge u(B)\ge p+1$. Pick $x_1\in I$ and define $W^*$ by placing $(2^D-1)e_{x_1}+\sum_{x\in I\setminus\{x_1\}}3e_x$ on~$I$, $1$ pebble on each vertex of $E\setminus(I\cup B_{D-2}(a))$, and~$0$ on $B_{D-2}(a)\cup\bigcup_{x\in I}K_x$. Then $\sum_{x\in I}\lfloor\Phi_{\{x\}}(W^*)/2\rfloor=\lfloor(2^{D-1}-1)/2\rfloor=2^{D-2}-1$ (since each $x\in I\setminus\{x_1\}$ has $W^*(x)=3$, hence $\Phi_{\{x\}}(W^*)=1$ and $\lfloor\Phi_{\{x\}}(W^*)/2\rfloor=0$). Hence Theorem~\ref{thm:phi-nested}(2) with $r=D-2$, $A_j=B_j(a)$, $Z_j=L_j$, and $m=0$ yields $h_a(W^*)=0$, so
+\begin{align*}
+  p-1\;\ge\;|W^*|
+  &\;=\;(2^D-2)+2(|I|-1)+|E\setminus B_{D-2}(a)| \\
+  &\;=\;(2^D-2)+2|I|-2+|E|-|S_1\cap B_{D-2}(a)|-|P_+(B)\cap B_{D-2}(a)|.
+\end{align*}
+Subtracting this from $\sum_{v\in P_+(B)}w(v)+|E|\ge u(B)\ge p+1$ and using $|S_1\cap B_{D-2}(a)|\le |S\cap B_{D-2}(a)|$ gives
+\begin{align*}
+  \sum_{v\in P_+(B)}w(v)
+  &\;\ge\;2^D+2|I|-2-|S_1\cap B_{D-2}(a)|-|P_+(B)\cap B_{D-2}(a)| \\
+  &\;\ge\;2^D+2|I|-2-|S\cap B_{D-2}(a)|-|P_+(B)\cap B_{D-2}(a)|.
+\end{align*}
+(Note that introducing $S_1=O(B)\setminus P_+(B)$ keeps $S=O(B)$ unchanged, avoids double-counting odd piles in $P_+(B)\cap O(B)$, and keeping $-|P_+(B)\cap B_{D-2}(a)|$ ensures $W^*$ stays zero on $B_{D-2}(a)$ when $D\ge 4$.)
+\end{proof}
+
+\begin{theorem}[Universal $2^{r+1}$-modular ball-lift]\label{thm:mod-lift}
+Let $(G,a)$ be a finite connected rooted graph, let $x\in V\setminus\{a\}$, and let $r\ge 1$ satisfy $\dist_G(a,x)>r$. Let $C$ be a root-empty configuration such that $C(v)=0$ for all $1\le\dist_G(x,v)\le r$ and $C(v)\le 1$ for all $v\ne x$. Then every minimum-mass $a$-winning subconfiguration $W\le C$ satisfies
+\[
+  W(x)\;\equiv\;0\pmod{2^{r+1}}.
+\]
+Consequently, for every $k\ge 1$ and every $t\in\{0,1,\dots,2^{r+1}-1\}$, writing $C_m=me_x+C|_{V\setminus\{x\}}$,
+\[
+  h_a(C_{k\cdot 2^{r+1}})=0 \;\Longleftrightarrow\; h_a(C_{k\cdot 2^{r+1}+t})=0.
+\]
+In particular, setting $r=1,k=1$ recovers the $5$-to-$7$ lift: $h_a(4e_x+\mathbf{1}_S)=0\iff h_a(7e_x+\mathbf{1}_S)=0$ whenever $\dist_G(a,x)\ge 2$, $S\subseteq V\setminus\{a,x\}$, and $N_G(x)\cap S=\varnothing$.
+\end{theorem}
+
+\begin{proof}
+Unfold a minimum-mass winning play from $W$ to~$a$ into a full binary ancestry tree~$T$ whose root carries label~$a$, whose internal nodes have two children sharing an adjacent label, and whose leaf multiset equals~$W$. We prove by strong induction on $j=0,\dots,r$ that every node $\mu\in T$ at distance $\dist_G(\operatorname{loc}(\mu),x)=j$ has subtree $T_\mu$ containing exactly $2^j$ leaves labeled~$x$ and no other leaves.
+
+For $j=0$ ($\operatorname{loc}(\mu)=x$): if $\mu$ were internal, a deepest internal node of $T_\mu$ would have two leaf children of the same label, forced to be~$x$ because $W(v)\le 1$ for all $v\ne x$; replacing $T_\mu$ by a single leaf labeled~$x$ would strictly reduce $|W|$, contradicting minimality.
+
+For $1\le j\le r$: since $W(\operatorname{loc}(\mu))=0$, $\mu$ is internal, so $T_\mu$ contains a leaf labeled~$x$. Follow the path from that leaf up to $\mu$ and let $\alpha\ne\mu$ be the highest node with $\dist_G(\operatorname{loc}(\alpha),x)\le j-1$. By the triangle inequality, $\dist_G(\operatorname{loc}(\alpha),x)=j-1$, and $\alpha$'s sibling $\alpha'$ in $T_\mu$ shares the exact same label and is disjoint from $T_\alpha$. By induction, $T_\alpha$ and $T_{\alpha'}$ each hold $2^{j-1}$ leaves labeled~$x$, so $T_\mu$ holds at least $2^j$ leaves labeled~$x$. Replacing $T_\mu$ by the complete height-$j$ binary tree along a shortest $(x,\operatorname{loc}(\mu))$-path (exactly $2^j$ leaves, all labeled~$x$) shows by minimality of $|W|$ that $T_\mu$ has exactly $2^j$ leaves labeled~$x$ and zero other leaves.
+
+Since $\dist_G(a,x)>r$, every maximal node $\beta\in T$ with $\dist_G(\operatorname{loc}(\beta),x)\le r$ is nonroot, has distance exactly~$r$ from~$x$, and pairs with its sibling $\beta'$ (same label, also maximal). These disjoint pairs partition all leaves labeled~$x$, each contributing $2\cdot 2^r=2^{r+1}$ leaves, proving $W(x)\equiv 0\pmod{2^{r+1}}$. The reachability equivalence follows directly from minimality and monotonicity.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=Latex,line cap=round]
+  % G_5 multi-pile obstruction
+  \begin{scope}[shift={(0,0)}]
+    \node[font=\footnotesize\bfseries,teal] at (2.1,1.65) {(a) Multi-pile obstruction $G_5$};
+    \node[circle,fill=ink,inner sep=2.2pt,label=below:{\scriptsize $0$}] (a0) at (0,0) {};
+    \node[circle,draw=teal,fill=white,thick,inner sep=2.1pt,label=below:{\scriptsize $1$}] (a1) at (1.3,0) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.1pt,label=below:{\scriptsize $2$}] (a2) at (2.6,0) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.2pt,label=right:{\scriptsize $3$ ($m$)}] (a3) at (3.85,0.65) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.2pt,label=right:{\scriptsize $4$ ($3$)}] (a4) at (3.85,-0.65) {};
+    \draw[teal,thick] (a0)--(a1)--(a2);
+    \draw[accent,thick] (a2)--(a3) (a2)--(a4);
+    \node[font=\scriptsize,align=center,color=ink!80] at (2.1,-1.75)
+      {$m=4,5$: $h_0=0$; \quad $m=6,7$: $h_0=1$\\[-1pt]
+       (second pile breaks $5\!\to\!7$ lift)};
+  \end{scope}
+
+  % G_8 N_1-only obstruction
+  \begin{scope}[shift={(6.6,0)}]
+    \node[font=\footnotesize\bfseries,accent] at (3.1,1.65) {(b) $N_1$-only obstruction $G_8$ ($d=5$)};
+    \node[circle,fill=ink,inner sep=2.2pt,label=below:{\scriptsize $0$}] (b0) at (0,0) {};
+    \node[circle,draw=teal,fill=white,thick,inner sep=2.1pt,label=below:{\scriptsize $1$}] (b1) at (1.1,0) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.1pt,label=below:{\scriptsize $2$ ($1$)}] (b2) at (2.2,0) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.1pt,label=above:{\scriptsize $3$ ($1$)}] (b3) at (3.5,0.85) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.1pt,label=above:{\scriptsize $4$ ($1$)}] (b4) at (3.5,0) {};
+    \node[circle,draw=teal,fill=tint,thick,inner sep=2.1pt,label=below:{\scriptsize $5$ ($1$)}] (b5) at (3.5,-0.85) {};
+    \node[circle,draw=teal,fill=white,thick,inner sep=2.1pt,label=below:{\scriptsize $6$}] (b6) at (4.8,0) {};
+    \node[circle,draw=accent,fill=shade,thick,inner sep=2.2pt,label=right:{\scriptsize $7$ ($m$)}] (b7) at (5.95,0) {};
+    \draw[teal,thick] (b0)--(b1)--(b2);
+    \draw[teal] (b2)--(b3) (b2)--(b4) (b2)--(b5);
+    \draw[teal] (b3)--(b6) (b4)--(b6) (b5)--(b6);
+    \draw[accent,thick] (b6)--(b7);
+    \node[font=\scriptsize,align=center,color=ink!80] at (3.0,-1.75)
+      {$m\in\{8,9,10,11\}$: $h_0=0$; \quad $m\in\{12,\dots,15\}$: $h_0=1$\\[-1pt]
+       (empty $N_1$ alone does not force period $8$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Both hypotheses of Theorem~\ref{thm:mod-lift} are needed for a universal lift. (a)~On~$G_5$, a second pile at~$4$ breaks the single-pile $5$-to-$7$ lift. (b)~On~$G_8$, an empty $1$-neighborhood alone does not guarantee the jump $8\leftrightarrow 15$ (separating moduli $4$ and $8$; other stocks with occupied distance-$2$ sites can still satisfy period~$8$, e.g.\ $me_7+e_3+e_4$ jumps at~$24$).}\label{fig:mod-obs}
+\end{figure}
+
+Figure~\ref{fig:mod-obs} verifies that both hypotheses of Theorem~\ref{thm:mod-lift} are sharp: on $G_5$ ($me_3+3e_4$), $h_0=0$ for $m\in\{4,5\}$ while $h_0=1$ for $m\in\{6,7\}$; on $G_8$ ($me_7+\mathbf{1}_{\{2,3,4,5\}}$), $h_0=0$ for $m\in\{8,9,10,11\}$ while $h_0=1$ for $m\in\{12,13,14,15\}$.
+
+\begin{theorem}[Exact losing $2$-split characterization]\label{thm:2split-iff}
+Let $G$ be a finite connected graph, $a,x\in V$ with $\dist_G(a,x)\ge 2$, and $O\subseteq V\setminus\{a,x\}$. Then
+\[
+  h_a(2e_x+\mathbf{1}_O)=0
+  \;\Longleftrightarrow\;
+  \text{$G[O]$ contains no path from $N_G(x)\cap O$ to $L_1\cap O$.}
+\]
+\end{theorem}
+
+\begin{proof}
+If $G[O]$ contains a simple path $v_1-\dots-v_s$ with $v_1\in N_G(x)\cap O$ and $v_s\in L_1\cap O$, firing $2e_x\to e_{v_1}$ creates~$2$ pebbles at~$v_1$, which cascade through the singletons $v_2,\dots,v_s$ to place~$2$ pebbles at $v_s\in L_1$ and deliver~$1$ pebble to~$a$.
+
+Conversely, suppose no such path exists in $G[O]$. Let $R\subseteq O$ be the union of connected components of $G[O]$ meeting $N_G(x)\cap O$, so $R\cap L_1=\varnothing$ and no edge joins $R$ to $O\setminus R$. Set $G_0=\{x\}\cup R$. By induction along any legal play from $2e_x+\mathbf{1}_O$, every reachable configuration~$C$ satisfies: (i)~$C(v)\le 1$ for all $v\notin G_0$; (ii)~for all $v\notin O$, either $C(v)=0$, or $C(v)=1$ with $C\le 1$ everywhere, or $v=x$ with $C(x)=2$; (iii)~if $C(v)\ge 2$ then $C(v)=2$ and $C(w)\le 1$ for all $w\ne v$; and (iv)~if $C(v)\ge 2$ then $v\in G_0$. Indeed, when $u\in G_0$ fires $2e_u\to e_v$ ($C(u)=2$): if $v\in O$, then $v\in R\subseteq G_0$, and either $C(v)=1$ (so the unique pile of size~$2$ moves to~$v$ while $u$ drops to~$0$) or $C(v)=0$ (so the resulting configuration has maximum entry~$1$ everywhere and freezes permanently); if $v\notin O$, then $C(v)=0$ by~(ii) (since $v\ne u$), so the resulting configuration satisfies $C\le 1$ everywhere and freezes permanently. Since $a\notin G_0$ and no edge joins $G_0$ to~$a$ (as $\dist_G(a,x)\ge 2$ and $R\cap L_1=\varnothing$), no move ever lands on~$a$, proving $h_a(2e_x+\mathbf{1}_O)=0$.
+\end{proof}
+
+\begin{theorem}[Clone--Menger multi-drop PZL-2PP]\label{thm:clone-menger}
+Let $X=2p_0+\mathbf{1}_O$ be a configuration on a finite connected graph $G$ with odd set $O=O(X)$. For any integer $r\ge 1$, any $r$-connected component $K$ of $G[O]$ with $\sum_{v\in K}p_0(v)\ge r$ (arbitrary distribution of pairs across~$K$), and any $r$-subset $T\subseteq K$, there exists $q_T\in\mathcal{P}_{\mathrm{ZL}}(X)$ satisfying $q_T\ge\mathbf{1}_T$.
+\end{theorem}
+
+\begin{proof}
+Set $T_0=T\cap\supp(p_0|_K)$ and $T'=T\setminus T_0$, with $r'=|T'|\le r$. Reserve one pair already sitting at each $z\in T_0$ by setting $p'_0(z)=p_0(z)-1$ on $T_0$ and $p'_0(v)=p_0(v)$ on $K\setminus T_0$; then $\sum_{v\in K}p'_0(v)\ge r'$ and $T'$ is disjoint from $S_0=\supp(p'_0|_K)$. If $r'=0$, then $q_T=p_0$ suffices. Otherwise assume $r'\ge 1$.
+
+Form the cloned graph $K^{\mathrm{cl}}$ from~$K$ by replacing each $u\in S_0$ with an independent set $U_u$ of $p'_0(u)$ twin clones, each adjacent to every $w\in N_K(u)\setminus S_0$ and to every clone of every $u'\in N_K(u)\cap S_0$. Put $S_{\mathrm{src}}=\bigsqcup_{u\in S_0}U_u$ ($|S_{\mathrm{src}}|\ge r'$, $S_{\mathrm{src}}\cap T'=\varnothing$). No vertex set $S\subseteq V(K^{\mathrm{cl}})$ of size $|S|<r'$ separates $S_{\mathrm{src}}$ from $T'$: its full-deletion projection $\bar S'=\{v\in V(K):\text{all copies of }v\text{ lie in }S\}$ obeys $|\bar S'|\le |S|<r'\le r$, so by $r$-connectivity $K-\bar S'$ is connected and contains surviving vertices $u\in S_0$ and $z\in T'$ (as $|S_{\mathrm{src}}|\ge r'>|S|$ and $|T'|=r'>|S|$), and any $(u,z)$-path in $K-\bar S'$ lifts to a path in $K^{\mathrm{cl}}-S$.
+
+By Menger's theorem, choose $r'$ pairwise vertex-disjoint $(S_{\mathrm{src}},T')$-paths $P_1,\dots,P_{r'}$ in $K^{\mathrm{cl}}$ minimizing total length $\sum_{j=1}^{r'}|E(P_j)|$. Minimality ensures no $P_j$ revisits $S_{\mathrm{src}}$ after its initial vertex (else truncating at its last vertex in $S_{\mathrm{src}}$ would strictly shorten the family). Projecting each $P_j$ back to $K\subseteq G[O(X)]$ yields $r'$ paths $\bar P_1,\dots,\bar P_{r'}$ from sources $u_1,\dots,u_{r'}\in S_0$ (using each $u\in S_0$ at most $p'_0(u)$ times) to the $r'$ distinct targets in~$T'$ whose internal and terminal vertices lie in $V(K)\setminus S_0$ and are pairwise vertex-disjoint. Executing the $r'$ zero-loss path sweeps sequentially along $\bar P_1,\dots,\bar P_{r'}$ (every vertex of~$K$ is odd, and each $z\in T_0$ retains its reserved pair) produces $q_T=p_0-\sum_{j=1}^{r'}e_{u_j}+\mathbf{1}_{T'}\in\mathcal{P}_{\mathrm{ZL}}(X)$ with $q_T\ge\mathbf{1}_T$.
+\end{proof}
+
+\section{Eccentricity at most two: \texorpdfstring{$\pi_2$, odd-$k$-pebbling}{pi\_2, odd-k-pebbling}, and prisms}\label{sec:ecc2}
+
+\begin{theorem}[Sharp eccentricity-$2$ $\pi_2$ bound]\label{thm:ecc2-pi2}
+For every finite connected rooted graph $(G,a)$ with $\ecc_G(a)=2$, order $n$, and $p=\pi(G,a)$,
+\[
+  \pi_2(G,a)\;\le\;\max\!\left(p+4,\;\left\lfloor\frac{3n-1}{2}\right\rfloor\right).
+\]
+Equality holds on $C_5$ ($n=p=5$, $\max(9,7)=9=\pi_2(C_5,0)$).
+\end{theorem}
+
+\begin{proof}
+Set $M=\max(p+4,\lfloor(3n-1)/2\rfloor)$ and suppose $B$ has mass $|B|=M$ and $h_a(B)\le 1$. Since $M-4\ge p$, $B$ contains no winning subconfiguration of mass at most~$4$ (else deleting it leaves mass $\ge p$ delivering a second pebble to~$a$). Applying the structural facts from the eccentricity-$2$ charging step of Theorem~\ref{thm:five-nonneighbor}: $B(a)=0$, $B|_{L_1}\le 1$, $B|_{L_2}\le 3$, and the gate sets $\{G_x:x\in P_2\}$ are nonempty, pairwise disjoint subsets of the empty gates $H_1=\{g\in L_1:B(g)=0\}$. Put $t=|P_2|$. Then $t\le |H_1|\le |L_1|$ and $t\le |L_2|$, so $2t\le |L_1|+|L_2|=n-1$, i.e.\ $t\le\lfloor(n-1)/2\rfloor$. Therefore
+\[
+  |B|\;\le\;(|L_1|-|H_1|)+3t+(|L_2|-t)\;=\;(n-1)+2t-|H_1|\;\le\;(n-1)+t\;\le\;\left\lfloor\frac{3n-3}{2}\right\rfloor\;<\;M,
+\]
+a contradiction. On $C_5=(0,1,2,3,4)$ with root~$0$, the mass-$8$ board $7e_2+e_3$ delivers only~$1$ pebble to~$0$, proving sharpness.
+\end{proof}
+
+\begin{theorem}[Universal odd-$k$-pebbling at eccentricity at most~$2$]\label{thm:ecc2-odd-k}
+Let $(G,a)$ be any finite connected rooted graph with $\ecc_G(a)\le 2$ (no $2$-connectivity required). Then for every integer $k\ge 2$ and every configuration~$D$ on~$G$,
+\[
+  |D|+o(D)\;\ge\;k\,p+2 \;\Longrightarrow\; h_a(D)\;\ge\;k.
+\]
+In particular, setting $k=2$, every connected rooted graph with $\ecc_G(a)\le 2$ satisfies rooted odd-2PP.
+\end{theorem}
+
+\begin{proof}
+For each $g\in L_1$ write $D(g)=2q_1(g)+r_1(g)$ ($r_1(g)\in\{0,1\}$), and for each $x\in L_2$ write $D(x)=2q_2(x)+r_2(x)$ ($r_2(x)\in\{0,1\}$). Put $q_a=D(a)$ and $q_1=\sum_{g\in L_1}q_1(g)$.
+
+If $\ecc_G(a)=0$, then $n=p=1$ and $h_a(D)=D(a)$, so $h_a(D)\le k-1$ gives $|D|+o(D)=D(a)+\mathbf{1}_{D(a)\text{ odd}}\le D(a)+1\le k<kp+2$ for all $k\ge 2$. If $\ecc_G(a)=1$ ($L_2=\varnothing$), then $h_a(D)\ge q_a+q_1$, so $h_a(D)\le k-1$ yields $|D|+o(D)\le 2q_a+2q_1+2(n-1)\le 2(k-1)+2(p-1)<kp+2$ for all $k\ge 2$ and $p\ge n\ge 2$ (since $(k-2)(p-2)+2>0$).
+
+Now assume $\ecc_G(a)=2$ ($L_2\ne\varnothing$, so $p\ge n\ge 3$ and in fact $p\ge 4$). Assign each $x\in L_2$ a gate $\gamma(x)\in G_x=N_G(x)\cap L_1$, push all $q_2(x)$ pairs from~$x$ to $\gamma(x)$ to form $A_g=r_1(g)+\sum_{\gamma(x)=g}q_2(x)$, and let $f(g)=\lfloor A_g/2\rfloor$. Then $h_a(D)\ge q_a+q_1+\sum_{g\in L_1}f(g)$. Using $D(a)+o(a)\le 2q_a$, $A_g\le 2f(g)+1$, and $r_2(x)\le 1$,
+\[
+  |D|+o(D)\;=\;(D(a)+o(a))+2q_1+2\sum_{g\in L_1}A_g+2\sum_{x\in L_2}r_2(x)
+  \;\le\;4h_a(D)+2(n-1).
+\]
+If $h_a(D)\le k-1$ yet $|D|+o(D)\ge kp+2$, then $kp+2\le 4(k-1)+2n-2$, which rearranges to
+\[
+  (k-2)(p-4)+2(p-n)\;\le\;0.
+\]
+Hence $p=n\ge 4$ (Class~$0$ at~$a$) and either $k=2$, or $k\ge 3$ and $p=n=4$. In the latter case ($n=p=4$, $\ecc_G(a)=2$), we must have $|L_1|\ge 2$: if $L_1=\{g\}$ and $L_2=\{x,y\}$, then $3e_x+e_y$ is a mass-$4$ losing stock contradicting $p=4$ (since $g$ starts empty, a first move $x\to g$ puts~$1$ pebble on~$g$ leaving maximum pile~$1$, while if $xy\in E(G)$ a first move inside $\{x,y\}$ leaves total mass~$3$ with no stock closer to~$a$, below distance-potential threshold~$4$). Thus $|L_1|=2$ and there is a unique far vertex $x\in L_2$, which must have \emph{at least two} gates in $L_1$ (if it had only one gate $g$, leaving $g$ empty, putting~$3$ pebbles at~$x$, and placing~$1$ pebble at the other root neighbor gives a mass-$4$ losing stock, contradicting $p=4$). Since $q_2(x)\ge 1$ under equality (else $|D|+o(D)\le 2q_a+2q_1+2\cdot 3=2h_a(D)+6\le 2(k-1)+6<4k+2$ for $k\ge 3$), redirecting one pair of~$x$ between its two gates flips both gate parities $A_{g_1},A_{g_2}$ from $(2j_1+1,2j_2+1)$ to $(2j_1,2j_2+2)$ (for nonnegative integers $j_1,j_2$), strictly increasing $\sum_g\lfloor A_g/2\rfloor$ by~$1$ and contradicting $h_a(D)=k-1$ (note that both $C_4$ and $K_4-e$ rooted at an endpoint have $n=p=4$ and $\ecc=2$, and both satisfy $|G_x|=2$). Thus $k=2$, $p=n\ge 4$, $h_a(D)=1$, and every inequality above is an equality for \emph{every} gate assignment $\gamma$: $q_a=q_1=0$, every $x\in L_2$ holds an odd pile $\ge 1$, exactly one gate $g^*$ has $A_{g^*}=3$, and every other gate $g\ne g^*$ has $A_g=1$.
+
+Every $x\in L_2$ with $q_2(x)\ge 1$ assigned to $g^*$ must satisfy $G_x=\{g^*\}$, else redirecting one pair of~$x$ to another gate $g'\in G_x$ turns $(A_{g^*},A_{g'})$ from $(3,1)$ to $(2,2)$, delivering two pebbles to~$a$. Let $S^*=\{x\in L_2:G_x=\{g^*\}\}$ and pick $x_1\in S^*$ with $q_2(x_1)\ge 1$. Since $p=n$, the mass-$n$ stock $3e_{x_1}+\mathbf{1}_{V\setminus\{a,g^*,x_1\}}$ must deliver~$1$ pebble to~$a$; because $G_{x_1}=\{g^*\}$ and $g^*$ starts empty, $G[L_2]$ contains a path $Q$ from $x_1$ to some $z\in L_2$ adjacent to a gate $g'\in L_1\setminus\{g^*\}$. Reserve pairs in $S^*$ (plus $r_1(g^*)$ if~$1$) to make Win~\#1 at~$g^*$, leaving an unused pair at some $x_1\in S^*$. Walk that pair along $Q\subseteq L_2$ (every vertex of $L_2$ holds $\ge 1$ pebble) to~$g'$: if $r_1(g')=1$, this creates $2e_{g'}\to e_a$ (Win~\#2); if $r_1(g')=0$, then $A_{g'}=1$ means some $w\in L_2\setminus S^*$ holds a pair adjacent to~$g'$, yielding a second pebble at~$g'$ either directly (if $w\notin Q$) or by combining with $w$'s odd singleton (if $w\in Q$). Thus $h_a(D)\ge 2$, a contradiction.
+\end{proof}
+
+\begin{theorem}[Rooted prisms and claws at eccentricity at most~$2$]\label{thm:ecc2-prism}
+Let $(G,a)$ be any finite connected rooted graph with $\ecc_G(a)\le 2$ (arbitrary order, arbitrary $p=\pi(G,a)$, arbitrary connectivity $\kappa(G)\ge 1$). Then:
+\begin{enumerate}
+  \item $\pi(G\square K_2,(a,0))\;\le\;2\pi(G,a)$.
+  \item For the claw $K_{1,3}$ rooted at any leaf~$b$, $\pi(G\square K_{1,3},(a,b))\;\le\;5\pi(G,a)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Write a configuration of mass $2p$ on $G\square K_2$ as $(A,B)$, with $A$ on fibre $G\times\{0\}$ and $B$ on fibre $G\times\{1\}$. If $A(a)\ge 1$ we are done; if $B(a)\ge 2$, fire $2e_{(a,1)}\to e_{(a,0)}$.
+\begin{itemize}
+  \item \emph{Case $A(a)=B(a)=0$.} If $|A|+\Phi(B)\ge p$, drop all $\Phi(B)$ vertical pairs from fibre~$1$ to fibre~$0$, forming mass $\ge p$ in fibre~$0$ and solving $(a,0)$. Otherwise $|A|+\Phi(B)\le p-1$. Since $u(B)=|B|-\Phi(B)$ and $|A|+|B|=2p$,
+  \[
+    u(B)\;=\;2p-\bigl(|A|+\Phi(B)\bigr)\;\ge\;p+1.
+  \]
+  By Theorem~\ref{thm:ecc2-odd-k} ($k=2$), $h_a^G(B)\ge 2$, so delivering two pebbles to $(a,1)$ and crossing to $(a,0)$ wins.
+  \item \emph{Case $A(a)=0$, $B(a)=1$.} Let $B'=B-e_a$, so $|A|+|B'|=2p-1$. If $|A|+\Phi(B')\ge p$, drop all vertical pairs in~$B'$ to fibre~$0$ and win. Otherwise $|A|+\Phi(B')\le p-1$, so $|B'|\ge u(B')=(2p-1)-(|A|+\Phi(B'))\ge p$, whence $B'$ delivers a pebble to $(a,1)$ inside fibre~$1$, pairing with the untouched pebble at $(a,1)$ to cross to $(a,0)$.
+\end{itemize}
+
+(2) Label the claw $K_{1,3}$ with root leaf~$b$, center~$c$, and other leaves $d_1,d_2$. Given a configuration $(A_b,A_c,A_1,A_2)$ of mass $5p$ on $G\square K_{1,3}$, consider the ceiling-half masses $u(A_1)$ and $u(A_2)$ on the two far leaves.
+\begin{itemize}
+  \item If $u(A_1)\ge p+1$ and $u(A_2)\ge p+1$, then $|A_i|+o(A_i)=2u(A_i)\ge 2p+2$ for both $i=1,2$. By Theorem~\ref{thm:ecc2-odd-k} ($k=2$), $h_a^G(A_1)\ge 2$ and $h_a^G(A_2)\ge 2$, delivering $2$ pebbles to $(a,d_1)$ and $2$ to $(a,d_2)$, which cross to form $2$ pebbles at $(a,c)$ and hence $1$ pebble at $(a,b)$.
+  \item Otherwise, without loss of generality $u(A_1)\le p$. Push all $\Phi(A_1)=|A_1|-u(A_1)$ vertical pairs from fibre~$d_1$ to fibre~$c$. This loses exactly $u(A_1)\le p$ pebbles and leaves mass at least $4p$ on the $P_3$-prism $(A_b,A'_c,A_2)$. Now inspect $u(A_2)$:
+  \begin{itemize}
+    \item If $u(A_2)\le 2p$, pushing all $\Phi(A_2)=|A_2|-u(A_2)$ vertical pairs from fibre~$d_2$ to fibre~$c$ loses at most $2p$ pebbles and leaves mass at least $2p$ on the $K_2$-prism $(A_b,A''_c)$, which solves $(a,b)$ by part~(1).
+    \item If $u(A_2)\ge 2p+1$, then $|A_2|+o(A_2)=2u(A_2)\ge 4p+2$. By Theorem~\ref{thm:ecc2-odd-k} ($k=4$), $h_a^G(A_2)\ge 4$, delivering $4$ pebbles to $(a,d_2)$, which cross as $2$ pebbles to $(a,c)$ and then $1$ pebble to $(a,b)$. \qedhere
+  \end{itemize}
+\end{itemize}
+\end{proof}
+
+\section{Tree mass-surplus law and all-connectivity zero-loss closures}\label{sec:trees}
+
+\begin{theorem}[Tree mass-surplus law and height-$3$ phase transition]\label{thm:tree-surplus}
+Define $f(h,m)=2^h(m+1)-2h-3$ for $h,m\ge 0$.
+\begin{enumerate}
+  \item For every $h\in\{0,1,2\}$, every $m\ge 1$, every finite rooted tree~$T$ of height at most~$h$ (arbitrary branching), and every configuration~$B$ on~$T$ with $h_{\mathrm{root}}(B)\le m$,
+  \[
+    |B|-2|V(T)|\;\le\;f(h,m)
+    \qquad\bigl(f(0,m)=m-2,\ f(1,m)=2m-3,\ f(2,m)=4m-3\bigr).
+  \]
+  \item For every $h\ge 0$ and every $m\ge 1$, the exact maximum of $|B|-2|V(P)|$ over single-branch paths~$P$ of height~$h$ with $h_{\mathrm{root}}(B)\le m$ equals $f(h,m)$, attained by placing $2^h(m+1)-1$ pebbles on the leaf.
+  \item \emph{(Height-$3$ phase transition.)} At height $h=3$ with arbitrary branching, $|B|-2|V(T)|$ is unbounded above even at $m=0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Induct on $h\in\{0,1,2\}$. At $h=0$, $|V(T)|=1$ and $B(r)\le m$, so $|B|-2\le m-2=f(0,m)$. For $h\in\{1,2\}$, let the root~$r$ hold $b=B(r)\le m$ and have children $v_1,\dots,v_d$ with subtrees $T_i$ of height $\le h-1$ and harvest $h_i=h_{v_i}(B|_{T_i})$. Put $a_i=\lfloor h_i/2\rfloor$, so $h_i\le 2a_i+1$ and $b+\sum_{i=1}^d a_i\le h_r(B)\le m$. By induction,
+\[
+  |B|_{T_i}|-2|V(T_i)|\;\le\;f(h-1,2a_i+1)\;=\;2^{h-1}(2a_i+2)-2(h-1)-3\;=\;2^h a_i + (2^h-2h-1).
+\]
+The crucial identity $2^h-2h-1=-1$ holds for both $h=1$ and $h=2$. If $d=0$, the surplus is $b-2\le m-2\le 2^h m-3=f(h,m)$. If $d\ge 1$, summing yields
+\[
+  |B|-2|V(T)|\;=\;(b-2)+\sum_{i=1}^d\bigl(|B|_{T_i}|-2|V(T_i)|\bigr)
+  \;\le\;b-2+2^h(m-b)-d\;\le\;2^h m-3\;=\;f(h,m).
+\]
+
+(2) For a single-branch path of height~$h$, the exact same recurrence ($d=1,0\le b\le m,a_1=m-b$) gives
+\[
+  b-2+f_{\mathrm{path}}(h-1,2(m-b)+1)\;=\;f_{\mathrm{path}}(h,m)-(2^h-1)b\;\le\;f_{\mathrm{path}}(h,m),
+\]
+so $b=0$ maximizes the right-hand side and yields $f_{\mathrm{path}}(h,m)=-2+f_{\mathrm{path}}(h-1,2m+1)$ with $f_{\mathrm{path}}(0,m)=m-2$. Since $2^h(m+1)-2h-3=-2+(2^{h-1}(2m+2)-2(h-1)-3)$ for \emph{all} $h\ge 1$, induction establishes the bound for every $h\ge 0$. Placing $2^h(m+1)-1$ pebbles on the leaf of a path of height~$h$ ($h+1$ vertices) achieves harvest~$m$ and exact surplus $2^h(m+1)-1-2(h+1)=f(h,m)$.
+
+(3) Attach $d$ disjoint height-$2$ paths $v_i-u_i-w_i$ under an empty root~$r$, placing $7$ pebbles on each leaf~$w_i$. Each subtree sends $7\to 3\to 1$ to~$v_i$, hence~$0$ to~$r$, so $h_r(B)=0$ while $|B|-2|V(T)|=7d-2(3d+1)=d-2\to+\infty$ as $d\to\infty$.
+\end{proof}
+
+\begin{theorem}[Unconditional $a_0\ge 15$ threshold, complete closure for $D\le 3$, and $D=4$ candidates]\label{thm:one-pile-d4}
+Let $(G,a)$ be any finite connected rooted graph ($\kappa(G)\ge 1$, arbitrary eccentricity $D\ge 1$), and let $B=a_0 e_x+\mathbf{1}_S$ ($a_0\ge 2$, $x\in L_D$, $S\subseteq V\setminus\{a,x\}$) be a root-empty one-pile zero-loss-free configuration with $u(B)=\lceil a_0/2\rceil+|S|\ge p+1$ and $h_a(B)\le 1$. Then:
+\begin{enumerate}
+  \item $a_0\ge 15$ unconditionally for every $D\ge 1$ and every $\kappa(G)\ge 1$, and in particular no such configuration exists when $D\le 3$ (hence when $\ecc_G(a)\le 3$).
+  \item For $D=4$, combining $a_0\le 2^{D+1}-1=31$ with a modular rounding reduction excludes $a_0\in\{24,28,29,30,31\}$, leaving only the twelve numerical candidates $a_0\in\{15,\dots,23,25,26,27\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $B$ is zero-loss-free, $N_G(x)\cap S=\varnothing$, so $K_x=N_G(x)$ contains no pebble of~$B$ (every vertex of $K_x\setminus\{a\}$ is empty, and $B(a)=0$). First dispose of $D=1$: then $a\in N_G(x)$ gives $h_a(B)\ge \lfloor a_0/2\rfloor$, so $h_a(B)\le 1$ forces $a_0\le 3$, and $S\subseteq V\setminus\{a,x\}$ yields $p\ge 1+|S|+1\ge 2+|S|\ge \lceil a_0/2\rceil+|S|=u(B)$ (indeed, $2e_x$ solves $a$, while $e_x+\mathbf{1}_S$ loses because $a$ is empty and every vertex has at most~$1$ pebble, so $p\ge 2+|S|\ge u(B)$), a contradiction. Hence assume $D\ge 2$ (so $\dist_G(a,x)>1$ and Theorem~\ref{thm:mod-lift} applies with $r=1$). Any single-pile stock of size $2^{D+1}$ at $x\in L_D$ delivers~$2$ pebbles to~$a$ along a shortest $(x,a)$-path, so $h_a(B)\le 1$ gives $a_0\le 2^{D+1}-1$.
+
+For $a_0\le 7$, Theorem~\ref{thm:mod-lift}'s divisibility law ($r=1$) forces every minimum-mass winning subconfiguration $W\le 3e_x+\mathbf{1}_S$ to satisfy $W(x)\equiv 0\pmod 4$, hence $W(x)=0$ and $W\le \mathbf{1}_S$ (impossible); thus $h_a(3e_x+\mathbf{1}_S)=0$, forcing $p\ge 4+|S|\ge \lceil a_0/2\rceil+|S|=u(B)$, a contradiction.
+
+For $8\le a_0\le 14$, two internally-$S$-disjoint $(K_x,a)$-paths in $F=G[K_x\cup S\cup\{a\}]$ give two disjoint deliveries $4e_x+\mathbf{1}_{P_j\cap S}$, contradicting $h_a(B)\le 1$; otherwise Menger's theorem yields a $(\le 1)$-cut $V_{\mathrm{cut}}\subseteq S$ separating $K_x$ from~$a$ in~$F$. Put $S'=S\setminus V_{\mathrm{cut}}$. We claim $h_a(4e_x+\mathbf{1}_{S'})=0$. Because $K_x\cap S'=\varnothing$, $a\notin K_x$ (as $D\ge 2$), and every vertex of $S'$ holds only~$1$ pebble while all vertices outside $\{x\}\cup S'$ are empty, the first two legal moves must both leave~$x$ into~$K_x$. If they enter distinct vertices $u_1,u_2\in K_x$, the resulting board $e_{u_1}+e_{u_2}+\mathbf{1}_{S'}$ has maximum entry~$1$, so no further move is possible and $a$ stays empty. Otherwise both moves enter a single vertex $u\in K_x$, yielding $2e_u+\mathbf{1}_{S'}$ (note that $h_a(2e_u+\mathbf{1}_{S'})=0$ also matches the $2$-split condition of Theorem~\ref{thm:2split-iff} for the relay~$u$). From $2e_u+\mathbf{1}_{S'}$, every non-terminal move advances the unique pair along an edge into an occupied vertex of~$S'$ (moving to an empty vertex leaves maximum entry~$1$ and terminates; landing on~$a$ would require a walk from $u\in K_x$ to~$a$ whose internal vertices lie in~$S'$, which lies in $F-V_{\mathrm{cut}}$ and contradicts that $V_{\mathrm{cut}}$ separates $K_x$ from~$a$ in~$F$). Hence $h_a(4e_x+\mathbf{1}_{S'})=0$. By Theorem~\ref{thm:mod-lift} ($r=1$: $4\leftrightarrow 7$), $h_a(7e_x+\mathbf{1}_{S'})=0$, forcing $p\ge |7e_x+\mathbf{1}_{S'}|+1 = 8+|S|-|V_{\mathrm{cut}}|\ge 7+|S|\ge \lceil a_0/2\rceil+|S|=u(B)$, a contradiction.
+
+For the general rounding step (which immediately closes $D=3$ and narrows $D=4$), write $m=\lceil a_0/2\rceil-1$. Since $u(B)=\lceil a_0/2\rceil+|S|\ge p+1$, we have $p\le m+|S|$, so $me_x+\mathbf{1}_S$ satisfies $h_a(me_x+\mathbf{1}_S)\ge 1$. Because $a_0\ge 15$ implies $m\ge 7$, let $q=\lfloor m/4\rfloor\ge 1$ and $t=m-4q\in\{0,1,2,3\}$. Since $D\ge 2$, $S\subseteq V\setminus\{a,x\}$, and $N_G(x)\cap S=\varnothing$, Theorem~\ref{thm:mod-lift} ($r=1$) gives
+\[
+  h_a(4qe_x+\mathbf{1}_S)=0 \;\Longleftrightarrow\; h_a(me_x+\mathbf{1}_S)=0,
+\]
+and therefore $h_a(4qe_x+\mathbf{1}_S)\ge 1$. Independently, $2^De_x$ delivers~$1$ pebble to~$a$ along a shortest $(x,a)$-path. Since $(4qe_x+\mathbf{1}_S)+2^De_x=(4q+2^D)e_x+\mathbf{1}_S$, superadditivity yields $h_a(B)\ge 2$ whenever $a_0-4q\ge 2^D$, a contradiction.
+\begin{itemize}
+  \item At $D=3$, we have $a_0\le 2^4-1=15$, so only $a_0=15$ remained. Here $m=7$, $q=1$, $4q=4$, and $a_0-4q=11\ge 8=2^3$, giving $h_a(B)\ge 2$ immediately (explicitly, $h_a(4e_x+\mathbf{1}_S)\ge 1$ from $h_a(7e_x+\mathbf{1}_S)\ge 1$ plus $h_a(8e_x)\ge 1$, summing to $12e_x+\mathbf{1}_S\le 15e_x+\mathbf{1}_S$). Hence $D\le 3$ is ruled out unconditionally.
+  \item At $D=4$, we have $2^4=16$ and $15\le a_0\le 31$. Evaluating $a_0-4\lfloor(\lceil a_0/2\rceil-1)/4\rfloor$: for $a_0=24$ we get $m=11$, $4q=8$, $a_0-8=16$; for $a_0\in\{28,29\}$ we get $m\in\{13,14\}$, $4q=12$, $a_0-12\in\{16,17\}$; for $a_0\in\{30,31\}$ we get $m\in\{14,15\}$, $4q=12$, $a_0-12\in\{18,19\}$. Each satisfies $a_0-4q\ge 16$, excluding $\{24,28,29,30,31\}$. For $a_0\in\{15,\dots,23,25,26,27\}$, one has $a_0-4q\le 15<16$ (in particular, $a_0=15$ gives $m=7$, $4q=4$, and $15-4=11<16$), leaving those twelve numerical candidates (and for $D\ge 5$, $a_0=15$ likewise remains open unless ruled out by an independent argument).
+\end{itemize}
+(This proof is a written deduction from Theorem~\ref{thm:mod-lift} and is not formalized in Lean. Note that for $D\ge 4$ the case $a_0=15$ cannot be closed by the rounding argument alone because $15-4=11<2^4$; reducing it via a minimal winning ancestry tree inside $8e_x+\mathbf{1}_{S\setminus R}$ requires rerouting around the first and last $(K_x,a)$-cut vertices $v_{\mathrm{top}},v_{\mathrm{bot}}\in S$ and a closest $2$-cut $\{u_1,u_2\}$ of the $(K_x,a)$-component into two winning substocks whose componentwise sum is at most~$B$, allowing both substocks to share pebbles at~$x$.) \qedhere
+\end{proof}
+
+\section{Formalization scope and open boundaries}\label{sec:summary}
+
+Table~\ref{tab:scope} records the exact boundary between results formalized in Lean~4.37.1 with Mathlib~v4.37.1 over \texttt{SimpleGraph} and results given written proofs in this paper.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.78}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.48\textwidth}@{}}
+\toprule
+Result in paper & Status & Lean~4.37.1 declaration / note \\
+\midrule
+Theorem~\ref{thm:affine-loss} & Lean~4 + Mathlib* & \texttt{affine\_bound\_of\_cheapFree\_mass\_le} (cheap-free at $p-1$; arbitrary-$L$ max written) \\
+Theorem~\ref{thm:five-nonneighbor} ($\ecc\le 2$, uniq.\ gate) & Lean~4 + Mathlib* & \texttt{ecc2\_unique\_gate\_affine}, \texttt{five\_nonneighbors\_ecc2\_affine} (slope $4$ at $\ecc=2$) \\
+Theorem~\ref{thm:five-nonneighbor} ($\ecc\ge 3$) & Written & Path-partition tree bound and saturation proof \\
+Theorem~\ref{thm:2pp-to-tpp} & Lean~4 + Mathlib & \texttt{twoPP\_implies\_tPP}, \texttt{twoPP\_implies\_tPP\_ceilMass} \\
+Theorem~\ref{thm:piece-excess} & Lean~4 + Mathlib & \texttt{universal\_piece\_excess} \\
+Lemma~\ref{lem:all-odd} & Lean~4 + Mathlib & \texttt{all\_odd\_extraction\_iff} \\
+Theorem~\ref{thm:phi-nested}(1) & Lean~4 + Mathlib & \texttt{phi\_conservation\_law} \\
+Theorem~\ref{thm:phi-nested}(2) & Lean~4 + Mathlib* & \texttt{nested\_cut\_loss\_ge\_two\_pow} (core induction; full islands written) \\
+Corollary~\ref{cor:ball-comp}(1) & Lean~4 + Mathlib & \texttt{ball\_complement\_lower\_bound} \\
+Corollary~\ref{cor:ball-comp}(2) & Written & Disjoint-neighborhood $D\ge 2$ weight bound \\
+Theorem~\ref{thm:mod-lift} & Lean~4 + Mathlib & \texttt{modular\_ball\_lift}, \texttt{modular\_ball\_lift\_iff}, \texttt{five\_to\_seven\_lift} \\
+Theorem~\ref{thm:2split-iff} & Lean~4 + Mathlib & \texttt{exact\_losing\_two\_split\_iff} \\
+Theorem~\ref{thm:clone-menger} & Written & Minimum-length Clone--Menger proof \\
+Theorem~\ref{thm:ecc2-pi2} & Lean~4 + Mathlib & \texttt{ecc2\_pi2\_bound} \\
+Theorem~\ref{thm:ecc2-odd-k} & Written & Complete all-$k$ eccentricity-$\le 2$ proof \\
+Theorem~\ref{thm:ecc2-prism}(1) & Lean~4 + Mathlib* & \texttt{prism\_le\_two\_pi\_of\_odd2PP} (odd-2PP hypothesis) \\
+Theorem~\ref{thm:ecc2-prism}(2) & Written & Leaf-rooted claw closure via odd-2PP \\
+Theorem~\ref{thm:tree-surplus}(1)--(2) & Lean~4 + Mathlib* & \texttt{tree\_mass\_surplus\_le\_two}, \texttt{path\_mass\_surplus\_all\_h} (recursive upper bounds; path attainment written) \\
+Theorem~\ref{thm:tree-surplus}(3) & Written + Python & Unbounded $h=3$ branching construction \\
+Theorem~\ref{thm:one-pile-d4} & Written & Unconditional $a_0\ge 15$ (all $D$), $D\le 3$ closed, $D=4$ candidates $\{15,\dots,23,25,26,27\}$ \\
+\bottomrule
+\end{tabular}
+\vspace{-6pt}\caption{Exact formalization scope of Paper~M2 (* denotes core reduction formalized; full corollary combined with the stated written theorem).}\label{tab:scope}
+\end{table}
+
+\vspace{-10pt}
+\paragraph{Open boundaries.}
+While Theorem~\ref{thm:five-nonneighbor} extends the positive all-$t$ affine bound through $|V\setminus N[a]|\le 5$, determining the sharpest nonneighbor count for all-$t$ affine growth (contrasting with the diameter-$3$ growth counterexamples of~\cite{k,p}) remains open. Likewise, extending Theorem~\ref{thm:one-pile-d4} beyond one-pile zero-loss-free stocks at eccentricity~$4$ requires addressing the height-$3$ branching phase transition of Theorem~\ref{thm:tree-surplus}(3).
+
+\vspace{-10pt}
+\verification{Selected core theorems (Table~\ref{tab:scope}) are formalized in Lean~4.37.1 with Mathlib~v4.37.1 over \texttt{SimpleGraph} without \texttt{sorry}, custom axioms, or \texttt{native\_decide}. The self-contained package (\texttt{package/src/}) contains five library modules (\texttt{PebblingDefs}, \texttt{AffineAndSupport}, \texttt{PhiAndBallLift}, \texttt{TreeAndModular}, \texttt{Ecc2PrismsAndPi2}) and \texttt{PaperM2Audit.lean}, pinned in \texttt{SOURCES.sha256}. All \texttt{\#print axioms} reports (produced by compiling \texttt{PaperM2Audit.lean}) lie strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}; independent kernel replay runs via \texttt{leanchecker PaperM2Audit} against the archived Lean sources. A standalone read-only Python verifier (\texttt{package/verify.py}, rejecting \texttt{python3 -O}) checks manifest pins, two mass-$8$ $C_5$ boards and bounded mass-$9$ root-empty boards, the $8$-vertex $5$-nonneighbor witness and one mass-$16$ sample, modular ball-lift obstructions ($G_5,G_8$ with harvest cap~$2$), the tree mass-surplus formula and $h=3$ phase transition, the ball-complement bound on $C_6$, and two $2$-split choices on $C_6$.}
+
+\vspace{-12pt}
+\begingroup\scriptsize
+\let\oldthebibliography\thebibliography
+\renewcommand\thebibliography[1]{\oldthebibliography{#1}\setlength{\itemsep}{-1pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

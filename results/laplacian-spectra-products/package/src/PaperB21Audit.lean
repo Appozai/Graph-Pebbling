@@ -1,0 +1,98 @@
+import PaperB21.Spectral.CartesianLaplacian
+import PaperB21.Spectral.CartesianDirichlet
+import PaperB21.Spectral.CartesianSpectrum
+import PaperB21.Spectral.CartesianSpectrumComplete
+import PaperB21.Spectral.LaplacianPseudoInverse
+import PaperB21.Spectral.CartesianPseudoInverse
+import PaperB21.Spectral.CartesianPseudoInverseComplete
+import PaperB21.Spectral.CartesianProductPoisson
+import PaperB21.Spectral.LaplacianEigensystemExists
+import PaperB21.Electrical.UnitFlows
+import PaperB21.Electrical.EffectiveResistance
+import PaperB21.Electrical.CartesianResistance
+import PaperB21.Electrical.StrictFiberContraction
+import PaperB21.Electrical.FactorProductResistance
+
+/-!
+# Axiom Audit for Paper B21
+
+Prints axioms for every headline theorem across the spectral, pseudoinverse,
+Poisson, Thomson flow, effective resistance, and unconditional connected-graph
+modules. All axioms must lie strictly within `{propext, Classical.choice, Quot.sound}`.
+-/
+
+#print axioms PaperB21.Spectral.boxProd_adjMatrix
+#print axioms PaperB21.Spectral.boxProd_degMatrix
+#print axioms PaperB21.Spectral.boxProd_lapMatrix
+#print axioms PaperB21.Spectral.boxProd_card_edgeSet
+#print axioms PaperB21.Spectral.lapMatrix_quad_form_eq_edge_sum
+#print axioms PaperB21.Spectral.dirichlet_boxProd_decomp
+#print axioms PaperB21.Spectral.tensor_orthonormal
+#print axioms PaperB21.Spectral.tensor_eigenvector
+#print axioms PaperB21.Spectral.boxProd_spectrum_multiset
+#print axioms PaperB21.Spectral.boxProd_lambda2_eq_min
+#print axioms PaperB21.Spectral.completeFactorBasisMatrix_transpose_mul
+#print axioms PaperB21.Spectral.boxProdTensorBasisMatrix_transpose_mul
+#print axioms PaperB21.Spectral.boxProd_lapMatrix_eq_tensor_spectral
+#print axioms PaperB21.Spectral.boxProd_lapMatrix_charpoly
+#print axioms PaperB21.Spectral.boxProd_lapMatrix_roots
+#print axioms PaperB21.Spectral.boxProd_charpoly_min_positive_root_eq_min
+#print axioms PaperB21.Spectral.moore_penrose_one
+#print axioms PaperB21.Spectral.moore_penrose_two
+#print axioms PaperB21.Spectral.moore_penrose_three
+#print axioms PaperB21.Spectral.moore_penrose_four
+#print axioms PaperB21.Spectral.laplacian_mul_pseudoInverse_eq_projection
+#print axioms PaperB21.Spectral.pseudoInverse_mul_laplacian_eq_projection
+#print axioms PaperB21.Spectral.pseudoInverse_mulVec_is_solution
+#print axioms PaperB21.Spectral.pseudoInverse_mulVec_unique
+#print axioms PaperB21.Spectral.boxProd_laplacianPseudoInverse_eq_sum_ne_zero
+#print axioms PaperB21.Spectral.boxProd_laplacianPseudoInverse_apply
+#print axioms PaperB21.Spectral.boxProd_lapMatrix_mul_pseudoInverse_complete
+#print axioms PaperB21.Spectral.boxProd_pseudoInverse_mul_lapMatrix_mul_pseudoInverse_complete
+#print axioms PaperB21.Spectral.boxProd_lapMatrix_mul_pseudoInverse_transpose_complete
+#print axioms PaperB21.Spectral.boxProd_pseudoInverse_mul_lapMatrix_transpose_complete
+#print axioms PaperB21.Spectral.boxProdLaplacianPseudoInverse_eq_actual_complete
+#print axioms PaperB21.Spectral.boxProd_tensorPseudoInverse_moorePenrose_one
+#print axioms PaperB21.Spectral.boxProd_tensorPseudoInverse_moorePenrose_two
+#print axioms PaperB21.Spectral.boxProd_tensorPseudoInverse_moorePenrose_three
+#print axioms PaperB21.Spectral.boxProd_tensorPseudoInverse_moorePenrose_four
+#print axioms PaperB21.Spectral.completeFactor_zero_mode_outer
+#print axioms PaperB21.Spectral.completeFactor_positive_mode_sum_zero
+#print axioms PaperB21.Spectral.boxProd_lapMatrix_mul_pseudoInverse_eq_zeroMeanProjector
+#print axioms PaperB21.Spectral.boxProd_pseudoInverseComplete_mul_lapMatrix_eq_zeroMeanProjector
+#print axioms PaperB21.Spectral.boxProd_zeroMean_poisson_solution
+#print axioms PaperB21.Spectral.boxProd_zeroMean_poisson_unique
+#print axioms PaperB21.Spectral.boxProd_source_sink_zeroMean_potential
+#print axioms PaperB21.Spectral.completeLaplacianEigensystemOfConnected
+#print axioms PaperB21.Spectral.boxProd_lapMatrix_charpoly_of_connected
+#print axioms PaperB21.Spectral.boxProd_lambda2_of_connected
+#print axioms PaperB21.Electrical.sum_divergence_eq_zero
+#print axioms PaperB21.Electrical.divergence_potentialFlow
+#print axioms PaperB21.Electrical.flowEnergy_potentialFlow
+#print axioms PaperB21.Electrical.thomson_energy_decomposition
+#print axioms PaperB21.Electrical.thomson_energy_minimization
+#print axioms PaperB21.Electrical.dirichletEnergy_eq_effectiveResistance
+#print axioms PaperB21.Electrical.thomson_effectiveResistance_le
+#print axioms PaperB21.Electrical.thomson_exact_equality
+#print axioms PaperB21.Electrical.isUnitFlow_boxProdFlow
+#print axioms PaperB21.Electrical.flowEnergy_boxProdFlow
+#print axioms PaperB21.Electrical.boxProd_effectiveResistance_le
+#print axioms PaperB21.Electrical.horizontal_fiber_resistance_le
+#print axioms PaperB21.Electrical.vertical_fiber_resistance_le
+#print axioms PaperB21.Electrical.parallel_two_flow_resistance_bound
+#print axioms PaperB21.Electrical.horizontalSlice_ne_potentialFlow
+#print axioms PaperB21.Electrical.verticalSlice_ne_potentialFlow
+#print axioms PaperB21.Electrical.unitFlow_energy_gt_of_not_potentialFlow
+#print axioms PaperB21.Electrical.horizontal_fiber_resistance_lt_of_connected
+#print axioms PaperB21.Electrical.vertical_fiber_resistance_lt_of_connected
+#print axioms PaperB21.Electrical.factorProductPotential_sol
+#print axioms PaperB21.Electrical.factorProductPotential_zeroMean
+#print axioms PaperB21.Electrical.factorProductResistance_le_unitFlow_energy
+#print axioms PaperB21.Electrical.factorProductResistance_attained
+#print axioms PaperB21.Electrical.factorProductResistance_le_sum
+#print axioms PaperB21.Electrical.factorProductResistance_lt_horizontal
+#print axioms PaperB21.Electrical.factorProductResistance_lt_vertical
+#print axioms PaperB21.Electrical.connected_boxProd_resistance_le_sum
+#print axioms PaperB21.Electrical.connected_boxProd_resistance_lt_horizontal
+#print axioms PaperB21.Electrical.connected_boxProd_resistance_lt_vertical
+#print axioms PaperB21.Electrical.connected_boxProd_resistance_attained

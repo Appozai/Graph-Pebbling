@@ -1,0 +1,36 @@
+name = "paper_t3"
+version = "0.1.0"
+defaultTargets = ["PaperT3Audit"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PebblingCore"
+srcDir = "src"
+
+[[lean_lib]]
+name = "FanResponse"
+srcDir = "src"
+
+[[lean_lib]]
+name = "SelectedFanOptimality"
+srcDir = "src"
+
+[[lean_lib]]
+name = "FailureCertificates"
+srcDir = "src"
+
+[[lean_lib]]
+name = "FlowAndCuts"
+srcDir = "src"
+
+[[lean_lib]]
+name = "CollectorDecode"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PaperT3Audit"
+srcDir = "src"

@@ -1,0 +1,15 @@
+name = "paper_b21"
+defaultTargets = ["PaperB21Audit"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PaperB21"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PaperB21Audit"
+srcDir = "src"

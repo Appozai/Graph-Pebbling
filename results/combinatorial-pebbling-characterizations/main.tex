@@ -1,0 +1,604 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Exact Combinatorial Characterizations of Graph Pebbling},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ecc}{\operatorname{ecc}}
+\newcommand{\pos}[1]{(#1)_+}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Exact Combinatorial Characterizations\\of Graph Pebbling}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a unified collection of exact combinatorial characterizations, kernel theorems, and universal local inequalities for ordinary unweighted graph pebbling. First, in the global flow regime, we prove a Hall-inequality characterization quantifying over per-vertex firing totals, record the directed integer-deficit reachability equivalence and common-reserve cancellation (following the cycle-elimination framework of Bunde, Chambers, Cranston, Milans, and West), establish the ordinary unit-source parity theorem and box-monotonicity of clipped helper responses, and derive exact cut characterizations for independent-emitter deletion and joint donor-to-terminal delivery (reducing minimum helper loss to two maximum flows). Second, for layered architectures, we characterize exact solvability on geodesic equality shells across unit distinct-export kernels, repeated-leaf support ranks, and arbitrary integer payloads together with identical-inward-neighborhood quotients; we prove the two-inequality budget theorem for uniform multi-output fans, the closed weighted path extra-stock formula, and backward-demand ancestry extraction with source-band lifting. Third, we establish universal local and structural bounds: a clamped-weight all-shell and ball-complement lower bound $\pi(G,r)\ge |V_{\ge d}|+2^d-1$ for every $1\le d\le \ecc_G(r)$, the universal neighbor-gather and pile-box inequalities, weak-homomorphism unfolding, false-twin bisimulation, exact monotone hull and labelled multiplicity, the telescopic dyadic mass identity, the seed-free mass bound $M>m+2\deg(r)$, sparse inward layer routing, the nonlinear clipped shell potential, and exact two-word miss ceilings on distance-$3$ geodesic rectangles ($26,31,46$) and $P_4\cart P_4$ ($4|x|\le 161+2x_{33}$). Core theorems across all three parts are formalized in Lean~4.37.1 with Mathlib~v4.37.1 over \texttt{SimpleGraph}, strictly using standard axioms.
+\end{abstract}
+
+\section{Introduction and relation to prior work}\label{sec:intro}
+
+Let $G=(V,E)$ be a finite simple undirected graph of order $n=|V|$. A \emph{configuration} (or \emph{board}) is a function $C\colon V\to\mathbb{Z}_{\ge 0}$, with \emph{mass} $|C|=\sum_{v\in V}C(v)$ and \emph{support} $\supp(C)=\{v\in V : C(v)>0\}$. Write $e_v$ for the unit indicator at~$v$, and $N(U)=\bigcup_{v\in U}N(v)$ for the union of open neighborhoods of $U\subseteq V$ (which may intersect~$U$). A \emph{pebbling move} along an edge $uv\in E$ requires $C(u)\ge 2$, removes two pebbles from~$u$, and adds one pebble to~$v$. Unless stated otherwise, moves may occur on all edges in arbitrary order with no acyclicity or shortest-path restriction. A configuration $C$ \emph{covers} (or \emph{meets}) a demand $D\colon V\to\mathbb{Z}_{\ge 0}$ if some finite sequence of legal moves transforms $C$ into $E$ with $E(v)\ge D(v)$ for all $v\in V$; $C$ \emph{solves} $r\in V$ if it covers $e_r$. For connected $G$, the \emph{rooted pebbling number} $\pi(G,r)$ is the least integer $m$ such that every board of mass at least~$m$ solves~$r$. For background, see Chung~\cite{chung1989}, Hurlbert~\cite{hurlbert1999}, Bunde, Chambers, Cranston, Milans, and West~\cite{bccmw2005}, and Herscovici, Hester, and Hurlbert~\cite{hhh2011}.
+
+Three companion preprints provide direct baselines that we cite rather than claim as new:
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{Paper~D~\cite{paperD} (undirected integer-flow equivalence).} Its formal library proves that $C$ covers $D$ on an undirected simple graph if and only if there exist nonnegative integers $y_{u,v}$ on ordered adjacent pairs satisfying $D(v)+2\sum_{w\sim v}y_{v,w}\le C(v)+\sum_{u\sim v}y_{u,v}$ for every $v\in V$. Here we package the directed irreflexive-digraph generalization and common-reserve cancellation (crediting~\cite{bccmw2005}) as reusable infrastructure, and eliminate edge variables entirely via Hall inequalities on per-vertex firing totals.
+\item \textbf{Paper~Q~\cite{paperQ} (integral vertex cuts and real-to-integer pebbling).} Paper~Q establishes outside- and inside-boundary integral vertex-cut characterizations using one label per vertex, together with real-to-integer equality-case analysis. Our Hall-inequality, emitter-deletion, and joint-packet cut criteria are complementary bipartite/network characterizations for per-vertex move totals and multi-terminal donor systems.
+\item \textbf{Paper~O~\cite{paperO} (sole-pile parity).} Paper~O analyzes parity phenomena for single-pile configurations. Theorem~\ref{thm:unit-parity} extends parity stripping to arbitrary unit-helper backgrounds on every finite simple graph under unrestricted moves.
+\end{itemize}
+For eventual linearity of $t$-pebbling and fixed-factor products, see companion Paper~X~\cite{paperX}.
+
+\paragraph{Organization and formalization scope.}
+Section~\ref{sec:global} develops exact global, parity, and capacitated cut characterizations: Hall inequalities (Theorem~\ref{thm:hall}), directed integer-deficit reachability and common-reserve cancellation (Theorem~\ref{thm:digraph}), ordinary unit-source parity and clipped-response monotonicity (Theorems~\ref{thm:unit-parity}--\ref{thm:box-mono}), independent-emitter deletion (Theorem~\ref{thm:sc}), and joint donor-to-terminal cuts (Theorem~\ref{thm:joint-cut}). Section~\ref{sec:shells} treats equality-shell kernels and multi-output fans: distinct-export binary ancestry (Theorem~\ref{thm:ek}), repeated-leaf support ranks (Theorem~\ref{thm:oc-sr}), arbitrary-payload responses and identical-inward-neighborhood quotients (Theorem~\ref{thm:payload}), uniform multi-output fan two-inequality criteria and weighted path extra stock (Theorems~\ref{thm:fan}--\ref{thm:path-extra}), and backward-demand ancestry extraction with source-band lifting (Theorems~\ref{thm:backward}--\ref{thm:band-lift}). Section~\ref{sec:local} proves universal structural inequalities and geometric bounds: the clamped-weight ball-complement bound for $1\le d\le\ecc_G(r)$ (Theorem~\ref{thm:clamped}), neighbor-gather and pile-box bounds (Theorems~\ref{thm:gather}--\ref{thm:pile-box}), weak-homomorphism unfolding (Theorem~\ref{thm:weak-hom}), false-twin bisimulation, monotone hull, and multiplicity (Theorems~\ref{thm:twin-hull}), the telescopic dyadic mass identity (Theorem~\ref{thm:dyadic}), the seed-free mass bound (Theorem~\ref{thm:seed-free}), sparse inward layer routing (Theorem~\ref{thm:sparse}), the nonlinear clipped shell potential and shadow bound (Theorems~\ref{thm:cs}--\ref{thm:gs}), and exact two-word miss ceilings on distance-$3$ geodesic rectangles and $P_4\cart P_4$ (Theorems~\ref{thm:geo-rect}--\ref{thm:p4-grid}). Table~\ref{tab:scope} summarizes the exact Lean~4.37.1 vs.\ written-proof boundary.
+
+\section{Exact global, parity, and capacitated cut criteria}\label{sec:global}
+
+Throughout, $\pos{x}=\max(x,0)$, and $\mathbf{1}_P\in\{0,1\}$ denotes the indicator of~$P$.
+
+\begin{theorem}[Directed integer-deficit reachability and cancellation]\label{thm:digraph}
+Let $R\subseteq V\times V$ be a finite loopless directed graph, with incidence matrix $A$ having one column $-2e_u+e_v$ per arc $u\to v$. Let $C,D\colon V\to\mathbb{Z}_{\ge 0}$ be stock and demand vectors.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item[\textup{(a)}] $C$ covers $D$ under arbitrary legal moves along~$R$ if and only if there exists $y\colon R\to\mathbb{Z}_{\ge 0}$ with $C+Ay\ge D$ pointwise.
+\item[\textup{(b)}] Every feasible witness $y$ can be replaced by an acyclic-support witness $y'$ with $\sum_{e\in R} y'_e \le \sum_{e\in R} y_e$, and every feasible witness satisfies $\sum_{e\in R} y_e \le |C|-|D|$.
+\item[\textup{(c)}] For every $b\colon V\to\mathbb{Z}_{\ge 0}$ with $b\le\min(C,D)$ pointwise, $C$ covers $D$ on~$R$ if and only if $C-b$ covers $D-b$ on~$R$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+The cycle-elimination balance argument follows~\cite{bccmw2005} (and matches the undirected case formalized in~\cite{paperD}). Counting moves of a legal trace yields $C+Ay\ge D$. Conversely, if the positive-count support of $y$ contains a directed cycle, subtracting~$1$ from every arc on the cycle decreases both incoming and outgoing counts at each cycle vertex by~$1$, increasing its net balance by~$1$ while preserving all other vertices and strictly lowering $\sum y$. Repeating terminates in an acyclic witness~$y'$. Processing vertices in topological order executes all outgoing batches legally, leaving at least~$D$. (Equivalently, directly inducting on $\sum y$ fires any positive arc whose source holds at least~$2$ pebbles; when none exists, every vertex with positive out-flow has $C(u)\le 1$, forcing $O_y(u)\le I_y(u)$ everywhere and hence equality by handshaking, giving $D\le C$.) Summing $C(v)+I_y(v)\ge 2O_y(v)+D(v)$ over $v\in V$ cancels $\sum I_y=\sum O_y$ and yields $\sum y\le |C|-|D|$. Part~(c) follows immediately because $C+Ay\ge D$ is algebraically identical to $(C-b)+Ay\ge D-b$.
+\end{proof}
+
+\begin{theorem}[Hall-inequality characterization of graph pebbling]\label{thm:hall}
+Let $G=(V,E)$ be a finite simple graph, $C\colon V\to\mathbb{Z}_{\ge 0}$ a configuration, and $D\colon V\to\mathbb{Z}_{\ge 0}$ a demand. Then $C$ covers $D$ if and only if there exists $f\colon V\to\mathbb{Z}_{\ge 0}$ such that for every subset $U\subseteq V$,
+\begin{equation}\label{eq:hall-peb}
+  \sum_{v\in U}\bigl(2f(v)+D(v)-C(v)\bigr) \le \sum_{u\in N(U)} f(u).
+\end{equation}
+When $|C|\ge |D|$, one may restrict to $\sum_v f(v)\le |C|-|D|$; when $D=e_r$, one may also require $f(r)=0$.
+\end{theorem}
+\begin{proof}
+For necessity, take a paying move table $y$ from Theorem~\ref{thm:digraph}(a) and set $f(v)=O_y(v)$. Then $2f(v)+D(v)-C(v)\le I_y(v)$ for every $v\in V$. Summing over $v\in U$ yields at most $\sum_{v\in U} I_y(v)=\sum_{u\in N(U)}\sum_{v\in U} y_{u,v}\le \sum_{u\in N(U)} O_y(u)=\sum_{u\in N(U)} f(u)$. The mass bound follows from $\sum O_y\le |C|-|D|$, and stopping at the first arrival at~$r$ gives $f(r)=0$ when $D=e_r$.
+
+For sufficiency, set $d(v)=\pos{2f(v)+D(v)-C(v)}$. Form a bipartite graph between donor vertices (each with capacity $f(u)$) and recipient vertices (each with demand $d(v)$) connected by edges of~$G$. For any recipient set $S\subseteq V$, let $U=\{v\in S : C(v)<2f(v)+D(v)\}$. Then $\sum_{v\in S} d(v)=\sum_{v\in U}(2f(v)+D(v)-C(v))\le \sum_{u\in N(U)} f(u)\le \sum_{u\in N(S)} f(u)$. By the capacitated version of Hall's marriage theorem (expanding each donor~$u$ into $f(u)$ slots and each recipient~$v$ into $d(v)$ slots), there exists an integral move table $y$ supported on~$G$ with $O_y(u)\le f(u)$ and $I_y(v)=d(v)$ for all $u,v$. Then $2O_y(v)+D(v)\le 2f(v)+D(v)\le C(v)+d(v)=C(v)+I_y(v)$ everywhere, so Theorem~\ref{thm:digraph}(a) implies that $C$ covers~$D$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+% Left panel: Hall-inequality bipartite model
+\begin{scope}[shift={(0,0)}]
+  \fill[softblue,rounded corners=9pt] (0,0) rectangle (6.6,3.55);
+  \draw[accent,thick,rounded corners=9pt] (0,0) rectangle (6.6,3.55);
+  \node[accent,font=\bfseries\footnotesize] at (3.3,3.16) {Hall bipartite allocation (Thm.~\ref{thm:hall})};
+  \fill[white,rounded corners=6pt] (0.35,0.5) rectangle (2.55,2.72);
+  \draw[accent,thick,rounded corners=6pt] (0.35,0.5) rectangle (2.55,2.72);
+  \node[accent,font=\footnotesize\bfseries] at (1.45,2.42) {Donors $N(U)$};
+  \node[ink,font=\scriptsize,align=center] at (1.45,1.46) {cap $f(u)$\\[4pt]$\sum_{u\in N(U)} f(u)$};
+  \fill[softwarm,rounded corners=6pt] (4.05,0.5) rectangle (6.25,2.72);
+  \draw[warm,thick,rounded corners=6pt] (4.05,0.5) rectangle (6.25,2.72);
+  \node[warm,font=\footnotesize\bfseries] at (5.15,2.42) {Subset $U$};
+  \node[ink,font=\scriptsize,align=center] at (5.15,1.46) {need $d(v)$\\[4pt]$(2f\!+\!D\!-\!C)_+$};
+  \draw[-{Stealth[length=2.1mm]},thick,accent] (2.55,2.0) -- (4.05,2.0);
+  \draw[-{Stealth[length=2.1mm]},thick,accent] (2.55,1.5) -- (4.05,1.5);
+  \draw[-{Stealth[length=2.1mm]},thick,accent] (2.55,1.0) -- (4.05,1.0);
+  \node[font=\footnotesize] at (3.3,-0.38) {(a) Integral matching $\iff$ \eqref{eq:hall-peb} for all $U\subseteq V$};
+\end{scope}
+% Right panel: Joint cut optional-packet network
+\begin{scope}[shift={(7.3,0)}]
+  \fill[softblue,rounded corners=9pt] (0,0) rectangle (6.7,3.55);
+  \draw[accent,thick,rounded corners=9pt] (0,0) rectangle (6.7,3.55);
+  \node[accent,font=\bfseries\footnotesize] at (3.35,3.16) {Joint-cut network (Thm.~\ref{thm:joint-cut})};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6.2mm,inner sep=0pt] (s) at (0.68,1.62) {$s$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=6.2mm,inner sep=0pt] (o) at (2.15,2.35) {$o$};
+  \node[rectangle,rounded corners=4pt,draw=accent,fill=white,thick,minimum width=1.18cm,minimum height=1.1cm] (d) at (2.68,1.08) {\footnotesize $u\in D$};
+  \node[rectangle,rounded corners=4pt,draw=warm,fill=softwarm,thick,minimum width=1.18cm,minimum height=1.1cm] (z) at (4.72,1.62) {\footnotesize $z\in Z$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6.2mm,inner sep=0pt] (t) at (6.05,1.62) {$t$};
+  \draw[-{Stealth[length=1.9mm]},thick,warm] (s) -- node[above left,font=\scriptsize,inner sep=2pt] {$L$} (o);
+  \draw[-{Stealth[length=1.9mm]},thick,accent] (s) -- node[below left,font=\scriptsize,inner sep=2pt] {$d_u$} (d);
+  \draw[-{Stealth[length=1.9mm]},thick,warm] (o) -- node[right,font=\scriptsize,inner sep=2pt] {$e_u$} (d);
+  \draw[-{Stealth[length=1.9mm]},thick,accent] (d) -- node[above,font=\scriptsize,inner sep=2pt] {$\infty$} (z);
+  \draw[-{Stealth[length=1.9mm]},thick,accent] (z) -- node[above,font=\scriptsize,inner sep=2pt] {$b_z$} (t);
+  \node[font=\footnotesize] at (3.35,-0.38) {(b) $b(S)\le D(S)+\min(E(S),L)$ in 2 maxflows};
+\end{scope}
+\end{tikzpicture}
+\caption{Exact integral allocation models. (a)~Hall's inequality eliminates edge variables by quantifying over per-vertex firing totals~$f$. (b)~An optional-packet node $o$ of capacity~$L$ couples retained donor packets $d_u$ and final-pair helper losses $e_u$ across shared terminals~$Z$.}
+\label{fig:hall-joint}
+\end{figure}
+
+\begin{theorem}[Ordinary unit-source parity]\label{thm:unit-parity}
+Let $r\neq z$ be distinct vertices in a finite simple undirected graph~$G$. Suppose $C(r)=0$, $C(z)$ is odd, and $C(u)\in\{0,1\}$ for every $u\neq z$. Then $C$ solves $r$ if and only if $C-e_z$ solves $r$ (under arbitrary moves on all edges).
+\end{theorem}
+\begin{proof}
+Sufficiency holds by monotonicity. Conversely, if $C$ solves~$r$, Theorem~\ref{thm:digraph}(a)--(b) produces an acyclic move table $y$ paying $e_r$ from~$C$. Suppose for contradiction that $I_y(z)>0$. Tracing positive incoming arcs backwards inside the finite acyclic support reaches a vertex $s$ with $O_y(s)>0$ and $I_y(s)=0$, and $s\neq z$ (else a cycle enters~$z$). Balance at~$s$ gives $2O_y(s)\le C(s)\le 1$, impossible. Hence $I_y(z)=0$. Because $r\neq z$ and $C(z)$ is odd, $2O_y(z)\le C(z)$ implies $2O_y(z)\le C(z)-1$. Thus the same table $y$ pays $e_r$ from $C-e_z$, and Theorem~\ref{thm:digraph}(a) completes the proof.
+\end{proof}
+
+\begin{theorem}[Box-monotonicity of clipped helper responses]\label{thm:box-mono}
+For a source vertex $z$ and neighbor set $N\subseteq N(z)$, define the retained-packet count and optional-pair count
+\[
+  D(C)=\sum_{u\in N}\left\lfloor\frac{\pos{C(u)-1}}{2}\right\rfloor,\qquad
+  E(C)=|\{u\in N : C(u)>0\text{ and }C(u)\text{ even}\}|.
+\]
+For every fixed integer $L\ge 0$, the clipped response $F_L(C)=D(C)+\min(E(C),L)$ is coordinatewise nondecreasing: $C\ge B$ implies $F_L(C)\ge F_L(B)$. Consequently, if $(q,k)$ is a universal unit-helper certificate (source $\ge q$ and $\ge k$ positive helpers imply solving empty root~$r$), and a lower corner $B$ satisfies $K_0=s-1\ge k$ and $B(z)+D(B)+\min(E(B),K_0-k)\ge q$, then every configuration $C\ge B$ of support size~$s$ solves~$r$.
+\end{theorem}
+\begin{proof}
+Check a single $+1$ increment at $u\in N$: $0\to 1$ leaves both $D$ and $E$ unchanged; positive odd $\to$ even preserves $D$ and increases $E$ by~$1$; positive even $\to$ odd increases $D$ by~$1$ and decreases $E$ by~$1$, so $\min(E,L)$ drops by at most~$1$ and $F_L$ does not decrease. Summing over coordinates yields monotonicity. For the box implication, if $C(r)>0$ then $C$ wins immediately; otherwise $C$ has at least $s-1=K_0$ positive helpers, and applying monotonicity with fixed loss allowance $L=K_0-k$ executes the direct packets while retaining at least~$k$ helpers for the unit certificate.
+\end{proof}
+
+\begin{theorem}[Independent-emitter deletion]\label{thm:sc}
+Let $G=(V,E)$ be a finite simple graph, $r\in V$, and $f$ an acyclic nonnegative integer move table with $O(v)=O_f(v)$, $I(v)=I_f(v)$, $\delta(v)=2O(v)-I(v)+\mathbf{1}_{v=r}$, and $D(v)=\pos{\delta(v)}$. Let $Z\subseteq V\setminus\{r\}$ be a nonempty independent set of $f$-emitters (no positive arc of~$f$ joins two members of~$Z$), $U$ the union of their out-neighbors, and $k(z,u)=f(z,u)$. Consider the family of subprograms obtained by deleting $0\le a(z,u)\le k(z,u)$ copies of arcs $z\to u$ ($z\in Z, u\in U$).
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item[\textup{(a)}] \emph{General $Z$:} A stock $C\colon V\to\mathbb{Z}_{\ge 0}$ dominates the demand of some subprogram in this family if and only if $C(v)\ge D(v)$ for all $v\notin Z$ and, setting $\ell(z)=\pos{\lceil(\delta(z)-C(z))/2\rceil}$ and $c(u)=C(u)-\delta(u)$,
+\[
+  \sum_{z\in T}\ell(z) \le \sum_{u\in U}\min\!\left(c(u),\,\sum_{z\in T} k(z,u)\right)
+  \qquad\text{for every }T\subseteq Z.
+\]
+\item[\textup{(b)}] \emph{Singleton $Z=\{z\}$:} Under the baseline $C(v)\ge D(v)$ for $v\neq z$, the union of all source-deleted program orthants is exactly
+\[
+  C(z) + 2\sum_{u\in U}\min\bigl(k(z,u),\,C(u)-\delta(u)\bigr) \ge \delta(z).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Deleting $a$ shifts raw balances to $\delta_a(z)=\delta(z)-2\sum_u a(z,u)$ ($z\in Z$), $\delta_a(u)=\delta(u)+\sum_z a(z,u)$ ($u\in U$), and leaves all other vertices unchanged. Thus $C\ge\delta_a$ is equivalent to $C(v)\ge D(v)$ for $v\notin Z$, row sums $\sum_u a(z,u)\ge \ell(z)$, and column sums $\sum_z a(z,u)\le c(u)$. Trimming any excess row sum yields an exact row-sum integral flow with edge capacities $k(z,u)$ and column capacities $c(u)$. The capacitated bipartite allocation theorem (proved via Hall's theorem over edge-slot sets in the accompanying formalization) equates feasibility to the stated cut family. Deletion preserves acyclicity, so topological execution yields a legal winning sequence. For $Z=\{z\}$, the single cut $T=\{z\}$ reads $\ell(z)\le\sum_{u\in U}\min(k(z,u),c(u))$, which is algebraically equivalent to the displayed clipped budget.
+\end{proof}
+
+\begin{theorem}[Joint cut theorem and two-maxflow corollary]\label{thm:joint-cut}
+Let $Z$ be a finite set of terminals and $D$ a disjoint set of donors with piles $a_u\ge 0$ and nonempty adjacent terminal subsets $A_u\subseteq Z$. Put $d_u=\lfloor\pos{a_u-1}/2\rfloor$ and $e_u=\mathbf{1}_{a_u>0\text{ and even}}$. For $S\subseteq Z$, set $D(S)=\sum_{A_u\cap S\neq\emptyset} d_u$ and $E(S)=\sum_{A_u\cap S\neq\emptyset} e_u$. Given demands $b\colon Z\to\mathbb{Z}_{\ge 0}$ and loss allowance $L\ge 0$:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item[\textup{(a)}] Direct donor-to-terminal delivery achieving $b$ while losing at most~$L$ positive donor sites is possible if and only if
+\begin{equation}\label{eq:joint-cut}
+  \sum_{z\in S} b_z \le D(S)+\min\bigl(E(S),\,L\bigr) \qquad\text{for every }\emptyset\neq S\subseteq Z.
+\end{equation}
+\item[\textup{(b)}] Setting $B=\sum_{z\in Z} b_z$, let $F_0$ and $F_1$ be the maximum bipartite donor-to-terminal flows with donor capacities $d_u$ and $d_u+e_u$, respectively (and terminal capacities~$b_z$). Delivery is feasible for some loss budget if and only if $F_1=B$, in which case the minimum helper loss is exactly $B-F_0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Construct the integral flow network of Figure~\ref{fig:hall-joint}(b): source $s$ sends capacity $d_u$ to each $u\in D$ and capacity $L$ to an optional node $o$; $o$ sends capacity $e_u$ to each $u\in D$; each $u\in D$ connects to $z\in A_u$ with unlimited capacity; each $z\in Z$ sends capacity $b_z$ to sink~$t$. An integral flow of value~$B$ yields a legal direct delivery charging at most~$L$ optional final pairs (helper losses), and conversely. A finite $s$--$t$ cut putting $S\subseteq Z$ on the sink side must also place all donors touching $S$ on the sink side; placing $o$ on the source or sink side contributes $E(S)$ or $L$, giving minimum cut capacity $\sum_{z\notin S} b_z + D(S)+\min(E(S),L)$. Requiring this to be at least~$B$ yields~\eqref{eq:joint-cut}. For~(b), \eqref{eq:joint-cut} splits into $b(S)\le D(S)+E(S)$ for all $S$ (equivalent to $F_1=B$) and $L\ge\max_S\pos{b(S)-D(S)}=B-F_0$.
+\end{proof}
+
+\section{Equality-shell kernels, multi-output fans, and backward demands}\label{sec:shells}
+
+In this section, fix a connected graph $G$, root $r$, $d(v)=\dist_G(v,r)$, depth $h\ge 2$, and source $z$ at distance $D>h$. Write
+\[
+  I=\{v\in V : d(v)=h\text{ and }\dist_G(z,v)=D-h\},\qquad
+  q=2^{h-1},\qquad S=2^{D-h},
+\]
+so $qS=2^{D-1}$. An \emph{inner binary ancestry} for one root pebble is a binary tree of strictly rootward moves in depths $<h$ whose $q$ leaves are boundary exports from $I$ into depth $h-1$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+% Left panel: Equality shell
+\begin{scope}[shift={(0,0)}]
+  \fill[softblue,rounded corners=9pt] (0,0) rectangle (6.6,3.7);
+  \draw[accent,thick,rounded corners=9pt] (0,0) rectangle (6.6,3.7);
+  \node[accent,font=\bfseries\footnotesize] at (3.3,3.3) {Equality shell $I$ (Thms.~\ref{thm:ek}--\ref{thm:payload})};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6.8mm,inner sep=0pt] (z) at (0.85,1.82) {$z$};
+  \fill[softwarm,rounded corners=6pt] (2.55,0.85) rectangle (3.9,2.85);
+  \draw[warm,thick,rounded corners=6pt] (2.55,0.85) rectangle (3.9,2.85);
+  \node[warm,font=\footnotesize\bfseries] at (3.22,2.58) {shell $I$};
+  \foreach \y/\lbl in {2.12/v1,1.62/v2,1.12/vk} {
+    \node[circle,draw=warm,fill=white,minimum size=4.2mm,inner sep=0pt] (\lbl) at (3.22,\y) {};
+    \draw[-{Stealth[length=1.7mm]},accent] (z) -- (\lbl);
+  }
+  \node[circle,draw=accent,fill=white,thick,minimum size=6.8mm,inner sep=0pt] (r) at (5.75,1.82) {$r$};
+  \draw[-{Stealth[length=1.7mm]},warm] (v1) -- (4.7,1.98);
+  \draw[-{Stealth[length=1.7mm]},warm] (v2) -- (4.7,1.82);
+  \draw[-{Stealth[length=1.7mm]},warm] (vk) -- (4.7,1.64);
+  \draw[-{Stealth[length=2mm]},thick,accent] (4.7,1.82) -- (r);
+  \node[ink,font=\scriptsize] at (1.58,0.42) {$S=2^{D-h}$ / pkt};
+  \node[ink,font=\scriptsize] at (4.95,0.42) {$q=2^{h-1}$ exports};
+  \node[font=\scriptsize,align=center] at (3.3,-0.46) {(a) e.g., Thm.~\ref{thm:oc-sr}: $a=2^D-S|H|$\\(ordinary-potential eq.: rootward)};
+\end{scope}
+% Right panel: Uniform multi-output fan
+\begin{scope}[shift={(7.3,0)}]
+  \fill[softblue,rounded corners=9pt] (0,0) rectangle (6.7,3.7);
+  \draw[accent,thick,rounded corners=9pt] (0,0) rectangle (6.7,3.7);
+  \node[accent,font=\bfseries\footnotesize] at (3.35,3.3) {Multi-output fan (Thm.~\ref{thm:fan})};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6.8mm,inner sep=0pt] (s) at (0.85,1.85) {$s$};
+  \fill[white,rounded corners=6pt] (2.4,1.35) rectangle (3.95,2.78);
+  \draw[accent,thick,rounded corners=6pt] (2.4,1.35) rectangle (3.95,2.78);
+  \node[accent,font=\footnotesize\bfseries] at (3.18,2.5) {leaves $L$};
+  \node[ink,font=\scriptsize,align=center] at (3.18,1.85) {free $D$\\odd $O$};
+  \fill[softwarm,rounded corners=6pt] (4.95,0.85) rectangle (6.25,2.78);
+  \draw[warm,thick,rounded corners=6pt] (4.95,0.85) rectangle (6.25,2.78);
+  \node[warm,font=\footnotesize\bfseries] at (5.6,2.5) {ports $Z$};
+  \node[ink,font=\scriptsize] at (5.6,1.92) {$Z\setminus J$};
+  \node[ink,font=\scriptsize] at (5.6,1.22) {$J$};
+  \draw[-{Stealth[length=2mm]},thick,accent] (s) -- node[above left,font=\scriptsize,inner sep=1pt] {$A$} (2.4,2.1);
+  \draw[-{Stealth[length=2mm]},thick,accent] (3.95,2.08) -- (4.95,2.08);
+  \draw[-{Stealth[length=2mm]},thick,accent] (3.95,1.65) -- (4.95,1.32);
+  \draw[-{Stealth[length=2mm]},thick,warm] (s) to[bend right=24] node[below,font=\scriptsize,yshift=-1pt] {direct $s\to J$} (4.95,1.08);
+  \node[font=\footnotesize] at (3.35,-0.38) {(b) $B\le D+A$ and $B+Q\le 2D+O+A$};
+\end{scope}
+\end{tikzpicture}
+\caption{Exact layered architectures. (a)~On a geodesic shell $I$ at \emph{ordinary} distance-potential equality in a winning play (as in the Theorem~\ref{thm:oc-sr} example), every move is strictly rootward and leaves zero residual stock outside~$r$. By contrast, under the \emph{clipped} shell potential $P_h$ of Theorem~\ref{thm:ek} (e.g.\ $h=2$, $D=3$, $r{-}g$, $g,z$ joined to $A,B,C,D$ with edge $BC$, and stock $4e_z+\mathbf{1}_{\{A,B,C,D\}}$), a winning play ($z\to A$, $z\to B$, $B\to C$, $A\to g$, $C\to g$, $g\to r$) preserves $P_h=2$ yet uses a lateral move $B\to C$ and leaves~$D$ occupied. (b)~A uniform fan with source packet budget~$A$ is characterized by two budget inequalities (when $J=Z$, $Q=0$ and the second is redundant).}
+\label{fig:shells-fans}
+\end{figure}
+
+\begin{theorem}[Equality-shell distinct-export kernel and grammar]\label{thm:ek}
+Let $H\subseteq I$ and put $C(z)=a=2^{D-1}=qS$, $C(v)=1$ for $v\in H$, and $C=0$ elsewhere. The following are equivalent:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item[\textup{(i)}] $C$ solves $r$ using arbitrary legal moves on~$G$.
+\item[\textup{(ii)}] There exist a $q$-element subset $P\subseteq H$ and an inner binary ancestry with one distinct boundary export from each $v\in P$, ending at~$r$.
+\item[\textup{(iii)}] For some $q$-element $P\subseteq H$, the board $qSe_z+\sum_{v\in P} e_v$ solves $r$ by a wholly rootward program.
+\end{enumerate}
+Moreover, defining $K(v)=\{\{u\}:u\in H,\,uv\in E,\,d(u)=h\}$ for $d(v)=h-1$ and $K(v)=\bigcup_{w\sim v,\,d(w)=d(v)+1}\{A\cup B : A,B\in K(w),\,A\cap B=\emptyset\}$ for $d(v)<h-1$, every member of $K(v)$ has size $2^{h-1-d(v)}$, and $K(r)$ is precisely the complete family of $q$-helper kernels in~\textup{(ii)}.
+\end{theorem}
+\begin{proof}
+For $\text{(i)}\Rightarrow\text{(ii)}$, apply the nonincreasing clipped shell potential $P_h$ of Theorem~\ref{thm:cs}. Its initial value is $q$, matching a single root pebble. In a winning play truncated at its first root arrival, every move preserves~$P_h$: inner moves ($d<h$) must strictly decrease depth; no move can deposit a first pebble into an empty shell vertex (loss $\ge 1$); and no boundary export can depart from a shell pile $\ge 3$ (clipped loss $\ge 2$, gain~$1$). Hence each helper exports inward at most once, from pile~$2$ leaving~$0$. Tracing the root pebble backwards through its two parents produces a full binary ancestry with $q$ distinct leaf exports in~$H$. For $\text{(ii)}\Rightarrow\text{(iii)}$, route $S$ source pebbles along a shortest $z$--$v$ path (which strictly decreases $d$ and avoids $I$ internally) to each $v\in P$, forming pile~$2$ at each, and execute the inner tree; $\text{(iii)}\Rightarrow\text{(i)}$ holds by monotonicity. Induction on decreasing depth verifies the binary grammar $K(v)$.
+\end{proof}
+
+\begin{theorem}[Repeated-leaf covers and support rank]\label{thm:oc-sr}
+Let $H\subseteq I$ with $k=|H|\le q$, and set $C(z)=a(H)=2^D-Sk=S(2q-k)$, $C(v)=1$ for $v\in H$, and $C=0$ elsewhere.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item[\textup{(a)}] $C$ solves $r$ by arbitrary legal moves if and only if $H$ is contained in the boundary support (set of distinct exporting sites, allowing multiplicity) of an inner binary ancestry with exactly~$q$ exports, all in~$I$.
+\item[\textup{(b)}] Let $\mathcal{A}=A(r)$ be the family of inclusion-maximal achievable supports generated by $A(v)=\{\{u\}:u\in I,\,uv\in E\}$ at $d(v)=h-1$ and $A(v)=\bigcup_{w\sim v,\,d(w)=d(v)+1}\{B\cup C : B,C\in A(w)\}$ (pruning to maximal sets) at $d(v)<h-1$. For any $T\subseteq I$, define the support rank $\rho(T)=\max_{A\in\mathcal{A}}|T\cap A|$. Then for any source budget $b\ge 0$ and any stock supported on $\{z\}\cup T$ with positive piles on~$T$ (and zero stock outside $\{z\}\cup T$; equivalently, restricting to demands using helpers only from~$T$), the catalog of ordinary-equality unit demands contains an applicable winning demand if and only if
+\[
+  b + S\rho(T) \ge 2^D.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Let $D'=\max(D,\ecc_G(r))$. Applying the ordinary distance potential of Lemma~\ref{lem:ordpot} at $D'$ and dividing by $2^{D'-D}$ yields the rational potential $Q(C)=\sum_v 2^{D-d(v)}C(v)$, which initially equals $2^D$, equals $2^D$ for one root pebble, and strictly drops on every non-rootward move. In a truncated winning play, all moves are strictly rootward and no stock remains outside~$r$. Every initial helper must therefore contribute through at least one boundary export, and vertices outside $I$ cannot export because they have neither stock nor a length-$(D-h)$ rootward path from~$z$. Conversely, given export multiplicities $m_v$ ($\sum m_v=q$, $m_v\ge 1$ on~$H$), send $t_v=2m_v-\mathbf{1}_{v\in H}$ packets from~$z$ to each $v\in I$ at total cost $S(2q-k)=a(H)$ and execute the inner tree. For~(b), $T\cap A$ for a maximizing $A\in\mathcal{A}$ realizes the largest equality core contained in~$T$, costing $2^D-S\rho(T)$ source pebbles. (A downward max-minus-$1$ transform followed by an upward max transform computes $\rho$ over all $2^{|I|}$ subsets in $O(|I|2^{|I|})$ operations.)
+\end{proof}
+
+\begin{theorem}[Arbitrary-payload shell response and class quotient]\label{thm:payload}
+Let initial stock be $a\ge 0$ at $z$, arbitrary integers $B(v)\ge 0$ on $I$, and $0$ elsewhere. Let $\mathcal{M}$ be the complete set of boundary-export multiplicity vectors $m$ on~$I$ ($\sum_v m_v=q$) of inner binary ancestries.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item[\textup{(a)}] The exact minimum source stock for a rootward win is
+\[
+  A(B) = S\min_{m\in\mathcal{M}}\sum_{v\in I}\pos{2m_v-B(v)}
+       = S\Bigl(2q-\max_{m\in\mathcal{M}}\sum_{v\in I}\min\bigl(B(v),\,2m_v\bigr)\Bigr).
+\]
+For unrestricted moves, $a\ge A(B)$ is sufficient; when $a+S\sum_{v\in I}B(v)=2^D$, unrestricted winning is equivalent to $a\ge A(B)$ (i.e., $\exists m\in\mathcal{M}$ with $B(v)\le 2m_v$ for all $v\in I$).
+\item[\textup{(b)}] Partition $I$ into classes sharing identical inward neighbor sets in layer $h-1$. For a nonempty class with $T=\sum_v\lfloor B(v)/2\rfloor$, $O=\sum_v (B(v)\bmod 2)$, and $M_0$ assigned exports, the maximum helper credit is
+\[
+  G(M_0) = 2\min(M_0,T) + \min\bigl(\pos{M_0-T},\,O\bigr).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Tracing pebble identities in a rootward winning play yields $m\in\mathcal{M}$ consuming $2m_v$ pebbles at~$v$, of which at most $B(v)$ are initial helpers and the rest cost $S$ source pebbles each; conversely, sending $\pos{2m_v-B(v)}$ packets per site along $z$--$v$ geodesics constructs the win. At $a+S\sum B=2^D$, applying Lemma~\ref{lem:ordpot} at $D'=\max(D,\ecc_G(r))$ and dividing by $2^{D'-D}$ gives $Q(C)=2^D$ and forces strictly rootward moves with zero residual stock. In~(b), each site supplies $\lfloor B(v)/2\rfloor$ export slots of marginal credit~$2$, then $B(v)\bmod 2$ slots of credit~$1$, then zeros. Sorting slots gives $G(M_0)$ identically, and identical inward neighbor sets allow reassigning leaves within the class without changing parent edges.
+\end{proof}
+
+\begin{theorem}[Multi-output fan two-inequality theorem]\label{thm:fan}
+Take disjoint sets: source $s$, a nonempty leaf set~$L$, and output ports~$Z$, with allowed arcs $s\to L$, $L\to Z$ (complete uniform incidence), and direct arcs $s\to J$ for $J\subseteq Z$. Exclude initial port stock. Put
+\[
+  A=\lfloor C(s)/2\rfloor,\quad
+  D=\sum_{\ell\in L}\lfloor C(\ell)/2\rfloor,\quad
+  O=|\{\ell\in L : C(\ell)\text{ odd}\}|,\quad
+  B=\sum_{j\in Z} b_j,\quad
+  Q=\sum_{j\in Z\setminus J} b_j.
+\]
+A nonnegative integer demand vector $b$ on~$Z$ is deliverable if and only if
+\[
+  B \le D+A \qquad\text{and}\qquad B+Q \le 2D+O+A.
+\]
+Equivalently, the exact minimum number of source packets required is $K=\pos{B-D}+\pos{Q-D-O}$.
+\end{theorem}
+\begin{proof}
+Write $T=\sum_{\ell\in L} t_\ell$ for total leaf outputs and $\mathrm{dir}=B-T\le\sum_{j\in J} b_j$ for direct source outputs; the source packet cost is $\mathrm{dir}+\sum_\ell\pos{2t_\ell-C(\ell)}$. For each leaf, $\pos{2t_\ell-C(\ell)}\ge t_\ell-\lfloor C(\ell)/2\rfloor$ and $\pos{2t_\ell-C(\ell)}\ge 2t_\ell-2\lfloor C(\ell)/2\rfloor-(C(\ell)\bmod 2)$. Summing gives $T\le D+\sum_\ell\pos{2t_\ell-C(\ell)}$ and $2T\le 2D+O+\sum_\ell\pos{2t_\ell-C(\ell)}$. With $T\ge Q$ and $\mathrm{dir}=B-T$, these imply $B\le D+A$ and $B+Q\le 2D+O+A$. Conversely, given both inequalities, set $T=\min(B,D)$ if $Q\le D$ and $T=Q$ otherwise, and $\mathrm{dir}=B-T\le\sum_{j\in J} b_j$. Greedily assign up to $D$ free units, then up to $O$ odd-leaf units (cost~$1$ each), and finally any remaining $\pos{T-D-O}$ units to an arbitrary $\ell_0\in L$ (cost~$2$ each). The total source packet cost equals $K\le A$.
+\end{proof}
+
+\begin{theorem}[Closed weighted path extra-stock formula]\label{thm:path-extra}
+On a directed path $v_0\to v_1\to\dots\to v_\ell$ ($\ell\ge 0$), the exact minimum \emph{extra} stock needed at $v_0$ to deliver $p\ge 0$ new pebbles to $v_\ell$ (using each upstream pile once and excluding $C(v_\ell)$) is
+\[
+  \max\!\left(2^\ell p - \sum_{j=0}^{\ell-1} 2^j C(v_j),\;0\right).
+\]
+Notice that the sum runs over $0\le j<\ell$, explicitly including $C(v_0)$.
+\end{theorem}
+\begin{proof}
+Define recursively $r([],p)=p$ and $r(c::\mathrm{rest},p)=\pos{2r(\mathrm{rest},p)-c}$. Induction on the list length using the identity $\pos{a\pos{x}-b}=\pos{ax-b}$ (for $a,b\ge 0$) gives $r([C(v_0),\dots,C(v_{\ell-1})],p)=\pos{2^\ell p-\sum_{j=0}^{\ell-1} 2^j C(v_j)}$.
+\end{proof}
+
+\begin{theorem}[Backward demands and ancestry extraction]\label{thm:backward}
+For any finite ordered list $P=(e_1,\dots,e_k)$ of loopless directed moves on~$V$ and any demand $d\colon V\to\mathbb{Z}_{\ge 0}$, define $R_{(u,v)}(d)$ by replacing $d(u)\mapsto d(u)+2$ and $d(v)\mapsto\pos{d(v)-1}$ (leaving all other entries fixed), and put $R_P(d)=R_{e_1}(\cdots R_{e_k}(d)\cdots)$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item[\textup{(a)}] Executing all of $P$ legally from~$C$ and ending at $\ge d$ is equivalent to $C\ge R_P(d)$ (for a single move $u\to v$, equivalently $C(u)\ge d(u)+2$, $C(v)+1\ge d(v)$, and $C(w)\ge d(w)$ for every $w\notin\{u,v\}$), and $R_{P\cdot Q}(d)=R_P(R_Q(d))$.
+\item[\textup{(b)}] Scanning $P$ backwards from~$d$, retain $(u,v)$ if and only if the current demand at~$v$ is positive (updating via $R_{(u,v)}$). The retained forward subsequence $Q$ satisfies $R_Q(d)\le R_P(d)$ pointwise, hence executes legally from any stock dominating $R_P(d)$ (in $O(|V|+|P|)$ operations).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+A single move $u\to v$ executes legally from $C$ and reaches $\ge d$ iff $C(u)\ge 2$, $C(u)-2\ge d(u)$, $C(v)+1\ge d(v)$, and $C(w)\ge d(w)$ for all $w\notin\{u,v\}$, i.e., $C\ge R_{(u,v)}(d)$ since $d(u)\ge 0$. Induction yields~(a). Each $R_e$ is pointwise monotone, and skipping $(u,v)$ when current demand at~$v$ is~$0$ leaves the reduced demand $\le$ the full demand at both $u$ and~$v$; induction yields~(b).
+\end{proof}
+
+\begin{theorem}[Source-band lifting]\label{thm:band-lift}
+Let $G$ be connected with root $r$, source $a\neq r$, and threshold $0\le t<2^{\dist(a,r)}$. Fix a candidate class $\mathcal{C}$ of configurations (for example, all configurations of a fixed mass~$M$). If every configuration $C\in\mathcal{C}$ satisfying $C(r)=0$, $t\le C(a)\le 2^{\dist(a,r)}-1$, and
+\[
+  C(v) \le U_t(v) := 2^{\dist(v,r)} - 1 - \left\lfloor\frac{t}{2^{\dist(a,v)}}\right\rfloor
+  \qquad\text{for every }v\notin\{a,r\}
+\]
+solves~$r$, then every configuration $C\in\mathcal{C}$ with $C(a)\ge t$ solves~$r$ (including configurations outside the box).
+\end{theorem}
+\begin{proof}
+Let $C\in\mathcal{C}$ have $C(a)\ge t$. If $C(r)>0$ or $C(v)\ge 2^{\dist(v,r)}$ for some $v$, $C$ solves $r$ along a shortest path. Otherwise, if some $v\notin\{a,r\}$ violates $C(v)\le U_t(v)$, the universal pile-box inequality (Theorem~\ref{thm:pile-box}) forces $C$ to solve~$r$. Every remaining $C\in\mathcal{C}$ with $C(a)\ge t$ lies inside the displayed box and solves~$r$ by hypothesis.
+\end{proof}
+
+\section{Support topology, twins, unfolding, and universal bounds}\label{sec:local}
+
+\begin{theorem}[Clamped-weight ball-complement lower bound]\label{thm:clamped}
+Let $G=(V,E)$ be a finite connected simple graph, $r\in V$, and $1\le d\le\ecc_G(r)$. Set $V_{\ge d}=\{v\in V : \dist_G(v,r)\ge d\}$. For any $J\subseteq V_{\ge d}$, the clamped-weight potential
+\[
+  F_d(C) = \sum_{v\notin J} C(v)\,2^{-\min(\dist_G(v,r),\,d)} + \sum_{x\in J} 2\lfloor C(x)/2\rfloor\,2^{-d}
+\]
+is monotonically nonincreasing under every legal pebbling move (including moves from $S_{>d}$ to~$J$, from $S_{d-1}$ to~$J$, and within~$J$). Consequently,
+\[
+  \pi(G,r) \ge |V_{\ge d}| + 2^d - 1 \ge \alpha(S_d(G,r)) + 2^d - 1.
+\]
+\end{theorem}
+\begin{proof}
+Multiply $F_d$ by $2^d$ to obtain integer weights $w(v)=2^{d-\min(\dist_G(v,r),d)}$. For every edge $uv\in E$, $|\dist(u,r)-\dist(v,r)|\le 1$, so $w(v)\le 2w(u)$ and $w(v)\ge 1$; moreover $w(x)=1$ for every $x\in J$. For a legal move $u\to v$ ($C(u)\ge 2$), check the four cases:
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item $u,v\notin J$: change is $w(v)-2w(u)\le 0$.
+\item $u\notin J, v\in J$: loss is $2w(u)\ge 2$; gain is $2\lfloor(C(v)+1)/2\rfloor-2\lfloor C(v)/2\rfloor\in\{0,2\}$; net $\le 0$.
+\item $u\in J, v\notin J$: loss is $2\lfloor C(u)/2\rfloor-2\lfloor(C(u)-2)/2\rfloor=2$; gain is $w(v)\le 2w(u)=2$; net $\le 0$.
+\item $u,v\in J$: loss is $2$; gain is in $\{0,2\}$; net $\le 0$.
+\end{itemize}
+Because $1\le d\le\ecc_G(r)$, pick $z_0\in V$ with $\dist_G(z_0,r)=d$ and set $J=V_{\ge d}\setminus\{z_0\}$. The board $C_d=(2^d-1)e_{z_0}+\sum_{x\in J} e_x$ has mass $|V_{\ge d}|+2^d-2$ and $2^d F_d(C_d)=2^d-1$, whereas any board with $C'(r)\ge 1$ has $r\notin J$ and $2^d F_d(C')\ge 2^d$. Thus $C_d$ fails to solve~$r$.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:clamped} requires $1\le d\le\ecc_G(r)$ explicitly and strengthens the all-shell independence lower bound to the full ball complement~$V_{\ge d}$. We note explicitly that the naive tensor inequality $\alpha(S_k(G\cart H))\le \sum_{i+j=k}\alpha(S_i(G))\alpha(S_j(H))$ is \emph{false}: taking the Cartesian square of the cone $K_1\vee C_5$ rooted at the pair of apices yields an induced second sphere $S_2\cong C_5\cart C_5$ with $\alpha(C_5\cart C_5)=10>2\cdot 2=4$ (while $S_1(K_1\vee C_5)=C_5$ has $\alpha=2$ and $S_2(K_1\vee C_5)=\varnothing$).
+\end{remark}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+% Left panel: Clamped-weight filtration
+\begin{scope}[shift={(0,0)}]
+  \fill[softblue,rounded corners=9pt] (0,0) rectangle (6.6,3.7);
+  \draw[accent,thick,rounded corners=9pt] (0,0) rectangle (6.6,3.7);
+  \node[accent,font=\bfseries\footnotesize] at (3.3,3.3) {Clamped-weight potential (Thm.~\ref{thm:clamped})};
+  \draw[accent,thick,fill=white,rounded corners=5pt] (0.35,0.6) rectangle (1.28,2.72);
+  \node[font=\footnotesize] at (0.82,2.4) {$S_0$};
+  \node[font=\scriptsize] at (0.82,1.6) {$r$};
+  \node[font=\scriptsize,accent] at (0.82,0.92) {wt $1$};
+  \draw[accent,thick,fill=white,rounded corners=5pt] (1.5,0.6) rectangle (3.0,2.72);
+  \node[font=\scriptsize] at (2.25,2.4) {$S_1\dots S_{d-1}$};
+  \node[font=\scriptsize,accent] at (2.25,0.92) {wt $2^{-\mathrm{dist}}$};
+  \draw[warm,thick,fill=softwarm,rounded corners=5pt] (3.22,0.6) rectangle (6.25,2.72);
+  \node[warm,font=\footnotesize\bfseries] at (4.74,2.4) {$V_{\ge d}$ (clamped)};
+  \node[circle,draw=warm,fill=white,minimum size=5.5mm,inner sep=0pt,font=\scriptsize] at (3.88,1.62) {$z_0$};
+  \node[ink,font=\scriptsize] at (5.2,1.62) {$J$: $1$ each};
+  \node[warm,font=\scriptsize,align=center] at (4.74,0.96) {wt $2^{-d}$ ($2\lfloor C/2\rfloor$ on $J$)};
+  \node[font=\footnotesize] at (3.3,-0.38) {(a) $2^d F_d(C_d)=2^d-1<2^d \implies \pi\ge |V_{\ge d}|+2^d-1$};
+\end{scope}
+% Right panel: Geodesic rectangle
+\begin{scope}[shift={(7.3,0)}]
+  \fill[softblue,rounded corners=9pt] (0,0) rectangle (6.7,3.7);
+  \draw[accent,thick,rounded corners=9pt] (0,0) rectangle (6.7,3.7);
+  \node[accent,font=\bfseries\footnotesize] at (3.35,3.3) {Geodesic rectangle (Thm.~\ref{thm:geo-rect})};
+  \foreach \x/\xl in {1.45/$r_G$,3.35/$a$,5.25/$s_G$} {
+    \node[font=\scriptsize,accent] at (\x,0.62) {\xl};
+  }
+  \foreach \y/\yl in {1.06/$r_H$,1.92/$b$,2.78/$s_H$} {
+    \node[font=\scriptsize,accent] at (0.68,\y) {\yl};
+  }
+  \foreach \y in {1.06,1.92,2.78}{\draw[gray!60,thin] (1.45,\y) -- (5.25,\y);}
+  \foreach \x in {1.45,3.35,5.25}{\draw[gray!60,thin] (\x,1.06) -- (\x,2.78);}
+  \node[circle,draw=accent,fill=white,minimum size=5.4mm,inner sep=0pt,font=\scriptsize] at (1.45,1.06) {$0$};
+  \node[circle,draw=warm,fill=softwarm,minimum size=5.4mm,inner sep=0pt,font=\scriptsize] at (3.35,1.06) {$D$};
+  \node[circle,draw=warm,fill=softwarm,minimum size=5.4mm,inner sep=0pt,font=\scriptsize] at (5.25,1.06) {$A$};
+  \node[circle,draw=warm,fill=softwarm,minimum size=5.4mm,inner sep=0pt,font=\scriptsize] at (1.45,1.92) {$Y$};
+  \node[circle,draw=accent,fill=white,minimum size=5.4mm,inner sep=0pt,font=\scriptsize] at (3.35,1.92) {$F$};
+  \node[circle,draw=accent,fill=white,minimum size=5.4mm,inner sep=0pt,font=\scriptsize] at (5.25,1.92) {$B$};
+  \node[circle,draw=warm,fill=softwarm,minimum size=5.4mm,inner sep=0pt,font=\scriptsize] at (1.45,2.78) {$X$};
+  \node[circle,draw=accent,fill=white,minimum size=5.4mm,inner sep=0pt,font=\scriptsize] at (3.35,2.78) {$E$};
+  \node[circle,draw=accent,fill=white,minimum size=5.4mm,inner sep=0pt,font=\scriptsize] at (5.25,2.78) {$P$};
+  \node[font=\scriptsize,ink] at (3.35,0.28) {helper weights $w_a,w_b\in\{2,4\}$};
+  \node[font=\footnotesize] at (3.35,-0.38) {(b) Ceilings: $26,31,46$ ($47$ wins)};
+\end{scope}
+\end{tikzpicture}
+\caption{Universal local and geometric obstructions. (a)~Clamping all weights beyond depth $d$ at $2^{-d}$ guarantees nonincrease across every move type, including $S_{>d}\to J$. (b)~The 8-site distance-$3$ geodesic rectangle reduces both $\mathrm{VH}$ and $\mathrm{HV}$ to four floor quotients.}
+\label{fig:clamped-rect}
+\end{figure}
+
+\begin{theorem}[Universal neighbor-gather bound]\label{thm:gather}
+For any connected finite simple graph $G$, root $r$, configuration $C$ failing to solve~$r$, and every vertex $w\in V$ (including $w=r$),
+\[
+  C(w) + \sum_{u\in N(w)}\lfloor C(u)/2\rfloor < 2^{\dist_G(w,r)}.
+\]
+\end{theorem}
+\begin{proof}
+If the inequality failed at~$w$, moving $\lfloor C(u)/2\rfloor$ pairs simultaneously from each neighbor $u\in N(w)$ into~$w$ delivers at least $2^{\dist_G(w,r)}$ pebbles to~$w$, after which halving along a shortest $w$--$r$ path solves~$r$.
+\end{proof}
+
+\begin{theorem}[Universal pile-box inequality]\label{thm:pile-box}
+Let $G$ be connected, $r\in V$, $a\neq w\in V$, and $t\ge 0$. If $C$ fails to solve~$r$ and $C(a)\ge t$, then
+\[
+  C(w) + \left\lfloor\frac{t}{2^{\dist_G(a,w)}}\right\rfloor < 2^{\dist_G(w,r)}.
+\]
+\end{theorem}
+\begin{proof}
+Halving $t$ pebbles along a shortest $a$--$w$ path delivers $\lfloor t/2^{\dist_G(a,w)}\rfloor$ pebbles to~$w$ without touching $C(w)$ (by superposition). If the sum reached $2^{\dist_G(w,r)}$, halving along a shortest $w$--$r$ path would solve~$r$.
+\end{proof}
+
+\begin{theorem}[Weak-homomorphism unfolding]\label{thm:weak-hom}
+Call $\varphi\colon V(G)\to V(H)$ a \emph{weak homomorphism} if every edge $uv\in E(G)$ satisfies $\varphi(u)=\varphi(v)$ or $\varphi(u)\varphi(v)\in E(H)$. Define the push-forward $(\varphi_* C)(w)=\sum_{\varphi(v)=w} C(v)$. If $C$ solves $r$ in~$G$, then $\varphi_* C$ solves $\varphi(r)$ in~$H$. Consequently, if a mass-$m$ nonwinner $D$ at $(r,s)$ admits a weak endomorphism fixing $\supp(D)\cup\{r\}$ pointwise and mapping a hole $y$ onto $x\in\supp(D)$, and every mass-$m$ board of support $s+1$ solves~$r$, then $D(x)=1$.
+\end{theorem}
+\begin{proof}
+Induct along a winning play $C=C_0\to\dots\to C_k$ in~$G$, maintaining a board $A_t\ge\varphi_* C_t$ in~$H$: if a move $u\to v$ contracts ($\varphi(u)=\varphi(v)$), do nothing ($(\varphi_*C_{t+1})(\varphi(u))=(\varphi_*C_t)(\varphi(u))-1\le A_t(\varphi(u))$); otherwise execute $\varphi(u)\to\varphi(v)$ in~$H$, which is legal because $A_t(\varphi(u))\ge C_t(u)\ge 2$. At the end, $A_k(\varphi(r))\ge C_k(r)\ge 1$. For the corollary, $D(x)\ge 2$ lets $C=D-e_x+e_y$ have support $s+1$, hence solve~$r$; then $\varphi_*C=D$ solves $\varphi(r)=r$.
+\end{proof}
+
+\begin{theorem}[False-twin bisimulation, monotone hull, and multiplicity]\label{thm:twin-hull}
+Let $U\subseteq V$ be an independent false-twin class of size $p\ge 1$ (common neighborhood outside~$U$, no internal edges). For a configuration~$C$ on~$U$, define
+\[
+  Q(C)=\sum_{u\in U}\lfloor C(u)/2\rfloor,\qquad
+  o(C)=\sum_{u\in U}(C(u)\bmod 2),\qquad
+  A(C)=Q(C)+o(C)=\sum_{u\in U}\lceil C(u)/2\rceil.
+\]
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item[\textup{(a)}] \emph{Bisimulation:} Keeping outside stocks labelled, $(Q,o)$ preserves exact external-stock transition behavior and all simultaneous outside demands (departures require $Q>0$; arrivals map $(Q,o)\mapsto(Q+1,o-1)$ if $o>0$, or $(Q,o+1)$ if $o<p$, with both transitions available when $0<o<p$).
+\item[\textup{(b)}] \emph{Exact monotone hull:} There exist representatives $C',T'$ on~$U$ with the same $(Q,o)$ quotients as $C,T$ and $C'\ge T'$ pointwise if and only if $Q(C)\ge Q(T)$ and $A(C)\ge A(T)$.
+\item[\textup{(c)}] \emph{Labelled multiplicity:}\label{thm:twin-mult} For $0\le o\le p$, $0\le e\le p-o$, $Q\ge e$, and support $k=o+e>0$, the number of configurations on~$U$ with parameters $(Q,o,k)$ is exactly $\binom{p}{o}\binom{p-o}{e}\binom{Q+o-1}{k-1}$ (and for $k=0$, it is $1$ iff $Q=o=0$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(a) follows by direct inspection of moves entering/leaving~$U$ (with no internal edges). For~(b), necessity sums the monotone floor and ceiling functions. For sufficiency, place odd sites of $T'$ on $\{0,\dots,o_T-1\}$ and of $C'$ on $\{0,\dots,o_C-1\}$; put $Q_T$ pairs at site~$0$ of $T'$, and put one extra pair in $C'$ at every site $i$ with $o_C\le i<o_T$. Because $Q_C+o_C\ge Q_T+o_T$, we have $Q_C\ge Q_T+\pos{o_T-o_C}$, so the remaining pairs fit at site~$0$ of $C'$, yielding $C'\ge T'$ pointwise with exact quotients. For~(c), choose $o$ odd and $e$ positive-even sites, reserve one pair at each even site, and distribute the remaining $Q-e$ pairs over $k$ sites by stars-and-bars: $\binom{Q-e+k-1}{k-1}=\binom{Q+o-1}{k-1}$.
+\end{proof}
+
+\begin{theorem}[Telescopic dyadic mass identity]\label{thm:dyadic}
+For every integer $K\ge 1$ and every integer $1\le c\le 2^K-1$,
+\[
+  c = 1 + \sum_{j=1}^{K-1}\min\!\bigl(\pos{c-(2^j-1)},\,2^j\bigr).
+\]
+In particular, for $K=6$ ($1\le c\le 63$), the sum runs over $j\ge 1$ with tiers $t=2,4,8,16,32$:
+\[
+  c = 1 + \sum_{t\in\{2,4,8,16,32\}}\min\bigl(\pos{c-(t-1)},\,t\bigr).
+\]
+\end{theorem}
+\begin{proof}
+Induct on~$K$. If $c<2^{K-1}$ the top term vanishes. If $2^{K-1}\le c<2^K$, every term $1\le j\le K-2$ saturates at $2^j$, giving $1+\sum_{j=1}^{K-2}2^j=2^{K-1}-1$, while the top term equals $c-(2^{K-1}-1)$, summing to~$c$.
+\end{proof}
+
+\begin{theorem}[Seed-free mass bound]\label{thm:seed-free}
+Let $G$ be a finite connected simple graph, $r\in V$, and $C$ a root-empty configuration ($C(r)=0$) of support size $m=|\supp(C)|$. Suppose every occupied vertex at distance $\ge 3$ from~$r$ lies in an occupied component meeting $N(r)$. If $|C|>m+2\deg_G(r)$, then $C$ solves~$r$. This bound is sharp on a subdivided star with $d$ leaves holding $3$ pebbles each ($m=d$, $|C|=3d=m+2d$).
+\end{theorem}
+\begin{proof}
+Suppose $C$ fails to solve~$r$. Every vertex $u$ in $N(r)$ has $C(u)\le 1$, and every occupied vertex $u$ at distance $\ge 3$ has $C(u)\le 1$ (otherwise a pair at~$u$ cascades along a simple occupied path to~$r$, turning each intermediate~$1$ into~$2$). Thus any vertex $u$ with $C(u)\ge 2$ lies at distance~$2$ from~$r$, and satisfies $C(u)\le 3$ (since $4$ solves~$r$). Moreover, distinct heavy distance-$2$ vertices cannot share a root neighbor $w\in N(r)$ (else each sends~$1$ to~$w$, giving $2$ at~$w$ and solving~$r$). Hence there are at most $\deg_G(r)$ heavy vertices, each contributing at most~$2$ above baseline~$1$, so $|C|\le m+2\deg_G(r)$, contradiction.
+\end{proof}
+
+\begin{theorem}[Sparse inward routing lemma]\label{thm:sparse}
+If a single pebble reaches $r$ using only strictly distance-decreasing moves, there exists a winning inward play in which each depth layer's positive arcs form a bipartite forest. For any nonempty layer between depth $d\ge 2$ and depth $d-1$ with $b$ receiving sites and $c\ge 1$ connected components, the number of extra outgoing arcs (sum over sending vertices of distinct destinations minus~$1$) is $b-c\le 2^{d-2}-1$ (so $0$ at $d=2$, $\le 1$ at $d=3$ sharp, and $\le 3$ at $d=4$).
+\end{theorem}
+\begin{proof}
+Trace the binary ancestry of one delivered pebble backwards: by induction, layer $i\ge 1$ uses at most $2^{i-1}$ moves, so at most $2^{d-2}$ sites at depth $d-1$ receive from depth~$d$. Within each layer, if positive arcs contain an (even) cycle, subtract the minimum count on alternating minus-arcs and add it to plus-arcs, preserving all row and column sums while eliminating at least one positive arc. Repeating yields a forest with $a+b-c$ edges, hence $b-c\le b-1\le 2^{d-2}-1$ extra outgoing arcs. Adjusting layers independently preserves all balances and schedules by decreasing depth.
+\end{proof}
+
+\begin{theorem}[Nonlinear clipped shell potential]\label{thm:cs}
+Let $G$ be connected, $r\in V$, $d(v)=\dist_G(v,r)$, and $h\ge 1$. The potential
+\[
+  P_h(C) = \sum_{d(v)<h} 2^{h-1-d(v)}C(v)
+         + \sum_{d(v)=h}\pos{C(v)-1}
+         + \sum_{d(v)>h} 2^{h-d(v)}C(v)
+\]
+is weakly decreasing under every legal pebbling move. Consequently, solving $r$ requires $P_h(C)\ge 2^{h-1}$.
+\end{theorem}
+\begin{proof}
+For any edge $uv$, $|d(u)-d(v)|\le 1$. Inside the inner or outer linear regions, the arrival weight is at most twice the departure weight. Crossing or moving along the boundary $d=h$: departing from $C(u)\ge 2$ reduces $\pos{C(u)-1}$ by at least~$1$, while arriving increases $\pos{C(v)-1}$ by at most~$1$; inner neighbor weight is~$1$ and outer neighbor weight is~$1/2$, so all six boundary orientations are nonincreasing. One pebble at~$r$ contributes $2^{h-1}$.
+\end{proof}
+
+\begin{corollary}[Directional shadow bound]\label{thm:gs}
+In the equality-shell setting ($h\ge 2$, $D=\dist_G(z,r)>h$, $H\subseteq S_h$ with unit stock, $a$ pebbles at~$z$, $q=2^{h-1}$, $S=2^{D-h}$), define $H_w=\{v\in H : \dist_G(v,w)=h-1\}$ for $w\in N(r)$. Any winning stock requires $a\ge 2^{D-1}$, and if $\max_{w\in N(r)}|H_w|<q$, it requires $a\ge 2^{D-1}+2^{D-h}$.
+\end{corollary}
+\begin{proof}
+Initial value $SP_h(C)=a$ must reach $qS=2^{D-1}$. If $qS\le a<qS+S$, the total potential loss is strictly less than~$S$, forbidding all non-rootward inner moves, all arrivals into empty boundary vertices, and all boundary exports from piles $\ge 3$. Thus each helper exports inward at most once, and the $q$ distinct export sites required by the binary ancestry of the first root pebble all lie in $H_w$ for the root neighbor~$w$ delivering it, forcing $|H_w|\ge q$.
+\end{proof}
+
+\begin{lemma}[Ordinary potential floor]\label{lem:ordpot}
+For any connected graph $G$, root $r$, and $D\ge\ecc_G(r)$, the integer potential $Q(C)=\sum_v C(v)\,2^{D-\dist_G(v,r)}$ is nonincreasing under all legal moves, strictly decreases on every move that does not decrease $\dist_G(\cdot,r)$ by~$1$, and satisfies $Q(C)\ge 2^D$ whenever $C$ solves~$r$.
+\end{lemma}
+
+\begin{theorem}[Sharp two-word miss ceilings on distance-$3$ geodesic rectangles]\label{thm:geo-rect}
+In any Cartesian product $G\cart H$, let $(r_G,s_G)$ and $(r_H,s_H)$ be distance-$3$ pairs with strict geodesic helpers $a,b$ and weights $w_a=2^{3-\dist_G(a,r_G)},w_b=2^{3-\dist_H(b,r_H)}\in\{2,4\}$. Label the eight non-root stocks of $\{r_G,s_G,a\}\times\{r_H,s_H,b\}$ as in Figure~\ref{fig:clamped-rect}(b), with zero stock outside these eight sites (in particular, zero at the root $(r_G,r_H)$). Define the coordinate word $\mathrm{HV}$ to first run all horizontal ($G$-direction) moves inside each $H$-fiber toward column~$r_G$ and then run vertical ($H$-direction) moves inside the root column $\{r_G\}\times V(H)$ toward $(r_G,r_H)$, and define $\mathrm{VH}$ symmetrically (vertical first, then horizontal). Set $f_w(p,t)=\lfloor(p+wt)/8\rfloor$, $i=f_{w_b}(P,B)$, $k=f_{w_b}(E,F)$, $j=f_{w_a}(P,E)$, and $\ell=f_{w_a}(B,F)$. For positive stocks $A,D,X,Y,P,B,E,F\ge 1$, both coordinate words $\mathrm{HV}$ and $\mathrm{VH}$ fail to reach $(r_G,r_H)$ if and only if
+\[
+  A+w_a D+i+w_a k \le 7 \qquad\text{and}\qquad X+w_b Y+j+w_b\ell \le 7.
+\]
+The exact maximum total mass missing both words is given by Table~\ref{tab:geo-rect}; in particular, every positive eight-site configuration of mass $\ge 47$ wins via $\mathrm{VH}$ or $\mathrm{HV}$.
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Exact two-word miss ceilings for distance-$3$ geodesic rectangles (Theorem~\ref{thm:geo-rect}).}
+\label{tab:geo-rect}
+\begin{tabular}{ccrl}
+\toprule
+$w_a$ & $w_b$ & Max miss mass & Sharp attaining vector $(A,D,X,Y,P,B,E,F)$ \\
+\midrule
+$4$ & $4$ & $26$ & $(1,1,1,1,19,1,1,1)$ \\
+$4$ & $2$ & $31$ & $(1,1,1,1,19,2,5,1)$ \\
+$2$ & $4$ & $31$ & $(1,1,1,1,19,5,2,1)$ \\
+$2$ & $2$ & $46$ & $(1,1,1,1,37,1,1,3)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}
+Exact single-geodesic delivery maximizes each fiber simultaneously in the first phase, giving the two inequalities. For $(w_a,w_b)=(2,2)$, we have $i+2k\le 4$, $j+2\ell\le 4$, $A+D\le 6-i-2k$, $X+Y\le 6-j-2\ell$, $P+2B\le 8i+7$, $P+2E\le 8j+7$ (so $P+B+E\le 4(i+j)+7$), and $F\le 4\min(k,\ell)+3$, giving total mass $\le 46-8(k+\ell)+4\min(k,\ell)\le 46$. For $(4,4)$ and $(4,2)$, the bounded parameters reduce to finite floor-interval maxima yielding $26$ and $31$ respectively, and axis symmetry gives $31$ for $(2,4)$. Direct substitution confirms all four witnesses.
+\end{proof}
+
+\begin{theorem}[Joint two-word loss bound on $P_4\cart P_4$]\label{thm:p4-grid}
+Let $x_{ij}\ge 0$ ($0\le i,j\le 3$) be a configuration on $P_4\cart P_4$, with weights $w=(8,4,2,1)$. If both coordinate words $\mathrm{HV}$ and $\mathrm{VH}$ fail to place a pebble at $(0,0)$, then $x_{00}=0$ and
+\[
+  4\sum_{i,j=0}^3 x_{ij} \le 161 + 2x_{33}
+  \qquad\Bigl(\text{i.e., }|x|\le\frac{161}{4}+\frac{x_{33}}{2}\Bigr).
+\]
+Hence every stock of mass $\ge 63$ with $x_{33}\le 45$ (and every stock of mass $\ge 64$ with $x_{33}\le 47$) wins in one of the two words. The bound at cap~$45$ is sharp: $x_{33}=45$, $x_{23}=x_{32}=7$, $x_{13}=x_{31}=x_{11}=1$ has mass~$62$ and misses both words. At mass~$64$ with $x_{33}=49$, $x_{23}=x_{32}=7$, $x_{11}=1$ misses both words, showing the cap cannot be dropped.
+\end{theorem}
+\begin{proof}
+Set $r_i=\lfloor(\sum_j w_j x_{ij})/8\rfloor$ and $s_j=\lfloor(\sum_i w_i x_{ij})/8\rfloor$. Double failure gives $\sum_i w_i r_i\le 7$ and $\sum_j w_j s_j\le 7$, together with $\sum_j w_j x_{ij}\le 8r_i+7$ and $\sum_i w_i x_{ij}\le 8s_j+7$. Multiply by $\alpha=(0,\frac{1}{8},\frac{1}{2},\frac{1}{4})$ (noting $\sum\alpha_i=\frac{7}{8}$ and $\alpha_i\le w_i/4$) and sum: the right-hand side is at most $8(\frac{7}{4}+\frac{7}{4})+14(\frac{7}{8})=\frac{161}{4}$, while every left-hand coefficient $\alpha_i w_j+\alpha_j w_i$ is at least~$1$ except $(0,0)$ (coefficient~$0$, $x_{00}=0$) and $(3,3)$ (coefficient~$\frac{1}{2}$). Multiplying by~$4$ gives $4|x|\le 161+2x_{33}$.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact formalization and verification scope for Paper~Y (Lean~4.37.1 + Mathlib~v4.37.1).}
+\label{tab:scope}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}llp{6.4cm}@{}}
+\toprule
+Theorem / Result & Module & Status \\
+\midrule
+Thm.~\ref{thm:digraph} (digraph deficit \& cancellation) & \texttt{PebblingCore} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:clamped} (clamped-weight bound) & \texttt{PebblingCore} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:hall} (Hall-inequality IFF) & \texttt{GlobalAndFlow} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:unit-parity} (unit-source parity) & \texttt{GlobalAndFlow} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:box-mono} (clipped-response mono.) & \texttt{GlobalAndFlow} & Lean~4.37.1 (mono.\ lemma; box cert.\ written) \\
+Thm.~\ref{thm:sc} (emitter deletion / clipped budget) & \texttt{GlobalAndFlow} & Lean~4.37.1 (alloc.\ lemma; subprog.\ written) \\
+Thm.~\ref{thm:joint-cut}(a) (joint cut) & \texttt{GlobalAndFlow} & Lean~4.37.1 (alloc.\ lemma; pile red.\ written) \\
+Thm.~\ref{thm:fan} (multi-output fan two-inequality) & \texttt{ShellsAndFans} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:path-extra} (path extra-stock $0\le j<\ell$) & \texttt{ShellsAndFans} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:backward} (backward demand \& ancestry) & \texttt{ShellsAndFans} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:cs} (clipped shell potential $P_h$) & \texttt{ShellsAndFans} & Formalized (Lean~4.37.1) \\
+Lem.~\ref{lem:ordpot} \& Thm.~\ref{thm:payload}(b) & \texttt{ShellsAndFans} & Lean~4.37.1 (opt.\ $G(M_0)$; reassign written) \\
+Thms.~\ref{thm:gather}--\ref{thm:pile-box} (gather \& pile box) & \texttt{StructureAndBounds} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:weak-hom} (weak-hom unfolding) & \texttt{StructureAndBounds} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:twin-hull}(b,c) (hull \& stars-and-bars) & \texttt{StructureAndBounds} & Lean~4.37.1 (fixed-label count; choices written) \\
+Thm.~\ref{thm:dyadic} (dyadic identity $j\ge 1$) & \texttt{StructureAndBounds} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:seed-free} ($M>m+2\deg(r)$) & \texttt{StructureAndBounds} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:sparse} (numeric layer bound) & \texttt{StructureAndBounds} & Formalized (Lean~4.37.1) \\
+Thm.~\ref{thm:geo-rect} (26/31/31/46 \& witnesses) & \texttt{StructureAndBounds} & Lean~4.37.1 (arith.; graph word written) \\
+Thm.~\ref{thm:p4-grid} ($4|x|\le 161+2x_{33}$ \& 62) & \texttt{StructureAndBounds} & Lean~4.37.1 (arith.\ from floor ineqs.; word red.\ \& 64 written) \\
+\midrule
+Thms.~\ref{thm:ek}, \ref{thm:oc-sr}, \ref{thm:payload}(a), \ref{thm:band-lift}, \ref{thm:joint-cut}(b), \ref{thm:twin-hull}(a), Cor.~\ref{thm:gs} & Paper text & Written proof (self-contained) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\verification{All Lean~4.37.1 + Mathlib~v4.37.1 modules listed in Table~\ref{tab:scope} are compiled with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}; every audited declaration in \texttt{PaperYAudit.lean} depends strictly on standard axioms \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}. The remaining equality-shell grammar, two-maxflow corollary, bisimulation, and shadow corollaries have complete self-contained written proofs in Sections~\ref{sec:global}--\ref{sec:local}, supplemented by the standalone read-only Python verifier \texttt{verify.py} (checking finite examples, sharp witnesses, and SHA-256 package manifest pins). No external proof claim beyond the cited literature and companion preprints is assumed.}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,15 @@
+name = "paper_y3"
+defaultTargets = ["PaperY3Audit"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PaperY3"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PaperY3Audit"
+srcDir = "src"

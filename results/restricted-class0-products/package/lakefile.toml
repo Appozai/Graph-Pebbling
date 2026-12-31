@@ -1,0 +1,28 @@
+name = "paper_t2"
+version = "0.1.0"
+defaultTargets = ["PaperT2Audit"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PebblingProduct"
+srcDir = "src"
+
+[[lean_lib]]
+name = "TrappedAndRect"
+srcDir = "src"
+
+[[lean_lib]]
+name = "FibreAndHoles"
+srcDir = "src"
+
+[[lean_lib]]
+name = "DepthTwoAndSharpness"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PaperT2Audit"
+srcDir = "src"

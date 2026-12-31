@@ -1,0 +1,13 @@
+name = "paper_j2"
+version = "0.1.0"
+defaultTargets = ["PaperJ2Audit"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PaperJ2"
+srcDir = "src"
+roots = ["PebblingBasic", "BatchRounding", "KneserShells", "LayerRouting", "ParameterRanges", "OddGraphBarriers", "PaperJ2Audit"]

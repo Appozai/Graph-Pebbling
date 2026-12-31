@@ -1,0 +1,673 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\definecolor{accent}{HTML}{B04A2F}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softred}{HTML}{FBECE8}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Restricted Pebbling Schedules on Cylinders, Odd Tori, and Sparse Products},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+\DeclareMathOperator{\ecc}{ecc}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\odd}{odd}
+\newcommand{\HV}{\mathrm{HV}}
+\newcommand{\VH}{\mathrm{VH}}
+\newcommand{\VHV}{\mathrm{VHV}}
+\newcommand{\HVH}{\mathrm{HVH}}
+
+\title{\bfseries Restricted Pebbling Schedules on Cylinders,\\Odd Tori, and Sparse Products}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Building on the coordinate-restricted pebbling framework introduced in~\cite{n}, we investigate how few coordinate alternations suffice to solve rooted targets on infinite families of cylinders, odd tori, grids, and sparse-partner Cartesian products. First, we prove that surjective weak homomorphisms preserve winning stage words $W\in\{V,H\}^*$ verbatim, and establish a universal three-stage $\HVH$-alone theorem for every rooted odd two-pebbling graph $(G,a)$ paired with $P_3(0)$, $C_4(0)$, or any leaf-rooted star $K_{1,r}$ ($r\ge 2$), accompanied by an exact $+2$ Level-$2$ pair-feature separation on $G\square C_4(0)$. Second, using a split-at-$k$ lower bound and a $\Phi$-potential upper bound that agree identically in Regime~$2$, we prove that every board of mass $2^{m-1+k}$ on the cylinder $P_m(0)\square C_{2k}(0)$ ($m,k\ge 2$) reaches $(0,0)$ in at most three coordinate stages, separating $m=2$ ($\HV\lor\VH$ with exact $+2$ distance-graded margin), $m\ge 4$ (two-schedule single-column apex-donor $\VHV$ alone), and $m=3$ ($\HV\lor\VH\lor$ two-schedule apex-donor $\VHV$); an infinite boundary family $C^{(k)}$ ($k\ge 3$) shows that strict single-apex $\VHV$ fails at $m=3$ for every $k\ge 3$ while $\VH$ wins. We also record closed-form three-side linear barrier margins on apex-bounded slices of cylinders and square grids $P_d(0)\square P_d(0)$, together with a conjectured $\ecc_G(a)\le 2$ distance-graded linear barrier on $G\square K_2$. Third, combining single-factor odd-cycle multiplicities~\cite{hhh} with fixed-order thresholds, we prove a two-stage odd-torus theorem for all pairs $C_{2a+1}\square C_{2b+1}$ with $\max(2a+1,2b+1)\ge 11$ (placing the shorter cycle first, with coordinate swaps checked explicitly), for $C_5\square C_{2\ell}$ ($\ell\ge 6$), and for all triangle-paired odd tori $C_3\square C_{2b+1}$; together with the base certificates of~\cite{n}, this accounts for every odd torus. Fourth, introducing reachability-localized odd two-pebbling ($\mathrm{O2PP}(\beta)$), we close all universal-root products, hypercubes, Hamming graphs, spanning supergraphs, pairwise-sharing diameter-$2$ blocks, all $2$-connected complete multipartite products $K_{n_1,\dots,n_t}\square H$, and all independent-far-set graphs against arbitrary $\mathrm{O2PP}(\beta)$ partners with explicit $+g\beta$ surplus terms. Finally, we establish the exact $C_5$ root-column capacity formula, characterize the exact $11$-element minimal winning antichain $W_0(C_5)$, and prove sharp general-$k$ missing-spoke clipping ceilings $M_k^{\mathrm{sharp}}=2^{k+1}-1$ and $K_k^{\mathrm{sharp}}=2^k$ along with disconnected component-max tightening. Core theorems, arithmetic reductions, and exact antichain properties are formalized in Lean~4.37.1 with Mathlib~v4.37.1 (\texttt{PaperN2Audit}, zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}), and cross-checked by a standalone pure-Python verifier.
+\end{abstract}
+
+\section{Introduction and scope}\label{sec:intro}
+
+On a finite connected simple graph $G=(V,E)$ of order $n=|V|$, a \emph{board} $C\colon V\to\mathbb{Z}_{\ge 0}$ places nonnegative integer numbers of pebbles on vertices, with total \emph{mass} $|C|=\sum_{v\in V}C(v)$. A legal \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and adds one pebble to~$v$. A board $C$ \emph{solves} a target $r\in V$ (or delivers $t$ pebbles to~$r$) if some finite legal move sequence transforms $C$ into a board $E$ with $E(r)\ge 1$ (respectively, $E(r)\ge t$). The \emph{maximum harvest} $h_r^G(C)$ is the largest $t$ deliverable simultaneously to~$r$, and the \emph{reachable set} $R_G(C)$ consists of all vertices $v\in V$ with $h_v^G(C)\ge 1$. Write $\pi_t(G,r)$ for the rooted $t$-pebbling number, $\pi(G,r)=\pi_1(G,r)$, and $\pi(G)=\max_{r\in V}\pi(G,r)$. For any board $C$, define its \emph{pair count}, \emph{rounded-half (odd-harvest) score}, and \emph{odd support count} by
+\[
+  Q(C)=\sum_{v\in V}\left\lfloor\frac{C(v)}{2}\right\rfloor,\qquad
+  u(C)=\sum_{v\in V}\left\lceil\frac{C(v)}{2}\right\rceil,\qquad
+  o(C)=\sum_{v\in V}\bigl(C(v)\bmod 2\bigr),
+\]
+so that $Q(C)+u(C)=|C|$, $Q(C)+o(C)=u(C)$, and $|C|+o(C)=2u(C)$.
+
+The \emph{Cartesian product} $G\square H$ has vertex set $V(G)\times V(H)$, with $(u,v)$ adjacent to $(u',v')$ when either $uu'\in E(G)$ and $v=v'$ (a first-coordinate move, labeled~$V$ when $G$ is drawn vertically), or $u=u'$ and $vv'\in E(H)$ (a second-coordinate move, labeled~$H$ when $H$ is drawn horizontally). A \emph{stage word} $W=s_1s_2\cdots s_k\in\{V,H\}^*$ specifies $k$ consecutive possibly empty traces in the corresponding coordinate subgraphs; in particular, $\HV$ and $\VH$ are two-stage orders, and $\VHV$ and $\HVH$ are alternating three-stage orders. By an \emph{apex-donor $\VHV$} schedule on a cylinder $P_m(0)\square C_{2k}(0)$ or grid $P_d(0)\square P_d(0)$ (and analogously on a rectangular grid $P_m(0)\square P_n(0)$ with apex $(m-1,n-1)$ and Stage~$1$ along column $n-1$), we mean a $\VHV$ schedule whose Stage~$1$ applies a legal trace along column~$k$ (or column $d-1$) to a labeled substock of the antipodal apex vertex while keeping all other starting pebbles frozen---allowing onward vertical moves along that column using descendants of the original apex pebbles (and allowing an empty Stage~$1$, in which case it reduces to pure~$\HV$). A \emph{strict} apex-donor $\VHV$ schedule additionally requires at least one Stage~$1$ move consuming apex pebbles (so it is impossible whenever the apex holds fewer than~$2$ pebbles). In Section~\ref{sec:stage-hvh}, when writing $(G,a)\square(H,b)$ for general odd-2PP $(G,a)$ and small $(H,b)\in\{P_3(0),C_4(0),K_{1,r}(\mathrm{leaf})\}$, we take $G$ as the vertical factor ($V$) and $H$ as the horizontal factor ($H$), so three-stage $\HVH$ literally executes $H$--$G$--$H$ (pushing in~$H$, then in~$G$, then back in~$H$).
+
+A rooted graph $(H,b)$ of order $h=|V(H)|$ satisfies the \emph{odd two-pebbling property at surplus $\beta\in\mathbb{Z}_{\ge 0}$}, written $\mathrm{O2PP}(\beta)$, if $\pi(H,b)\le h+\beta$ and every board $C$ on $H$ with $h_b^H(C)\le 1$ satisfies $u(C)\le h+\beta$ (equivalently, $|C|+o(C)\le 2(h+\beta)$). It satisfies the \emph{standard two-pebbling property} $2\mathrm{PP}(\beta)$ if $\pi(H,b)\le h+\beta$ and $h_b^H(C)\le 1\implies |C|+|\supp(C)|\le 2(h+\beta)$~\cite{chung1989}. Since $o(C)\le|\supp(C)|$, $2\mathrm{PP}(\beta)\Rightarrow\mathrm{O2PP}(\beta)$. When $\beta=0$, $(H,b)$ is Class~0; when $\pi(H,b)=h+\beta$ and $(H,b)$ satisfies $\mathrm{O2PP}(\beta)$, we say simply that $(H,b)$ is \emph{rooted odd-2PP}.
+
+\paragraph{Relation to prior work and scope boundaries.}
+Unrestricted pebbling numbers of products of cycles satisfy Graham's upper bound by Herscovici~\cite{herscovici2003} (with exact value $\pi(C_5\square C_5)=25$ by Herscovici and Higgins~\cite{hh_c5}); single-factor odd-cycle $t$-pebbling multiplicities are due to Herscovici, Hester, and Hurlbert~\cite{hhh}. Unrestricted rectangular-grid thresholds were formalized in~\cite{e}. Our companion preprint~\cite{n} established three-stage schedules for arbitrary targets on $P_m\square P_n$, the exact two-nonneighbor reduction to $C_5\square C_5$, active-row $\VHV$ positive-surplus bounds at eccentricity at most two, the $28$-pebble separation witness on $C_4\square Q_6$, and the $37$ exact integer certificates for the five small odd tori $(5,7)$, $(5,9)$, $(7,7)$, $(7,9)$, and $(9,9)$. Rooted odd two-pebbling for graphs with at most four nonneighbors of the root is treated in~\cite{m}.
+
+We build directly on~\cite{n} without duplicating its proofs or certificates. Two scope boundaries are maintained explicitly:
+\begin{itemize}
+  \item No blanket three-stage theorem for all even tori $C_{2k}(0)\square C_{2\ell}(0)$ is claimed in this paper, and the boundary torus $C_6(0)\square C_6(0)$ lies outside the results proved here.
+  \item No combined closure of the rooted $(3,2)$ or $(3,3)$ nonneighbor layers is claimed in this paper.
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.29\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}@{}}
+\toprule
+Result & Main scope & Schedule / bound & Verification tier \\
+\midrule
+Stage-word monotonicity (Prop.~\ref{prop:stage-mono}) & Surjective weak homomorphisms $F_1\square F_2\to G_1\square G_2$ & Same stage word $W$ & Lean~4.37.1 (\texttt{StageWord}) \\
+$\HVH$-alone products (Thm.~\ref{thm:hvh-alone}, Cor.~\ref{cor:c4-margin}) & Odd-2PP $(G,a)$ $\square$ $\{P_3(0), C_4(0), K_{1,r}(\mathrm{leaf})\}$ & $\HVH$ ($H$--$G$--$H$); margin $+2$ & Lean~4.37.1 (budget) + written \\
+Cylinders $P_m(0)\square C_{2k}(0)$ (Lem.~\ref{lem:c2k-split}, Thms.~\ref{thm:cylinders}, \ref{thm:m3-obstruction}) & $m,k\ge 2$; sharp split $m=2$, $m=3$, $m\ge 4$; $C^{(k)}$ for $k\ge 3$ & $\HV\lor\VH$; $\HV\lor\VH\lor\VHV$; apex-donor $\VHV$ & Lean~4.37.1 (core) + written + \texttt{verify.py} \\
+3-side \& $\ecc\le 2$ barriers (Rem.~\ref{thm:ecc2-barrier}, Thm.~\ref{thm:3side-barriers}) & $\ecc\le 2$ conj.; $P_d^2$ ($d=2, d\ge 4$) \& cyl.\ slices & Linear / 3-side margin $>0$ & Lean~4.37.1 (margins) + written \\
+Long odd tori \& $C_3$ cases (Thm.~\ref{thm:odd-tori-all}, Cor.~\ref{cor:c5-even}) & $\max(2a+1,2b+1)\ge 11$; $C_3\square C_{2b+1}$; $C_5\square C_{2\ell}$ ($\ell\ge 6$) & 2-stage shorter-first; $\HV\lor\VH$ for $C_3$ & Lean~4.37.1 + \cite{hhh,n} \\
+O2PP partner products (Thms.~\ref{thm:reach-o2pp}--\ref{thm:indep-far}) & Univ.-root, $Q_d$, Hamming, $K_{n_1,\dots,n_t}$, indep.\ far sets & $|C|\le |R|+g\beta$; $\mathrm{O2PP}(g\beta)$ & Lean~4.37.1 (\texttt{OddTwoPP}) + written \\
+$C_5$ capacity \& $W_0(C_5)$ (Thms.~\ref{thm:c5-cap}, \ref{thm:w0-c5}) & Fixed root column on $G\square C_5$; exact 11-element antichain & $4|I|-3|R|\ge p+4$ & Lean~4.37.1 (\texttt{C5Capacity}) + \texttt{verify.py} \\
+Sharp $k$-clipping (Thm.~\ref{thm:clipping}) & All $k\ge 1$, forest cutoffs, disconnected components & $M_k^{\mathrm{sharp}}=2^{k+1}-1$, $K_k^{\mathrm{sharp}}=2^k$ & Lean~4.37.1 (\texttt{Clipping}) + written \\
+\bottomrule
+\end{tabular}
+\caption{Overview of results in Paper~N2, distinguishing Lean~4.37.1 + Mathlib~v4.37.1 theorems (\texttt{PaperN2Audit}), written proofs, standalone Python verification (\texttt{verify.py}), and prior-work inputs.}
+\label{tab:summary}
+\end{table}
+
+\section{Stage-word monotonicity and universal \texorpdfstring{$\HVH$}{HVH}-alone products}\label{sec:stage-hvh}
+
+A map $\varphi\colon V(F)\to V(G)$ is a \emph{weak graph homomorphism} if every edge $uv\in E(F)$ satisfies either $\varphi(u)\varphi(v)\in E(G)$ or $\varphi(u)=\varphi(v)$. Pushing a board $C$ on $F$ forward along $\varphi$ yields the fiber-sum board $(\varphi_*C)(y)=\sum_{\varphi(x)=y}C(x)$.
+
+\begin{proposition}[Stage-word weak-homomorphism monotonicity; Lean]\label{prop:stage-mono}
+Let $f\colon V(F_1)\to V(G_1)$ and $g\colon V(F_2)\to V(G_2)$ be surjective weak graph homomorphisms with $f(s_1)=a_1$ and $g(s_2)=a_2$. If every board of mass at least~$M$ on $F_1\square F_2$ solves $(s_1,s_2)$ under a fixed stage word $W\in\{V,H\}^*$, then every board of mass at least~$M$ on $G_1\square G_2$ solves $(a_1,a_2)$ under the exact same stage word~$W$.
+\end{proposition}
+
+\begin{proof}
+Choose right inverses $r_f\colon V(G_1)\to V(F_1)$ and $r_g\colon V(G_2)\to V(F_2)$ satisfying $r_f(a_1)=s_1$ and $r_g(a_2)=s_2$. Given a board $D$ on $G_1\square G_2$ of mass at least~$M$, lift $D$ to the board $C$ supported on $(r_f\times r_g)(V(G_1)\times V(G_2))$ with $C(r_f(u),r_g(v))=D(u,v)$. Then $|C|=|D|\ge M$ and $(f\times g)_*C=D$. Execute a winning $W$-trace from $C$ to $(s_1,s_2)$ on $F_1\square F_2$. Pushing each move forward via $f\times g$ sends every first-coordinate move to either a legal first-coordinate move in $G_1\square G_2$ or a stationary discard (reducing the fiber sum by~$1$ at the collapsed vertex, hence dominated by the prior board), and symmetrically for second-coordinate moves. By monotonicity of legal reachability under coordinatewise board increase, the pushed trace solves $(a_1,a_2)$ from $D$ while preserving the exact stage word~$W$. (Formalized in \texttt{PaperN2.StageWord.stage\_word\_mono}.)
+\end{proof}
+
+We next show that three-stage $\HVH$ ($H$--$G$--$H$) suffices unconditionally whenever a rooted odd-2PP graph is paired with $P_3(0)$, $C_4(0)$, or any leaf-rooted star $K_{1,r}$.
+
+\begin{theorem}[Universal $\HVH$-alone closure; Lean budget + written]\label{thm:hvh-alone}
+Let $(G,a)$ be any finite connected rooted graph of order~$n$ and price $p=\pi(G,a)$ satisfying rooted odd-2PP ($h_a^G(c)\le 1\implies u(c)\le p$). Let $(H,b)\in\{P_3(0),C_4(0)\}\cup\{K_{1,r}(\mathrm{leaf}):r\ge 2\}$. Then every board $C$ of mass at least $p\cdot\pi(H,b)$ on $G\square H$ solves $(a,b)$ in three-stage $\HVH$ order ($H$--$G$--$H$).
+\end{theorem}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.92,
+  vtx/.style={circle,draw=ink,fill=white,minimum size=6.2mm,inner sep=0pt,font=\small},
+  root/.style={circle,draw=teal,fill=softblue,thick,minimum size=6.2mm,inner sep=0pt,font=\small},
+  far/.style={circle,draw=accent,fill=softred,thick,minimum size=6.2mm,inner sep=0pt,font=\small},
+  arr/.style={-{Stealth[length=2.2mm]},thick,accent}
+]
+  % Left: C_4(0)
+  \node[root] (c0) at (0,0) {$0$};
+  \node[vtx] (c1) at (-1.2,1.1) {$1$};
+  \node[vtx] (c3) at (1.2,1.1) {$3$};
+  \node[far] (c2) at (0,2.2) {$2$};
+  \draw[ink,thick] (c0)--(c1)--(c2)--(c3)--(c0);
+  \draw[arr,bend right=18] (c2) to node[left,font=\scriptsize] {$\lfloor C_2/2\rfloor$} (c1);
+  \draw[arr,bend left=18] (c2) to node[right,font=\scriptsize] {partial $A$} (c3);
+  \node[font=\small] at (0,-0.75) {(a) $H = C_4(0)$, mass $4p$};
+
+  % Right: K_{1,r}(leaf)
+  \begin{scope}[xshift=5.6cm]
+    \node[root] (s0) at (0,0) {$0$};
+    \node[vtx] (s1) at (0,1.1) {$1$};
+    \node[far] (s2) at (-1.35,2.2) {$2$};
+    \node[far] (s3) at (0,2.2) {$3$};
+    \node[far] (sr) at (1.35,2.2) {$r$};
+    \draw[ink,thick] (s0)--(s1)--(s2) (s1)--(s3) (s1)--(sr);
+    \draw[arr,bend right=14] (s2) to node[left,font=\scriptsize] {$\lfloor C_{j}/2\rfloor$} (s1);
+    \draw[arr,bend left=14] (sr) to node[right,font=\scriptsize] {partial $A$} (s1);
+    \node[font=\scriptsize] at (0.68,2.2) {$\cdots$};
+    \node[font=\small] at (0,-0.75) {(b) $H = K_{1,r}(\mathrm{leaf})$, mass $(r+2)p$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Fiber geometry for Theorem~\ref{thm:hvh-alone}. Each vertex $j\in V(H)$ represents a $G$-fiber $C_j$. Failing full-push $\HVH$ and $\VH$ forces $u(C_2)\ge p+1$ on $C_4(0)$ (or $u(C_{j^*})\ge 2p+1$ on some far leaf of $K_{1,r}$), after which a partial Stage-$1$ push $A$ wins in $\HVH$.}
+\label{fig:hvh}
+\end{figure}
+
+\begin{proof}
+Write $C_j$ for the $G$-fiber at $j\in V(H)$, noting $Q(C_j)+u(C_j)=|C_j|$ and $o(C_j)=u(C_j)-Q(C_j)\le n\le p$. Assume for contradiction that $C$ fails $\HVH$ (hence also fails $\HV$ and $\VH$, viewed as degenerate $\HVH$ words with an empty first or third stage).
+
+\emph{Case 1: $(H,b)=C_4(0)$ (vertices $0\text{--}1\text{--}2\text{--}3\text{--}0$, mass $|C|\ge 4p$).}
+In Stage~$1$ push all $\lfloor C_2/2\rfloor$ pairs from fiber~$2$ into fiber~$1$ to form $C_1'=C_1+\lfloor C_2/2\rfloor$. Failure of $\HV$ gives $|C_0|+Q(C_1')+Q(C_3)\le p-1$ (as each term contributes simultaneous pebbles to $G$-fiber~$a$ after sweeping to row~$0$), while failure of $\HVH$ prevents fiber~$1$ from delivering~$2$ pebbles to $(a,1)$, forcing $h_a^G(C_1')\le 1$ and hence $u(C_1')\le p$ by rooted odd-2PP. Adding these two inequalities yields
+\[
+  |C_0| + |C_1| + Q(C_2) + Q(C_3) \le 2p - 1.
+\]
+Symmetrically ($1\leftrightarrow 3$), $|C_0|+Q(C_1)+Q(C_2)+|C_3|\le 2p-1$. Summing both bounds and subtracting $|C|=|C_0|+|C_1|+Q(C_2)+u(C_2)+|C_3|\ge 4p$ gives
+\begin{equation}\label{eq:c4-lower}
+  |C_0| + Q(C_1) + Q(C_3) + 2 \le o(C_2).
+\end{equation}
+Next, failure of $\VH$ gives $h_a^G(C_3)\le 1\implies u(C_3)\le p$, which combined with $|C_0|+|C_1|+Q(C_2)+Q(C_3)\le 2p-1$ and $|C|\ge 4p$ forces $u(C_2)\ge p+1$, hence $h_a^G(C_2)\ge 2$. Therefore $\VH$ forces $h_a^G(C_1)=h_a^G(C_3)=0$, so $|C_1|,|C_3|\le p-1$. If $u(C_2)+|C_1|\ge 2p+1$, then $Q(C_2)=u(C_2)-o(C_2)\ge (2p+1-|C_1|)-p > p-|C_1|\ge 1$. Choosing any subboard $0\le A\le \lfloor C_2/2\rfloor$ of mass $p-|C_1|$ and pushing $A$ from fiber~$2$ to fiber~$1$ leaves $|C_1+A|=p$ (delivering~$1$ pebble to $(a,1)$) and $u(C_2-2A)=u(C_2)-|A|\ge p+1$ (delivering~$2$ pebbles to $(a,2)$, since subtracting pairs preserves every vertex parity!), winning in $\HVH$. Thus $u(C_2)+|C_1|\le 2p$, and symmetrically $u(C_2)+|C_3|\le 2p$. Adding these two inequalities and subtracting $|C|\ge 4p$ yields
+\begin{equation}\label{eq:c4-upper}
+  o(C_2) \le |C_0|,
+\end{equation}
+contradicting~\eqref{eq:c4-lower} with exact margin~$+2$.
+
+\emph{Case 2: $(H,b)=K_{1,r}(\mathrm{leaf})$ ($r\ge 2$, root~$0$, center~$1$, far leaves $2,\dots,r$, mass $|C|\ge (r+2)p$; $r=2$ gives $P_3(0)$).}
+Form $C_1'=C_1+\sum_{j=2}^r\lfloor C_j/2\rfloor$. Failure of $\HV$ and $\HVH$ yields $|C_0|+|C_1|+\sum_{j=2}^r Q(C_j)\le 2p-1$. Subtracting from $|C|\ge (r+2)p$ gives $\sum_{j=2}^r u(C_j)\ge rp+1$. By failure of $\VH$, at most one far leaf $j^*$ can satisfy $u(C_{j^*})\ge p+1$ (two such leaves send~$2$ each to $(a,j^*)$ and collide at $(a,1)$), so $\sum_{j\neq j^*} u(C_j)\le (r-2)p$ and hence $u(C_{j^*})\ge 2p+1$. Thus $h_a^G(C_{j^*})\ge 2$, forcing $|C_1|\le p-1$ by $\VH$. Since $Q(C_{j^*})=u(C_{j^*})-o(C_{j^*})\ge (2p+1)-p=p+1>p-|C_1|\ge 1$, pushing $0\le A\le\lfloor C_{j^*}/2\rfloor$ of mass $p-|C_1|$ from $j^*$ to~$1$ leaves $|C_1+A|=p$ and $u(C_{j^*}-2A)=u(C_{j^*})-|A|\ge p+1$, winning in $\HVH$. (Budget contradictions formalized as \texttt{hvh\_c4\_closure\_budget}, \texttt{hvh\_star\_leaf\_budget}, and \texttt{hvh\_p3\_budget} in \texttt{StageWord.lean}.)
+\end{proof}
+
+\begin{corollary}[Level-$2$ pair-feature separation on $G\square C_4(0)$; Lean]\label{cor:c4-margin}
+On $G\square C_4(0)$ for any rooted odd-2PP $(G,a)$ of price~$p$ and any board $C$ of mass $|C|\ge 4p$, define the \emph{full-push} test class (failing $\HV$ and the full Stage-$1$ push of $\lfloor C_2/2\rfloor$ pairs from fiber~$2$ to either fiber~$1$ or~$3$) and the \emph{partial-push} test class (failing $\VH$ and every partial Stage-$1$ push $0\le A\le\lfloor C_2/2\rfloor$ to fiber~$1$ or~$3$ leaving $|C_i+A|=p$ and $u(C_2-2A)\ge p+1$, with $u(C_2)+|C_i|\le 2p$ for $i\in\{1,3\}$). The single pair-feature functional
+\[
+  \phi(C) = o(C_2) - |C_0| - Q(C_1) - Q(C_3)
+\]
+separates full-push avoiders ($\phi(C)\ge +2$) from partial-push avoiders ($\phi(C)\le 0$) uniformly with margin~$+2$ (\texttt{PaperN2.StageWord.hvh\_c4\_margin\_two}). Note that $|C|\ge 4p$ is essential (the empty stock fails every schedule yet has $\phi=0<2$), and at $|C|\ge 4p$ with $\phi(C)>0$ and $\VH$ failure, one has $u(C_1),u(C_3)\le p$, forcing $u(C_2)\ge p+1$ (else $|C|=u(C_1)+u(C_3)+2u(C_2)-\phi(C)\le 4p-1$).
+\end{corollary}
+
+\section{Three-stage cylinders \texorpdfstring{$P_m(0)\square C_{2k}(0)$}{P\_m(0) x C\_\{2k\}(0)} and the sharp \texorpdfstring{$m=3$}{m=3} dichotomy}\label{sec:cylinders}
+
+For the even cycle $C_{2k}$ ($k\ge 2$) rooted at~$0$, write $P_H=2^{k-1}$ and $N_H=2^k$. For any board $c=(c_0,\dots,c_{2k-1})$ on $C_{2k}$, define the two half-path dyadic weights
+\[
+  A^+(c) = \sum_{j=1}^{k-1} 2^{k-1-j} c_j = P_H a^+ + r^+,\qquad
+  A^-(c) = \sum_{j=1}^{k-1} 2^{k-1-j} c_{2k-j} = P_H a^- + r^-
+\]
+with $0\le r^\pm < P_H$, and put $q_{\mathrm{base}}(c)=c_0+a^++a^-$, $s(c)=\lfloor c_k/2\rfloor$, and $r_{\max}=\max(r^+,r^-)$. Define the \emph{split-at-$k$ delivery}
+\[
+  h_0^{\mathrm{split}}(c) = q_{\mathrm{base}}(c) + f(s(c)),\qquad
+  f(s) = \max_{a+b=s}\!\left(\left\lfloor\frac{r^++a}{P_H}\right\rfloor + \left\lfloor\frac{r^-+b}{P_H}\right\rfloor\right).
+\]
+One checks directly that $f(s)=0$ in \emph{Regime~0} ($s+r_{\max}<P_H$), $f(s)=1$ in \emph{Regime~1} ($P_H-r_{\max}\le s<2P_H-r^+-r^-$), and $f(s)=\lfloor(s+r^++r^-)/P_H\rfloor\ge 2$ in \emph{Regime~2} ($s+r^++r^-\ge 2P_H$).
+
+\begin{lemma}[Split-at-$k$ delivery, $\Phi$-potential bound, and Regime-$2$ exactness; Lean + written]\label{lem:c2k-split}
+On $C_{2k}(0)$ ($k\ge 2$), for every board $c\in\mathbb{Z}_{\ge 0}^{2k}$:
+\begin{enumerate}
+  \item $h_0^{\mathrm{split}}(c) \le h_0^{C_{2k}}(c) \le q_{\mathrm{base}}(c) + \lfloor (s(c)+r^++r^-)/P_H\rfloor$.
+  \item In Regime~$2$ ($s(c)+r^++r^-\ge 2P_H$), equality holds identically: $h_0^{C_{2k}}(c)=h_0^{\mathrm{split}}(c)$.
+  \item With $\delta^{\mathrm{split}}(c)=\min\{u\ge 0 : h_0^{\mathrm{split}}(c+ue_k)\ge h_0^{\mathrm{split}}(c)+1\}$ and $r^{\mathrm{split}}(c)=N_H-\delta^{\mathrm{split}}(c)\in[0,N_H-1]$, we have $|c|\le N_H h_0^{\mathrm{split}}(c)+r^{\mathrm{split}}(c)$. At $c_k=0$, we have $q^{\mathrm{split}}=q_{\mathrm{base}}(c)$, $|c|\le P_H q_{\mathrm{base}}(c)+(r^++r^-)-(P_H-1)c_0$, $\delta^{\mathrm{split}}(c)=N_H-2r_{\max}$ (for $t=1$ extra root hit), and for every integer $t\ge 2$,
+  \[
+    \mathrm{need}^{\mathrm{split}}(c,q_{\mathrm{base}}(c)+t)
+    := \min\bigl\{u\ge 0 : h_0^{\mathrm{split}}(c+ue_k)\ge q_{\mathrm{base}}(c)+t\bigr\}
+    = tN_H - 2(r^++r^-)
+  \]
+  pebbles added at~$k$ (the hypothesis $t\ge 2$ is essential: on $C_4$ with $c=(0,1,0,1)$, $r^+=r^-=1$ gives $\delta^{\mathrm{split}}=2$ for $t=1$, whereas $N_H-2(r^++r^-)=0$).
+  \item Writing $L_{C_{2k}}(c)=N_Hc_0+A^+(c)+A^-(c)+c_k$ and $W_{C_{2k}}(c)=2L_{C_{2k}}(c)+c_{k-1}+c_{k+1}$, we have $L_{C_{2k}}(c)\le (h_0^{\mathrm{split}}(c)+1)N_H-1$ and $W_{C_{2k}}(c)\le (2h_0^{\mathrm{split}}(c)+3)N_H-4$. Moreover, whenever $c_k\ge 4N_H$, $h_0^{C_{2k}}(c-2N_He_k)=h_0^{C_{2k}}(c)-2$, and for all $c\in\mathbb{Z}_{\ge 0}^{2k}$, $h_0^{C_{2k}}(c+N_He_k)\ge h_0^{C_{2k}}(c)+1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+The lower bound $h_0^{\mathrm{split}}\le h_0^{C_{2k}}$ follows by splitting $a,b$ pairs from~$k$ to $k-1$ and $k+1$ and folding each half-path toward~$0$ inside $C_{2k}-k$. For the three-regime formula, delivering $\ge 1$ requires $s+r_{\max}\ge P_H$, delivering $\ge 2$ requires $s+r^++r^-\ge 2P_H$, and in Regime~2 taking $b=P_H-r^-\ge 1$ and $a=s-b\ge P_H-r^+\ge 1$ yields $1+\lfloor(s+r^++r^--P_H)/P_H\rfloor=\lfloor(s+r^++r^-)/P_H\rfloor$.
+
+For the upper bound, define the potential $\Phi(v)=P_H v_0 + A^+(v)+A^-(v)$ (which assigns weight~$0$ to~$k$ and~$1$ to $k\pm 1$). Every move not incident to~$k$ satisfies $\Delta\Phi\le 0$; each move leaving~$k$ yields $\Delta\Phi=+1$, and each move entering~$k$ yields $\Delta\Phi=-2$. In any legal sequence from $c$ to $c'$ with $y$ moves entering~$k$ and $z=a+b$ moves leaving~$k$, nonnegativity $0\le c'_k=c_k+y-2z$ implies $z\le\lfloor(c_k+y)/2\rfloor$, whence
+\[
+  P_H c'_0 \le \Phi(c') \le \Phi(c) + \left\lfloor\frac{c_k+y}{2}\right\rfloor - 2y
+  = \Phi(c) + \left\lfloor\frac{c_k-3y}{2}\right\rfloor
+  \le \Phi(c) + \left\lfloor\frac{c_k}{2}\right\rfloor.
+\]
+Dividing by $P_H$ yields~(1). In Regime~$2$, the lower and upper bounds coincide, proving~(2).
+
+For~(3), write $c_k=2s+\epsilon$ ($\epsilon\in\{0,1\}$) and note $|c|\le P_H q_{\mathrm{base}}-(P_H-1)c_0+r^++r^-+c_k$. In Regime~0 ($f=0$), $\delta^{\mathrm{split}}=N_H-2r_{\max}-c_k\in[1,N_H]$ and $r^{\mathrm{split}}=2r_{\max}+c_k\ge r^++r^-+c_k$, so $|c|\le N_Hq^{\mathrm{split}}+r^{\mathrm{split}}$. In Regime~1 ($f=1$), $\delta^{\mathrm{split}}=2N_H-2(r^++r^-)-c_k\in[1,N_H]$ and $r^{\mathrm{split}}=2(r^++r^-)+c_k-N_H$, so $N_Hq^{\mathrm{split}}+r^{\mathrm{split}}=N_Hq_{\mathrm{base}}+2(r^++r^-)+c_k\ge |c|$. In Regime~2 ($f=d\ge 2$), write $s+r^++r^-=dP_H+u$ ($0\le u<P_H$); then $\delta^{\mathrm{split}}=2(P_H-u)-\epsilon\in[1,N_H]$, $r^{\mathrm{split}}=2u+\epsilon$, and $c_k=dN_H+r^{\mathrm{split}}-2(r^++r^-)$, giving $|c|\le P_Hq_{\mathrm{base}}+dN_H+r^{\mathrm{split}}-(r^++r^-)\le N_Hq^{\mathrm{split}}+r^{\mathrm{split}}$. At $c_k=0$, $s=0$ lies in Regime~0 (giving $|c|\le P_Hq_{\mathrm{base}}+r^++r^--(P_H-1)c_0$ and $\delta^{\mathrm{split}}=N_H-2r_{\max}$), and for $t\ge 2$ the condition $f(s')\ge t$ holds iff $s'\ge tP_H-r^+-r^-$ (automatically in Regime~2), yielding $\mathrm{need}^{\mathrm{split}}(c,q_{\mathrm{base}}+t)=2(tP_H-r^+-r^-)=tN_H-2(r^++r^-)$.
+
+For~(4), observe $L_{C_{2k}}(c)=N_Hc_0+P_H(a^++a^-)+r^++r^-+c_k\le N_Hq_{\mathrm{base}}+r^++r^-+c_k$. Checking Regimes~0--2 gives $r^++r^-+c_k\le (f(s)+1)N_H-1$ in every case (Regime~0: $r_{\max}+r_{\min}+2(P_H-1-r_{\max})+1\le N_H-1$; Regime~1: $2(s+r^++r^-)+1-(r^++r^-)\le 4P_H-1=2N_H-1$; Regime~2: $2(s+r^++r^-)+1-(r^++r^-)\le 2(f+1)P_H-1=(f+1)N_H-1$), proving the $L_{C_{2k}}$ bound. Since $c_{k-1}\le A^+=P_Ha^++r^+$ and $c_{k+1}\le A^-=P_Ha^-+r^-$, we have $2(A^++A^-)+c_{k-1}+c_{k+1}\le 3P_H(a^++a^-)+3(r^++r^-)\le 2N_H(a^++a^-)+3(r^++r^-)$, whence $W_{C_{2k}}(c)\le 2N_Hq_{\mathrm{base}}+3(r^++r^-)+2c_k$. Checking Regimes~0--2 again yields $3(r^++r^-)+2c_k\le (2f+3)N_H-4$ (Regime~0: $4P_H-2-r_{\max}+3r_{\min}\le 6P_H-4=3N_H-4$; Regime~1: $8P_H-2\le 10P_H-4=5N_H-4$; Regime~2: $4(f+1)P_H-2=(2f+2)N_H-2\le(2f+3)N_H-4$). Finally, if $c_k\ge 4N_H=8P_H$, both $c$ and $c-2N_He_k$ have $s\ge 2P_H$ and thus lie in Regime~2 with identical $q_{\mathrm{base}},r^+,r^-$, so~(2) gives exact drop $2$; and for any $c$, superadditivity of $h_0^{C_{2k}}$ with $h_0^{C_{2k}}(N_He_k)=1$ gives $h_0^{C_{2k}}(c+N_He_k)\ge h_0^{C_{2k}}(c)+1$. (Core inequalities formalized as \texttt{fSplit\_le\_phiUpper}, \texttt{phi\_potential\_harvest\_bound}, and \texttt{regime2\_exact} in \texttt{Cylinder.lean}.)
+\end{proof}
+
+Observe that we never assume optimal $C_{2k}$ plays avoid crossing the antipode~$k$: Lemma~\ref{lem:c2k-split} bounds \emph{all} antipode-crossing moves simultaneously via the $\Phi$-potential.
+
+\begin{theorem}[Universal three-stage cylinder closure; Lean core + written]\label{thm:cylinders}
+For all integers $m,k\ge 2$, let $N_G=2^{m-1}$, $P_H=2^{k-1}$, $N_H=2^k$, and $M=N_GN_H$. Every board $C$ of mass~$M$ on the cylinder $P_m(0)\square C_{2k}(0)$ reaches $(0,0)$ in at most three coordinate stages:
+\begin{enumerate}
+  \item For $m=2$: $\HV\lor\VH$ suffices (two stages).
+  \item For $m\ge 4$: two-schedule single-column apex-donor $\VHV$ (allowing an empty Stage~$1$, i.e., pure~$\HV$ is permitted) suffices (Stage~$1$ executes along column~$k$ on a labeled substock of the apex $(m-1,k)$ with all other starting pebbles frozen, allowing onward vertical moves from apex descendants).
+  \item For $m=3$: $\HV\lor\VH\lor$ two-schedule apex-donor $\VHV$ suffices (and for $k=2$, $\HV\lor$ apex-donor $\VHV$ already suffices without invoking $\VH$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Case $m=2$ ($C_{2k}(0)\square K_2(0)$, $M=2N_H=4P_H$).}
+For $k=2$ ($C_4\square K_2$, mass~$8$), write $C=(A,B)$ on the two $C_4$ fibers: if $\HV$ fails, then $h_0^{C_4}(A+\lfloor B/2\rfloor)=0$, so $|A|+Q(B)\le 3$ and hence $u(B)=|C|-|A|-Q(B)\ge 5$; since $C_4$ is Class~$0$ odd-2PP (every $h_0^{C_4}(B)\le 1$ satisfies $u(B)\le 4$), this forces $h_0^{C_4}(B)\ge 2$ and $\VH$ wins. For $k\ge 3$ ($P=P_H\ge 4$), define the distance-graded linear multiplier $\nu(u,0)=-2$ and $\nu(u,1)=2$ ($\dist(u,0)\le k-2$), $1$ ($\dist(u,0)=k-1$), $0$ ($\dist(u,0)=k$). Notice first that if $t\in\mathbb{Z}_{\ge 0}^{2k}$ has $h_0^{C_{2k}}(t)=0$, then $t_0=0$, $A^+(t)+\lfloor t_k/2\rfloor\le P-1$, and $A^-(t)+\lfloor t_k/2\rfloor\le P-1$, so $t_k\le 2(P-A^\pm(t))-1$; averaging yields $A^+(t)+A^-(t)+t_k\le 2P-1$. On any $\HV$-avoider $C$ of mass $M=4P$, setting $t_u=C(u,0)+\lfloor C(u,1)/2\rfloor$ gives $h_0^{C_{2k}}(t)=0$ and hence
+\[
+  \langle\nu,C\rangle
+  = 2M - \sum_u\bigl(4C(u,0)+\alpha_u C(u,1)\bigr)
+  \ge 2M - \bigl(4(A^+(t)+A^-(t)+t_k)+1+1+2\bigr) \ge 0,
+\]
+where $\alpha_u=0$ ($d\le k-2$), $1$ ($u=k\pm 1$), $2$ ($u=k$). On any $\VH$-avoider $C$ of mass~$M$, putting $c=C(\cdot,1)$ (so $h_0^{C_{2k}}(c)\le 1$), we have $\langle\nu,C\rangle=-2M+W(c)$ with $W(c)=4c_0+4\sum_{1\le d\le k-2}c_u+3(c_{k-1}+c_{k+1})+2c_k\le 4c_0+3(A^++A^-)+2c_k$ (since $2^{k-1-j}\ge 2$ for $1\le j\le k-2$). We verify $W(c)\le 8P-2$ in three exhaustive cases:
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \emph{Case~1 ($c_0=1$):} Then $h_0^{C_{2k}}(c-e_0)=0$, so $A^++A^-+c_k\le 2P-1$ and $W(c)\le 4+3(2P-1)=6P+1\le 8P-2$.
+  \item \emph{Case~2 ($c_0=0$, $A^+,A^-\le P-1$):} Splitting $c_k$ to deliver $P-A^+$ CW and $P-A^-$ CCW cannot succeed, so $\lfloor c_k/2\rfloor\le 2P-1-A^+-A^-$, i.e., $2A^++2A^-+c_k\le 4P-1$, giving $W(c)\le 2(2A^++2A^-+c_k)-(A^++A^-)\le 8P-2$.
+  \item \emph{Case~3 ($c_0=0$, WLOG $A^+\ge P$ and $A^-\le P-1$):} The CW half alone delivers~$1$, so pushing all of $c_k$ CW fails a second delivery: $2A^++c_k\le 4P-1$. Set $s_0=\min(\lfloor c_{k-1}/2\rfloor,\lfloor(A^+-P)/2\rfloor)$; pushing $s_0$ pairs $k-1\to k$ leaves $A^+-2s_0\ge P$ and cannot trigger a CCW hit, giving $2A^-+c_k+s_0\le 2P-1$. If $s_0=\lfloor c_{k-1}/2\rfloor$, then $4A^-+2c_k+c_{k-1}\le 4P-1$, and adding $2A^++c_k\le 4P-1$ gives $W(c)\le 2A^++c_{k-1}+3A^-+2c_k\le 8P-2$. Otherwise $s_0=\lfloor(A^+-P)/2\rfloor$, giving $A^++4A^-+2c_k\le 5P-1$; symmetrically, pushing $\lfloor c_{k+1}/2\rfloor$ pairs $k+1\to k$ and routing $\lfloor(c_k+\lfloor c_{k+1}/2\rfloor)/2\rfloor$ pairs into $k-1$ cannot lift CW potential to~$2P$, yielding $4A^++2c_k+c_{k+1}\le 8P-1$. Using $c_{k-1}\le A^+$ and $c_{k+1}\le A^-$, we get
+  \begin{align*}
+    5W(c) &\le 5(3A^++2A^-+c_{k+1}+2c_k)\\
+          &\le 3(4A^++2c_k+c_{k+1})+3(A^++4A^-+2c_k)\le 39P-6\le 40P-10
+  \end{align*}
+  for all $P\ge 4$ (\texttt{c2k\_k2\_barrier\_margin}).
+\end{itemize}
+Thus $\langle\nu,C\rangle\le -2<0$ on every $\VH$-avoider, contradicting $\langle\nu,C\rangle\ge 0$ and proving~(1) with exact margin~$+2$.
+
+\emph{Cases $m\ge 4$ and $m=3$.}
+Assume $m\ge 3$ and suppose pure $\HV$ fails on~$C$. Set $p=C(m-1,k)$, $C^{\mathrm{out}}=C-pe_{(m-1,k)}$, $R_{\mathrm{mass}}=M-p$, and $w_G(x)=2^{m-1-x}$. Using Lemma~\ref{lem:c2k-split}, put $q_x^0=h_0^{\mathrm{split}}(C_x^{\mathrm{out}})$, $\delta_x=\delta^{\mathrm{split}}(C_x^{\mathrm{out}})$, and $r_x=r^{\mathrm{split}}(C_x^{\mathrm{out}})=N_H-\delta_x\in[0,N_H-1]$ for $x\in\{0,\dots,m-1\}$, and let $r^+,r^-$ be the half-path remainders of row $m-1$ (where $C^{\mathrm{out}}(m-1,k)=0$). Since $h_0^{\mathrm{split}}\le h_0^{C_{2k}}$, failure of $\HV$ forces $q_0^0=0$ and $W_{\mathrm{col}}=\sum_{x=1}^{m-1}w_G(x)q_x^0\le N_G-1$; put $D=N_G-W_{\mathrm{col}}\in[1,N_G]$.
+
+Form the greedy binary cover on $x=1,\dots,m-2$ starting with remainder $\mathrm{rem}=D$: place $x\in B'$ if $r_x>0$ and $w_G(x)\le\mathrm{rem}$ (updating $\mathrm{rem}\leftarrow\mathrm{rem}-w_G(x)$), else if $r_x>0$ place $x\in S=\{y_1<\dots<y_t\}$. Let $q_{\mathrm{last}}=D-\sum_{x\in B'}w_G(x)\ge 0$. We record the two elementary skip-cost inequalities: (i)~if $S\neq\emptyset$, then $\sum_{x\in B',x<y_t}w_G(x)\le(N_G-2w_G(y_t))-\sum_{j=1}^{t-1}w_G(y_j)$ while skipping $y_t$ gives $D-\sum_{x\in B',x<y_t}w_G(x)\le w_G(y_t)-1$, so $W_{\mathrm{col}}=N_G-D\ge 1+\sum_{j=1}^t w_G(y_j)$; (ii)~if $q_{\mathrm{last}}=0$, then $B'\neq\emptyset$ (as $D\ge 1$) and $\sum_{x=1}^{m-2}w_G(x)=N_G-2$ gives $W_{\mathrm{col}}=2+\sum_{x\notin B'}w_G(x)\ge 2+\sum_{j=1}^t w_G(y_j)$.
+
+Define the single-column apex-donor $\VHV$ moves (all Stage~$1$ moves run along column~$k$ from $(m-1,k)$):
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \emph{Branch~0 (row-$0$ top-up):} send $\delta_0$ pebbles $(m-1,k)\to(0,k)$ at cost $N_G(N_H-r_0)$, winning row~$0$ in Stage~$2$.
+  \item \emph{Schedule~A:} send $\delta_x$ pebbles to $(x,k)$ for each $x\in B'$ and retain $u_{m-1}=\mathrm{need}^{\mathrm{split}}(C_{m-1}^{\mathrm{out}},q_{m-1}^0+q_{\mathrm{last}})$ at $(m-1,k)$ (with $u_{m-1}=0$ if $q_{\mathrm{last}}=0$), totaling $\mathrm{Cost}_A=DN_H-\sum_{x\in B'}w_G(x)r_x-\Gamma_A$ where $\Gamma_A=0,2r_{\max},2(r^++r^-)$ for $q_{\mathrm{last}}=0,1,\ge 2$ by Lemma~\ref{lem:c2k-split}(3). Stage~$2$ delivers weighted column total $\sum_{x=0}^{m-1}w_G(x)h_0^{C_{2k}}(C'_x)\ge W_{\mathrm{col}}+D=N_G$ to column~$0$ (each extra hit on row~$x$ contributes weight $w_G(x)$, e.g., row~$1$ contributes $N_G/2$), winning Stage~$3$.
+  \item \emph{Schedule~B (when $q_{\mathrm{last}}=0$):} drop $x^*=\max(B')\in\{1,\dots,m-2\}$ ($w^*=w_G(x^*)\ge 2$) and set $q_{\mathrm{last}}^B=w^*\ge 2$ at row $m-1$, giving $\mathrm{Cost}_B-\mathrm{Cost}_A=w^*r_{x^*}-2(r^++r^-)$ by Lemma~\ref{lem:c2k-split}(3).
+\end{itemize}
+If Branch~0 fails, then $p\le N_G(N_H-r_0)-1$, i.e.,
+\begin{equation}\label{eq:cyl-b0}
+  (N_G-1)r_0 < R_{\mathrm{mass}} - r_0.
+\end{equation}
+Summing Lemma~\ref{lem:c2k-split}(2)--(3) gives $R_{\mathrm{mass}}-r_0\le \sum_{x=1}^{m-2}(N_Hq_x^0+r_x)+P_Hq_{m-1}^0+(r^++r^-)$. Setting $Q_{\mathrm{sav}}=\sum_{x=1}^{m-2}(w_G(x)-1)N_Hq_x^0+P_Hq_{m-1}^0\ge \frac{N_H}{2}W_{\mathrm{col}}$ and $S_{\mathrm{neg}}^0=Q_{\mathrm{sav}}+\sum_{x\in B'}(w_G(x)-1)r_x\ge \frac{N_H}{2}W_{\mathrm{col}}$, we have $R_{\mathrm{mass}}-r_0\le S_{\mathrm{neg}}^0+\sum_{x\in S}r_x+(r^++r^-)$ and (using $p=M-R_{\mathrm{mass}}$ and $(D+W_{\mathrm{col}}-N_G)N_H=0$)
+\[
+  \mathrm{Cost}_A - p \le r_0 - S_{\mathrm{neg}}^0 + \sum_{x\in S}r_x + \begin{cases}
+    +(r^++r^-) & q_{\mathrm{last}}=0,\\
+    -(r_{\max}-r_{\min}) & q_{\mathrm{last}}=1,\\
+    -(r^++r^-) & q_{\mathrm{last}}\ge 2.
+  \end{cases}
+\]
+We check all three values of $q_{\mathrm{last}}$ (writing $t=|S|$ and $S_{\mathrm{pos}}=\sum_{x\in S}r_x$):
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \emph{Case~1 ($q_{\mathrm{last}}\ge 2$):} Set $S_{\mathrm{neg}}=S_{\mathrm{neg}}^0+(r^++r^-)$, so $R_{\mathrm{mass}}-r_0\le S_{\mathrm{neg}}+S_{\mathrm{pos}}$ and $\mathrm{Cost}_A-p\le r_0+S_{\mathrm{pos}}-S_{\mathrm{neg}}$. Since $q_{\mathrm{last}}\ge 2=w_G(m-2)$, every $y_j\in S$ has $w_G(y_j)\ge 4$. If $t=0$, then $\mathrm{Cost}_A-p\le 0$ for $r_0=0$ and $(N_G-1)(\mathrm{Cost}_A-p)<-(N_G-2)S_{\mathrm{neg}}\le 0$ for $r_0\ge 1$ by~\eqref{eq:cyl-b0}. If $t\ge 1$, skip-cost~(i) gives $W_{\mathrm{col}}\ge 1+4(2^t-1)=2^{t+2}-3\ge 5t$, so $S_{\mathrm{pos}}\le t(N_H-1)<\frac{2}{5}S_{\mathrm{neg}}$; hence $\mathrm{Cost}_A-p<0$ for $r_0=0$, and $(N_G-1)(\mathrm{Cost}_A-p)<(-\frac{3}{5}N_G+2)S_{\mathrm{neg}}<0$ for $r_0\ge 1$ and all $N_G\ge 4$.
+  \item \emph{Case~2 ($q_{\mathrm{last}}=1$):} Here $W_{\mathrm{col}}\ge 1$ is odd. Set $S_{\mathrm{neg}}=S_{\mathrm{neg}}^0+(r_{\max}-r_{\min})\ge\frac{N_H}{2}W_{\mathrm{col}}$; since $r^++r^-=(r_{\max}-r_{\min})+2r_{\min}$ with $2r_{\min}\le N_H-2$, we get $R_{\mathrm{mass}}-r_0\le S_{\mathrm{neg}}+S_{\mathrm{pos}}+2r_{\min}$ and $\mathrm{Cost}_A-p\le r_0+S_{\mathrm{pos}}-S_{\mathrm{neg}}$. If $r_0=0$, then $t=0$ gives $-S_{\mathrm{neg}}<0$, while $t\ge 1$ gives $W_{\mathrm{col}}\ge 2^{t+1}-1>2t$ by~(i), so $S_{\mathrm{pos}}<S_{\mathrm{neg}}$. If $r_0\ge 1$,~\eqref{eq:cyl-b0} yields $(N_G-1)(\mathrm{Cost}_A-p)<N_GS_{\mathrm{pos}}+2r_{\min}-(N_G-2)S_{\mathrm{neg}}$:
+    for $t=0$ ($W_{\mathrm{col}}\ge 1$), RHS $\le -\frac{N_G-4}{2}N_H-2<0$ for all $N_G\ge 4$;
+    for $t=1$ ($W_{\mathrm{col}}\ge 3$), RHS $\le (-\frac{1}{2}N_G+4)N_H-N_G-2<0$ for all $N_G\ge 8$ ($m\ge 4$), leaving solely $m=3,W_{\mathrm{col}}=3$;
+    for $t=2$ ($m\ge 4,N_G\ge 8,W_{\mathrm{col}}\ge 7$), RHS $\le (-\frac{3}{2}N_G+8)N_H-2N_G-2<0$;
+    for $t\ge 3$ ($m\ge 5,N_G\ge 16,W_{\mathrm{col}}\ge 2^{t+1}-1\ge 15$), $t/W_{\mathrm{col}}\le\frac{1}{5}$ gives $S_{\mathrm{pos}}<\frac{2}{5}S_{\mathrm{neg}}$ and $2r_{\min}<\frac{2}{15}S_{\mathrm{neg}}$, so RHS $<(-\frac{3}{5}N_G+\frac{32}{15})S_{\mathrm{neg}}<0$.
+  \item \emph{Case~3 ($q_{\mathrm{last}}=0$):} By~(ii), $B'\neq\emptyset$ and $W_{\mathrm{col}}\ge 2+\sum_{j=1}^t w_G(y_j)$. Averaging Schedules~A and~B cancels $r^++r^-$:
+  \[
+    \frac{\mathrm{Cost}_A+\mathrm{Cost}_B}{2}-p \le r_0 - Q_{\mathrm{sav}} - \sum_{x\in B'\setminus\{x^*\}}(w_G(x)-1)r_x - \frac{w^*-2}{2}r_{x^*} + S_{\mathrm{pos}}.
+  \]
+  If $r_0=0$, then $W_{\mathrm{col}}\ge 2^{t+1}$ gives $Q_{\mathrm{sav}}\ge 2^tN_H>t(N_H-1)\ge S_{\mathrm{pos}}$, so one schedule wins. If $r_0\ge 1$,~\eqref{eq:cyl-b0} (using $1-(N_G-1)(w_G(x)-1)\le -2<0$ on $B'\setminus\{x^*\}$) yields
+  \begin{align*}
+    (N_G-1)\!\left(\tfrac{\mathrm{Cost}_A+\mathrm{Cost}_B}{2}-p\right)
+    &< -(N_G-2)Q_{\mathrm{sav}} + N_GS_{\mathrm{pos}}\\
+    &\quad + \left(1-\tfrac{(N_G-1)(w^*-2)}{2}\right)r_{x^*} + (r^++r^-).
+  \end{align*}
+  If $w^*\ge 4$ (so $m\ge 4,N_G\ge 8$), the $r_{x^*}$ coefficient is $\le 2-N_G<0$, $r^++r^-\le N_H-2$, and $Q_{\mathrm{sav}}\ge 2^tN_H$, giving RHS $<0$ for $t=0$ ($-(N_G-3)N_H-2$), $t=1$ ($(-N_G+5)N_H-N_G-2$), and $t\ge 2$ ($(-(2^t-t)N_G+2^{t+1}+1)N_H<0$ since $2^t-t\ge 2^{t-1}$). If $w^*=2$ ($x^*=m-2\in B'$, so $m-2\notin S$), then every $y_j\in S$ has $w_G(y_j)\ge 4$ and $r_{m-2}+(r^++r^-)\le 2N_H-3$: for $t=0$ ($Q_{\mathrm{sav}}\ge N_H$), RHS $\le -(N_G-4)N_H-3\le -3$ for all $N_G\ge 4$; for $t=1$ ($m\ge 4,N_G\ge 8,W_{\mathrm{col}}\ge 6,Q_{\mathrm{sav}}\ge 3N_H$), RHS $\le(-2N_G+8)N_H-N_G-3<0$; for $t\ge 2$ ($m\ge 5,N_G\ge 16,Q_{\mathrm{sav}}\ge(2^{t+1}-1)N_H$), RHS $<(-(2^{t+1}-1-t)N_G+2^{t+2})N_H<0$.
+\end{itemize}
+This completes~(2) for all $m\ge 4,k\ge 2$, and leaves at $m=3$ ($N_G=4$) only the subcase $W_{\mathrm{col}}=3,D=1,q_{\mathrm{last}}=1$, where $B'=\emptyset$ and $(q_1^0,q_2^0)\in\{(1,1),(0,3)\}$. At $k=2$ ($P_H=2$, $N_H=4$), failure of Schedule~A ($\mathrm{Cost}_A=4-2r_{\max}$, so $M-p\ge 13+2r_{\max}$) alone already contradicts Lemma~\ref{lem:c2k-split}(3) without invoking~$\VH$: for $(1,1)$, $|C_2^{\mathrm{out}}|\le 2+2r_{\max}$ forces $|C_0|+|C_1|\ge 11$ whereas $|C_0|\le 3$ and $|C_1|\le 7$ give $\le 10$; for $(0,3)$, $|C_2^{\mathrm{out}}|\le 6+2r_{\max}$ forces $|C_0|+|C_1|\ge 7$ whereas $q_0^0=q_1^0=0$ gives $\le 3+3=6$. For general $k\ge 2$, suppose both Schedule~A ($\mathrm{Cost}_A=N_H-2r_{\max}$, so $M-p\ge 3N_H+2r_{\max}+1$) and pure $\VH$ fail. Setting $s_y=h_0^{P_3}(C_{\cdot,y})=C(0,y)+\lfloor(2C(1,y)+C(2,y))/4\rfloor$, failure of $\VH$ gives $h_0^{\mathrm{split}}(s)\le h_0^{C_{2k}}(s)=0$, so $s_0=0$ and $\sum_{y=1}^{2k-1}s_y\le L_{C_{2k}}(s)\le N_H-1$ by Lemma~\ref{lem:c2k-split}(4). Using $4s_y\ge 4C(0,y)+2C(1,y)+C(2,y)-3$:
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item If $(q_1^0,q_2^0)=(1,1)$, summing over all $2k$ columns and subtracting $M=4N_H$ yields $3|C_0|+|C_1|\le 6k-4$, while Lemma~\ref{lem:c2k-split}(3) gives $|C_2^{\mathrm{out}}|\le P_H+2r_{\max}$ and thus $|C_0|+|C_1|\ge 5P_H+1$, forcing $5\cdot 2^{k-1}\le 6k-5$, false for all $k\ge 2$.
+  \item If $(q_1^0,q_2^0)=(0,3)$, then $C(0,0)=C(1,0)=0$; summing over the $2k-1$ columns $y\ge 1$ yields $3|C_0|+|C_1|\le 6k-7+C(2,0)$, while Lemma~\ref{lem:c2k-split}(3) gives $|C_2^{\mathrm{out}}|\le 3P_H+2r_{\max}-(P_H-1)C(2,0)$ and thus $|C_0|+|C_1|\ge 3P_H+1+(P_H-1)C(2,0)$, forcing $3\cdot 2^{k-1}\le 6k-8-(P_H-2)C(2,0)\le 6k-8$, false for all $k\ge 2$.
+\end{itemize}
+This completes~(3). (The scalar arithmetic checks \texttt{c2k\_k2\_barrier\_margin}, \texttt{binary\_skip\_cost}, \texttt{cylinder\_m\_ge4\_cost\_lt\_p}, and \texttt{cylinder\_m3\_boundary\_eq} are formalized in \texttt{Cylinder.lean}; the full graph-level reductions above are written proofs.)
+\end{proof}
+
+The exception at $m=3$ is not an artifact of the proof: for every $k\ge 3$, an explicit board defeats $\HV$ and all strict single-apex $\VHV$ schedules while winning $\VH$.
+
+\begin{theorem}[Sharp $m=3$ apex-donor obstruction family; written + Lean arith.\ + \texttt{verify.py}]\label{thm:m3-obstruction}
+For every $k\ge 3$ ($P_H=2^{k-1}\ge 4$, $N_H=2^k$), consider the board $C^{(k)}$ on $P_3(0)\square C_{2k}(0)$ given by
+\[
+  C_0^{(k)} = C_1^{(k)} = e_{k-1} + (N_H-3)e_k + e_{k+1},\qquad
+  C_2^{(k)} = (4P_H-1)e_{k-1} + 3e_{k+1}.
+\]
+Then $|C^{(k)}|=4N_H$, $C^{(k)}(2,k)=0$ (disabling all strict single-apex $\VHV$ schedules), $h_0^{C_{2k}}(C_0^{(k)})=h_0^{C_{2k}}(C_1^{(k)})=0$, and $h_0^{C_{2k}}(C_2^{(k)})=3$ (defeating $H$ and $\HV$). Yet $C^{(k)}$ wins in $\VH$ order: the columnwise $P_3$-harvest vector $s$ satisfies $s_{k-1}=1+\lfloor(1+\lfloor(4P_H-1)/2\rfloor)/2\rfloor=P_H+1$, which alone solves~$0$ on $C_{2k}$.
+\end{theorem}
+
+\begin{proof}
+Total mass is $(N_H-1)+(N_H-1)+(4P_H+2)=4N_H$. On $C_0^{(k)}=C_1^{(k)}$, we have $A^+=A^-=1$ and $c_k=N_H-3$. If no move enters~$k$ ($y=0$), then $a+b\le\lfloor(N_H-3)/2\rfloor=P_H-2$, so $f(s)=0$ and $h_0=0$. If at least one move enters~$k$ ($y\ge 1$), the $\Phi$-potential inequality gives
+\[
+  \Phi(c') \le 2 + \left\lfloor\frac{N_H-3+y}{2}\right\rfloor - 2y \le 2 + (P_H-2) - y = P_H - y \le P_H - 1 < P_H,
+\]
+so $c'_0=0$. Hence $h_0^{C_{2k}}(C_0^{(k)})=h_0^{C_{2k}}(C_1^{(k)})=0$. On $C_2^{(k)}$, we have $q_{\mathrm{base}}=3$, $r^+=P_H-1$, $r^-=3$, and $c_k=0$. If $y\le 1$, no pebble can leave~$k$ ($z=a+b=0$), so $3+f(0)=3$ (since $\max(P_H-1,3)<P_H$). If $y\ge 2$, then
+\[
+  \Phi(c') \le (4P_H+2) + \left\lfloor\frac{y}{2}\right\rfloor - 2y \le 4P_H + 2 + 1 - 4 = 4P_H - 1 < 4P_H,
+\]
+so $c'_0\le 3$. Thus $h_0^{C_{2k}}(C_2^{(k)})=3$, defeating $\HV$. Finally, in $\VH$ order column~$k-1$ holds $(1,1,4P_H-1)$ along $P_3$, delivering $1+\lfloor(1+\lfloor(4P_H-1)/2\rfloor)/2\rfloor=P_H+1$ to $(0,k-1)$, which sweeps directly to $(0,0)$ along $C_{2k}$. (The graph-to-arithmetic reduction above is written; \texttt{m3\_apex\_obstruction\_exact} in \texttt{Cylinder.lean} formalizes the resulting mass, split, conditional potential, and column-count inequalities for integers $y$ and $z$, with finite checks in \texttt{verify.py}.)
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.88,
+  vtx/.style={circle,draw=ink,fill=white,minimum size=5.4mm,inner sep=0pt,font=\scriptsize},
+  root/.style={circle,draw=teal,fill=softblue,thick,minimum size=5.4mm,inner sep=0pt,font=\scriptsize},
+  apex/.style={circle,draw=accent,fill=softred,thick,minimum size=5.4mm,inner sep=0pt,font=\scriptsize},
+  arr/.style={-{Stealth[length=2.1mm]},thick,teal}
+]
+  % Grid P_3 x C_6 (horizontal: 0..5, vertical: row 0 top, row 2 bottom)
+  \foreach \r/\y in {0/2.0, 1/1.0, 2/0.0} {
+    \draw[ink!35] (0,\y)--(5,\y);
+    \draw[ink!35,dashed] (5,\y) to[bend left=18] (0,\y);
+    \node[left,font=\scriptsize,ink] at (-0.35,\y) {row $\r$};
+  }
+  \foreach \c in {0,...,5} {
+    \draw[ink!35] (\c,0)--(\c,2);
+    \node[above,font=\scriptsize,ink] at (\c,2.32) {$\c$};
+  }
+  \node[root] at (0,2.0) {$0$};
+  \node[vtx] at (2,2.0) {$1$};
+  \node[vtx] at (3,2.0) {$5$};
+  \node[vtx] at (4,2.0) {$1$};
+  \node[vtx] at (2,1.0) {$1$};
+  \node[vtx] at (3,1.0) {$5$};
+  \node[vtx] at (4,1.0) {$1$};
+  \node[apex] at (2,0.0) {$15$};
+  \node[vtx,draw=accent,dashed] at (3,0.0) {$0$};
+  \node[vtx] at (4,0.0) {$3$};
+  \draw[arr] (2,0.32) -- (2,0.68);
+  \draw[arr] (2,1.32) -- (2,1.68);
+  \draw[arr] (1.68,2.0) -- (0.32,2.0);
+  \node[font=\scriptsize,teal,anchor=north east,align=center] at (2.35,-0.48) {col $k\!-\!1$: $s_{k-1}=5=P_H\!+\!1$\\($\VH$ wins)};
+  \node[font=\scriptsize,accent,anchor=north west,align=center] at (2.85,-0.48) {apex $(2,k)=0$\\(single-apex $\VHV$ disabled)};
+\end{tikzpicture}
+\caption{The sharp $m=3$ boundary board $C^{(3)}$ on $P_3(0)\square C_6(0)$ (mass $32$, $P_H=4$, $N_H=8$). Empty vertices hold $0$ pebbles. Both $\HV$ and strict single-apex $\VHV$ (from $(2,3)=0$) fail, while $\VH$ wins via column $k-1=2$.}
+\label{fig:cylinder}
+\end{figure}
+
+\begin{remark}[Sharpness at $m=3, k=2$]
+On $P_3(0)\square C_4(0)$ ($k=2$), apex-donor $\VHV$ (allowing an empty Stage~$1$, i.e., $\HV\lor$ strict single-apex $\VHV$) suffices at mass~$16$ by the proof above: whenever pure~$\HV$ fails, the winning Branch~$0$, Schedule~$A$, or Schedule~$B$ executes a positive number of column-$k$ moves consuming an even number of apex pebbles at $(2,2)$ and is therefore strict (whereas boards that already win pure~$\HV$, such as $16e_{(0,1)}$ with an empty apex, need no Stage~$1$ move and have no strict single-apex schedule). Thus among $m=3$ cylinders, $\HV\lor$ strict single-apex $\VHV$ suffices if and only if $k=2$. Crucially, the obstruction $C^{(k)}$ ($k\ge 3$) defeats only the restricted single-apex Stage~$1$ rule---other legal schedules (such as $\VH$) win immediately.
+\end{remark}
+
+\section{Distance-graded and three-side linear barriers}\label{sec:barriers}
+
+\begin{remark}[Conjectured $\ecc\le 2$ distance-graded linear barrier; open]\label{thm:ecc2-barrier}
+Empirical tests suggest that for every connected graph $G$ of order $n\ge 2$ with root $a$ satisfying $\ecc_G(a)\le 2$ (partitioned $V(G)=\{a\}\sqcup S_1\sqcup S_2$ by distance from~$a$, with $s_d=\sum_{u\in S_d}c_u$), every board $c$ on $G$ with $h_a^G(c)\le 1$ obeys
+\[
+  4c_a + 3s_1 + 2s_2 \le 4\pi(G,a) - 2n + |S_1| + 5.
+\]
+If true, on $G\square K_2$ targeting $(a,0)$ the multipliers $\nu(u,0)=-2$, $\nu(u,1)=2-\dist_G(a,u)$ would strictly separate $\HV$ and $\VH$ avoiders at mass $2\pi(G,a)$ with integer margin at least~$+1$ (closing $G\square K_2$ in two stages without odd-2PP). \emph{Status: open conjecture.} No complete proof or Lean formalization is established here (the $C_5$ boards $(1,1,1,1,1)$, $(0,2,1,1,1)$, and $(0,0,4,3,0)$ all have height~$1$ and evaluate to $14,13,14$ against the conjectured upper bound~$17$); note that Theorem~\ref{thm:cylinders}'s $m=2,k=2$ case ($C_4\square K_2$) is proved directly above in Theorem~\ref{thm:cylinders} via odd-2PP of $C_4$ without invoking this conjecture.
+\end{remark}
+
+\begin{theorem}[Closed-form three-side linear barriers; Lean margins + written]\label{thm:3side-barriers}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Square grids $P_d(0)\square P_d(0)$, $d=2$ or $d\ge 4$.)} Let $N=2^{d-1}$ and $w(u)=2^{d-1-u}$. For $F_1=\mathcal{A}_{\HV}(N^2)$, $F_2=\mathcal{A}_{\VH}(N^2)$, and the apex-bounded slice $F_3^{\le}=\mathcal{A}_{\text{apex-donor }\VHV}(N^2)\cap\{C:C(d-1,d-1)\le 2N-1\}$ (here apex-donor $\VHV$ allows an empty Stage~$1$; on $F_1\cap F_3^{\le}$, pure $\HV$ already fails, so strict and empty-stage-allowed apex-donor $\VHV$ coincide), define the zero-sum linear triple $\nu_1(x,y)=w(y)-1$, $\nu_2(x,y)=w(x)-1$, and $\nu_3(x,y)=-(w(x)+w(y)-2)$ (which sum identically to~$0$ pointwise). Every board $C\in F_1$ satisfies $\sum_y w(y)C(x,y)\le N h_0^{P_d}(C_x)+(N-1)$ on each row~$x$ and $\sum_x h_0^{P_d}(C_x)\le N-1$ (as $\HV$ fails), whence $\sum_{x,y}w(y)C(x,y)\le N(N-1)+d(N-1)$ and therefore:
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item For every $C\in F_1$: $\langle\nu_1,C\rangle = \sum_{x,y}w(y)C(x,y)-N^2 \le (d-1)N-d$.
+    \item For every $C\in F_2$: symmetrically, $\langle\nu_2,C\rangle = \sum_{x,y}w(x)C(x,y)-N^2 \le (d-1)N-d$.
+    \item For every $C\in F_3^{\le}$: $C(d-1,d-1)\le 2N-1$ holds by definition of the slice, and every other vertex satisfies $w(x)+w(y)-2\ge 1$, so $\langle\nu_3,C\rangle\le -\bigl(|C|-C(d-1,d-1)\bigr)\le -(N^2-2N+1)$. (Note: on $P_d\square P_d$ for $d\ge 2$, the rectangular-grid closure~\cite{n} noted below already implies $F_3=\emptyset$ since $m=n$; deriving $C(d-1,d-1)\le 2N-1$ from strict-apex-donor $\VHV$ failure alone is not proved here.)
+  \end{itemize}
+  By convexity, the same three upper bounds hold pointwise on $\operatorname{conv}(F_1)$, $\operatorname{conv}(F_2)$, and $\operatorname{conv}(F_3^{\le})$, respectively. Hence $\operatorname{conv}(F_1)\cap\operatorname{conv}(F_2)\cap\operatorname{conv}(F_3^{\le})=\emptyset$ (trivially if any set is empty, and otherwise evaluating $\nu_1+\nu_2+\nu_3\equiv 0$ at any common point $C$ gives $0\le 2((d-1)N-d)-(N^2-2N+1)=-\Delta_3(d)<0$, where $d=2$ or $d\ge 4$; note $\Delta_3(3)=-1$ fails at $d=3,N=4$), with margin
+  \[
+    \Delta_3(d) = N^2 - 2dN + 2d + 1 \ge \begin{cases} 1 & d=2,\\ 2d+1\ge 9 & \text{all } d\ge 4. \end{cases}
+  \]
+  \item \emph{(Cylinders $P_m(0)\square C_{2k}(0)$.)} Define $F_1^{\mathrm{cyl}}=\mathcal{A}_{\HV}(N_GN_H)$, $F_2^{\mathrm{cyl}}=\mathcal{A}_{\VH}(N_GN_H)$, and $F_3^{\mathrm{cyl}}=\mathcal{A}_{\text{apex-donor }\VHV}(N_GN_H)$ (allowing an empty Stage~$1$, which coincides with strict apex-donor $\VHV$ on $F_1^{\mathrm{cyl}}\cap F_3^{\mathrm{cyl}}$) on $P_m(0)\square C_{2k}(0)$ ($m\ge 4, k\ge 2$), and consider the zero-sum linear triple $\nu_1^{\mathrm{cyl}}=-\mathbf{1}_{\mathrm{col}\,k}$, $\nu_2^{\mathrm{cyl}}=-\mathbf{1}_{\mathrm{row}\,m-1}$, $\nu_3^{\mathrm{cyl}}=\mathbf{1}_{\mathrm{col}\,k}+\mathbf{1}_{\mathrm{row}\,m-1}$.
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item For every $C\in F_1^{\mathrm{cyl}}$, put $u_x=C(x,k)$ and $o_x=|C_x^{\mathrm{off}\,k}|$. On row~$0$, $h_0^{C_{2k}}(C_0)=0$ implies $q_{\mathrm{base}}=0$ and $s_0+\max(r_0^+,r_0^-)\le P_H-1$, giving $o_0\le r_0^++r_0^-\le N_H-2-2s_0\le N_H-1-u_0$ and hence $2o_0+u_0\le 2N_H-2$. On each row $x\ge 1$, Lemma~\ref{lem:c2k-split}(1),(3) give $2o_x\le N_Hq_x^0+2N_H-4$ and $u_x\le N_H\lfloor u_x/N_H\rfloor+N_H-1$ with $q_x^0+\lfloor u_x/N_H\rfloor\le h_0^{\mathrm{split}}(C_x)\le h_0^{C_{2k}}(C_x)$, so $2o_x+u_x\le N_Hh_0^{C_{2k}}(C_x)+3N_H-5$. Summing using $\sum_{x=1}^{m-1}h_0^{C_{2k}}(C_x)\le N_G-1$ gives $2|C|-|C|_{\mathrm{col}\,k}\le N_GN_H+(3m-2)N_H-5m+3$, whence $\langle\nu_1^{\mathrm{cyl}},C\rangle\le -N_GN_H+(3m-2)N_H-5m+3$.
+    \item For every $C\in F_2^{\mathrm{cyl}}$, on each column~$y$ write $r_y=C(m-1,y)$ and $o'_y=\sum_{x=0}^{m-2}C(x,y)$. By dyadic weights on $P_m$, $2o'_y+r_y\le N_Gh_0^{P_m}(C_{\cdot,y})+(N_G-1)$. Summing using $\sum_{y=0}^{2k-1}h_0^{P_m}(C_{\cdot,y})\le N_H-1$ (as $\pi(C_{2k},0)=N_H$) gives $2|C|-|C|_{\mathrm{row}\,m-1}\le N_GN_H+(2k-1)N_G-2k$, whence $\langle\nu_2^{\mathrm{cyl}},C\rangle\le -N_GN_H+(2k-1)N_G-2k$.
+    \item For every $C\in F_3^{\mathrm{cyl}}$, we have $C(m-1,k)\le 4N_H-1$: if instead $C(m-1,k)\ge 4N_H$, then either $C\in F_1^{\mathrm{cyl}}$ (so Theorem~\ref{thm:cylinders}(2) wins in apex-donor $\VHV$, which must fire at least one Stage-$1$ move out of $(m-1,k)$ because firing zero moves would win pure $\HV$) or $C\notin F_1^{\mathrm{cyl}}$, in which case pushing $N_H$ moves $(m-1,k)\to(m-2,k)$ leaves row~$0$ untouched ($m-2\ge 2>0$) and by Lemma~\ref{lem:c2k-split}(4) drops $h_0^{C_{2k}}(C_{m-1})$ by exactly~$2$ (weight~$1$) while raising $h_0^{C_{2k}}(C_{m-2})$ by at least~$1$ (weight~$2$), preserving $\sum w_G(x)h_0^{C_{2k}}(C_x)\ge N_G$ and winning strict-apex-donor $\VHV$. Consequently, on $F_3^{\mathrm{cyl}}$ (and hence on the apex-bounded slice $F_3^{\mathrm{cyl},\le}=F_3^{\mathrm{cyl}}\cap\{C:C(m-1,k)\le 4N_H-1\}$), $\langle\nu_3^{\mathrm{cyl}},C\rangle=|C|_{\mathrm{col}\,k}+|C|_{\mathrm{row}\,m-1}\le |C|+C(m-1,k)\le N_GN_H+4N_H-1$.
+  \end{itemize}
+  By convexity, the same three upper bounds hold pointwise on $\operatorname{conv}(F_1^{\mathrm{cyl}})$, $\operatorname{conv}(F_2^{\mathrm{cyl}})$, and $\operatorname{conv}(F_3^{\mathrm{cyl},\le})$ (and $\operatorname{conv}(F_3^{\mathrm{cyl}})$). If any set is empty, their intersection is trivially empty; otherwise evaluating $\nu_1^{\mathrm{cyl}}+\nu_2^{\mathrm{cyl}}+\nu_3^{\mathrm{cyl}}\equiv 0$ at any common point $C$ gives
+  \[
+    0 \le -\bigl[(N_G-3m-2)N_H-(2k-1)N_G+5m+2k-2\bigr] \le -\Delta_{\mathrm{lin}}(m,k) < 0,
+  \]
+  where
+  \[
+    \Delta_{\mathrm{lin}}(m,k) = (N_G-3m-2)N_H - (2k-1)N_G + 4m + 2k + 1 > 0
+  \]
+  for all $m\ge 7,k\ge 2$ and all $m=6,k\ge 4$ (with positivity of $\Delta_3(d)$ and $\Delta_{\mathrm{lin}}(m,k)$ formalized in Lean).
+\end{enumerate}
+\end{theorem}
+
+\noindent The positivity of $\Delta_3(d)$ and $\Delta_{\mathrm{lin}}(m,k)$ is formalized for all stated parameters in \texttt{Cylinder.lean}, using declarations
+\texttt{grid\_3side\_margin\_d2}, \texttt{grid\_3side\_margin\_ge4},
+\texttt{cylinder\_3side\_margin\_m6}, and \texttt{cylinder\_3side\_margin\_ge7}. Note also that on rectangular grids $P_m(0)\square P_n(0)$ (whose arbitrary-target three-stage closure is formalized in~\cite{n}), $\HV$ or strict single-column apex-donor $\VHV$ (using the labeled onward-column definition above) suffices whenever $m\ge 4$ or $m\ge n$ (note that pure $\HV$ is needed when the apex is empty, e.g., $64e_{(0,1)}$ on $P_4\square P_4$), whereas at $m=3<n=4$ ($M=32$) the board $6e_{(0,3)}+15e_{(1,3)}+4e_{(2,2)}+7e_{(2,3)}$ fails pure $\HV$ (weighted column score~$3$ against threshold~$4$, surplus~$-1$) while winning strict apex-donor $\VHV$ in $16$ moves (surplus $5-4=+1$: fire $(2,3)\to(1,3)$ once in Stage~$1$ to reach $16@(1,3)$, execute $8,4,2$ horizontal moves to $2@(1,0)$ in Stage~$2$, and fire $(1,0)\to(0,0)$ in Stage~$3$).
+
+\section{Two-stage odd tori and consolidated schedule classification}\label{sec:odd-tori}
+
+Write $p_\ell = \pi(C_{2\ell+1},0)=(4\cdot 2^\ell-(-1)^\ell)/3$ for the rooted pebbling number of the odd cycle $C_{2\ell+1}$ ($\ell\ge 1$), so $p_1=3$, $p_2=5$, $p_3=11$, $p_4=21$, $p_5=43$. By Herscovici, Hester, and Hurlbert~\cite[Proposition~2.3]{hhh}, every odd cycle satisfies the exact linear multiplicity law $\pi_m(C_{2\ell+1},0)=p_\ell+(m-1)2^\ell$ for all $m\ge 1$ at every root. Unrestricted products of cycles were settled in~\cite{herscovici2003}; here we pin down the exact coordinate-restricted move orders for all odd tori.
+
+\begin{lemma}[Fixed-order threshold and cycle-first corollary; Lean]\label{lem:fixed-order}
+\leavevmode
+\begin{enumerate}
+  \item If $\pi_m(G,a)=p+(m-1)d$ for all $m\ge 1$, then the least mass guaranteeing a win at $(a,b)$ on $G\square H$ in the fixed two-stage order $G$-then-$H$ is exactly
+  \[
+    T(p,d;|H|,\pi(H,b)) = |H|(p-1) + d\bigl(\pi(H,b)-1\bigr) + 1.
+  \]
+  \item For every $\ell\ge 1$ and every connected graph $H$ with $\pi(H)\ge 4|H|-3$, the threshold satisfies
+  \[
+    T(p_\ell,2^\ell;|H|,\pi(H)) \le p_\ell\pi(H),
+  \]
+  so the fixed two-stage order $C_{2\ell+1}$-then-$H$ suffices at Graham mass.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), if simultaneous fiber outputs $k_y=h_a^G(C_y)$ fail to reach~$b$ in~$H$, then $\sum_{y\in V(H)}k_y\le \pi(H,b)-1$; each fiber satisfies $|C_y|\le \pi_{k_y+1}(G,a)-1=p-1+dk_y$, and summing yields $|C|\le |H|(p-1)+d(\pi(H,b)-1)=T-1$. For sharpness, pick any extremal $b$-avoider $v\colon V(H)\to\mathbb{Z}_{\ge 0}$ of mass $\pi(H,b)-1$ (so $v(b)=0$), and place an extremal $(v_y+1)$-avoider of mass $p-1+dv_y$ on each fiber~$y$ (which exists by strict monotonicity $\pi_{v_y+1}(G,a)=p+dv_y$); no legal $G$-moves can increase fiber outputs above $v_y$, so $G$-then-$H$ fails at mass $T-1$. For~(2), using $3p_\ell=4\cdot 2^\ell-(-1)^\ell$ (\texttt{three\_mul\_oddCyclePrice\_even}, \texttt{three\_mul\_oddCyclePrice\_odd}), expanding $3\bigl((p_\ell-2^\ell)(4|H|-3)-(|H|(p_\ell-1)-2^\ell+1)\bigr)$ yields a nonnegative expression for all $\ell\ge 1$ and $|H|\ge 1$ (\texttt{cycle\_first\_sufficient}).
+\end{proof}
+
+\begin{theorem}[Consolidated schedule classification for all odd tori; Lean + \cite{hhh,m,n}]\label{thm:odd-tori-all}
+Let $a,b\ge 1$ be integers. Every board of Graham mass $p_ap_b$ on the odd torus $C_{2a+1}\square C_{2b+1}$ solves $(0,0)$ in the restricted schedule specified below:
+\begin{enumerate}
+  \item \emph{(Long odd tori, $\max(2a+1,2b+1)\ge 11$.)} Two stages suffice in the \emph{single} fixed order placing the shorter cycle first. Indeed, $p_\ell\ge 4(2\ell+1)-3=8\ell+1$ holds for every $\ell\ge 5$ (\texttt{oddCyclePrice\_ge\_linear}), so Lemma~\ref{lem:fixed-order}(2) applies with the shorter cycle first (\texttt{odd\_torus\_long\_two\_stage}).
+  \item \emph{(Triangle-paired odd tori, $\min(2a+1,2b+1)=3$.)} For $C_3\square C_3$, $C_3\square C_5$, and $C_3\square C_7$, the longer cycle has at most four nonneighbors of its root and is therefore rooted odd-2PP~\cite{m}; from mass $3q$, either some nonroot triangle row has $u\ge q+1$ (deliver~$2$ in it and cross in $\HV$) or both nonroot rows satisfy $u\le q$ (sweep pairs into row~$0$ losing at most $2q$ and win in $\VH$), closing in $\HV\lor\VH$ (\texttt{c3\_odd2pp\_sweep}). For $C_3\square C_9$, fixed order $C_3$-then-$C_9$ succeeds at threshold $9(3-1)+2(21-1)+1=59\le 63=3\cdot 21$ (\texttt{c3\_c9\_fixed\_order}). All $C_3\square C_{2b+1}$ with $b\ge 5$ are covered by~(1).
+  \item \emph{(Remaining six small pairs.)} The base pair $C_5\square C_5$ closes in $\VHV\lor\HVH$~\cite{n}, and the five pairs $(5,7)$, $(5,9)$, $(7,7)$, $(7,9)$, and $(9,9)$ close via the $37$ exact integer certificates of~\cite{n} (Table~\ref{tab:odd-tori}).
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Coordinate-swap asymmetry]
+Order matters sharply in Theorem~\ref{thm:odd-tori-all}(1). For $C_5\square C_{11}$ (Graham mass $5\cdot 43=215$), placing the shorter cycle $C_5$ first gives threshold $T(5,4;11,43)=213\le 215$, whereas placing $C_{11}$ first requires $T(43,32;5,5)=339>215$ (\texttt{c5\_c11\_swap\_check}).
+\end{remark}
+
+\begin{corollary}[$C_5\square C_{2\ell}$ for $\ell\ge 6$; Lean]\label{cor:c5-even}
+For every $\ell\ge 6$, $2^\ell\ge 4(2\ell)-3$ (\texttt{even\_cycle\_ge\_linear}), so Lemma~\ref{lem:fixed-order}(2) closes $C_5\square C_{2\ell}$ at Graham mass $5\cdot 2^\ell$ in the fixed two-stage order $C_5$-then-$C_{2\ell}$ (\texttt{c5\_even\_long\_two\_stage}).
+\end{corollary}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Odd torus & Mass & $a$-first / $b$-first & Schedule & Source \\
+\midrule
+$C_3\square C_{2b+1}$ ($b\le 3$) & $3p_b$ & — (odd-2PP) & $\HV\lor\VH$ & Thm.~\ref{thm:odd-tori-all}(2), \cite{m} \\
+$C_3\square C_9$ & $63$ & $59$ / $93$ & $C_3$-then-$C_9$ & Lean (\texttt{c3\_c9\_fixed\_order}) \\
+$C_5\square C_5$ & $25$ & $37$ / $37$ & $\VHV\lor\HVH$ & \cite{n} (Lean + prop.) \\
+$C_5\square C_7$ & $55$ & $69$ / $83$ & $\VHV\lor\VH$ & \cite{n} ($17$ exact certs) \\
+$C_5\square C_9$ & $105$ & $117$ / $165$ & $\VHV\lor\VH$ & \cite{n} ($17$ exact certs) \\
+$C_7\square C_7$ & $121$ & $151$ / $151$ & $\HV\lor\VH$ & \cite{n} ($1$ exact cert) \\
+$C_7\square C_9$ & $231$ & $251$ / $301$ & $\HV\lor\VH$ & \cite{n} ($1$ exact cert) \\
+$C_9\square C_9$ & $441$ & $501$ / $501$ & $\HV\lor\VH$ & \cite{n} ($1$ exact cert) \\
+$\max(2a\!+\!1,2b\!+\!1)\ge 11$ & $p_ap_b$ & $\le p_ap_b$ (shorter) & shorter-first & Lean + \cite{hhh} \\
+\bottomrule
+\end{tabular}
+\caption{Complete classification of restricted schedules across all odd tori $C_{2a+1}\square C_{2b+1}$ ($a,b\ge 1$). Fixed-order thresholds for the five small pairs are verified in \texttt{OddTori.lean} (\texttt{five\_small\_odd\_torus\_thresholds}).}
+\label{tab:odd-tori}
+\end{table}
+
+\section{Odd-2PP partner schedules and complete multipartite products}\label{sec:odd2pp}
+
+Throughout this section, $(H,b)$ is a finite connected rooted graph of order~$h$ satisfying $\mathrm{O2PP}(\beta)$ for some $\beta\in\mathbb{Z}_{\ge 0}$, and $p=h+\beta$. The \emph{padding invariance} technique strengthens $\mathrm{O2PP}(\beta)$ from the whole vertex set $V(H)$ to the exact reachable set $R_H(C)$.
+
+\begin{theorem}[Reach-$\mathrm{O2PP}$, reach-losing, and reach-$k$-PP; Lean]\label{thm:reach-o2pp}
+Let $(H,b)$ satisfy $\mathrm{O2PP}(\beta)$. For every board $C$ on $H$:
+\begin{enumerate}
+  \item If $h_b^H(C)=0$, then $|C|\le |R_H(C)|+\beta$ (\texttt{PaperN2.OddTwoPP.reach\_losing}).
+  \item If $h_b^H(C)\le 1$, then $u(C)\le |R_H(C)|+\beta$ (\texttt{PaperN2.OddTwoPP.reach\_o2pp}).
+  \item If $(H,b)$ satisfies $2\mathrm{PP}(\beta)$, then for every $k\ge 2$ and every $C$ with $h_b^H(C)\le k-1$, $|C|+|\supp(C)|\le k(|R_H(C)|+\beta)$ (base $k=2$ formalized as \texttt{reach\_two\_pp}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $T=R_H(C)$ and $U=V(H)\setminus T$. Note $C|_U\equiv 0$. Define the padded board $\tilde{C}=C+\mathbf{1}_U$ (or $\tilde{C}=C+\mathbf{1}_{U\setminus\{b\}}$ for~(1)). By induction on move count (\texttt{padded\_invariant}), every state $D$ reachable from $\tilde{C}$ satisfies $D|_U\equiv 1$ (with $D(b)=0$ in~(1)) and $D|_T=D_0|_T$ for some state $D_0$ reachable from $C$: any firing vertex has $D(x)\ge 2$, forcing $x\in T$, and its neighbor therefore lies in $R_H(C)=T$. Thus $h_b^H(\tilde{C})\le 1$ (respectively, $=0$). Applying $\mathrm{O2PP}(\beta)$ (or the price bound) to $\tilde{C}$ and cancelling $|U|$ (respectively, $|U|-1$) proves~(1) and~(2). For~(3), write $L=|R_H(C)|+\beta$ and induct on $k\ge 2$ (with base $k=2$ formalized in \texttt{reach\_two\_pp}). At $k\ge 3$, if $b\notin R_H(C)$, then $h_b^H(C)=0$, so part~(1) gives $|C|\le L$ and $|\supp(C)|\le |R_H(C)|\le L$, yielding $|C|+|\supp(C)|\le 2L\le kL$. Otherwise $b\in R_H(C)$. Suppose for contradiction that $|C|+|\supp(C)|>kL$. Setting $E=C-\mathbf{1}_{\supp(C)}\ge 0$, we have $|E|=|C|+|\supp(C)|-2|\supp(C)|>(k-2)L\ge L$ (since $|\supp(C)|\le |R_H(C)|\le L$). Choose any substock $P\le E$ of exact mass~$L$. Then $P$ cannot lose at~$b$: otherwise $b\notin R_H(P)\subseteq R_H(C)$, so $|R_H(P)|\le |R_H(C)|-1$ and part~(1) gives $|P|\le |R_H(P)|+\beta\le L-1<L$, a contradiction. Thus $P$ delivers at least~$1$ pebble to~$b$. Putting $C'=C-P$, we retain $\supp(C')=\supp(C)$, $R_H(C')\subseteq R_H(C)$, and $h_b^H(C')\le h_b^H(C)-1\le k-2$ (disjoint from $P$). By induction, $|C'|+|\supp(C')|\le (k-1)(|R_H(C')|+\beta)\le (k-1)L$, whence $|C|+|\supp(C)|=|C'|+|\supp(C')|+L\le kL$, contradiction.
+\end{proof}
+
+\begin{theorem}[Universal-root products and exact $\mathrm{O2PP}$ preservation; Lean]\label{thm:univ-root}
+Let $(G,a)$ be any finite connected rooted graph of order $g\ge 2$ with $\ecc_G(a)=1$ (including $K_2, K_n$, stars, wheels, fans, and cones), and let $(H,b)$ satisfy $\mathrm{O2PP}(\beta)$. Then:
+\begin{enumerate}
+  \item Every $(a,b)$-losing board $C$ on $G\square H$ obeys $|C|\le |\mathcal{R}_1^*(C)|+g\beta\le |R_{G\square H}(C)|+g\beta$, where $\mathcal{R}_1^*(C)=\bigcup_{u\in V(G)}(\{u\}\times R_H(T_u))$ with $T_u(y)=h_u^G(C_y)$.
+  \item The product $(G\square H,(a,b))$ itself satisfies $\mathrm{O2PP}(g\beta)$ (\texttt{PaperN2.OddTwoPP.univ\_root\_o2pp}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), sweeping pairs from every $u\neq a$ to $a$ gives $T_a\ge C^a+\sum_{u\neq a}\lfloor C^u/2\rfloor$ with $h_b^H(T_a)=0$, while every $u\neq a$ satisfies $h_b^H(C^u)\le 1$ and $C^u\le T_u$. Applying Theorem~\ref{thm:reach-o2pp}(1) to $T_a$ and Theorem~\ref{thm:reach-o2pp}(2) to each $C^u$ and summing yields $|C|\le\sum_{u\in V(G)}|R_H(T_u)|+g\beta=|\mathcal{R}_1^*(C)|+g\beta$.
+
+For~(2), setting $|R_{G\square H}(C)|\le gh-1$ in~(1) yields $\pi(G\square H,(a,b))\le gh+g\beta$. To prove the odd-2PP condition, let $C$ satisfy $\sum_u w_u=|C|+o(C)\ge 2gp+1$, where $w_u=|C^u|+o(C^u)$ and $p=h+\beta$. In the base case $G=K_2$ (\texttt{k2\_prism\_o2pp}): if $w_0\ge 2p+1$, column~$0$ delivers~$2$; if $|C^0|\ge p$, then $w_1\ge 2p+1$, so column~$0$ delivers~$1$ and column~$1$ sends~$1$; otherwise $t=p-|C^0|\ge 1$ satisfies $2Q(C^1)=(|C^1|+o(C^1))-2o(C^1)\ge (4p+1-|C^0|-o(C^0))-2p\ge 2t+1$ (using $o(C^0)\le |C^0|$ and $o(C^1)\le p$), so $Q(C^1)\ge t$. Pushing exactly $t$ pairs from column~$1$ to column~$0$ raises $|C'^0|=p$ (delivering~$1$) while \emph{preserving every vertex parity in column~$1$}, so $w'_1=w_1-2t\ge 2p+1$ (delivering~$2$ to $(1,b)$ and crossing~$1$ to $(0,b)$). For general $g\ge 2$, either $w_a\ge 2p+1$, or $|C^a|\ge p$ and some $w_{u_1}\ge 2p+1$, or two distinct $u_1,u_2\neq a$ have $w_{u_i}\ge 2p+1$, or else $w_a+w_{u_1}\ge 4p+1$ for a single $u_1\neq a$, which reduces to the embedded $K_2\square H$ on $\{a,u_1\}\times V(H)$.
+\end{proof}
+
+\begin{corollary}[Hypercubes, Hamming graphs, and spanning supergraphs; written + Lean step]\label{cor:hamming}
+If $(G,a)$ of order~$g$ contains a spanning product $G_1\square\cdots\square G_d$ of universal-root graphs ($\ecc_{G_i}(a_i)=1$, $g_i\ge 2$) and $(H,b)$ satisfies $\mathrm{O2PP}(\beta)$, then $(G\square H,(a,b))$ satisfies $\mathrm{O2PP}(g\beta)$ and every $(a,b)$-losing board obeys $|C|\le |R_{G\square H}(C)|+g\beta$. This covers all hypercubes $Q_d\square H$, all Hamming graphs $(K_{n_1}\square\cdots\square K_{n_d})\square H$, and all spanning supergraphs thereof (combining \texttt{univ\_root\_o2pp} and \texttt{odd2pp\_mono\_graph}).
+\end{corollary}
+
+\begin{theorem}[Universal leaf-peeling and $2$-connected complete multipartite products; Lean arith + written]\label{thm:multipartite}
+Let $(G,a)$ be a finite connected rooted graph of order~$g\ge 2$ and let $(H,b)$ satisfy $\mathrm{O2PP}(\beta)$.
+\begin{enumerate}
+  \item \emph{(Leaf-peeling.)} If $C$ is $(a,b)$-losing on $G\square H$ and $v\neq a$ has a neighbor $w\in N_G(v)$ with $h_b^H(C^v)\le 1$, then peeling $\lfloor C^v/2\rfloor$ from $v$ into $w$ leaves an $(a,b)$-losing board $C'$ on $(G-v)\square H$ obeying $|C|-|R_{G\square H}(C)|\le (|C'|-|R_{(G-v)\square H}(C')|)+\beta$ (\texttt{o2pp\_leaf\_peel\_arith}).
+  \item \emph{(Pairwise-sharing diameter-$2$ blocks.)} Suppose $\ecc_G(a)=2$ with layers $L_1,L_2$, every $v\in L_2$ has $|N_G(v)\cap L_1|\ge 2$, and every distinct $v_1,v_2\in L_2$ share a neighbor in $L_1$. Then every $(a,b)$-losing board $C$ on $G\square H$ satisfies $|C|\le |R_{G\square H}(C)|+g\beta$.
+  \item \emph{(Complete multipartite products.)} In particular, for every $2$-connected complete multipartite graph $G=K_{n_1,\dots,n_t}$ ($t\ge 2$, no part of size $g-1$), every root $a\in V(G)$, and every $\mathrm{O2PP}(\beta)$ partner $(H,b)$, every $(a,b)$-losing board satisfies $|C|\le |R_{G\square H}(C)|+g\beta$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows from $|C|-|C'|=u(C^v)\le |R_H(C^v)|+\beta$ (Theorem~\ref{thm:reach-o2pp}(2)) and $|R_{G\square H}(C)|\ge |R_{(G-v)\square H}(C')|+|R_H(C^v)|$. For~(2), at most one $v^*\in L_2$ can have $h_b^H(C^{v^*})\ge 2$ (two would collide at their shared gate in $L_1$ and win at $(a,b)$). If none exists, peel all of $L_2$ into $L_1$ and finish via Theorem~\ref{thm:univ-root}(1). Otherwise pick two distinct $w_1,w_2\in N_G(v^*)\cap L_1$, peel $L_2\setminus\{v^*\}$ into $L_1$, peel $L_1\setminus\{w_1,w_2\}$ directly into~$a$, and apply Corollary~\ref{cor:hamming} to the spanning $4$-cycle $a\text{--}w_1\text{--}v^*\text{--}w_2\text{--}a\cong C_4=K_2\square K_2$, summing the surplus terms to $(|L_2|-1+|L_1|-2+4)\beta=g\beta$. For~(3), if $a$ lies in a singleton part then $\ecc_G(a)=1$ (Theorem~\ref{thm:univ-root}(1)); otherwise $|L_1|\ge 2$ by $2$-connectivity and every $v\in L_2$ is adjacent to all of $L_1$, so~(2) applies.
+\end{proof}
+
+\begin{theorem}[Independent-far-set graphs against arbitrary rooted odd-2PP; written + Lean]\label{thm:indep-far}
+Let $(G,a)$ be a connected rooted graph of order~$n$ whose far set $F_a=V(G)\setminus N_G[a]$ is an independent set (arbitrary edges among gates $N_G(a)$ allowed), and let $U_1(G,a)=\{g\in N_G(a):\exists u\in F_a,\ N_G(u)=\{g\}\}$. Then:
+\begin{enumerate}
+  \item $\pi(G,a)=n+|U_1(G,a)|$.
+  \item For every rooted odd-2PP graph $(H,b)$ of price $q=\pi(H,b)$, $\pi(G\square H,(a,b))\le (n+|U_1(G,a)|)q$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For the lower bound, placing $0$ on $\{a\}\cup U_1$, $3$ on one private leaf per $g\in U_1$, and $1$ elsewhere gives an $a$-avoider of mass $n-1+|U_1|$. For the upper bound, let $C$ be any $(a,b)$-losing board on $G\square H$, where $(H,b)$ has order $h\le q=\pi(H,b)$ and satisfies $h_b^H(X)\le 1\implies u(X)\le q$ (equivalently $u(X)\ge q+1\implies h_b^H(X)\ge 2$). Note that $o(X)\le h\le q$ for every row~$X$. Partition $F_a=L_0\sqcup H_0$ into \emph{low} far sites $L_0=\{v\in F_a:u(C^v)\le q\}$ and \emph{high} far sites $H_0=\{v\in F_a:u(C^v)\ge q+1\}$.
+
+First, since $F_a$ is independent, every $v\in L_0$ has a gate neighbor $g(v)\in N_G(a)$; push all $Q(C^v)$ pairs from $C^v$ into $C^{g(v)}$ (a legal move sequence preserving loss at $(a,b)$ and leaving all $C^w$ for $w\in H_0$ unchanged) and delete~$v$. Each deleted $v\in L_0$ incurs mass loss $|C^v|-Q(C^v)=u(C^v)\le q$. Denote the updated gate rows by $G_g$ ($g\in N_G(a)$), with masses $m_g=|G_g|$.
+
+Second, any two distinct $v_1,v_2\in H_0$ have \emph{disjoint} gate neighborhoods $N_G(v_1)\cap N_G(v_2)=\emptyset$: otherwise a common gate $g$ would receive~$1$ pebble from each (via $2$ delivered in $v_1$ and $v_2$), firing to $(a,b)$. Moreover, for every $v\in H_0$ and every gate $g\in N_G(v)$, we claim $m_g+u(C^v)\le 2q$: indeed, $m_g\ge q$ yields $1$ at $(g,b)$ alongside $2$ at $(v,b)$ (winning), while if $m_g<q$ and $m_g+u(C^v)>2q$, then $Q(C^v)=u(C^v)-o(C^v)\ge u(C^v)-q>q-m_g$, so pushing $q-m_g$ pairs from $C^v$ into $G_g$ leaves $m_g'=q$ (delivering~$1$ to $(g,b)$) and residual odd-harvest $u'=u(C^v)-(q-m_g)>q$ (since deleting pairs preserves every vertex parity, still delivering~$2$ to $(v,b)$ and~$1$ to $(g,b)$), winning at $(a,b)$.
+
+Third, partition $H_0=H_0^{(1)}\sqcup H_0^{(2)}$ according to whether $N_G(v)$ meets $U_1(G,a)$:
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item For $v\in H_0^{(1)}$, pick one gate $g_v\in N_G(v)\cap U_1(G,a)$. Sweep all $Q(C^v)$ pairs from $v$ into $g_v$ to form $G'_{g_v}=G_{g_v}+\lfloor C^v/2\rfloor$, then sweep $Q(G'_{g_v})$ pairs from $G'_{g_v}$ to the root row~$a$. Since the resulting board loses, $u(G'_{g_v})\le q$. Together with $u(C^v)\le 2q-m_{g_v}\le 2q$, the initial mass charged to $\{v,g_v\}$ after subtracting arrivals credited to the root row is $|C^v|+|G_{g_v}|-Q(G'_{g_v})=u(C^v)+u(G'_{g_v})\le 3q$.
+  \item For $v\in H_0^{(2)}$, by definition of $U_1(G,a)$ we have $|N_G(v)|\ge 2$, so pick two distinct gates $g_v,g'_v\in N_G(v)\setminus U_1(G,a)$. Sweep all $Q(C^v)$ pairs from $v$ into $g'_v$ to form $G'_{g'_v}$, then sweep $Q(G'_{g'_v})$ pairs from $G'_{g'_v}$ to the root row~$a$. Since $u(G'_{g'_v})\le q$ and $m_{g_v}+u(C^v)\le 2q$, the initial mass charged to $\{v,g_v,g'_v\}$ after subtracting arrivals credited to the root row is $m_{g_v}+|C^v|+|G_{g'_v}|-Q(G'_{g'_v})=m_{g_v}+u(C^v)+u(G'_{g'_v})\le 3q$.
+\end{itemize}
+\begin{sloppypar}
+Because the gate neighborhoods of $H_0$ are pairwise disjoint, all chosen pairs $\{v,g_v\}$ ($v\in H_0^{(1)}$), triples $\{v,g_v,g'_v\}$ ($v\in H_0^{(2)}$), and remaining unused gates $g\in N_{\mathrm{rem}}\subseteq N_G(a)$ are pairwise disjoint, and $|H_0^{(1)}|\le |U_1(G,a)|$. For each unused gate $g\in N_{\mathrm{rem}}$, pushing $Q(G_g)$ pairs to the root row leaves $o(G_g)$ pebbles on~$G_g$, so the initial mass charged to~$g$ after subtracting arrivals credited to the root row is $|G_g|-Q(G_g)=u(G_g)\le q$. Finally, the root row plus all swept arrivals avoids~$b$, holding mass at most $q-1$. Summing over the partition $V(G)=\{a\}\sqcup L_0\sqcup\bigsqcup_{H_0^{(1)}}\{v,g_v\}\sqcup\bigsqcup_{H_0^{(2)}}\{v,g_v,g'_v\}\sqcup N_{\mathrm{rem}}$ yields
+\end{sloppypar}
+\[
+  |C| \le (q-1) + q|L_0| + 3q|H_0^{(1)}| + 3q|H_0^{(2)}| + q|N_{\mathrm{rem}}|
+      = \bigl(n + |H_0^{(1)}|\bigr)q - 1
+      \le \bigl(n + |U_1(G,a)|\bigr)q - 1.
+\]
+\begin{sloppypar}(Note that \texttt{OddTwoPP.lean} proves the arithmetic bounds \texttt{star\_\allowbreak petal\_\allowbreak cost\_\allowbreak le} and \texttt{c4\_\allowbreak petal\_\allowbreak cost\_\allowbreak le}; the full disjoint-neighborhood reduction above is a written proof.)\end{sloppypar}
+\end{proof}
+
+\section{\texorpdfstring{$C_5$}{C\_5} root-column capacity, the frontier \texorpdfstring{$W_0(C_5)$}{W\_0(C\_5)}, and sharp \texorpdfstring{$k$}{k}-clipping}\label{sec:c5-clipping}
+
+\begin{theorem}[$C_5$ mass law, higher-multiplicity odd-2PP, and root-column capacity; Lean + written]\label{thm:c5-cap}
+On $C_5$ rooted at~$0$, for every board $r=(r_0,r_1,r_2,r_3,r_4)\in\mathbb{Z}_{\ge 0}^5$:
+\begin{enumerate}
+  \item \emph{(Sharp mass law.)} $4h_0^{C_5}(r)\ge |r|-4+3\cdot\mathbf{1}_{r_0\ge 1}$, hence $\pi_t(C_5,0)=4t+1$ for every $t\ge 1$ (\texttt{c5\_mass\_law}).
+  \item \emph{(Higher-multiplicity odd-2PP.)} Either $h_0^{C_5}(r)=0$ (and $u(r)\le 4$), or $u(r)\le 2h_0^{C_5}(r)+3$, sharp for every $t\ge 1$ at $(0,1,4t+1,1,0)$ (\texttt{c5\_higher\_odd2pp}, \texttt{c5\_odd2pp\_sharp}).
+  \item \emph{(Fixed root-column capacity on $G\square C_5$.)} Fix a root column $R$ on $G$ (at cycle root~$0$) and allow additional stock only in the $C_5$-fibers indexed by $I\subseteq V(G)$, outside column~$0$. If $R$ avoids~$a$ on $G$, the largest total mass failing $C_5$-then-$G$ order is exactly
+  \[
+    |R| + 4|I| + 4\max\bigl\{|z| : \supp(z)\subseteq I,\ R+z\text{ avoids }a\bigr\}.
+  \]
+  In particular, any failing mass-$5p$ board ($p=\pi(G,a)$) satisfies $4|I|-3|R|\ge p+4$ (\texttt{c5\_root\_column\_capacity}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Define $h_{\mathrm{ind}}(r)=r_0+\lfloor r_1/2\rfloor+\lfloor r_4/2\rfloor+\lfloor(\lfloor r_2/2\rfloor+(r_1\bmod 2))/2\rfloor+\lfloor(\lfloor r_3/2\rfloor+(r_4\bmod 2))/2\rfloor$, and let $h_{\mathrm{lo}}(r)$ maximize $h_{\mathrm{ind}}$ over $r$ and the two single-step moves $2\to 3$ and $3\to 2$. Clearly $h_{\mathrm{lo}}(r)\le h_0^{C_5}(r)$. Both~(1) and~(2) already hold with $h_{\mathrm{lo}}$ in place of $h_0^{C_5}$ (proved in \texttt{C5Capacity.lean} by parity case analysis). To verify exact sharpness in~(1) and~(2) (i.e., that no legal sequence achieves a larger harvest), introduce the integer weight $\Phi(r)=4r_0+2r_1+r_2+r_3+2r_4$. Every legal move on $C_5$ is nonincreasing for~$\Phi$ (moves $2\leftrightarrow 3$ strictly drop~$\Phi$ by~$1$, and moves $1\to 0$, $4\to 0$, $2\to 1$, $3\to 4$ preserve~$\Phi$). For~(1), the board $(0,0,4t-1,1,0)$ has mass and weight $4t$; delivering~$t$ pebbles to~$0$ would consume all $4t$ weight units, forcing every move to preserve~$\Phi$ and every pebble to end at~$0$, which is impossible since the isolated singleton at vertex~$3$ can never move or be reached without a $\Phi$-dropping step. Hence $\pi_t(C_5,0)=4t+1$. Similarly, for~(2), the board $(0,1,4t+1,1,0)$ delivers~$t$ (pushing $2t$ pairs $2\to 1$ and $t$ pairs $1\to 0$) and has weight $4t+4$; delivering $t+1$ would again force zero weight loss with an isolated singleton at vertex~$3$, impossible.
+
+For~(3), let $I\subseteq V(G)$ index the allowed fibers and let $c$ be any board with root column $R$ and additional stock only in $I\times\{1,2,3,4\}$. By acyclic pruning (no move need leave the root column~$0$ in a maximal-harvest play), $h_0^{C_5}(c_i)=R_i+h_0^{C_5}(c_i-R_ie_0)$, so fixed root tokens cannot subsidize extra arrivals. Putting $z_i=h_0^{C_5}(c_i-R_ie_0)$ for $i\in I$ (and $z_i=0$ otherwise), part~(1) gives $|c_i-R_ie_0|\le 4z_i+4$, and failure of $C_5$-then-$G$ order means $R+z$ avoids~$a$ on~$G$, yielding the stated upper bound (arithmetic step in \texttt{c5\_root\_column\_capacity}). For exact attainment even when $R_i>0$, choose any maximizing $z$ supported on~$I$ with $R+z$ avoiding~$a$, and place $(0,0,4z_i+3,1,0)$ outside the fixed root pile $R_i$ in each fiber $i\in I$; by the weight obstruction above with $t=z_i+1$, each such fiber harvests exactly $z_i$ extra arrivals (for total $R_i+z_i$), proving exact equality (written argument; \texttt{verify.py} tests sharpness at $t=1,2$).
+\end{proof}
+
+\begin{theorem}[Exact $11$-element minimal winning antichain $W_0(C_5)$; Lean + \texttt{verify.py}]\label{thm:w0-c5}
+The componentwise-minimal winning boards of $(C_5,0)$ are exactly the $11$ vectors
+\[
+  \begin{aligned}
+  &(1,0,0,0,0),\quad (0,2,0,0,0),\quad (0,0,0,0,2),\quad (0,1,2,0,0),\quad (0,0,0,2,1),\quad (0,0,4,0,0),\\
+  &(0,0,0,4,0),\quad (0,1,1,2,0),\quad (0,0,2,1,1),\quad (0,0,2,3,0),\quad (0,0,3,2,0).
+  \end{aligned}
+\]
+Every board $a=(a_0,\dots,a_4)$ of mass~$5$ dominates at least one element of $W_0(C_5)$, and every board avoiding the upward closure of $W_0(C_5)$ satisfies $a_0=0$, $a_1,a_4\le 1$, $a_2,a_3\le 3$, $|a|\le 4$, $4a_1+2a_2+a_3\le 7$, and $4a_4+2a_3+a_2\le 7$ (note that $(0,1,0,2,0)$ and $(0,0,2,0,1)$ are strictly losing).
+\end{theorem}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=teal!70,fill=softblue,rounded corners=2pt,inner sep=4.5pt,minimum width=6.5cm,font=\footnotesize,align=center}
+]
+  \node[box] (o1) at (-3.6,0) {\textbf{Orbit 1 (root)}: $(1,0,0,0,0)$};
+  \node[box] (o2) at (3.6,0) {\textbf{Orbit 2 (gates)}: $(0,2,0,0,0)$, $(0,0,0,0,2)$};
+  \node[box] (o3) at (-3.6,-1.0) {\textbf{Orbit 3 (mass 3)}: $(0,1,2,0,0)$, $(0,0,0,2,1)$};
+  \node[box] (o4) at (3.6,-1.0) {\textbf{Orbit 4 (pure far)}: $(0,0,4,0,0)$, $(0,0,0,4,0)$};
+  \node[box] (o5) at (-3.6,-2.0) {\textbf{Orbit 5 (cross-4)}: $(0,1,1,2,0)$, $(0,0,2,1,1)$};
+  \node[box] (o6) at (3.6,-2.0) {\textbf{Orbit 6 (mass 5)}: $(0,0,2,3,0)$, $(0,0,3,2,0)$};
+\end{tikzpicture}
+\caption{The exact $11$-element minimal winning antichain $W_0(C_5)$ grouped into its six dihedral symmetry orbits on $(C_5,0)$ (Theorem~\ref{thm:w0-c5}).}
+\label{fig:w0c5}
+\end{figure}
+
+Finally, we record the sharp general-$k$ missing-spoke clipping bounds for rooted graphs with $|F_a|=k$ nonneighbors of the root, far subgraph $F=G[F_a]$, and full realized gate-type family $\mathcal{S}\subseteq 2^{F_a}\setminus\{\emptyset\}$, where each gate $g\in N_G(a)$ has type $T=N_G(g)\cap F_a$ (with multiplicity $n_T\ge 1$ counting gates of type~$T$). By connectedness of~$G$, $\bigcup_{T\in\mathcal{S}}T$ intersects every connected component of~$F$ (though it need not equal $F_a$: e.g.\ on endpoint-rooted $P_4$ with $F_a=\{2,3\}$, the sole gate~$1$ has realized type $\{2\}$, not $\{3\}$). For every realized type $T\in\mathcal{S}$, write $d_T(z)=\max_{g\text{ of type }T} h_g(z)$ for the maximum number of pebbles deliverable to an initially empty gate~$g$ of type~$T$ using only moves in $F\cup\{g\}$ from far stock $z\in\mathbb{Z}_{\ge 0}^{F_a}$.
+
+\begin{theorem}[Sharp general-$k$ missing-spoke clipping; Lean + written]\label{thm:clipping}
+For every $k\ge 1$, every connected rooted $(G,a)$ with $|F_a|=k$, and every subset $\mathcal{S}\subseteq 2^{F_a}\setminus\{\emptyset\}$ of \emph{realized} nonempty gate types whose union meets every connected component of~$F$ (equal to the full realized gate-type family in parts~(2)--(3)):
+\begin{enumerate}
+  \item \emph{(Universal admissible far-mass ceiling.)} Every $\mathcal{S}$-admissible far stock $z\in\mathbb{Z}_{\ge 0}^{F_a}$ ($d_T(z)\le 1$ for all $T\in\mathcal{S}$) satisfies $|z|\le M_k^{\mathrm{sharp}}=2^{k+1}-1$ (tight on $F=P_k$ with a single end-gate, where $(2^{k+1}-1)e_k$ delivers~$1$ pebble to the gate while avoiding two deliveries; by contrast, the inactive far-mass cap for that graph is $2^k-1$).
+  \item \emph{(Per-type spanning-forest cutoff.)} For any $T\in\mathcal{S}$ ($t=|T|\ge 1$), let $C(T)$ be the union of components of $F$ meeting $T$ ($m=|C(T)|\ge t$), and let $\{\mathcal{T}_1,\dots,\mathcal{T}_t\}$ be a $T$-rooted spanning forest of $C(T)$ with rooted prices $p_i=\pi(\mathcal{T}_i,w_i)\le 2^{m_i-1}$, where $m_i=|V(\mathcal{T}_i)|$. Decreasing the gate multiplicity $n_T$ to $\min(n_T,B(F,T))$ preserves $\pi(G,a)-|V(G)|$, where
+  \[
+    B(F,T) = \min\!\left(\sum_{i=1}^t p_i + \max_{1\le j\le t}p_j,\;\; 2\sum_{i=1}^t p_i + 2\max_{1\le j\le t}p_j - t - m\right).
+  \]
+  In particular, $B(F,T)\le K_k^{\mathrm{sharp}}=2^k$ universally (sharp on $F=P_k$ with a single end-gate type, where decreasing $n_T$ from $2^k$ to $2^k-1$ raises the maximum excess from $2^k-1-k$ to $2^k-k$); $C(T)=T\implies B(F,T)=2$; and $|T|=k-1\implies B(F,T)\le 5$.
+  \item \emph{(Disconnected component-max tightening.)} If $F=\bigsqcup_{j=1}^c C_j$, reducing only the unique activated component tightens $B(F,T)$ to $B^{\mathrm{comp}}(F,T)=\max_{j:\,T\cap C_j\neq\emptyset}B(C_j,T\cap C_j)\le B(F,T)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), because $\bigcup_{T\in\mathcal{S}}T$ meets every connected component $C_j$ of~$F$, pick $w_j\in C_j\cap T_j$ for some realized type $T_j\in\mathcal{S}$ and a spanning tree $\mathcal{T}_j$ of $C_j$ rooted at~$w_j$. Since $T_j$ is realized, some gate~$g$ of type~$T_j$ is adjacent to~$w_j$, so $d_{T_j}(z)\le 1$ forbids delivering~$4$ pebbles to~$w_j$ inside $C_j$; each component therefore satisfies $|z|_{C_j}|\le \pi_4(\mathcal{T}_j,w_j)-1\le 2^{m_j+1}-1$ (where $m_j=|C_j|$), and superadditivity of $m\mapsto 2^{m+1}-1$ gives $\sum(2^{m_j+1}-1)\le 2^{k+1}-1$ (\texttt{mSharp\_component\_sum}). For~(2), first connect the rooted excess to an optimization over $\mathcal{S}$-admissible far stocks $z\in\mathbb{Z}_{\ge 0}^{F_a}$. On any board losing~$a$, the root~$a$ is empty and every gate $g\in N_G(a)$ holds at most~$1$ pebble. Prior to the first appearance of a pair at any gate, only vertices in~$F$ can fire; hence no realized type~$U$ may satisfy $d_U(z)\ge 2$ (which would place~$2$ pebbles on a gate and solve~$a$), so~$z$ is $\mathcal{S}$-admissible. Every gate of a type~$U$ with $d_U(z)=1$ must start empty (else a single delivery forms a pair at that gate and solves~$a$), while every other neighbor of~$a$---including neighbors with no edge into~$F$---may start with~$1$ pebble. Conversely, these conditions suffice to lose~$a$, because no pair can ever appear at a neighbor from~$z$ alone. Thus the maximum mass of a losing board with far stock~$z$ is $|z|+\deg(a)-\sum_{U\in\mathcal{S}:\,d_U(z)=1} n_U$. Maximizing over $\mathcal{S}$-admissible~$z$, adding~$1$ for $\pi(G,a)$, and subtracting $|V(G)|=1+\deg(a)+k$ yields
+\[
+  \pi(G,a) - |V(G)| = \max_{z\text{ }\mathcal{S}\text{-admissible}} E_n(z),
+  \qquad
+  E_n(z) = |z| - k - \sum_{U\in\mathcal{S}:\, d_U(z)=1} n_U,
+\]
+summing over \emph{all} activated realized types (including~$T$). Let $n'$ be obtained from~$n$ by setting $n'_T=\min(n_T,B(F,T))$ and $n'_U=n_U$ for $U\neq T$. Since $n'\le n$ pointwise, $\max_z E_n(z)\le \max_z E_{n'}(z)$. For the reverse inequality, fix any $\mathcal{S}$-admissible~$z$. If $d_T(z)=0$ or $n_T\le B(F,T)$, then $E_{n'}(z)=E_n(z)$. Suppose instead that $d_T(z)=1$ and $n_T>B(F,T)$, so $n'_T=B(F,T)$. Write $A=\sum_{i=1}^t p_i+\max_{1\le j\le t}p_j$, so $B(F,T)=\min(A,\,2A-t-m)$. In the $T$-rooted spanning forest $\{\mathcal{T}_1,\dots,\mathcal{T}_t\}$ of $C(T)$, at most one tree $\mathcal{T}_{i^*}$ can deliver~$2$ pebbles to its root~$w_{i^*}$ (two such trees yield two independent deliveries to the same gate, contradicting $d_T(z)\le 1$), and no tree can deliver~$4$ pebbles to its root.
+\begin{itemize}
+  \item For every nonexceptional tree $\mathcal{T}_i$ (failing to deliver~$2$ pebbles to~$w_i$), tree odd-2PP gives $\sum_{v\in V(\mathcal{T}_i)}\lceil z(v)/2\rceil\le p_i$, and ordinary 2PP gives $|z|_{V(\mathcal{T}_i)}|\le 2p_i-1$ (trivially if $z|_{V(\mathcal{T}_i)}=0$, and otherwise since $|\supp(z|_{V(\mathcal{T}_i)})|\ge 1$).
+  \item For a possible exceptional tree $\mathcal{T}_{i^*}$ (delivering at most~$3$ pebbles to~$w_{i^*}$), attach a fresh empty leaf~$\ell$ to~$w_{i^*}$ and root the extended tree $\mathcal{T}'_{i^*}$ at~$\ell$. Its rooted price satisfies $\pi(\mathcal{T}'_{i^*},\ell)\le 2p_{i^*}$ (any stock of mass $2p_{i^*}$ with $\ell$ empty splits into two substocks of mass $p_{i^*}$ on $V(\mathcal{T}_{i^*})$, each delivering~$1$ pebble to~$w_{i^*}$, yielding~$2$ pebbles at~$w_{i^*}$ which are then spent to deliver~$1$ pebble to~$\ell$), and $z|_{V(\mathcal{T}_{i^*})}$ fails to deliver~$2$ pebbles to~$\ell$ (which would require~$4$ at~$w_{i^*}$). Tree odd-2PP on $\mathcal{T}'_{i^*}$ therefore gives $\sum_{v\in V(\mathcal{T}_{i^*})}\lceil z(v)/2\rceil\le 2p_{i^*}$, and 2PP on $\mathcal{T}'_{i^*}$ gives $|z|_{V(\mathcal{T}_{i^*})}|\le 4p_{i^*}-1$.
+\end{itemize}
+Summing over $i=1,\dots,t$ shows that replacing $z|_{C(T)}$ by $\lfloor z|_{C(T)}/2\rfloor$ drops total mass by $\sum_{v\in C(T)}\lceil z(v)/2\rceil\le A$, while replacing $z|_{C(T)}$ by $\mathbf{1}_{C(T)}$ drops total mass by $|z|_{C(T)}|-m\le 2A-t-m$ (both bounds hold even if no exceptional tree occurs). Define~$z'$ by keeping $z$ unchanged on $F\setminus C(T)$ and choosing the \emph{cheaper-bounded} replacement on $C(T)$: use $\lfloor z|_{C(T)}/2\rfloor$ when $A\le 2A-t-m$, and use $\mathbf{1}_{C(T)}$ when $2A-t-m<A$. Both replacements yield an $\mathcal{S}$-admissible~$z'$ with $d_T(z')=0$ and activate no type $U\in\mathcal{S}$ that was inactive under~$z$: floor-halving kills~$T$ because $C(T)$ is a union of components of~$F$ (if $\lfloor z|_{C(T)}/2\rfloor$ delivered~$1$ pebble to a gate~$g$ of type~$T$, doubling the moves from $2\lfloor z|_{C(T)}/2\rfloor\le z|_{C(T)}$ would deliver~$2$ pebbles to~$g$, contradicting $d_T(z)\le 1$), while under $\mathbf{1}_{C(T)}$ every vertex of $C(T)$ holds~$1$ pebble so no move can occur inside $C(T)$ or enter any initially empty gate from $C(T)$. By construction, $|z|-|z'|\le \min(A,\,2A-t-m)=B(F,T)=n'_T$. Comparing $E_n(z')$ against $E_{n'}(z)$ directly yields
+\[
+  E_n(z') - E_{n'}(z)
+  = (|z'|-|z|) + n'_T + \sum_{\substack{U\in\mathcal{S}\setminus\{T\}\\ d_U(z)=1,\, d_U(z')=0}} n_U
+  \ge -B(F,T) + B(F,T) + 0 = 0.
+\]
+(For example, on a single far vertex joined to two root neighbors of type $T=\{v\}$ with $z=2$ and $n_T=B=2$, we have $A=2A-t-m=2$, so floor-halving gives $z'=1$, $E_{n'}(z)=2-1-2=-1$, and $E_n(z')=1-1-0=0$, whence $E_n(z')-E_{n'}(z)=1\ge 0$.) Thus $\max_z E_{n'}(z)=\max_z E_n(z)$, and decreasing $n_T$ to $\min(n_T,B(F,T))$ preserves $\pi(G,a)-|V(G)|$. The universal ceiling follows from $\sum 2^{m_i-1}+\max 2^{m_i-1}\le 2^m\le 2^k$ (\texttt{bk\_sharp\_bound}), and the two specializations follow directly (\texttt{self\_covered\_cutoff\_eq\_two}, \texttt{near\_full\_type\_cutoff\_le\_five}). Sharpness of $K_k^{\mathrm{sharp}}=2^k$ is witnessed on $F=P_k$ with $n$ root neighbors of the single end-gate type $T=\{1\}$: pushing along~$P_k$ toward~$1$ gives inactive maximum far mass $2^k-1$ and active admissible maximum far mass $2^{k+1}-1$ (attained by pure opposite-end stacks), so the excess is $\max(2^k-1-k,\,2^{k+1}-1-k-n)$, which rises from $2^k-1-k$ to $2^k-k$ when $n$ decreases from $2^k$ to $2^k-1$. Part~(3) follows since moves inside~$F$ remain within a single component~$C_j$: in the replacement argument above, reducing only the unique component~$C_j$ that activates~$T$ incurs cost at most $B(C_j,T\cap C_j)\le B^{\mathrm{comp}}(F,T)$ (and every term of $B(C_j,T\cap C_j)$ is bounded above by the corresponding sum over all components in $B(F,T)$; \texttt{comp\_max\_le\_sum} records the scalar max-versus-sum inequality).
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$k=|F_a|$ & $M_k^{\mathrm{sharp}}=2^{k+1}-1$ & $K_k^{\mathrm{sharp}}=2^k$ & Prior bound $2^{k+2}$ \\
+\midrule
+$1$ & $3$ & $2$ & $8$ \\
+$2$ & $7$ & $4$ & $16$ \\
+$3$ & $15$ & $8$ & $32$ \\
+$4$ & $31$ & $16$ & $64$ \\
+\bottomrule
+\end{tabular}
+\caption{Sharp clipping ceilings for $k=1,\dots,4$ verified in \texttt{Clipping.lean} (\texttt{sharp\_bounds\_table}) and \texttt{verify.py}.}
+\label{tab:clipping}
+\end{table}
+
+\verification{The companion verification package pins all eight Lean~4.37.1 + Mathlib~v4.37.1 source modules (\texttt{N2Base}, \texttt{StageWord}, \texttt{OddTori}, \texttt{Cylinder}, \texttt{OddTwoPP}, \texttt{C5Capacity}, \texttt{Clipping}, and \texttt{PaperN2Audit}) together with \texttt{lean-toolchain}, \texttt{lakefile.toml}, \texttt{lake-manifest.json}, and \texttt{verify.py} in \texttt{SOURCES.sha256}. All modules compile cleanly with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide} or \texttt{Lean.ofReduceBool}. Every audited declaration in \texttt{PaperN2Audit.lean} reports axioms strictly within \texttt{\{propext, Classical.choice, Quot.sound\}} (reproducible via \texttt{lake build PaperN2Audit} and \texttt{lake env leanchecker PaperN2Audit}). The standalone pure-Python verifier \texttt{verify.py} (standard library only, zero disk writes, rejecting \texttt{python3 -O}) checks $C_{2k}$ split/$\Phi$ bounds across $1{,}134$ boards, the $m=3$ obstruction family $C^{(k)}$ ($k=3,4,5$), $128$ long odd-torus pairs and the $C_5\square C_{11}$ swap asymmetry ($213$ vs.\ $339$), all $1{,}287$ boards of mass $\le 8$ on $C_5$ against the exact $11$-element antichain $W_0(C_5)$, $1{,}518$ sparse-grid loop iterations ($1{,}206$ distinct stocks, $559$ losing iterations, $413$ distinct losers) on $K_2\square C_4$, $K_2\square C_5$, and $K_{2,3}\square K_2$, scalar clipping inequalities ($M_k$ superadditivity for $k=1,\dots,8$ and two-part $K_k$ tree-price splits for $2\le k\le 6$, complementing Table~\ref{tab:clipping} verified in \texttt{Clipping.lean}), and all SHA-256 manifest pins. Exact separations between Lean-formalized statements and written reductions (Theorems~\ref{thm:hvh-alone}, \ref{thm:cylinders}, \ref{thm:3side-barriers}, \ref{thm:odd-tori-all}, \ref{thm:multipartite}, \ref{thm:indep-far}, and~\ref{thm:clipping}, Corollary~\ref{cor:hamming}, and open Remark~\ref{thm:ecc2-barrier}) are documented in the accompanying proof map and Table~\ref{tab:summary}.}
+
+\begingroup\small
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

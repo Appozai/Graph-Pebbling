@@ -1,0 +1,410 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Independent Product Bounds for Graphs Failing Two-Pebbling},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Independent Product Bounds for Graphs\\Failing Two-Pebbling}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Standard sufficient conditions for Graham's pebbling inequality $\pi(G\cart H)\le\pi(G)\pi(H)$ assume that at least one factor satisfies the two-pebbling property (2PP), either in its support-count form $|C|+s(C)\ge 2p+1$ or in its strictly weaker odd-pile form $|C|+o(C)\ge 2p+1$. We establish unconditional product bounds for explicit graphs that fail both forms, including the classic $8$-vertex, $13$-edge Lemke graph $L_{13}$, its $11$-edge critical spanning subgraph $L_{11}^{\mathrm{crit}}$, a list of $22$ pairwise non-isomorphic $8$-vertex Class~$0$ non-2PP graphs, and the infinite clique-blowup family $L_{13}[K_m]$ ($m\ge 1$).
+
+First, we separate support-count 2PP from odd-2PP throughout and prove in Lean~4.37.1 the pair-mass monotonicity barrier $F_0(A,B)=|A|+|\lfloor B/2\rfloor|$, the zero-loss prism criterion ($\mathrm{PZL\text{-}2PP}$), even-mass peeling lifts for $t\ge 4$, and twin-bisimulation lifting for clique blowups $G[K_m]$. Second, we prove the exact all-leaves tree identity $\pi(T,b)=2\pi(T^*,b)+|\mathcal{L}(T)|-1$, establishing the Strong-2PP all-trees bound and proving the upper bound $\pi(G\cart T,(0,b))\le 8\pi(T,b)$ for $G\in\{L_{11}^{\mathrm{crit}},L_{13}\}$ and every rooted tree~$T$ (with strictness below equality for leaf-rooted $K_{1,3}$ not certified inside this package). Third, we prove that forming the prism with~$K_2$ completely heals strong odd-2PP: exhaustive pure-integer certification ($1{,}138$ symmetry-reduced configurations and $100{,}791$ tested boards for $t=1$, of which $100{,}789$ have score~$17$ and $2$ have score~$18$; $5{,}715$ pairs yielding the $7$-element maximal-cost family $\mathcal{P}_9$; and $28/28$ replayed pair-collapse witnesses) combined with a Lean-formalized pair-collapse induction gives strong odd-2PP for all $t\ge 1$ on both $L_{11}^{\mathrm{crit}}\cart K_2$ and $L_{13}\cart K_2$. Applying a Lean-formalized universal $(\mathrm{S\text{-}O2PP})\cart K_2$ lift and recursive triple-invariant $(\mathrm{T\text{-}O2PP})$ closure extends the product upper bound to $L_{11}^{\mathrm{crit}}\cart(K_2\cart H_1\cart\dots\cart H_r\cart T)$ and $L_{13}\cart(K_2\cart H_1\cart\dots\cart H_r\cart T)$ for all hypercubes $Q_d$ ($d\ge 1$), Hamming graphs, complete graphs, stars, wheels, fans, cones, windmills, wedges of hypercubes, and rooted trees~$T$. Finally, we verify $\pi(L\cart K_2)=16$ across all $22$ listed $8$-vertex Class~$0$ non-2PP graphs ($2{,}880/2{,}880$ exceptional pairs closed by one-step zero-loss moves on~$B$ alone), record the two-gate capacity and mark-choice inequalities supporting square-clique assemblies ($10{,}240$ base and $22{,}528$ directional checks; end-to-end all-root assembly induction remains a conditional outline), present the $C_5$ Stage-2 finite-state cascade automata ($104$ and $343$ states) and mass-$40$ band reduction, describe the dense Stage-2 piece-domination classification, and scope open problems including the separate $8$-vertex, $10$-edge graph $L_{10}$.
+\end{abstract}
+
+\section{Introduction and main results}
+Let $G=(V,E)$ be a finite, nonempty, connected, simple undirected graph of order $n=|V|$. A \emph{configuration} (or \emph{board}) on~$G$ is a function $C\colon V\to\mathbb{Z}_{\ge 0}$, with \emph{mass} $|C|=\sum_{v\in V}C(v)$, \emph{support} $\supp(C)=\{v\in V : C(v)>0\}$, \emph{support count} $s(C)=|\supp(C)|$, and \emph{odd-pile count} $o(C)=|\{v\in V : C(v)\equiv 1\pmod 2\}|$. Write $\lfloor C/2\rfloor$ and $\lceil C/2\rceil$ coordinatewise, so that $|C|=2|\lfloor C/2\rfloor|+o(C)$ and $2|\lceil C/2\rceil|=|C|+o(C)$. A \emph{pebbling move} along an edge $uv\in E$ is legal when $C(u)\ge 2$; it replaces $(C(u),C(v))$ with $(C(u)-2,C(v)+1)$. Write $h_r^G(C)$ (or $h_r(C)$) for the maximum integer~$t$ such that some finite sequence of legal moves from~$C$ delivers at least~$t$ pebbles simultaneously to~$r$. The \emph{rooted pebbling number} is $\pi(G,r)=\min\{m\ge 0 : |C|\ge m\implies h_r(C)\ge 1\}$, and the \emph{global pebbling number} is $\pi(G)=\max_{r\in V}\pi(G,r)$. A graph is \emph{Class~$0$} if $\pi(G)=|V|$.
+
+For graphs $G=(V_G,E_G)$ and $H=(V_H,E_H)$, their \emph{Cartesian product} $G\cart H$ has vertex set $V_G\times V_H$ with $(u_1,v_1)\sim(u_2,v_2)$ iff either $u_1=u_2$ and $v_1v_2\in E_H$, or $v_1=v_2$ and $u_1u_2\in E_G$. Graham's pebbling conjecture (posed in Chung~\cite{chung1989}) asks whether $\pi(G\cart H)\le \pi(G)\pi(H)$ for all finite connected graphs $G,H$; see~\cite{hurlbert1999} for background. Although general counterexamples exist~\cite{paperA}, understanding which \emph{specific} partner families satisfy the product inequality when a factor fails two-pebbling remains a central structural problem.
+
+\begin{definition}[Support-count and odd-pile two-pebbling]\label{def:2pp}
+Fix a rooted graph $(G,r)$ and an integer $p\ge \pi(G,r)$. For each integer $t\ge 2$:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $(G,r)$ satisfies \emph{support-count $t$-PP} at~$p$ if $|C|+s(C)\ge tp+1\implies h_r(C)\ge t$.
+  \item $(G,r)$ satisfies \emph{odd $t$-PP} at~$p$ if $|C|+o(C)\ge tp+1$ (equivalently $2|\lceil C/2\rceil|\ge tp+1$) $\implies h_r(C)\ge t$.
+  \item $(G,r)$ satisfies \emph{Strong Odd-2PP}, written $(\mathrm{S\text{-}O2PP})$, at~$p$ if it satisfies odd $(s+1)$-PP at~$p$ for every integer $s\ge 1$.
+\end{itemize}
+\end{definition}
+
+Because $o(C)\le s(C)$ for every configuration~$C$, support-count $t$-PP implies odd $t$-PP. At a single board, the two tests differ sharply: on the $8$-vertex Lemke graphs studied below, each exceptional root has $1$ odd-2PP failure (mass~$13$, support~$5$, odd count~$5$) alongside $6$ support-count 2PP failures (for instance, reducing the pile of size~$9$ to~$8$ keeps $|C|+s(C)=17$ while dropping $|C|+o(C)$ to~$16$; note that this distinguishes the two board tests rather than the converse implication between graph properties, since the graph itself fails both). We preserve this distinction throughout every lemma and verification.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  every node/.style={circle,draw,fill=white,minimum size=16pt,inner sep=0pt,font=\scriptsize},
+  root/.style={circle,draw,fill=blue!12,line width=0.9pt,minimum size=16pt,inner sep=0pt,font=\scriptsize\bfseries},
+  edge/.style={line width=0.65pt,black!80},
+  extra/.style={line width=0.9pt,teal!65!black,dashed},
+  scale=0.95
+]
+% Panel 1: L_8 (graph #1, 12 edges, Class 0)
+\begin{scope}[xshift=-5.2cm]
+  \coordinate (a0) at (0,2.3);
+  \coordinate (a1) at (1.1,2.3);
+  \coordinate (a2) at (2.2,2.3);
+  \coordinate (a3) at (3.3,2.3);
+  \coordinate (a4) at (0.15,0.95);
+  \coordinate (a5) at (1.85,1.25);
+  \coordinate (a6) at (1.0,-0.2);
+  \coordinate (a7) at (2.7,-0.2);
+  \foreach \u/\v in {a0/a4,a0/a5,a0/a6,a1/a5,a2/a7,a3/a6,a3/a7,a4/a6,a4/a7,a5/a7}
+    \draw[edge] (\u)--(\v);
+  \draw[edge] (a1) .. controls (2.55,1.85) and (3.20,0.85) .. (a7);
+  \draw[edge] (a2) .. controls (0.90,1.65) and (0.55,0.65) .. (a6);
+  \node[root] at (a0) {0};
+  \node at (a1) {1}; \node at (a2) {2}; \node at (a3) {3};
+  \node at (a4) {4}; \node at (a5) {5}; \node at (a6) {6}; \node at (a7) {7};
+  \node[draw=none,fill=none,font=\small\bfseries] at (1.65,-0.85) {$L_8$ ($12$ edges, Class~$0$)};
+\end{scope}
+
+% Panel 2: L_{11}^{crit} (11 edges, pi(0)=8, pi=10)
+\begin{scope}[xshift=-0.2cm]
+  \coordinate (b0) at (-0.1,1.05);
+  \coordinate (b1) at (0.85,2.25);
+  \coordinate (b2) at (0.85,-0.1);
+  \coordinate (b3) at (1.9,1.55);
+  \coordinate (b5) at (1.9,0.55);
+  \coordinate (b6) at (2.35,2.5);
+  \coordinate (b7) at (2.35,-0.35);
+  \coordinate (b4) at (3.45,1.05);
+  \foreach \u/\v in {b0/b1,b0/b2,b2/b3,b3/b4,b4/b5,b1/b6,b2/b5,b2/b7,b4/b6,b4/b7,b6/b7}
+    \draw[edge] (\u)--(\v);
+  \node[root] at (b0) {0};
+  \node at (b1) {1}; \node at (b2) {2}; \node at (b3) {3};
+  \node at (b5) {5}; \node at (b6) {6}; \node at (b7) {7}; \node at (b4) {4};
+  \node[draw=none,fill=none,font=\small\bfseries] at (1.7,-0.85) {$L_{11}^{\mathrm{crit}}$ ($11$ edges, $\pi(0)=8$)};
+\end{scope}
+
+% Panel 3: L_{13} (13 edges = L_{11}^{crit} + {36, 56}, Class 0)
+\begin{scope}[xshift=4.9cm]
+  \coordinate (c0) at (-0.1,1.05);
+  \coordinate (c1) at (0.85,2.25);
+  \coordinate (c2) at (0.85,-0.1);
+  \coordinate (c3) at (1.9,1.55);
+  \coordinate (c5) at (1.9,0.55);
+  \coordinate (c6) at (2.35,2.5);
+  \coordinate (c7) at (2.35,-0.35);
+  \coordinate (c4) at (3.45,1.05);
+  \foreach \u/\v in {c0/c1,c0/c2,c2/c3,c3/c4,c4/c5,c1/c6,c2/c5,c2/c7,c4/c6,c4/c7,c6/c7}
+    \draw[edge] (\u)--(\v);
+  \draw[extra] (c3) to[bend left=12] (c6);
+  \draw[extra] (c5) to[bend right=30] (c6);
+  \node[root] at (c0) {0};
+  \node at (c1) {1}; \node at (c2) {2}; \node at (c3) {3};
+  \node at (c5) {5}; \node at (c6) {6}; \node at (c7) {7}; \node at (c4) {4};
+  \node[draw=none,fill=none,font=\small\bfseries] at (1.7,-0.85) {$L_{13}$ ($13$ edges, Class~$0$)};
+\end{scope}
+\end{tikzpicture}
+\caption{The three distinguished $8$-vertex single-factor graphs failing both support-count 2PP and odd-2PP. Left: $L_8$, the first ($12$-edge, Class~$0$) member of the $22$ listed $8$-vertex Class~$0$ non-2PP graphs. Center: $L_{11}^{\mathrm{crit}}$ ($11$ edges; rooted price~$8$ at vertices $0,2,4,6,7$ and $10$ at vertices $1,3,5$; exact automorphism $3\leftrightarrow 5$). Right: $L_{13}$ (obtained from $L_{11}^{\mathrm{crit}}$ by adding the two dashed edges $36$ and $56$; Class~$0$, price~$8$ at every root). All three panels depict single $8$-vertex factors only.}
+\label{fig:factors}
+\end{figure}
+
+Figure~\ref{fig:factors} displays the three single-factor $8$-vertex graphs studied in this paper:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $L_{13}$: edges $01,02,23,34,45,56,16,25,27,36,46,47,67$ (Class~$0$, $\pi(L_{13},v)=8$ for all $v$, unique odd-2PP failure $C_1^{\mathrm{Lem}}=(0,0,0,1,9,1,1,1)$ at root~$0$).
+  \item $L_{11}^{\mathrm{crit}}$: obtained from $L_{13}$ by deleting edges $36$ and $56$ (rooted prices $[8,10,8,10,8,10,8,8]$, exact automorphism $3\leftrightarrow 5$, same unique odd-2PP failure $C_1^{\mathrm{Lem}}$ at root~$0$).
+  \item $L_8$: edges $04,05,06,15,17,26,27,36,37,46,47,57$ ($12$ edges, Class~$0$, member~\#1 of the $22$ listed pairwise non-isomorphic $8$-vertex Class~$0$ non-2PP graphs).
+\end{itemize}
+In Section~7 we also record exact single-factor prices for the separate $8$-vertex, $10$-edge graph $L_{10}$ ($3\times 3$ grid minus a corner).
+
+\begin{theorem}[Main product closures for $L_{11}^{\mathrm{crit}}$ and $L_{13}$]\label{thm:main-lemke}
+Let $G\in\{L_{11}^{\mathrm{crit}},L_{13}\}$ with root~$0$ (so $\pi(G,0)=8$).
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{All rooted trees.} For every finite rooted tree $(T,b)$,
+  \[
+    \pi\bigl(G\cart T,\,(0,b)\bigr)\le 8\,\pi(T,b).
+  \]
+  (Note: this upper bound need not be tight; we do not certify exact equality at $8\pi(T,b)$, and external finite search indicates strict inequality for $G=L_{13}$ and $T=K_{1,3}$ rooted at a leaf, though no proof or checker for mass~$39$ is bundled in this paper.)
+  \item[\textup{(b)}] \emph{Strong odd-2PP prism healing.} The prism $G\cart K_2$ rooted at $(0,0)$ satisfies $(\mathrm{S\text{-}O2PP})$ at price $16$: for every integer $t\ge 1$ and every configuration~$D$ on $G\cart K_2$,
+  \[
+    h_{(0,0)}(D)\le t\;\Longrightarrow\;\bigl|\lceil D/2\rceil\bigr|\le 8(t+1).
+  \]
+  \item[\textup{(c)}] \emph{Infinite multidimensional universe.} Let $\mathcal{F}$ be the class of finite rooted graphs generated from the singleton $(K_1,0)$ by Cartesian products with~$K_2$, root wedge sums $H_1\vee_b H_2$ with $\pi(H_1\vee_b H_2,b)=\pi(H_1,b)+\pi(H_2,b)-1$, and spanning-subgraph supergraphs preserving the rooted price. For every $r\ge 0$, every $H_1,\dots,H_r\in\mathcal{F}$, and every rooted tree $(T,b)$,
+  \[
+    \pi\Bigl(G\cart\bigl(K_2\cart H_1\cart\dots\cart H_r\cart T\bigr),\,(0,0,b_1,\dots,b_r,b)\Bigr)
+    \le 16\,\pi(T,b)\prod_{i=1}^r \pi(H_i,b_i).
+  \]
+  (Again exact equality is not claimed; no proof or checker for mass~$79$ on $L_{13}\cart K_2\cart K_{1,3}$ is bundled in this paper.) In particular, for every hypercube dimension $d\ge 1$, both $L_{11}^{\mathrm{crit}}\cart Q_d$ and $L_{13}\cart Q_d$ satisfy $(\mathrm{S\text{-}O2PP})$ and $\pi(G\cart Q_d,(0,\mathbf{0}))\le 8\cdot 2^d$. The same product upper bound holds for all complete graphs $K_n$, stars $K_{1,k}$, wheels $W_n$, fans $F_n$, cones $K_1\vee F$ (each rooted at a hub/universal vertex), windmills, wedges of hypercubes, Hamming graphs $K_{n_1}\cart\dots\cart K_{n_r}$, and all tree-prisms $K_2\cart T$ (including $C_4$ and all ladders $K_2\cart P_n$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Twenty-two listed $8$-vertex Class~$0$ non-2PP graphs and blowups]\label{thm:lemke22}
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] Each of the $22$ listed pairwise non-isomorphic $8$-vertex Class~$0$ non-2PP graphs $L$ (Section~\ref{sec:lemke22}) satisfies $\pi(L,r)=8$ at all $8$ roots ($176$ roots total), fails both support-count 2PP and odd-2PP ($24$ odd-2PP and $144$ support-count 2PP root-configuration exceptions in total), and satisfies one-step zero-loss $\mathrm{PZL\text{-}2PP}$ across all $2{,}880/2{,}880$ exceptional $(A,B)$ pairs on $L\cart K_2$, proving $\pi(L\cart K_2)=16$.
+  \item[\textup{(b)}] For every integer $m\ge 1$, let $G_m=L_{13}[K_m]$ be the $(7+m)$-vertex graph obtained by replacing vertex~$4$ of~$L_{13}$ with a clique $F_m\cong K_m$ whose vertices share external neighborhood $\{3,5,6,7\}$. Then $G_m$ is Class~$0$ ($\pi(G_m,v)=7+m$ for all~$v$), fails odd-2PP exclusively at root~$0$ on the exact $\binom{m+3}{4}$ configurations with $B(0)=B(1)=B(2)=0$, $B(3)=B(5)=B(6)=B(7)=1$, and $B(4_j)=2p_j+1$ ($\sum p_j=4$), also fails support-count 2PP (strictly more often: e.g., at root~$0$, independent enumeration finds $6$ support-count failures versus $1$ odd-2PP failure for $m=1$, and $29$ versus $5$ for $m=2$, since replacing $9$ by $8$ on any $4_j$ keeps $|B|+s(B)$ above $2(7+m)$ while lowering $|B|+o(B)$ to $2(7+m)$), and satisfies one-step zero-loss $\mathrm{PZL\text{-}2PP}$ at every root, so $\pi(G_m\cart K_2)=2(7+m)$.
+\end{enumerate}
+\end{theorem}
+
+Note on scope: Theorem~\ref{thm:lemke22}(a) is proved strictly for the $22$ \emph{listed} pairwise non-isomorphic $8$-vertex Class~$0$ non-2PP graphs verified inside our standalone checker; we do not assert an exhaustive census over all $11{,}117$ connected $8$-vertex graphs here.
+
+\begin{theorem}[Square-clique local bounds (conditional) and five-cycle bounds]\label{thm:blocks-c5}
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Square-clique assemblies (conditional on global charge-gluing induction).} Let $G$ be any finite graph obtained from a single vertex by repeatedly attaching copies of $C_4$ and $K_m$ ($m\ge 2$) along one shared vertex at a time. Section~6.1 establishes the local two-gate capacity, mark-choice allowance, and private square-block inequalities for $H\in\{L_{11}^{\mathrm{crit}},L_{13}\}$; assuming the global all-root charge-gluing induction (outlined there, not yet written end-to-end or formalized in Lean), these yield $\pi(G\cart H,(a,b))\le \pi(G,a)\pi(H,b)$ for all roots $(a,b)$ and hence $\pi(G\cart H)\le\pi(G)\pi(H)$.
+  \item[\textup{(b)}] \emph{Five-cycle Stage-2 band and automata.} On $C_5$ rooted at~$0$, the finite-state cascade automata described in Section~6.2 close at $104$ states (Case~A, $S_{\mathrm{all},0}^*=\{1,2,3,4\}$) and $343$ states (Case~B, $S_{\mathrm{all},0}^*=\{1,2,3\}$), every state delivering a win against $L_b=(0,0,1,1,0)$ or violating the non-coverage bound on $B'_b$. In particular, for any mass-$40$ losing board $C=(C_0,C_1,C_2,C_3,C_4)$ on $L_{11}^{\mathrm{crit}}\cart C_5$ or $L_{13}\cart C_5$ rooted at $(0,0)$, necessarily $17\le |\lceil C_2/2\rceil|+|\lceil C_3/2\rceil|\le 32$ and $h_0(C_0)=h_0(C_1)=h_0(C_4)=0$.
+\end{enumerate}
+\end{theorem}
+
+\section{Conventions, even peeling, and pair-mass barriers}
+We begin with the elementary arithmetic identities and move-barrier lemmas formalized in Lean~4.37.1 (\texttt{Core.lean} and \texttt{ReductionsAndFamilies.lean}).
+
+\begin{lemma}[Parity identities and even-mass peeling]\label{lem:peeling}
+Let $G=(V,E)$ be a connected graph, $r\in V$, and $p\ge \pi(G,r)$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] For every configuration~$C$, $2|\lceil C/2\rceil|=|C|+o(C)\le |C|+s(C)$, so support-count $t$-PP implies odd $t$-PP for every $t\ge 2$.
+  \item[\textup{(b)}] Replacing every positive even entry $2k$ of~$C$ with $2k-1$ yields a subconfiguration $\operatorname{odd}(C)\le C$ with $|\lceil\operatorname{odd}(C)/2\rceil|=|\lceil C/2\rceil|$ whose nonzero entries are all odd.
+  \item[\textup{(c)}] For every $t\ge 4$, if every mass-$2p$ configuration delivers~$2$ pebbles to~$r$, then odd $(t-2)$-PP at $(r,p)$ implies odd $t$-PP at $(r,p)$, and support-count $(t-2)$-PP implies support-count $t$-PP. In particular, odd $2$-PP implies odd $(2j)$-PP for all $j\ge 1$, and odd $3$-PP together with odd $4$-PP implies odd $t$-PP for all $t\ge 3$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Parts~(a) and~(b) are coordinatewise identities. For~(c), let $C$ satisfy $|C|+o(C)\ge tp+1$ with $t\ge 4$. Since $o(C)\le |V|\le p$, the pair count satisfies $2|\lfloor C/2\rfloor|=|C|-o(C)\ge tp+1-2o(C)\ge (t-2)p+1\ge 2p+1$, so $|\lfloor C/2\rfloor|\ge p$. Choose an even subconfiguration $E\le C$ of mass~$2p$. By hypothesis $E$ delivers~$2$ pebbles to~$r$, while $C-E$ preserves $o(C-E)=o(C)$ and satisfies $|C-E|+o(C-E)\ge (t-2)p+1$, delivering $t-2$ pebbles to~$r$ on disjoint tokens. The support-count version removes a mass-$2p$ subconfiguration preserving every occupied site.
+\end{proof}
+
+\begin{lemma}[Pair-mass barrier and zero-loss prism criterion]\label{lem:pzl}
+Let $G=(V,E)$ be a connected graph, $r\in V$, and $p\ge \pi(G,r)$. Write a configuration on $G\cart K_2$ as $(A,B)$ with $A$ on copy~$0$ and $B$ on copy~$1$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] The pair-mass potential $F_0(A,B)=|A|+|\lfloor B/2\rfloor|$ is non-increasing under every legal move on $G\cart K_2$. A move inside copy~$1$ preserves~$F_0$ if and only if it lands on a vertex with odd pile count (a \emph{zero-loss move}). Consequently, whenever $|A|+|B|=2p$ and $|\lceil B/2\rceil|\ge p+1$, no legal move sequence ever accumulates~$p$ pebbles on copy~$0$.
+  \item[\textup{(b)}] Say that $G$ satisfies \emph{$\mathrm{PZL\text{-}2PP}$} at $(r,p)$ if for every $(A,B)$ with $|A|+|B|\ge 2p$, $h_r(B)\le 1$, and $|\lceil B/2\rceil|\ge p+1$, there exists a configuration $B'$ reachable from~$B$ via legal moves in~$G$ such that $A+\lfloor B'/2\rfloor$ delivers~$1$ pebble to~$r$ in~$G$. (When at most one zero-loss move is used, we call this \emph{one-step $\mathrm{PZL\text{-}2PP}$}.) Then $\mathrm{PZL\text{-}2PP}$ implies $\pi(G\cart K_2,(r,0))\le 2p$.
+  \item[\textup{(c)}] For any configuration $C$ with $h_r(C)\le 1$ and $|\lceil C/2\rceil|\ge p+1$, necessarily $C(r)=0$, $C(w)\le 1$ for all $w\in N_G(r)$, and $C(u)\le 3$ for all $u$ at distance~$2$ from~$r$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(a), check the four move types: a move inside copy~$0$ changes $F_0$ by $-1$; a move inside copy~$1$ changes $|\lfloor B/2\rfloor|$ by $(B(v)\bmod 2)-1\in\{-1,0\}$; a crossing $(u,1)\to(u,0)$ changes $F_0$ by $+1-1=0$; a reverse crossing $(u,0)\to(u,1)$ changes $F_0$ by $\le -2+1=-1$. If $|A|+|B|=2p$ and $|\lceil B/2\rceil|\ge p+1$, then $F_0(A,B)=2p-|\lceil B/2\rceil|\le p-1$, so any reachable $(A',B')$ has $|A'|\le F_0(A',B')\le p-1$.
+
+For~(b), take $(A,B)$ of mass at least~$2p$. If $|A|\ge p$, copy~$0$ wins directly. If $h_r(B)\ge 2$, delivering~$2$ pebbles to $(r,1)$ and crossing to $(r,0)$ wins. If $|\lceil B/2\rceil|\le p$, then $|\lfloor B/2\rfloor|=|B|-|\lceil B/2\rceil|\ge 2p-|A|-p=p-|A|$, so sweeping $p-|A|$ pairs from copy~$1$ to copy~$0$ leaves mass~$p$ on copy~$0$. Otherwise $\mathrm{PZL\text{-}2PP}$ supplies $B'$ reachable from~$B$ such that sweeping $\lfloor B'/2\rfloor$ to copy~$0$ wins.
+
+For~(c), let $k=|\lceil C/2\rceil|-p\ge 1$. Since $o(C)\le |V|\le p$, we have $|C|=2(p+k)-o(C)\ge p+2k\ge \pi(G,r)+2$. Removing a minimal $r$-winning subconfiguration $W\le C$ leaves an $r$-losing remainder of mass at most $\pi(G,r)-1$, so
+\[
+  |W|\ge 2(p-\pi(G,r))+2k+1+(\pi(G,r)-|V|)+(|V|-s(C))+e_+(C),
+\]
+where $e_+(C)$ counts positive even entries. Thus $|W|\ge 3$, forcing $C(r)=0$; hence $|V|-s(C)\ge 1$ and $|W|\ge 4$, forcing $C(w)\le 1$ for $w\in N_G(r)$. At distance~$2$, $C(u)\ge 4$ would give $|W|\le 4$ forcing $r$ to be the sole empty vertex, contradicting that $2e_u+e_w$ ($w\in N(u)\cap N(r)$) already wins.
+\end{proof}
+
+Note that in Lean~4.37.1, parts~(a) and~(b) are formalized directly over \texttt{SimpleGraph} (including the exact zero-loss iff characterization).
+
+\section{All-leaves tree identity and Strong-2PP all-trees closure}
+Let $(T,b)$ be any finite rooted tree with $|V(T)|\ge 2$, let $\mathcal{L}(T)=\{v\in V(T)\setminus\{b\}:\deg_T(v)=1\}$ be its non-root leaves, and let $T^*=T\setminus\mathcal{L}(T)$ be the pruned tree. Recall that for any rooted tree with greedy longest-path partition lengths $(\ell_1,\dots,\ell_s)$, its exact rooted pebbling price is $\pi(T,b)=1+\sum_{i=1}^s(2^{\ell_i}-1)$.
+
+\begin{theorem}[All-leaves tree identity and Strong-2PP all-trees closure]\label{thm:trees}
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\raggedright
+  \item[\textup{(a)}] \emph{Exact all-leaves identity.} $\pi(T,b)=2\,\pi(T^*,b)+|\mathcal{L}(T)|-1$.
+  \item[\textup{(b)}] \emph{Pruning laws.} If $|V(T^*)|\ge 2$, then: (i) deleting a leaf $x\in\mathcal{L}(T^*)$ together with its $m\ge 1$ leaf children lowers $\pi(T,b)$ by at least $m+2$; and (ii) attaching one leaf to each vertex of a subset $S_0\subseteq V(T^*)\setminus\mathcal{L}(T^*)$ yields price $\pi(T^*,b)+|S_0|$.
+  \item[\textup{(c)}] \emph{Leaf collapse.} For any configuration~$r$ on~$T$, collapsing $\tilde{r}(x)=r(x)+\sum_{v\in\mathcal{L}(T),\,u(v)=x}\lfloor r(v)/2\rfloor$ onto $T^*$ (where $u(v)$ is the unique parent of~$v$) preserves $h_b(r\text{ on }T)=h_b(\tilde{r}\text{ on }T^*)$.
+  \item[\textup{(d)}] \emph{Strong-2PP all-trees theorem.} For any configuration~$C$ on $G\cart T$, define the collapsed root-fibre stock $B'_b(C)$ recursively by $B'_b(C)=C_b$ if $|V(T)|=1$, and $B'_b(C)=B'_b(\tilde{C})$ if $|V(T)|\ge 2$, where $\tilde{C}$ on $G\cart T^*$ sets $\tilde{C}_x=C_x+\sum_{v\in\mathcal{L}(T),\,u(v)=x}\lfloor C_v/2\rfloor$ (so $B'_b(C)$ is covered on $G\times\{b\}$ by legal moves on $G\cart T$). If $(G,a)$ satisfies odd $t$-PP at price~$p$ for all $t\ge 2$ (equivalently $2|\lceil S/2\rceil|\le (h_a(S)+1)p$ for every~$S$ with $h_a(S)\ge 1$, which implies $|\lceil S/2\rceil|\le p(\lfloor h_a(S)/2\rfloor+1)$ since $h_a(S)+1\le 2(\lfloor h_a(S)/2\rfloor+1)$), then every $(a,b)$-losing configuration~$C$ on $G\cart T$ satisfies $|C|-|B'_b(C)|\le p(\pi(T,b)-1)$, hence $\pi(G\cart T,(a,b))\le p\,\pi(T,b)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) Every leaf of $T^*$ has at least one child in $\mathcal{L}(T)$, so restoring $\mathcal{L}(T)$ increases the height of every subtree of $T^*$ by exactly~$+1$ without changing greedy longest-path tiebreaks. Each of the~$s$ paths in $T^*$ extends from $\ell_i^*$ to $\ell_i^*+1$, and the remaining $|\mathcal{L}(T)|-s$ leaves form length-$1$ paths:
+\[
+  \pi(T,b)=1+\sum_{i=1}^s\bigl(2^{\ell_i^*+1}-1\bigr)+(|\mathcal{L}(T)|-s)
+  =2\Bigl(1+\sum_{i=1}^s(2^{\ell_i^*}-1)\Bigr)+|\mathcal{L}(T)|-1.
+\]
+(b) For~(i), let $v_1,\dots,v_m$ ($m\ge 1$) be the leaf children of $x\in\mathcal{L}(T^*)$, let $y\in V(T^*)$ be the unique parent of~$x$ (since $|V(T^*)|\ge 2$ and $x\ne b$), and let $T'=T\setminus(\{x\}\cup\{v_1,\dots,v_m\})$, which is a nonempty tree containing~$b$ and~$y$. Choose a $b$-losing configuration $r'$ on~$T'$ of mass $\pi(T',b)-1$, and extend it to a configuration~$r$ on~$T$ by setting $r(x)=0$, $r(v_1)=3$, and $r(v_2)=\dots=r(v_m)=1$, so $|r|=|r'|+m+2$. Collapsing only the deleted leaves $v_1,\dots,v_m$ onto~$x$ yields $\hat{r}$ on $T'\cup\{x\}$ agreeing with~$r'$ on~$T'$ and satisfying $\hat{r}(x)=0+\lfloor 3/2\rfloor+(m-1)\lfloor 1/2\rfloor=1$; by the leaf-collapse simulation of~(c) (proved independently below, maintaining $\hat{s}(x)=s(x)+\sum_{i=1}^m\lfloor s(v_i)/2\rfloor$ and $\hat{s}(w)=s(w)$ for $w\in V(T')$, where moves $v_i\to x$ preserve $\hat{s}(x)$, moves $x\to v_i$ strictly lower $\hat{s}(x)$, and moves in $T'\cup\{x\}$ act identically), we have $h_b(r\text{ on }T)\le h_b(\hat{r}\text{ on }T'\cup\{x\})$. Applying the same collapse to the single leaf~$x$ of $T'\cup\{x\}$ yields $\tilde{s}(y)=\hat{s}(y)+\lfloor\hat{s}(x)/2\rfloor$, which initializes to~$r'$ on~$T'$ since $\lfloor\hat{r}(x)/2\rfloor=0$, hence $h_b(\hat{r}\text{ on }T'\cup\{x\})\le h_b(r'\text{ on }T')=0$. Thus $r$ loses at~$b$ on~$T$, giving $\pi(T,b)-1\ge |r|=\pi(T',b)-1+m+2$, i.e., $\pi(T,b)-\pi(T',b)\ge m+2$. For~(ii), every $x\in S_0$ already has height $\ge 1$ in $T^*$, so each new leaf forms a length-$1$ path adding~$1$. The partition transformations and graph-level pruning arguments in~(a) and~(b) are written proofs; Lean~4.37.1 (\texttt{TreesAndHealing.lean}) formalizes only the corresponding path-list and scalar arithmetic lemmas (\texttt{all\_leaves\_tree\_identity}, \texttt{branch1\_drop\_ge}, \texttt{branch2\_price\_eq}, and \texttt{strong2pp\_tree\_induction\_step}), together with regression tests on branching and unbalanced \texttt{RTree} examples.
+
+(c) Pushing $\lfloor r(v)/2\rfloor$ from every non-root leaf $v\in\mathcal{L}(T)$ to its parent $u(v)$ transforms $r$ into $\tilde{r}$ legally, giving $h_b(r\text{ on }T)\ge h_b(\tilde{r}\text{ on }T^*)$. Conversely, for any legal move sequence in~$T$ starting at~$r$, maintain the collapsed board $\tilde{s}(x)=s(x)+\sum_{v\in\mathcal{L}(T),\,u(v)=x}\lfloor s(v)/2\rfloor$ on~$T^*$ at each step: a move $u(v)\to v$ into a leaf decreases $s(u(v))$ by~$2$ and increases $\lfloor s(v)/2\rfloor$ by at most~$1$, strictly lowering $\tilde{s}(u(v))$; a move $v\to u(v)$ out of a leaf decreases $\lfloor s(v)/2\rfloor$ by~$1$ and increases $s(u(v))$ by~$1$, leaving $\tilde{s}$ unchanged; and any move $x\to y$ inside~$T^*$ requires $\tilde{s}(x)\ge s(x)\ge 2$ and acts identically on~$\tilde{s}$. Because the root $b\in V(T^*)$ satisfies $\tilde{s}(b)\ge s(b)$ at termination, dominance monotonicity yields $h_b(\tilde{r}\text{ on }T^*)\ge h_b(r\text{ on }T)$, establishing equality.
+
+(d) Induct on $|V(T)|$. For $|V(T)|=1$, $|C|-|B'_b(C)|=0$. For $|V(T)|\ge 2$, put $k_v=\lfloor h_a(C_v)/2\rfloor$ for $v\in\mathcal{L}(T)$. Pushing all pairs from $\mathcal{L}(T)$ into $T^*$ reaches $\tilde{C}$ on $G\cart T^*$, which still loses at $(a,b)$ and satisfies $B'_b(\tilde{C})=B'_b(C)$, so $|\tilde{C}|-|B'_b(C)|\le p(\pi(T^*,b)-1)$ by induction. Separately, each leaf $v$ can deliver $2k_v$ pebbles to $(a,v)$ and cross $k_v$ pebbles to $(a,u(v))$ on disjoint tokens; hence $K(x)=\sum_{u(v)=x}k_v$ must be $b$-losing on~$T^*$, giving $\sum_{v\in\mathcal{L}(T)}k_v\le \pi(T^*,b)-1$. Summing $|C_v|-|\lfloor C_v/2\rfloor|=|\lceil C_v/2\rceil|\le p(k_v+1)$ yields
+\begin{align*}
+  |C|-|B'_b(C)|
+  &= (|\tilde{C}|-|B'_b(C)|)+\sum_{v\in\mathcal{L}(T)}|\lceil C_v/2\rceil| \\
+  &\le p(\pi(T^*,b)-1)+p\bigl(\pi(T^*,b)-1+|\mathcal{L}(T)|\bigr)
+  = p(\pi(T,b)-1).
+\end{align*}
+Since $B'_b(C)$ is reachable from~$C$ and $C$ loses at $(a,b)$, we have $|B'_b(C)|\le p-1$, so $|C|\le p\,\pi(T,b)-1$. \qedhere
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main-lemke}(a)]
+Let $G\in\{L_{11}^{\mathrm{crit}},L_{13}\}$ at root~$0$ ($p=8$), whose unique odd-2PP failure (i.e., the unique configuration with $h_0(S)\le 1$ and $|\lceil S/2\rceil|\ge 9$) is $C_1^{\mathrm{Lem}}=(0,0,0,1,9,1,1,1)$ (mass~$13$, ceiling~$9$, pair vector $\lfloor C_1^{\mathrm{Lem}}/2\rfloor=4e_4$). Note three elementary facts on~$G$:
+(i)~every single-pebble stock $e_z$ ($z\in\{0,\dots,7\}$) combines with $C_1^{\mathrm{Lem}}$ on $G\cart K_2$ to deliver~$1$ pebble to $(0,0)$ (direct for $z\in\{0,1,2,3,5,7\}$ via zero-loss moves $(4,1)\to(z',1)$; for $z=4$ and $z=6$, explicit $11$- and $12$-move wins route pairs through vertices $3,5,7$ to~$2\to 0$);
+(ii)~whenever $S$ on~$G$ satisfies $k=\lfloor h_0(S)/2\rfloor\ge 1$ and $|\lceil S/2\rceil|\ge 8(k+1)$, the stock $S@w+C_1^{\mathrm{Lem}}@v_x$ on $G\cart K_{1,2}$ (center~$x$, leaves $w,v_x$) delivers $k+1$ pebbles to $(0,x)$ (peel pairs $2e_0$ from~$S$ until $S'(0)\in\{0,1\}$, preserving $|\lceil S'/2\rceil|\ge 8(k'+1)$ and $k'\ge 1$ since $9<15$; decompose a $2k'$-delivery from~$S'$ into $2k'$ disjoint winning subconfigurations trimmed to mass $\le 8$, reserving $e_0$ if $S'(0)=1$, giving total mass $|W|\le 16k'$ (or $16k'-7$) versus $|S'|=2|\lceil S'/2\rceil|-o(S')\ge 16k'+9$ (or $16k'+8$), so $R=S'-W$ has mass $\ge 9>|V(G)|$, forcing some $R(z)\ge 2$ to push $1@(z,x)$ and trigger $C_1^{\mathrm{Lem}}@v_x$ by~(i)); and
+(iii)~(\emph{single-leaf regular bound}) every \emph{non-exceptional} configuration $S$ on~$G$—meaning not satisfying ($h_0(S)\le 1$ and $|\lceil S/2\rceil|\ge 9$)—obeys $|\lceil S/2\rceil|\le 8(k+1)$ where $k=\lfloor h_0(S)/2\rfloor$. Indeed, for $k=0$ this holds by definition; for $k\ge 1$, suppose for contradiction that $|\lceil S/2\rceil|\ge 8k+9$. Since $o(S)\le |V(G)|=8$, $S$ contains at least $(8k+9)-8=8k+1>8k$ pairs. Set aside any $8k$ pairs: partitioning them into $2k$ disjoint mass-$8$ groups delivers $2k$ pebbles to~$0$ (as $\pi(G,0)=8$). The remainder $R$ retains parity $o(R)=o(S)$, so $|\lceil R/2\rceil|=|\lceil S/2\rceil|-8k\ge 9$, while $h_0(S)\le 2k+1$ forces $h_0(R)\le 1$; uniqueness therefore forces $R=C_1^{\mathrm{Lem}}$ for \emph{every} choice of $8k$ pairs. Because $C_1^{\mathrm{Lem}}$ contains $4$ pairs at vertex~$4$, no set-aside pair can sit at any vertex $z\neq 4$ (exchanging it with a pair at~$4$ would yield a distinct remainder with $h_0\le 1$ and ceiling $\ge 9$). Hence $S=C_1^{\mathrm{Lem}}+16ke_4$. From $C_1^{\mathrm{Lem}}+16e_4=(0,0,0,1,25,1,1,1)$, the $24$-move sequence firing $4\to 3,5,6,7$ three times each, $3,5,7\to 2$ twice each, $6\to 1$ twice, $2\to 0$ three times, and $1\to 0$ once delivers~$4$ pebbles to~$0$, while the remaining $16(k-1)$ pebbles at~$4$ deliver $2(k-1)$ further pebbles, giving $h_0(S)\ge 2k+2$ and contradicting $k=\lfloor h_0(S)/2\rfloor$.
+
+Call a leaf $v\in\mathcal{L}(T)$ \emph{exceptional} (for~$C$) if $h_0(C_v)\le 1$ and $|\lceil C_v/2\rceil|\ge 9$ (equivalently, $C_v=C_1^{\mathrm{Lem}}$ uniquely). Every non-exceptional leaf $w\in\mathcal{L}(T)$ satisfies $|\lceil C_w/2\rceil|\le 8(\lfloor h_0(C_w)/2\rfloor+1)$ by~(iii). We now induct on $|V(T)|$ to prove $\pi(G\cart T,(0,b))\le 8\,\pi(T,b)$.
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item \emph{Base cases ($|V(T^*)|\le 1$).} If $|V(T)|=1$, $\pi(G,0)=8$. If $T=K_{1,m}$ is a star rooted at its center~$b$ ($\pi(T,b)=m+1$), let $|C|\ge 8(m+1)$. For $m=1$, $T=K_2$ and Lemma~\ref{lem:pzl}(b) applies. For $m\ge 2$, if some leaf has $h_0(C_v)\ge 2$ it sends~$1$ to $(0,b)$; otherwise every leaf has $h_0(C_v)\le 1$, so exceptional leaves coincide with leaves of ceiling $\ge 9$. If two leaves are exceptional (both equal $C_1^{\mathrm{Lem}}$), they push $4e_4+4e_4=8e_4$ to~$b$ and win via $4\to 6\to 1\to 0$; if no leaf is exceptional, then $|C_b|+\sum_v|\lfloor C_v/2\rfloor|\ge |C|-8m\ge 8$ wins on~$b$. Finally, if exactly one leaf $v_0$ is exceptional ($C_{v_0}=C_1^{\mathrm{Lem}}$, mass~$13$), then $v_0$ can push to~$b$ any vector $(4-j)e_4+\sum_{z\in J}e_z$ ($J\subseteq\{3,5,6,7\}$, $|J|=j$) via zero-loss moves, while $C_b$ together with $\sum_{v\ne v_0}\lfloor C_v/2\rfloor$ supplies mass $\ge 8m+8-8(m-1)-13=3$ on~$b$. Either $C_b(0)\ge 1$ wins immediately, or some mass-$3$ vector $p$ on $\{1,\dots,7\}$ arrives at~$b$; exhaustive check of all $\binom{9}{3}=84$ mass-$3$ vectors confirms every such~$p$ combines with one of the $16$ zero-loss options from $v_0$ to deliver~$1$ to $(0,b)$.
+\item \emph{Inductive step ($|V(T^*)|\ge 2$).} Let $C$ be a $(0,b)$-losing configuration on $G\cart T$. Let $S_0$ be the set of $x\in V(T^*)$ having a unique \emph{exceptional} leaf child $v_x\in\mathcal{L}(T)$ (so $h_0(C_{v_x})\le 1$, $|\lceil C_{v_x}/2\rceil|\ge 9$, and hence $C_{v_x}=C_1^{\mathrm{Lem}}$), $C_x=0$, and $\lfloor C_w/2\rfloor=0$ for all other leaf children~$w$ of~$x$.
+  \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Case 1: $S_0\cap\mathcal{L}(T^*)\ne\emptyset$.} Choose $x\in S_0\cap\mathcal{L}(T^*)$ with $m\ge 1$ leaf children. Uniqueness of the odd-2PP failure gives $C_{v_x}=C_1^{\mathrm{Lem}}$ of exact mass~$13$. Each remaining leaf child $w$ satisfies $\lfloor C_w/2\rfloor=0$, hence $C_w\le\mathbf{1}_V$ and $|C_w|\le 8$. Deleting $B_x=\{x\}\cup\{v\in\mathcal{L}(T):u(v)=x\}$ removes mass at most $13+8(m-1)=8m+5<8(m+2)$, while Theorem~\ref{thm:trees}(b)(i) lowers $\pi(T,b)$ by at least $m+2$, closing by induction.
+  \item \emph{Case 2: $S_0\cap\mathcal{L}(T^*)=\emptyset$.} Form $T_1=T^*\cup\{v_x:x\in S_0\}$. Since $|V(T^*)|\ge 2$ and every $y\in\mathcal{L}(T^*)$ has at least one leaf child omitted from $T_1$, we have $|V(T_1)|<|V(T)|$, and $\pi(T_1,b)=\pi(T^*,b)+|S_0|$ by Theorem~\ref{thm:trees}(b)(ii). Let $\mathcal{L}_{\mathrm{other}}=\mathcal{L}(T)\setminus\{v_x:x\in S_0\}$, and form $\tilde{C}^{(1)}$ on $G\cart T_1$ by pushing $\lfloor C_w/2\rfloor$ into $u(w)$ for every $w\in\mathcal{L}_{\mathrm{other}}$. Since $\tilde{C}^{(1)}$ is reachable from~$C$, induction gives $|\tilde{C}^{(1)}|\le 8\pi(T^*,b)+8|S_0|-1$. Separately, define a $b$-losing stock $K^*$ on~$T^*$ by letting $K^*(x)$ be the maximum simultaneous delivery to $(0,x)$ achievable strictly inside $\{x\}\cup\{w\in\mathcal{L}_{\mathrm{other}}:u(w)=x\}$ from~$C$. For each $x\in V(T^*)$, putting $d_x=|\{w\in\mathcal{L}_{\mathrm{other}}:u(w)=x\}|$ and letting $r_x$ count the \emph{exceptional} leaves of $x$ in $\mathcal{L}_{\mathrm{other}}$ (each equals $C_1^{\mathrm{Lem}}$ with ceiling~$9$; every non-exceptional leaf $w$ obeys $|\lceil C_w/2\rceil|\le 8(k_w+1)$ with $k_w=\lfloor h_0(C_w)/2\rfloor$ by~(iii)):
+    \begin{itemize}\setlength{\itemsep}{0pt}
+    \item If $r_x=0$ (including all $x\in S_0$): $K^*(x)\ge \sum k_w$, so $\sum|\lceil C_w/2\rceil|\le 8(K^*(x)+d_x)$.
+    \item If $r_x\ge 2$: pairing $C_1^{\mathrm{Lem}}$-leaves sends $8e_4\to 1@(0,x)$ per pair, giving $K^*(x)\ge\lfloor r_x/2\rfloor+\sum_{\mathrm{non}}k_w$; since $r_x\le 8\lfloor r_x/2\rfloor$ for all $r_x\ge 2$, $\sum|\lceil C_w/2\rceil|\le 9r_x+8\sum_{\mathrm{non}}(k_w+1)\le 8(K^*(x)+d_x)$.
+    \item If $r_x=1$ (leaf $w_0$, so $x\notin S_0$): either $C_x\ne 0$ (giving $K^*(x)\ge 1+\sum_{\mathrm{non}}k_w$ by~(i)), or some other leaf $w_1$ has $k_{w_1}\ge 1$ (if $|\lceil C_{w_1}/2\rceil|\le 8(k_{w_1}+1)-1$, then $9+|\lceil C_{w_1}/2\rceil|\le 8(k_{w_1}+2)$; otherwise $K^*(x)\ge 1+\sum_{\mathrm{non}}k_w$ by~(ii)), or all other leaves have $k_w=0$ and some $w_1$ has $\lfloor C_{w_1}/2\rfloor\ne 0$ (pushing~$1$ pair to~$x$ triggers $w_0$ by~(i), giving $K^*(x)\ge 1$). In every subcase $\sum|\lceil C_w/2\rceil|\le 8(K^*(x)+d_x)$ (using $9\le 16$).
+    \end{itemize}
+    Since $K^*$ is $b$-losing on~$T^*$, $|K^*|\le\pi(T^*,b)-1$. Adding $|\tilde{C}^{(1)}|$ and $\sum_{w\in\mathcal{L}_{\mathrm{other}}}|\lceil C_w/2\rceil|\le 8(|K^*|+|\mathcal{L}(T)|-|S_0|)$ cancels $\pm 8|S_0|$ and yields $|C|\le 8(2\pi(T^*,b)+|\mathcal{L}(T)|-1)-1=8\pi(T,b)-1$ by Theorem~\ref{thm:trees}(a). \qedhere
+  \end{itemize}
+\end{itemize}
+\end{proof}
+
+\section{Strong odd-2PP prism healing and infinite universe closure}
+Although $L_{11}^{\mathrm{crit}}$ and $L_{13}$ fail both forms of 2PP at root~$0$, taking the Cartesian product with a single edge $K_2$ completely heals $(\mathrm{S\text{-}O2PP})$ for \emph{all} multiplicities $t\ge 1$. We split the proof into its Lean-formalized abstract engines and the pure-integer finite certificate for $L_{11}^{\mathrm{crit}}\cart K_2$.
+
+\begin{theorem}[Pair-collapse healing theorem, Lean~4.37.1]\label{thm:pair-collapse}
+Let $(G_1,r)$ be a connected rooted graph and $p\ge 1$ an integer such that:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(i)}] $\pi(G_1,r)\le 2p$, and $h_r(D)\le 1\implies |\lceil D/2\rceil|\le 2p$ (odd-2PP at $t=1$);
+  \item[\textup{(ii)}] there is a family $\mathcal{P}_9$ of configurations such that every $r$-winning configuration~$D$ contains an $r$-winning piece $P\le D$ with either $|\lceil P/2\rceil|\le p$ or ($|\lceil P/2\rceil|=p+1$ and $P\in\mathcal{P}_9$);
+  \item[\textup{(iii)}] for all $Q_1,Q_2\in\mathcal{P}_9$, the sum $Q_1+Q_2$ contains an $r$-winning subconfiguration $P^*\le Q_1+Q_2$ with $|\lceil P^*/2\rceil|\le p$.
+\end{enumerate}
+Then $(G_1,r)$ satisfies $(\mathrm{S\text{-}O2PP})$ at price~$2p$: for every $t\ge 1$, $h_r(D)\le t\implies |\lceil D/2\rceil|\le p(t+1)$.
+\end{theorem}
+\begin{proof}
+Induct on $t\ge 1$; the base $t=1$ is~(i). For $t=k+1\ge 2$ and $h_r(D)\le k+1$, if $h_r(D)\le k$ then $|\lceil D/2\rceil|\le p(k+1)<p(k+2)$ by induction. Otherwise $D$ contains a winning piece $P$ by~(ii). If $|\lceil P/2\rceil|\le p$, then $h_r(D-P)\le k$, so $|\lceil D/2\rceil|\le p(k+1)+p=p(k+2)$. If $P\in\mathcal{P}_9$, consider $D'=D-P$. If $h_r(D')=0$, then $|\lceil D'/2\rceil|\le |D'|\le 2p-1$, so $|\lceil D/2\rceil|\le (2p-1)+(p+1)=3p\le p(k+2)$. If $h_r(D')\ge 1$, apply~(ii) to $D'$ to obtain $P'\le D'$: either $|\lceil P'/2\rceil|\le p$ (handled as above using $P'\le D$), or $P'\in\mathcal{P}_9$, in which case~(iii) yields $P^*\le P+P'\le D$ winning~$r$ with $|\lceil P^*/2\rceil|\le p$ (again giving $p(k+1)+p=p(k+2)$).
+\end{proof}
+
+\begin{theorem}[Universal $(\mathrm{S\text{-}O2PP})\cart K_2$ lift and $(\mathrm{T\text{-}O2PP}^+)$ closure; Lean~4.37.1, wedge closure written]\label{thm:so2pp-lift}
+Let $(G,a)$ be a connected rooted graph satisfying $(\mathrm{S\text{-}O2PP})$ at price $p\ge\pi(G,a)$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] The prism $(G\cart K_2,(a,0))$ satisfies $\pi(G\cart K_2,(a,0))\le 2p$ and $(\mathrm{S\text{-}O2PP})$ at price~$2p$.
+  \item[\textup{(b)}] Say a rooted graph $(H,b)$ of price~$q\ge 1$ satisfies the \emph{strong triple invariant} $(\mathrm{T\text{-}O2PP}^+)$ over $(G,a,p)$ if: \textup{(I)} $(G\cart H,(a,b))$ has price $\le pq$ and satisfies $(\mathrm{S\text{-}O2PP})$ at~$pq$; \textup{(II)} every configuration~$D$ with empty entire root fibre ($D(u,b)=0$ for all $u\in V(G)$) that loses at $(a,b)$ satisfies $2|\lceil D/2\rceil|\le 2p(q-1)$; and \textup{(III$^+$)} every configuration~$D$ on $G\cart H$ admits a stock $B'_b(D)$ on~$G$ covered by~$D$ on the root fibre—written $D\rightsquigarrow B'_b(D)\otimes e_b$, meaning there is a legal sequence of moves in~$G\cart H$ starting from~$D$ whose resulting stock is at least $B'_b(D)$ pointwise on $G\times\{b\}$ (allowing unused pebbles to remain outside $G\times\{b\}$; hence $B'_b(D)$ loses at~$a$ whenever $D$ loses at $(a,b)$)—such that $|D|\le |B'_b(D)|+p(q-1)$ whenever $D$ loses at $(a,b)$. Then $(\mathrm{T\text{-}O2PP}^+)$ holds for $(K_1,0)$ at $q=1$ and is preserved under: (i) $(H,b)\mapsto (H\cart K_2,(b,0))$ with price~$2q$; (ii) root wedge sums $H_1\vee_b H_2$ with price $q_1+q_2-1$; and (iii) adding edges to~$H$ with unchanged rooted price~$q$ (or fixed upper budget~$q$ throughout). \emph{(Scope note: Lean's \texttt{TO2PP} structure formalizes the weaker abstract existential condition~(III), which suffices for singleton, prism, and spanning-tight closure and is insufficient on its own for wedge composition—e.g., on $K_2\cart(K_2\vee_0 K_2)$ with empty arms, arbitrary losing witnesses $B=e_1$ sum to winning $2e_1$. The written wedge proof below establishes closure of the stronger reachable invariant~$(\mathrm{T\text{-}O2PP}^+)$, while \texttt{wedge\_so2pp\_arith} formalizes the four-case harvest-split arithmetic.)}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) For the price bound $2p$, take $(A,B)$ of mass $\ge 2p$. If $|A|\ge p$, done; else put $k=p-|A|\ge 1$. If $|\lfloor B/2\rfloor|\ge k$, sweep $k$ pairs to copy~$0$. Otherwise $|\lfloor B/2\rfloor|\le k-1$, so $o(B)=|B|-2|\lfloor B/2\rfloor|\ge |A|+2$, yielding $2|\lceil B/2\rceil|=|B|+o(B)\ge 2p+2$; $(\mathrm{S\text{-}O2PP})$ at $s=1$ delivers~$2$ pebbles to $(a,1)$ and crosses to $(a,0)$.
+
+For $(\mathrm{S\text{-}O2PP})$ at any $t\ge 1$, replace $(A,B)$ by $(\operatorname{odd}(A),\operatorname{odd}(B))$ (Lemma~\ref{lem:peeling}(b)), keeping $2|\lceil A/2\rceil|+2|\lceil B/2\rceil|\ge 2(t+1)p+1$. Let $r=h_a(A)$; if $r\ge t+1$, done. If $1\le r\le t$, then $(\mathrm{S\text{-}O2PP})$ on~$A$ gives $2|\lceil A/2\rceil|\le (r+1)p$, so $2|\lceil B/2\rceil|\ge (2t-r+1)p+1\ge 2(t+1-r)p+1$, whence $h_a(B)\ge 2(t+1-r)$, delivering $r+(t+1-r)=t+1$ pebbles to $(a,0)$. If $r=0$, then $|A|\le p-1$; set $k=p-|A|\ge 1$. Since $o(B)\le |V(G)|\le p$ and $t\ge 1$, we have $2(|\lfloor B/2\rfloor|-k)\ge 2(t-1)p+2(p-|V(G)|)+2|\lfloor A/2\rfloor|+1\ge 1$, so $|\lfloor B/2\rfloor|\ge k$. Choose a substock $F\le\lfloor B/2\rfloor$ of mass~$k$, put $E=2F$ and $B'=B-E$, and sweep $E$ from~$B$ to~$A$ (giving receiving stock $A+F$, while leaving $B'$ with $o(B')=o(B)$ and $2|\lceil B'/2\rceil|\ge 2tp+1$). Now $A+F$ delivers~$1$ pebble to $(a,0)$ and $B'$ delivers $2t$ pebbles to $(a,1)$ (crossing to~$t$ at $(a,0)$), totaling $t+1$.
+
+(b) We verify closure of the stronger reachable invariant $(\mathrm{T\text{-}O2PP}^+)$ by structural induction. For $(K_1,0)$ ($q=1$), take $B'_0(D)=D_0$ (trivially $D\rightsquigarrow D_0\otimes e_0$ in zero moves, with $|D|=|B'_0(D)|$). For the prism $(H,b)\mapsto(H\cart K_2,(b,0))$ at price~$2q$, write $D=(D_0,D_1)$ and collapse pairs in $D_1$ to form $\tilde{D}=D_0+\lfloor D_1/2\rfloor$ on $G\cart H$ (so $D\rightsquigarrow \tilde{D}\otimes e_0$). Define $B'_{(b,0)}(D)=B'_b(\tilde{D})$; executing the prism-collapse moves followed by the witness play on $G\cart H$ gives $D\rightsquigarrow B'_{(b,0)}(D)\otimes e_{(b,0)}$ (with unused pebbles possibly left outside $G\times\{(b,0)\}$). If $D$ loses at $(a,(b,0))$, then $\tilde{D}$ loses at $(a,b)$ and $D_1$ cannot deliver~$2$ to $(a,(b,1))$, so~(I) on $G\cart H$ yields $|\lceil D_1/2\rceil|\le pq$ and hence $|D|=|\tilde{D}|+|\lceil D_1/2\rceil|\le |B'_b(\tilde{D})|+p(q-1)+pq=|B'_{(b,0)}(D)|+p(2q-1)$, proving~(III$^+$); conditions~(I) and~(II) follow as in \texttt{TreesAndHealing.lean} (reassociating $(V\times(W\times\mathrm{Fin}\,2))\simeq((V\times W)\times\mathrm{Fin}\,2)$ and applying~(a)). For spanning-tight supergraphs $H_0\subseteq H$ of equal price~$q$, every legal play in $G\cart H_0$ remains legal in $G\cart H$, preserving $D\rightsquigarrow B'_b(D)\otimes e_b$ and all three clauses. Finally, for the root wedge sum $H_1\vee_b H_2$ at $q=q_1+q_2-1$ (if $q_i=1$ then $H_i=K_1$, trivial; assume $q_1,q_2\ge 2$), write $D=(A,B_1,B_2)$ where $A$ sits on $G\times\{b\}$ and $B_i$ on the non-root vertices of~$H_i$. Applying~(III$^+$) to the disjoint arm configurations $(0,B_1)$ on $G\cart H_1$ and $(0,B_2)$ on $G\cart H_2$ yields legal plays achieving $(0,B_i)\rightsquigarrow B'_b(0,B_i)\otimes e_b$ without sharing edges outside $G\times\{b\}$. Concatenating both plays with the untouched root stock~$A$ produces $D\rightsquigarrow B'_b(D)\otimes e_b$ for $B'_b(D)=A+B'_b(0,B_1)+B'_b(0,B_2)$. Whenever $D$ loses at $(a,b)$, so do $(0,B_1)$ and $(0,B_2)$ (and $B'_b(D)$ loses at~$a$, giving $|B'_b(D)|\le p-1$); summing $|B_i|\le |B'_b(0,B_i)|+p(q_i-1)$ gives $|D|\le |B'_b(D)|+p(q_1+q_2-2)=|B'_b(D)|+p(q-1)$, proving~(III$^+$). For~(II) with $A=0$, both $(0,B_1)$ and $(0,B_2)$ have empty root fibre and lose at $(a,b)$, so adding the two inductive~(II) bounds separately yields $2|\lceil D/2\rceil|=2|\lceil(0,B_1)/2\rceil|+2|\lceil(0,B_2)/2\rceil|\le 2p(q_1-1)+2p(q_2-1)=2p(q-1)$. The four-case harvest split on $(r_1,r_2)=(h(A,B_1),h(0,B_2))$ and $(r_1',r_2')=(h(0,B_1),h(A,B_2))$ (arithmetic core \texttt{wedge\_so2pp\_arith}) gives~(I).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main-lemke}(b)--(c)]
+For $G_1=L_{11}^{\mathrm{crit}}\cart K_2$ rooted at $(0,0)$, Theorem~\ref{thm:main-lemke}(a) with $T=K_2$ gives $\pi(G_1,(0,0))=16$. Our standalone pure-integer verifier (\texttt{verify.py}, Section~2) establishes hypotheses (i)--(iii) of Theorem~\ref{thm:pair-collapse} with $p=8$:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Hypothesis~(i) ($t=1$ odd-2PP).} Any failure $(A,B)$ may be assumed to have all nonzero entries odd and $A(0)=0$ (lowering every positive even entry by~$1$ preserves $|\lceil\cdot/2\rceil|$ and cannot turn a loss into a win). Moreover $A(0)=0$ and $B(0)\le 1$ (if $A(0)\ge 1$, $(0,0)$ already holds a pebble; if $B(0)\ge 2$, fire $(0,1)\to(0,0)$ to deliver one pebble and reserve it, leaving residual mass at least $16$ on $L_{11}^{\mathrm{crit}}\cart K_2$ of price $16$, which delivers a second pebble). Setting $Y=\lfloor B/2\rfloor$, $O=\supp(B)$, and $X=A+Y$ yields $h_0(X)\le 1$, $|X|\ge 9$, and $X(0)=0$ (since $Y(0)=0$). By the exact automorphism $3\leftrightarrow 5$ of $L_{11}^{\mathrm{crit}}$, assume $X(3)\ge X(5)$. Exhaustive enumeration over all $1{,}138$ such $X$ and all $100{,}791$ tested boards $(A,2Y+O')$ (with $0\in\{0,\dots,7\}$ available in $O'$ whenever $B(0)=1$ is needed to reach minimal score~$17$; if $B(0)=1$ is strictly redundant above score~$17$, dropping it preserves score~$\ge 17$) with $|\lceil A/2\rceil|+|\lceil B/2\rceil|\ge 17$ ($100{,}789$ of score~$17$ and $2$ candidate boards of score~$18$, obtained by minimizing extra odd sites for fixed $X,A$) certifies that every board delivers~$2$ pebbles to $(0,0)$ ($0$ losers, $0$ unknowns).
+  \item \emph{Hypothesis~(ii) ($\mathcal{P}_9$ classification).} For any minimal $(0,0)$-winning piece $P=(P_0,P_1)$ with $X=P_0+\lfloor P_1/2\rfloor$, if $h_0(X)\ge 1$ then lifting a winning substock $W\le X$ of mass $\le 8$ (using units from $P_0$ and pairs from $P_1$) gives a winning subpiece of ceiling score $\le 8$, forcing $|\lceil P/2\rceil|\le 8$ by minimality of~$P$. Otherwise $X$ is $0$-losing ($X(0)=0$, $|X|\le 7$); exhaustive enumeration over all $304$ nonzero symmetry-reduced $0$-losing $X$ ($5{,}715$ pairs $(X,P_0)$) certifies that $|\lceil P/2\rceil|\le 9$, with equality if and only if $P$ belongs to the exact $7$-element set $\mathcal{P}_9$ generated under $3\leftrightarrow 5$ by
+  \begin{align*}
+    P_1 &= ([0,0,0,0,0,0,1,0],\,[0,0,0,1,8,1,1,1]), &
+    P_2 &= ([0,0,0,2,3,0,1,0],\,[1,0,0,0,1,1,1,1]),\\
+    P_3 &= ([0,0,0,1,1,1,1,0],\,[0,0,0,1,1,0,1,4]), &
+    P_5 &= ([0,1,0,2,1,1,0,0],\,[0,1,1,0,0,1,1,1]).
+  \end{align*}
+  \item \emph{Hypothesis~(iii) (pair collapse).} All $28/28$ unordered pairs $\{Q_1,Q_2\}\subseteq\mathcal{P}_9$ contain a $(0,0)$-winning subconfiguration $P^*\le Q_1+Q_2$ with $|\lceil P^*/2\rceil|\le 8$, certified with forward-replayed legal move sequences on both $L_{11}^{\mathrm{crit}}\cart K_2$ and $L_{13}\cart K_2$.
+\end{itemize}
+Theorem~\ref{thm:pair-collapse} proves~(b) for $L_{11}^{\mathrm{crit}}\cart K_2$, and spanning-subgraph inclusion $L_{11}^{\mathrm{crit}}\subseteq L_{13}$ yields~(b) for $L_{13}\cart K_2$. Part~(c) follows immediately by iterating Theorem~\ref{thm:so2pp-lift} (every $K_n$, $W_n$, $F_n$, and cone $K_1\vee F$ rooted at a hub/universal vertex contains a spanning star $K_{1,n-1}=\bigvee^{n-1}K_2\in\mathcal{F}$ of equal rooted price~$n$) and attaching any rooted tree~$T$ via Theorem~\ref{thm:trees}(d). Explicit forward-replayed wins confirm $L_{11}^{\mathrm{crit}}\cart Q_3$ and $L_{13}\cart Q_3$ ($63$ moves at mass~$64$), $L_{11}^{\mathrm{crit}}\cart C_4$ and $L_{13}\cart C_4$ ($20$ moves at mass~$32$), and $L_{11}^{\mathrm{crit}}\cart C_5$ and $L_{13}\cart C_5$ ($26$ moves at mass~$40$).
+\end{proof}
+
+\section{Twenty-two listed eight-vertex Class 0 non-2PP graphs and blowups}\label{sec:lemke22}
+Table~\ref{tab:lemke22} summarizes our standalone verification (\texttt{verify.py}, Section~1) of the $22$ listed pairwise non-isomorphic $8$-vertex Class~$0$ non-2PP graphs. For every graph, connectivity, pairwise non-isomorphism (via exact degree-refined permutation backtracking), exact rooted price $\pi(L,r)=8$ at all $8$ roots ($176$ roots total), exact odd-2PP and support-count 2PP exception counts, and one-step zero-loss $\mathrm{PZL\text{-}2PP}$ across all exceptional pairs $(A,B)$ of mass~$16$ were checked in pure integer arithmetic.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}rrrrc|rrrrc@{}}
+\toprule
+ID & $|E|$ & odd-ex & std-ex & $\mathrm{PZL}$ pairs & ID & $|E|$ & odd-ex & std-ex & $\mathrm{PZL}$ pairs \\
+\midrule
+1 ($L_8$) & 12 & 1 & 6 & 120/120 & 12 & 14 & 1 & 6 & 120/120 \\
+2 & 13 & 1 & 6 & 120/120 & 13 & 15 & 1 & 6 & 120/120 \\
+3 & 13 & 1 & 6 & 120/120 & 14 & 14 & 2 & 12 & 240/240 \\
+4 & 14 & 1 & 6 & 120/120 & 15 & 15 & 1 & 6 & 120/120 \\
+5 & 13 & 1 & 6 & 120/120 & 16 & 15 & 1 & 6 & 120/120 \\
+6 & 14 & 1 & 6 & 120/120 & 17 & 15 & 1 & 6 & 120/120 \\
+7 & 13 & 1 & 6 & 120/120 & 18 & 16 & 1 & 6 & 120/120 \\
+8 & 14 & 1 & 6 & 120/120 & 19 & 15 & 2 & 12 & 240/240 \\
+9 & 14 & 1 & 6 & 120/120 & 20 & 16 & 1 & 6 & 120/120 \\
+10 & 14 & 1 & 6 & 120/120 & 21 & 16 & 1 & 6 & 120/120 \\
+11 & 15 & 1 & 6 & 120/120 & 22 & 17 & 1 & 6 & 120/120 \\
+\bottomrule
+\end{tabular}
+\caption{Standalone verification summary for the $22$ listed pairwise non-isomorphic $8$-vertex Class~$0$ non-2PP graphs (all exact edge lists are embedded in \texttt{verify.py}). Every graph has $\pi(L,r)=8$ at all $8$ roots ($176/176$), totaling $24$ odd-2PP root-configuration exceptions, $144$ support-count 2PP root-configuration exceptions, and $2{,}880/2{,}880$ exceptional prism pairs closed by one-step zero-loss $\mathrm{PZL\text{-}2PP}$ (hence $\pi(L\cart K_2)=16$). Graph~1 is $L_8$; $L_{13}$ is isomorphic to graph~3. We do not claim here that this list exhausts all $11{,}117$ connected $8$-vertex graphs.}
+\label{tab:lemke22}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lemke22}]
+Part~(a) follows from Table~\ref{tab:lemke22} together with Lemma~\ref{lem:pzl}(b) and the verified explicit $10$-move one-step $\mathrm{PZL\text{-}2PP}$ witness on $L_{13}\cart K_2$ at root $(0,0)$ from $A=e_3+e_4+e_6$ and $B=C_1^{\mathrm{Lem}}$:
+$(4,1)\to(3,1)\to(3,0)$, three copies of $(4,1)\to(4,0)$, $(3,0)\to(2,0)$, two copies of $(4,0)\to(3,0)$, $(3,0)\to(2,0)\to(0,0)$.
+
+For part~(b), define the twin-bisimulation projection $\bar{C}$ on~$L_{13}$ of any configuration~$C$ on $G_m=L_{13}[K_m]$ by agreeing with~$C$ outside $F_m$ and setting $\bar{C}(4)=2\sum_{j=1}^m\lfloor C(4_j)/2\rfloor+\min(\sum_{j=1}^m(C(4_j)\bmod 2),1)$. In Lean~4.37.1 (\texttt{ReductionsAndFamilies.lean}), we formalize the exact mass-loss bound $|C|\le |\bar{C}|+(m-1)$, the odd-score bound $|C|+o(C)\le |\bar{C}|+o(\bar{C})+2(m-1)$, and the complete move-lifting simulation showing $h_r^{G_m}(C)\ge h_r^{L_{13}}(\bar{C})$ for every $r\notin F_m$ (firing $4\to u$ uses any $4_j$ with $\ge 2$ pebbles; firing $u\to 4$ targets an odd $4_j$ if one exists, else~$4_1$). Thus:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Class~$0$.} For $r\notin F_m$, $|C|\ge 7+m$ gives $|\bar{C}|\ge 8=\pi(L_{13},r)$, winning by simulation. For $r=4_1\in F_m$, either $C(4_1)\ge 1$, or some $C(4_j)\ge 2$ fires along the clique edge $4_j\to 4_1$, or $\sum_{j\ge 2}C(4_j)\le m-1$ leaving mass $\ge 8$ on $L_{13}$.
+  \item \emph{Exact odd-2PP exceptions.} If $|\lceil B/2\rceil|\ge 8+m$ and $h_r(B)\le 1$, then $r\in F_m$ is impossible by Lemma~\ref{lem:pzl}(c) (leaving $|\lceil \bar{B}/2\rceil|\ge 9$ at root~$4$ on $L_{13}$, which satisfies odd-2PP at root~$4$), and $r\notin F_m$ forces $r=0$, $\bar{B}=C_1^{\mathrm{Lem}}$, all $m$ vertices of $F_m$ odd, and $\sum_j\lfloor B(4_j)/2\rfloor=4$. Conversely, for all $\binom{m+3}{4}$ such boards, the potential $\Psi(C)=\sum_{v\notin F_m}C(v)2^{3-d(v,0)}+2\sum_{j=1}^m\lfloor C(4_j)/2\rfloor$ is non-increasing on every legal move ($\Delta\Psi\le 0$, strictly negative when entering~$F_m$ from outside; internal moves inside~$F_m$ can preserve~$\Psi$), with $\Psi(B)=16$. Delivering~$2$ pebbles to~$0$ requires $\Delta\Psi=0$ throughout and zero positive-weight residue outside~$0$ (note that odd singletons inside $F_m$ carry $\Psi$-weight~$0$); four exits from~$F_m$ must supply one incoming arrival each to $3,5,6,7$ to clear their initial odd singletons, and their forced zero-loss routes send three toward~$2$ and one toward~$1$, leaving at least one stranded pebble at each of~$1$ and~$2$---a contradiction.
+  \item \emph{One-step $\mathrm{PZL\text{-}2PP}$.} For $m=1$ this is part~(a). For $m\ge 2$, $|A|=m+2$, so $C_0=A+\lfloor B/2\rfloor$ has mass $m+6$. If $O_{F_m}(C_0)\le m-1$, projection gives $|\bar{C}_0|\ge 8$ on $L_{13}$ (direct sweep). If $O_{F_m}(C_0)=m$, pick $4_j$ with $B(4_j)\ge 3$ and perform the single zero-loss move $(4_j,1)\to(3,1)$ before sweeping pairs; $C_1(4_j)$ flips to even, so $O_{F_m}(C_1)=m-1$ and $|\bar{C}_1|\ge 8$ wins. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Square-clique assemblies, five-cycle automata, and dense reductions}
+We briefly record three additional independent product mechanisms that complement Theorems~\ref{thm:main-lemke} and~\ref{thm:lemke22}.
+
+\subsection{Square-clique block assemblies}
+For a partner $(H,b)$ of price~$q$, define the support and packet tests
+\begin{align}\label{eq:SD}
+  (\mathrm{S})\quad & h_b(X)\le 1\implies |X|+s(X)\le 2q, \nonumber\\
+  (\mathrm{D})\quad & h_b(X)\le 3\implies \exists F'\text{ of size }|\lfloor X/2\rfloor|,\; J(X,F')\le 2q,
+\end{align}
+where $J(X,F')=|\lfloor X/2\rfloor|-s(F')+2o(X)$ and $F'$ is a packet producible from~$X$ before crossing. Lean~4.37.1 (\texttt{ReductionsAndFamilies.lean}) proves the amplification of~$(\mathrm{S})$ (under the hypotheses $|V(H)|\le q$, $\pi(H,b)\le q$, and $h_b(X)\le j$, lines~183--185) to $|X|+s(X)\le(j+1)q$ for all $j\ge 1$, the arithmetic step for amplifying~$(\mathrm{D})$ (under $h_b(X)\le 2k+1$, given a produced packet $F'$ from deletion/reinsertion and an explicit pair-deletion hypothesis for $o\le q$, lines~220--227) to $J(X,F')\le (k+1)q$ for all $k\ge 1$, the exact scalar two-gate block capacity bound
+\[
+  2Ak+By+Cz\le \max(B+C,2A)+2\max(B,2A)r
+\]
+whenever $B\ge C\ge 1$ and $h_B(k,y,z)\le r$ (where $h_B(k,y,z)=\lfloor y/2\rfloor+\lfloor z/2\rfloor$ for $k=0$ and $\lfloor(k+y+z)/2\rfloor$ for $k>0$), and the mark-choice edge and square-slack inequalities for charge-$5$ exception transfers. Note that $L_{13}$ fails~$(\mathrm{S})$ at root~$0$ (Theorem~\ref{thm:lemke22}(a)), and $L_{11}^{\mathrm{crit}}$ likewise fails~$(\mathrm{S})$ at root~$0$ (by spanning-subgraph monotonicity $L_{11}^{\mathrm{crit}}\subseteq L_{13}$ and its verified rooted price $\pi(L_{11}^{\mathrm{crit}},0)=8$, since $C_1^{\mathrm{Lem}}$ avoids $2e_0$ with $|C_1^{\mathrm{Lem}}|+s(C_1^{\mathrm{Lem}})=18>16$; note that Theorem~\ref{thm:lemke22}(a) covers only the $22$ Class~$0$ graphs, whereas $L_{11}^{\mathrm{crit}}$ has price vector $[8,10,8,10,8,10,8,8]$), so the assembly proof handles root~$0$ via the charge-$5$ mark-choice calculus rather than~$(\mathrm{S})$.
+
+In \texttt{verify.py} (Section~4), we independently verify the private square-block inequalities for all dyadic slopes $(A,B,C)$ and all harvests $(x,y,z)$: reducing $(x,y,z)$ into the finite box $0\le x\le 15$, $0\le y,z\le 7$ and splitting into $10$ affine base regions and $22$ generating slope rays gives $10{,}240/10{,}240$ base checks and $22{,}528/22{,}528$ directional checks with zero violations. Combined with the exact rooted prices of $L_{11}^{\mathrm{crit}}$ ($[8,10,8,10,8,10,8,8]$) and $L_{13}$ ($[8,8,8,8,8,8,8,8]$) verified in \texttt{verify.py} (Section~5) and the charge-$5$ mark-choice calculus for the unique exception $C_1^{\mathrm{Lem}}$, this provides the local ingredients for Theorem~\ref{thm:blocks-c5}(a) (note: a complete end-to-end all-root global charge-gluing induction connecting these local inequalities to arbitrary square-clique assemblies is not proved here, so Theorem~\ref{thm:blocks-c5}(a) is stated conditionally on that global induction).
+
+\subsection{Five-cycle Stage-2 automata and band compression}
+On $C_5$ rooted at~$0$, exhaustive pure-integer enumeration (\texttt{verify.py}, Section~3) finds exactly $10$ minimal $0$-winning pieces ($P(0)=0$), $28$ nonzero $0$-losing configurations, and $141$ configurations with $h_0=1$ and $C(0)=0$. Write $\sigma(X)=|R_{C_5}(X)|-|X|$ for the reach-slack of a board~$X$ (distinct from support count $s(X)$). Over all tied minimum-mass piece extractions $C=P+L_y$, all admissible losing remainders $L_b$, and all valid target subsets $T\subseteq\{2,3\}\cap R_{C_5}(P)\cap R_{C_5}(L_y)\cap R_{C_5}(L_b)$ satisfying $\sigma(P)+\sigma(L_y)<|T|$ and $h_0(L_b+e_u)=0$ for each $u\in T$, the Stage-2 core surplus $\max(|T|-\sigma(P)-\sigma(L_y)-\sigma(L_b))$ equals~$1$; furthermore, restricting to tuples admitting a strict losing extension $B'_b>L_b$ with fewer uncovered newly reached vertices than the surplus ($\mathrm{miss}<\mathrm{surp}$; without this strict-extension filter, $42$ attaining tuples occur across $9$ pairs $(L_b,T)$), the surplus-$1$ optimum is attained uniquely at $L_b=(0,0,1,1,0)$ and $T=\{2,3\}$. Tracking Pareto-maximal pushable token sets along any shortest path $y^*=y_0-\dots-y_r=b$ yields two finite-state fixed-point automata:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Case~A ($S_{\mathrm{all},0}^*=\{1,2,3,4\}$):} $8$ initial columns and $6$ zero-slack transitions close at exactly $104$ states (maximum depth~$4$), every state delivering a win against $L_b$.
+  \item \emph{Case~B ($S_{\mathrm{all},0}^*=\{1,2,3\}$):} $20$ initial columns ($17$ minimum-mass plus $3$ arbitrary-extraction) and $8$ zero-slack transitions close at exactly $343$ joint states $(T,r_1,r_2,r_3)$ (maximum depth~$7$), every state either winning against $L_b$ or violating the non-coverage bound on $B'_b$.
+\end{itemize}
+This establishes Theorem~\ref{thm:blocks-c5}(b). For $L_{11}^{\mathrm{crit}}\cart C_5$ and $L_{13}\cart C_5$ at mass~$40$, pushing $\lfloor C_2/2\rfloor\to C_1$ and $\lfloor C_3/2\rfloor\to C_4$ onto $L_{11}^{\mathrm{crit}}\cart K_{1,2}$ ($\pi\le 24$ by Theorem~\ref{thm:main-lemke}(a)) forces $q_{23}=|\lceil C_2/2\rceil|+|\lceil C_3/2\rceil|\ge 17$, while Theorem~\ref{thm:main-lemke}(b) at $t=3$ forces $q_{23}\le 32$, and $t=1$ forces $h_0(C_1)=h_0(C_4)=h_0(C_0)=0$. Note that Herscovici's general $C_5$ product theorem~\cite{herscovici2026} assumes odd-2PP on the partner (which $L_{11}^{\mathrm{crit}}$ and $L_{13}$ fail), whereas Gao and Yin~\cite{gao2017} explicitly obtain results for known Lemke graphs lacking odd-2PP via a weaker property; our results here apply directly to $L_{11}^{\mathrm{crit}}$, $L_{13}$, and the $22$ listed $8$-vertex Class~$0$ non-2PP graphs.
+
+\subsection{Dense Stage-2 piece domination and positive-\texorpdfstring{$\alpha$}{alpha} cancellation}
+In Lean~4.37.1 (\texttt{ReductionsAndFamilies.lean}), we formalize three structural lemmas for arbitrary connected partners $(H,b)$:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Piece-domination equivalence $(\mathrm{S2\text{-}PD})$:} for any finite set~$R$ containing~$a\notin N$, $|R\setminus(\{a\}\cup N)|+|P|\le |R|$ iff $|P|-1\le |R\cap N|$.
+  \item \emph{Radius-$2$ dense Class~$0$ criterion:} if every vertex~$x$ at distance~$2$ from~$a$ owns at least~$3$ gates in $N_G(a)$ that become empty and pairwise disjoint whenever $C(x)\ge 2$ (with $C(x)\le 3$, $C(a)=0$, $C|_{N(a)}\le 1$), then $|C|\le |V|-1$. This covers all radius-$1$ graphs, all bipartite radius-$2$ graphs with $\min_{x\in D_2}\deg(x)\ge 3$ (including $K_{r,m}$ for $r\ge 2$, $m\ge 3$), and all complete-join radius-$2$ graphs with $|N(a)|\ge 3$ (including complete multipartite graphs).
+  \item \emph{Positive-$\alpha$ singleton-column cancellation:} for any surplus $\alpha=\pi(G,a)-|V|\ge 0$, every singleton remainder $L\in\{0,1\}^V$ satisfies $\alpha+s(L)-|L|=\alpha$, canceling the $+\alpha$ term identically even without empty columns.
+\end{enumerate}
+
+\section{Concluding remarks and open problems}
+\paragraph{The separate $8$-vertex, $10$-edge graph $L_{10}$.}
+Let $L_{10}$ be the $3\times 3$ grid minus a corner, with edges $01,02,13,14,24,25,36,46,47,57$ ($8$ vertices, $10$ edges). Standalone verification (\texttt{verify.py}, Section~6) computes its exact rooted prices as
+\[
+  [\pi(L_{10},0),\dots,\pi(L_{10},7)]=[10,10,10,16,8,16,10,10],
+\]
+so its global pebbling number is $\pi(L_{10})=16$ (attained at the two degree-$2$ corners $3$ and $5$ at distance~$4$ from each other). For its Cartesian square $L_{10}\cart L_{10}$, the roots in $\{(3,3),(3,5),(5,3),(5,5)\}$ have exact price $\pi(L_{10}\cart L_{10},r)=256$ (matching the global upper bound $256$ proved in published Paper~E~\cite{paperE}, Lean supplement \texttt{PaperE\_PositiveProducts\_Part1.lean} declarations \texttt{thm\_L10\_powers} and \texttt{thm\_L10\_sq\_256}---and the distance-$8$ lower bound), whereas the \emph{exact unrestricted rooted price at root $(0,0)$ remains open} (we make no claim here about any restricted four-corner subproblem, which is outside this package).
+
+\paragraph{Open problems.}
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item For which graph classes failing odd-2PP (excluding known global prism counterexamples with $\pi(G\cart K_2)>2\pi(G)$, such as Gu's construction~\cite{gu2026} and the strengthened prism counterexamples of Paper~O~\cite{paperO}, which necessarily fail both odd-2PP and $\mathrm{PZL\text{-}2PP}$ at their violating roots) does one-step (or multi-step) $\mathrm{PZL\text{-}2PP}$ hold, yielding $\pi(G\cart K_2)\le 2\pi(G)$?
+  \item Does $\pi(L_{11}^{\mathrm{crit}}\cart C_5,(0,0))=40$ hold (i.e., can the band $17\le q_{23}\le 32$ with $h_0(C_0)=h_0(C_1)=h_0(C_4)=0$ be closed without case enumeration)? Separately, does the global price satisfy $\pi(L_{11}^{\mathrm{crit}}\cart C_5)=50$ (which requires a separate lower-bound witness at a non-$(0,0)$ root)?
+  \item Does $L_{13}[K_m]$ satisfy odd-$t$-PP for all $t\ge 3$ and all $m\ge 1$ without relying on an external compiled dynamic program?
+  \item What is the exact unrestricted rooted price of $L_{10}\cart L_{10}$ at root $(0,0)$?
+\end{enumerate}
+
+\verification{Lean~4.37.1 with Mathlib~v4.37.1 (\texttt{Core.lean}, \texttt{TreesAndHealing.lean}, \texttt{ReductionsAndFamilies.lean}, \texttt{PaperSAudit.lean}) formally verifies the parity identities, even-mass peeling lifts ($t\ge 4$), pair-mass barrier $F_0$ and $\mathrm{PZL\text{-}2PP}$ prism implication, the path-list and scalar arithmetic lemmas underlying Theorem~\ref{thm:trees}(a)--(b),(d) (with the partition transformations and graph-level pruning proved in writing), abstract $\mathcal{P}_9$ pair-collapse Strong-2PP healing theorem, universal $(\mathrm{S\text{-}O2PP})\cart K_2$ lift, $(\mathrm{T\text{-}O2PP})$ singleton/prism/spanning-tight closure and wedge arithmetic, partner-test amplification, two-gate capacity and mark-choice inequalities, clique-blowup twin-bisimulation projection and odd-$t$-PP lifting, and $(\mathrm{S2\text{-}PD})$ / radius-$2$ Class-$0$ / positive-$\alpha$ singleton lemmas. All Lean theorems compile without \texttt{sorry}, custom axioms, or \texttt{native\_decide}, and \texttt{leanchecker} verifies \texttt{PaperSAudit} (46 selected declarations) with axioms strictly within $\{\texttt{propext},\texttt{Classical.choice},\texttt{Quot.sound}\}$. Pure-integer Python verification (\texttt{verify.py}, assertions required) independently checks all $22$ listed $8$-vertex Class~$0$ non-2PP graphs ($176$ roots, $2{,}880/2{,}880$ prism pairs), $L_{11}^{\mathrm{crit}}\cart K_2$ healing ($1{,}138$ $X$, $100{,}791$ tested boards: $100{,}789$ of score~$17$ and $2$ of score~$18$; $5{,}715$ pairs, $7$-element $\mathcal{P}_9$, $28/28$ pair-collapse replays), the $C_5$ Stage-2 automata ($104$ and $343$ states), the square-block certificate ($10{,}240$ base and $22{,}528$ directional checks), the single-factor all-root prices of $L_{11}^{\mathrm{crit}}$, $L_{13}$, and $L_{10}$, and explicit forward-replayed wins on $Q_3$, $C_4$, and $C_5$ products. The stronger reachable-root-fibre wedge composition $(\mathrm{T\text{-}O2PP}^+)$, the self-contained single-leaf regular bound and case-analysis induction for Theorem~\ref{thm:main-lemke}(a), the mark-choice gluing arguments for Theorem~\ref{thm:blocks-c5}(a), and the $\Psi$-potential parity argument in Theorem~\ref{thm:lemke22}(b) are given as written proofs (note that the $84$-vector star check and $24$-move/$11$-move/$12$-move plans in Theorem~\ref{thm:main-lemke}(a) are not bundled inside \texttt{verify.py}).}
+
+\begingroup\small\raggedright
+\let\oldthebibliography\thebibliography
+\renewcommand\thebibliography[1]{\oldthebibliography{#1}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

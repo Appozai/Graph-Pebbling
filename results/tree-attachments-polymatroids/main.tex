@@ -1,0 +1,705 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,array,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Tree Attachments, Gale Polymatroids, and Exact Zero-Loss Delivery Capacities},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ecc}{\operatorname{ecc}}
+\newcommand{\pos}[1]{(#1)_+}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small\sloppy #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Tree Attachments, Gale Polymatroids, and\\Exact Zero-Loss Delivery Capacities}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish exact structural formulas, finite product reductions, and polymatroid capacity laws for ordinary unweighted graph pebbling. First, attaching an arbitrary rooted tree $T_x$ at every vertex $x$ of a connected core $(B,a)$ yields the exact rooted pebbling number
+\[
+  \pi(G,a) = 1 + \sum_{x\in B} K_x + \max_{D\in\mathcal{L}}\sum_{x\in B} W_x D(x),
+\]
+where $W_v=2^{d_v}$ encodes subtree height, $K_x$ sums these weights over proper descendants of~$x$, and $\mathcal{L}$ is the set of losing core stocks at~$a$. We prove the compression equivalence in both directions (including reverse moves and singleton attachments), the deepest-level tree deletion identity $\pi(T,b)-\pi(T',b)=L+\pi(R,b)-1$, a finite height and branching reduction over all pendant-tree attachments for any fixed partner satisfying the star test $\mathrm{S1}$, root-gluing closure of the star tests $\mathrm{S0}$ and~$\mathrm{S1}$, an odd two-pebbling attachment-lifting theorem under the extension property~\textup{(E)} (with a sharp three-gate counterexample showing~\textup{(E)} cannot be dropped), and simultaneous arbitrary tree attachments on both factors of the degree-two subclass of bipartite graphs of eccentricity at most two. Second, we prove the unrestricted-length tree-strip weighted matching inequality, its exact one-dimensional strip equivalence, a sharp $C_4$ obstruction to selecting a single predetermined packet, general slice inequalities for the real-move relaxation, and multi-gate DAG weight bounds for diamond, bridged two-gate, and twin-antipode subgraphs. Third, building on the inside-boundary zero-loss cut characterization of Paper~Q, we prove that the raw Gale cut function $f_X(T)=P_0(T)+|T\cap O(X)\cap N_G(V\setminus T)|$ is submodular but non-monotone (causing Edmonds' greedy algorithm to fail on raw~$f_X$), whereas its monotone submodular closure $\widehat{f}_X(T)=\min_{S\supseteq T}f_X(S)$ yields the exact Gale polymatroid base polytope $B(\widehat{f}_X)\cap\mathbb{Z}^V=\mathcal{P}_{\mathrm{ZL}}(X)$, together with a fixed BFS level-set distance potential bound (contrasting with the collapsed unrestricted-chain minimum), multi-donor combining, a $P_3$ two-crossing exchange obstruction, uniform nested rescue, exact three-stage and unrestricted factor-demand capacity identities, signed-transfer monoid decompositions, and the universal-root $+2$ barrier margin. Core results across all three parts are formalized in Lean~4.37.1 with Mathlib~v4.37.1 (with \texttt{GalePolymatroid.lean} directly over \texttt{SimpleGraph}).
+\end{abstract}
+
+\section{Introduction and relation to prior work}\label{sec:intro}
+
+Let $G=(V,E)$ be a finite simple undirected graph of order $n=|V|$. A \emph{configuration} (or \emph{board}) $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns nonnegative integers to vertices, with \emph{mass} $|C|=\sum_{v\in V}C(v)$ and \emph{support} $\supp(C)=\{v\in V:C(v)>0\}$. Write $e_v$ for the unit indicator at~$v$, $C(S)=\sum_{v\in S}C(v)$ for $S\subseteq V$, and $N_G(S)=\{w\in V\setminus S:\exists v\in S,\;vw\in E\}$ for the open exterior neighborhood of~$S$. A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and places one at~$v$. Write $h_r(C)$ for the maximum number of pebbles simultaneously deliverable to~$r$ from~$C$, and $R_G(C)=\{v\in V:h_v(C)\ge 1\}$ for the individual reach set. For connected $G$ and $r\in V$, the \emph{rooted pebbling number} $\pi(G,r)$ is the least integer $m$ such that every board of mass at least~$m$ solves~$r$; put $\pi(G)=\max_{r\in V}\pi(G,r)$. Write $G\cart H$ for the Cartesian product. For a board~$X$, set
+\[
+  F(X)=\lfloor X/2\rfloor,\qquad f(X)=|F(X)|,\qquad o(X)=\#\{v:X(v)\text{ odd}\},\qquad Q(X)=f(X)+o(X).
+\]
+Notice $Q(X)=|X|-f(X)=\sum_v\lceil X(v)/2\rceil$. We denote the rooted odd two-pebbling inequality by
+\begin{equation*}\label{eq:prop-O}
+  h_b(X)\le 1 \implies Q(X)\le \pi(H,b). \tag{O}
+\end{equation*}
+For classical background see Chung~\cite{chung1989}, Hurlbert~\cite{hurlbert1999}, Bunde, Chambers, Cranston, Milans, and West~\cite{bccmw2005}, and Herscovici, Hester, and Hurlbert~\cite{hhh2011}; for network flows and polymatroids see Gale~\cite{gale1957} and Edmonds~\cite{edmonds1970}.
+
+\paragraph{Relation to companion preprints.}
+Five companion releases provide baselines that we cite rather than duplicate:
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{Paper~A, Appendix~B~\cite{paperA}} establishes the two-constraint real-move relaxation $\rho(G,t)$ and the universal product bound $\rho(G\cart H,(a,b))\le \rho(G,a)\rho(H,b)\le \pi(G,a)\pi(H,b)$. Section~\ref{sec:slices} uses this framework to derive general slice inequalities without reproving the product bound.
+\item \textbf{Paper~D~\cite{paperD}} formalizes the undirected integer-flow equivalence for simultaneous pebbling delivery.
+\item \textbf{Paper~L~\cite{paperL}} establishes the strict rooted two-pebbling increment $\pi_2(G,a)\ge \pi(G,a)+2$ for every connected graph~$G$ of order at least~$2$ (\texttt{GraphPebbling.Core.piRooted\_add\_two\_gap} in \texttt{Splitting.lean}), used in Theorem~\ref{thm:signed}(d).
+\item \textbf{Paper~Q~\cite{paperQ}} proves the outside- and inside-boundary integral vertex-cut criteria, the $C_7$ integrality gap for $\rho$, equality-case real-to-integer delivery at mass~$pq$, the \emph{unit-excess star theorem} (showing $h_b(V)\le 1\implies Q(V)\le q+1$ implies~$\mathrm{S1}$ at every width without~$\mathrm{S0}$, and hence reduces rooted Graham for all rooted trees to centered-star Graham), the off-path antichain cut bound, and the interior/terminal integer loss-cut theorem. We do \emph{not} reprove any of those results here. Instead, Part~I proves the exact pendant-tree attachment price formula, finite height/branching reductions under~$\mathrm{S1}$, root-gluing closure of $\mathrm{S0}$/$\mathrm{S1}$, odd-2PP attachment lifting, and bipartite eccentricity-$\le 2$ products; Part~III upgrades Paper~Q's inside-boundary cut characterization to the full Gale polymatroid base polytope law, monotone closure, and multi-donor theory.
+\item \textbf{Paper~Y~\cite{paperY}} develops complementary Hall-inequality, shell-kernel, and local geometric characterizations of ordinary graph pebbling.
+\end{itemize}
+
+\paragraph{Overview.}
+\emph{Part~I} (Sections~\ref{sec:attach}--\ref{sec:bip-ecc2}) develops pendant-tree attachment theory: the exact price formula and deepest-level deletion identity (Section~\ref{sec:attach}), finite height/branching reductions and root-gluing closure for~$\mathrm{S0}$ and~$\mathrm{S1}$ (Section~\ref{sec:s1-finite}), odd-2PP attachment lifting and preservation of~\textup{(O)} (Section~\ref{sec:odd-lift}), and bipartite eccentricity-$\le 2$ products with shared neighbors (Section~\ref{sec:bip-ecc2}).
+\emph{Part~II} (Sections~\ref{sec:strip}--\ref{sec:dag}) establishes the unrestricted-length tree-strip matching inequality, its 1D equivalence, and the $C_4$ online-packet obstruction (Section~\ref{sec:strip}), general slice inequalities for the real relaxation (Section~\ref{sec:slices}), and multi-gate DAG weight inequalities (Section~\ref{sec:dag}).
+\emph{Part~III} (Sections~\ref{sec:gale}--\ref{sec:factor}) proves the Gale polymatroid characterization of exact zero-loss capacities, raw-$f_X$ non-monotonicity, and fixed BFS level-set potentials (Section~\ref{sec:gale}), single- and multi-donor demand cuts, the $P_3$ two-crossing obstruction, and uniform nested rescue (Section~\ref{sec:donors}), and factor-demand capacity identities, signed-transfer monoid decompositions, and the universal-root $+2$ barrier margin (Section~\ref{sec:factor}). Table~\ref{tab:scope} summarizes the Lean~4.37.1 vs.\ written-proof scope.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\begin{scope}[shift={(0,0)}]
+  \fill[softblue,rounded corners=10pt] (0,0) rectangle (6.7,3.5);
+  \draw[accent,thick,rounded corners=10pt] (0,0) rectangle (6.7,3.5);
+  \node[accent,font=\bfseries\footnotesize] at (3.35,3.15) {Augmented graph $G$: core $B$ + trees $T_x$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=6mm] (a) at (1.5,1.5) {$a$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6mm] (x) at (3.5,1.9) {$x$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6mm] (y) at (3.5,0.9) {$y$};
+  \draw[accent,thick] (a)--(x) (a)--(y) (x)--(y);
+  % Tree at x
+  \node[circle,draw=ink,fill=white,inner sep=1.5pt] (x1) at (4.8,2.45) {};
+  \node[circle,draw=ink,fill=white,inner sep=1.5pt] (x2) at (4.8,1.55) {};
+  \node[circle,draw=ink,fill=white,inner sep=1.5pt] (x3) at (5.9,2.75) {};
+  \node[circle,draw=ink,fill=white,inner sep=1.5pt] (x4) at (5.9,2.15) {};
+  \draw[ink,thick] (x)--(x1) (x)--(x2) (x1)--(x3) (x1)--(x4);
+  \node[font=\scriptsize,above] at (3.5,2.22) {$W_x{=}4$};
+  \node[font=\scriptsize,above] at (4.8,2.62) {$2$};
+  \node[font=\scriptsize,right] at (4.92,1.55) {$1$};
+  \node[font=\scriptsize,right] at (6.02,2.75) {$1$};
+  \node[font=\scriptsize,right] at (6.02,2.15) {$1$};
+  % Singleton at y
+  \node[font=\scriptsize,right] at (3.85,0.9) {$T_y=\{y\},\, W_y{=}1$};
+  \node[font=\scriptsize,below] at (3.35,0.46) {$K_x = 2+1+1+1 = 5,\; K_y = 0$};
+\end{scope}
+\begin{scope}[shift={(7.3,0)}]
+  \fill[softwarm,rounded corners=10pt] (0,0) rectangle (6.7,3.5);
+  \draw[warm,thick,rounded corners=10pt] (0,0) rectangle (6.7,3.5);
+  \node[warm,font=\bfseries\footnotesize] at (3.35,3.15) {Bottom-up compression equivalence};
+  \node[draw=accent,fill=white,rounded corners=6pt,thick,align=center,font=\scriptsize,minimum width=1.95cm,minimum height=1.25cm] (orig) at (1.30,1.75) {Original stock\\$C$ on $G$\\$\le\!\sum K_x\!+\!M(W)$};
+  \node[draw=warm,fill=white,rounded corners=6pt,thick,align=center,font=\scriptsize,minimum width=1.95cm,minimum height=1.25cm] (comp) at (5.40,1.75) {Core vector\\$D(x){=}h_x(C|_{T_x})$\\$D\in\mathcal{L}$ on $B$};
+  \draw[-{Stealth[length=2.2mm]},thick,accent] ([yshift=8pt]orig.east) -- node[above,font=\tiny]{push up} ([yshift=8pt]comp.west);
+  \draw[-{Stealth[length=2.2mm]},thick,warm] ([yshift=-8pt]comp.west) -- node[below,font=\tiny]{deepest leaves} ([yshift=-8pt]orig.east);
+  \node[font=\scriptsize,align=center] at (3.35,0.55) {Forward moves preserve harvest;\\reverse moves cannot increase harvest.};
+\end{scope}
+\end{tikzpicture}
+\caption{Pendant-tree attachment formula (Theorem~\ref{thm:attach-price}). Attaching a rooted tree $T_x$ at each vertex $x$ of a core $(B,a)$ assigns weight $W_v=2^{d_v}$ to each tree vertex of height~$d_v$ and descendant cost $K_x=\sum_{u\prec x}W_u$. The augmented stock loses at~$a$ if and only if its compressed vector $D$ loses on~$B$, giving $\pi(G,a)=1+\sum_{x\in B}K_x+M(W)$.}
+\label{fig:attach}
+\end{figure}
+
+% ============================================================================
+\section*{Part I: Pendant-Tree Attachments and Odd-2PP Lifting}
+% ============================================================================
+
+\section{Exact pendant-tree attachment price formula}\label{sec:attach}
+
+Let $B$ be a connected core graph with target vertex $a\in V(B)$, order $n=|V(B)|$, and rooted price $p=\pi(B,a)$. Write $\mathcal{L}\subseteq\mathbb{Z}_{\ge 0}^{V(B)}$ for the finite set of $a$-losing stocks on~$B$ (every $D\in\mathcal{L}$ satisfies $D(a)=0$ and $|D|\le p-1$). For any nonnegative weight vector $w\colon V(B)\to\mathbb{Z}_{\ge 0}$, put
+\[
+  M(w) = \max_{D\in\mathcal{L}} \sum_{x\in V(B)} w_x D(x).
+\]
+At each vertex $x\in V(B)$, attach a finite rooted tree $T_x$ by identifying only its root with~$x$; a singleton tree $T_x=\{x\}$ is permitted. Call the resulting graph~$G$. For each vertex $v$ in~$T_x$, let $d_v$ be the height of the subtree rooted at~$v$ (so leaves have $d_v=0$), and define
+\[
+  W_v = 2^{d_v}, \qquad K_v = \sum_{u\text{ proper descendant of }v} W_u.
+\]
+Note that for any nonleaf $v$ with children $z$, $K_v=\sum_z(K_z+W_z)$ and $W_v\ge 2W_z$. For a singleton $T_x=\{x\}$, we have $d_x=0$, $W_x=1$, and $K_x=0$.
+
+For any single rooted tree $T$ with stock $S\colon V(T)\to\mathbb{Z}_{\ge 0}$, define the \emph{recursive root harvest} $\eta(S)$ inductively by
+\begin{equation}\label{eq:rec-harvest}
+  \eta(S|_v) = S(v) + \sum_{z\text{ child of }v} \bigl\lfloor \eta(S|_z)/2 \bigr\rfloor.
+\end{equation}
+Given a stock $C$ on the augmented graph~$G$, define its \emph{compressed core stock} $D_C\colon V(B)\to\mathbb{Z}_{\ge 0}$ by $D_C(x)=\eta(C|_{T_x})$.
+
+\begin{theorem}[Exact pendant-tree attachment price formula]\label{thm:attach-price}
+With notation as above, a stock $C$ on~$G$ loses at~$a$ if and only if $D_C\in\mathcal{L}$. Consequently,
+\begin{equation}\label{eq:attach-price}
+  \pi(G,a) = 1 + \sum_{x\in V(B)} K_x + M(W)
+  = 1 + \sum_{x\in V(B)} K_x + \max_{D\in\mathcal{L}}\sum_{x\in V(B)} W_x D(x).
+\end{equation}
+In particular, singleton attachments recover $\pi(B,a)=1+\max_{D\in\mathcal{L}}\sum_{x\in V(B)}D(x)$.
+\end{theorem}
+
+\begin{proof}
+We first verify the behavior of~$\eta$ under legal moves in a single attached tree~$T_x$.
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item A \emph{forward move} sends two pebbles from a child~$c$ to its parent~$v$. At~$v$, the contribution of~$c$ changes from $\lfloor\eta_c/2\rfloor$ to $1+\lfloor(\eta_c-2)/2\rfloor=\lfloor\eta_c/2\rfloor$, leaving $\eta_v$ (and hence all ancestors and~$D_C(x)$) strictly unchanged. Moreover, since $W_v\ge 2W_c$, the $W$-weighted mass $W_v S(v)+W_c S(c)$ weakly increases: $(S(v)+1)W_v+(S(c)-2)W_c = S(v)W_v+S(c)W_c+(W_v-2W_c)\ge S(v)W_v+S(c)W_c$.
+\item A \emph{reverse move} sends two pebbles from a parent~$v$ to a child~$c$. At~$c$, $\eta_c$ increases by~$1$, raising $\lfloor\eta_c/2\rfloor$ by at most~$1$; meanwhile $S(v)$ drops by~$2$, so $\eta_v$ drops by at least~$1$ (and by monotonicity of $\lfloor\cdot/2\rfloor$, every ancestor's recursive harvest weakly decreases).
+\item A \emph{core move} along an edge $xy\in E(B)$ lowers $S(x)$ by~$2$ and raises $S(y)$ by~$1$, shifting $D_C$ by the exact same core move along~$xy$.
+\end{itemize}
+\emph{Bidirectional compression equivalence.} If $D_C$ wins on~$B$, then pushing pairs bottom-up inside each tree~$T_x$ is a legal sequence of forward moves transforming~$C$ into a stock whose restriction to~$B$ is exactly~$D_C$ (with every proper descendant holding at most~$1$ pebble). Executing the winning core play then solves~$a$. Conversely, if $C$ wins on~$G$, track $D_{C_t}$ along a legal winning play $C=C_0,C_1,\dots,C_m$. Every forward tree move leaves $D_{C_t}$ unchanged, every reverse tree move can only decrease $D_{C_t}$ coordinatewise (which we may discard as harmless extra losses), and every core move acts as the same legal core move on $D_{C_t}$. At termination $D_{C_m}(a)\ge C_m(a)\ge 1$, so $D_C$ wins on~$B$.
+
+\emph{Upper bound in~\eqref{eq:attach-price}.} For any single tree~$T$ rooted at~$v$ with stock~$S$, bottom-up induction gives
+\begin{equation}\label{eq:tree-mass-bound}
+  |S| \le K_v + W_v\,\eta(S).
+\end{equation}
+Indeed, for a leaf ($K_v=0,W_v=1$) both sides equal $S(v)$. For a nonleaf, using $\eta_z\le 2\lfloor\eta_z/2\rfloor+1$ and $2W_z\le W_v$ for each child~$z$,
+\[
+\begin{aligned}
+  |S| = S(v) + \sum_z |S|_z|
+  &\le S(v) + \sum_z \bigl(K_z + W_z + W_v\lfloor\eta_z/2\rfloor\bigr) \\
+  &\le K_v + W_v\Bigl(S(v)+\sum_z\lfloor\eta_z/2\rfloor\Bigr)
+  = K_v + W_v\,\eta(S).
+\end{aligned}
+\]
+Summing~\eqref{eq:tree-mass-bound} over $x\in V(B)$ for any losing stock~$C$ (so $D_C\in\mathcal{L}$) gives $|C|\le \sum_{x\in V(B)}K_x + \sum_{x\in V(B)}W_x D_C(x) \le \sum_{x\in V(B)}K_x + M(W)$, proving $\pi(G,a)\le 1+\sum_x K_x+M(W)$.
+
+\emph{Exact attainment.} Pick $D^*\in\mathcal{L}$ maximizing $\sum_x W_x D^*(x)$. Construct a stock~$C^*$ on~$G$ by placing $D^*(x)$ tokens at each core vertex $x\in V(B)$ and $1$ token at every proper descendant $u$ in~$T_x$. To realize this demand from deepest leaves, supply $W_v=2^{d_v}$ tokens at a deepest leaf of $T_v$ for each demanded token at~$v$ and route them upward along the unique path to~$v$, labeling groups separately. Every move in this routing is a forward move, so the initial stock~$C_0$ on~$G$ has exact total mass $\sum_x K_x + \sum_x W_x D^*(x)$ and exact compressed core vector $D_{C_0}=D_{C^*}=D^*\in\mathcal{L}$. By the equivalence above, $C_0$ loses at~$a$. When $T_x=\{x\}$ for all~$x$, $K_x=0$ and $W_x=1$, recovering $\pi(B,a)$.
+\end{proof}
+
+A companion identity tracks the exact price drop when pruning the deepest level of a rooted tree.
+
+\begin{proposition}[Deepest-level tree deletion identity]\label{prop:deepest-del}
+Let $T$ be a rooted tree with root~$b$ and height $h\ge 1$. Delete the $L$ vertices at depth~$h$ to obtain~$T'$, and let $R$ be the subtree formed by their parents and all ancestors of those parents. Then
+\[
+  \pi(T,b) - \pi(T',b) = L + \pi(R,b) - 1.
+\]
+\end{proposition}
+\begin{proof}
+By Theorem~\ref{thm:attach-price} with core $B=\{b\}$ (where $\mathcal{L}=\{0\}$), $\pi(T,b)=1+\sum_{x\neq b}2^{d_x}$. Deleting the deepest level removes $L$ terms of $2^0=1$, lowers the height of each nonroot vertex of~$R$ from $d_x$ to $d_x-1$, and leaves all other heights unchanged. Since $d^R_x=d_x-1$ for every $x\in V(R)\setminus\{b\}$ and $2^{d_x}-2^{d_x-1}=2^{d_x-1}$, the total price drop is $L+\sum_{x\in V(R)\setminus\{b\}}2^{d_x-1}=L+\pi(R,b)-1$.
+\end{proof}
+
+\section{Finite reduction under \texorpdfstring{$\mathrm{S1}$}{S1} and gluing of star tests}\label{sec:s1-finite}
+
+Fix a connected rooted partner $(H,b)$ of order $h=|V(H)|$ and rooted price $q=\pi(H,b)$. For any row stock $X$ on~$H$, set $\delta(X)=Q(X)-q$. Consider a star of $r$ leaves with center~$c$ and product $(K_{1,r}\cart H,(c,b))$ carrying leaf stocks $X_1,\dots,X_r$ and center stock~$Z$. Write $t$ for the maximum simultaneous harvest at $(c,b)$ using arbitrary legal product moves (including reverse moves into leaves). Recall the two centered-star tests from~\cite{paperQ}:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{S0.} If $t=0$, then $|Z|+\sum_{i=1}^r |X_i|\le (r+1)q-1$.
+\item \textbf{S1.} With $Z=0$, if $t\le 1$, then $\sum_{i=1}^r \delta(X_i)\le q$.
+\end{itemize}
+Paper~Q~\cite{paperQ} proves that $\mathrm{S0}$ and $\mathrm{S1}$ together imply rooted Graham for all rooted trees against~$(H,b)$, and that $h_b(V)\le 1\implies Q(V)\le q+1$ implies~$\mathrm{S1}$ at every width. We record the companion multi-hit induction, subtree mass bound, finite domain and width reductions, root-gluing closure, and finite pendant-tree reduction for an arbitrary fixed core $(B,a)$.
+
+\begin{lemma}[Multi-hit $\mathrm{S1}$ bound, strictness, and subtree estimate]\label{lem:s1-sub}
+Assume $(H,b)$ satisfies $\mathrm{S1}$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] For every integer $s\ge 1$, if $Z=0$ and $t\le s$, then $\sum_{i=1}^r \delta(X_i)\le sq$. If $(H,b)$ satisfies~\eqref{eq:prop-O}, the inequality also holds for $s=0$.
+\item[\textup{(b)}] If $q>2^{\ecc_H(b)}$, equality in~\textup{(a)} is impossible for any $s\ge 2$.
+\item[\textup{(c)}] For any product stock on $T_v\cart H$ with total mass $N_v$ and true subtree harvest $t_v$ at $(v,b)$, define reachable row stocks bottom-up by $X_v=C_v+\sum_{z\text{ child of }v}F(X_z)$. Then for every integer $s\ge\max(1,t_v)$,
+\begin{equation}\label{eq:s1-subtree}
+  N_v - |X_v| \le \bigl[K_v + (W_v - 1)s\bigr]q.
+\end{equation}
+Under~\eqref{eq:prop-O}, one may also take $s=0$ when $t_v=0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a)~Induct on~$s$. The base $s=1$ is~$\mathrm{S1}$. If $\sum_i\delta(X_i)>sq$ at $s\ge 2$, then $\sum_i f(X_i)>sq$ since each $o(X_i)\le h\le q$. Remove any $q$ labeled pairs from the leaves; crossing them wins once at $(c,b)$, leaving a disjoint stock with harvest at most $s-1$ and $\sum\delta$ lowered by exactly~$q$, contradicting induction. Under~\eqref{eq:prop-O}, every leaf with $t=0$ has $h_b(X_i)\le 1$ and hence $\delta(X_i)\le 0$, anchoring the induction at $s=0$.
+
+(b)~If $\sum\delta=sq$ at $s\ge 2$, the combined half-stock has at least $2q$ tokens. No substock of size $<q$ can win~$b$ (else deleting its pairs contradicts~(a) at $s-1$), so every $q$-substock is a minimal winner whose initial support excludes~$b$. Take any $2q$ tokens on $k\le q-1$ sites. If $k=1$, a shortest-path win costs $2^{\dist(u,b)}\le 2^{\ecc_H(b)}<q$, contradiction. If $k\ge 2$, the sum $U$ of largest odd amounts at the occupied sites satisfies $U\ge 2q-k$. If $U\not\equiv q\pmod 2$, drop the smallest such amount~$m$. We cannot have $U-m<q$ (which forces $m\ge q-k+1$ and $(k-1)(q-k+1)\le q-1$, forcing $k=2$, both amounts equal to $q-1$, and $q$ even, contradicting disagreement). Reducing in steps of~$2$ yields an all-odd positive minimal winner of mass~$q$, impossible because every nontrivial minimal winner contains a positive even pile (cancel directed move cycles and execute topologically; an odd source always keeps one spare token).
+
+(c)~For a leaf both sides vanish. At a nonleaf, apply induction to each child~$z$ with $s_z=2\lfloor t_z/2\rfloor+1\ge\max(1,t_z)$. Using $N_v-|X_v|=\sum_z(N_z-|X_z|+Q(X_z))$, $K_v=\sum_z(K_z+W_z)$, $2(W_z-1)\le W_v-2$, $\sum_z\lfloor t_z/2\rfloor\le t_v\le s$, and~(a) on the star of child stocks $X_z$,
+\[
+  N_v-|X_v| \le \sum_z\bigl[K_z+W_z+2(W_z-1)\lfloor t_z/2\rfloor\bigr]q + \sum_z\delta(X_z)
+  \le \bigl[K_v + (W_v-2)s + s\bigr]q,
+\]
+proving~\eqref{eq:s1-subtree}. Under~\eqref{eq:prop-O} and $t_v=0$, every child has $t_z\le 1$, so taking $s_z=t_z$ gives the same bound at $s=0$.
+\end{proof}
+
+\begin{theorem}[Finite pendant-tree reduction under $\mathrm{S1}$]\label{thm:s1-finite}
+Fix a connected rooted core $(B,a)$ of order~$n$ and price~$p$, and fix a connected rooted partner $(H,b)$ of price~$q$ satisfying~$\mathrm{S1}$ (no assumption on~$\mathrm{S0}$ or on $(B,a)\cart(H,b)$ is required). Set
+\[
+  L = \min\{j\ge 2 : 2^{j-1}\ge p-1\}, \qquad D = \max\bigl(1,(n-1)(L-1)\bigr).
+\]
+If some pendant-tree attachment~$G$ of $(B,a)$ violates $\pi(G\cart H,(a,b))\le \pi(G,a)q$, then there exists a violating attachment in which every tree $T_x$ has height at most~$D$ and every vertex has at most $(q+1)p2^D$ tree children.
+\end{theorem}
+\begin{proof}
+Choose a violating attachment~$G$ of minimum order, with a losing product board~$C$ of mass at least $q\pi(G,a)$. Write $t_x$ for the true harvest at $(x,b)$ from $T_x\cart H$ alone; since these subtrees are disjoint, $(t_x)_{x\in B}\in\mathcal{L}$, so $t_a=0$ and $t_x\le p-1$.
+
+\emph{Bottom-star shortening.} For any tree chosen to shorten, delete exactly the children of vertices of original height~$1$, pushing their half-packets to those height-$1$ parents (retaining shallow leaves attached to taller parents). Every original nonleaf drops height by exactly~$1$. Write $\Delta K_v$ for original minus new~$K_v$ and $R_v$ for the mass decrease inside~$T_v$. At $d_v=1$, $\Delta K_v$ equals the leaf count, so Lemma~\ref{lem:s1-sub}(a) with $s=2\lfloor t_v/2\rfloor+1$ gives $R_v\le[\Delta K_v+(W_v/2)(2\lfloor t_v/2\rfloor+1)]q$. For $d_v\ge 2$, summing over nonleaf children~$z$ (their constant decreases including $W_z/2$ sum to exactly $\Delta K_v$ because shallow leaves are kept) yields
+\begin{equation}\label{eq:shorten-bound}
+  R_v \le \bigl[\Delta K_v + (W_v/2)t_v\bigr]q,
+\end{equation}
+since $\sum_z W_z\lfloor t_z/2\rfloor\le (W_v/2)t_v$.
+
+\emph{Height bound.} Since $t_a=0$, if $d_a\ge 2$ then shortening $T_a$ drops $\pi(G,a)$ by $\Delta K_a$ while losing at most $q\Delta K_a$ mass by~\eqref{eq:shorten-bound}, contradicting minimal order. Now sort the $n-1$ heights $\{d_x:x\neq a\}$ prepending~$0$. If some consecutive gap $[l,l']$ has $l'-l\ge L$, let $J=\{x\neq a:d_x\ge l'\}$ and shorten every $T_x$ ($x\in J$) once. On $\mathcal{L}$, split $\sum_{x\in B}W_x D(x)=U(D)+V(D)$ with $U$ summing over~$J$. Then $0\le V\le (p-1)2^l$, while distinct values of $U/2$ differ by at least $2^{l'-1}\ge (p-1)2^l$. Hence a core loser maximizing $U$ and then $V$ maximizes both $U+V$ and $U/2+V$ (ties included), so $M(W)-M(W')=\frac{1}{2}\max_{\mathcal{L}}U\ge \frac{1}{2}U(t)$. By Theorem~\ref{thm:attach-price} and~\eqref{eq:shorten-bound}, the mass lost is at most $q$ times the price drop, and all retained moves lift to~$G$, contradicting minimality. With no gap of size~$\ge L$, every height is at most~$D$.
+
+\emph{Branching bound.} At each nonleaf~$v$ of a minimal failing attachment, protect one tallest child. For any other child~$z$ with $t_z\le 1$ and $\delta(X_z)\le 0$, compress $T_z$ to $X_z$, push $F(X_z)$ to~$v$, and delete~$T_z$. No surviving height changes; the price drops by $K_z+W_z$, while by~\eqref{eq:s1-subtree} at $s=1$ the mass loss $N_z-f(X_z)$ is at most $(K_z+W_z)q$, impossible in a minimal failure. Among the remaining unprotected children, at most $t_v$ have $t_z\ge 2$, and at most $(t_v+1)q-1$ have $\delta(X_z)>0$ (each supplies at least one token to $X_v$, and $|X_v|<(t_v+1)q$). Including the protected child gives at most $(q+1)(t_v+1)$ tree children. Since $t_x\le p-1$ at every core vertex and $t_z\le 2t_v+1$ down each level, induction over height~$\le D$ yields at most $(q+1)p2^D$ children at every vertex.
+\end{proof}
+
+\begin{proposition}[Finiteness, anomaly reduction, and root-gluing closure of $\mathrm{S0}$/$\mathrm{S1}$]\label{prop:s0s1-glue}
+Fix a connected rooted partner $(H,b)$ of price~$q$. Call a stock $X$ on~$H$ an \emph{anomaly} if $h_b(X)\le 1$ and $Q(X)>q$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{Finite test domains (reduced violating witnesses).} If $\mathrm{S0}$ fails, pushing and deleting leaves with $\delta\le 0$ yields a reduced violating witness with at most $q-1$ anomalous leaves, each of mass at most $2q-1$. If $\mathrm{S1}$ fails (meaning $Z=0$, $t\le 1$, and $\sum_i\delta(X_i)>q$), discarding leaves with $\delta\le 0$, removing pairs to reach exact equality $\sum_i\delta(X_i)=q+1$, and dropping any leaves falling to $\delta\le 0$ yields a reduced violating witness with at most $2q-1$ leaves, each of mass at most $4q-1$. If anomalies exist, every anomaly satisfies $X(b)=0$ and hence $o(X)\le |H|-1\le q-1$, so $\ell=\min\{q-o(X):X\text{ anomaly}\}\ge 1$, and the reduced widths satisfy $r\le\lfloor(q-1)/(\ell+1)\rfloor$ for $\mathrm{S0}$ and $r\le\lfloor(q-2)/\ell\rfloor$ for $\mathrm{S1}$.
+\item[\textup{(b)}] \emph{Common-root gluing.} Let $H=\bigvee_b H_j$ be a wedge of connected rooted graphs sharing only~$b$, with $q=1+\sum_j(q_j-1)$. If every $(H_j,b)$ satisfies $\mathrm{S0}$ and $\mathrm{S1}$, then so does $(H,b)$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a)~In~$\mathrm{S0}$ (where $t=0$), a leaf with $\delta\le 0$ contributes $|X_i|-f(X_i)=Q(X_i)\le q$ net mass loss when pushed into the center and removed; on remaining leaves $f_i\ge 1$, $|X_i|\le 2q-1$ (else two disjoint groups of~$q$ each deliver~$1$ to the leaf over~$b$, together supplying at least~$1$ pebble to the center $(c,b)$, which suffices to contradict $t=0$), and $\sum f_i\le q-1$. In~$\mathrm{S1}$ (where $Z=0$, $t\le 1$, and $\sum_i\delta_i>q$), each surviving leaf has $f_i=\delta_i+q-o(X_i)\ge\delta_i$ (since $o(X_i)\le |H|\le q$); removing pairs iteratively lowers $\sum\delta_i$ in unit steps until exact equality $\sum_i\delta_i=q+1$, and discarding any leaf reaching $\delta_i\le 0$ keeps $\sum\delta_i\ge q+1$ (trimming again if needed; this terminates because total mass decreases strictly at each step). Each surviving leaf has $|X_i|\le 4q-1$, else four disjoint groups of~$q$ deliver four pebbles to its leaf over~$b$, supplying two pebbles to the center $(c,b)$ and contradicting $t\le 1$. Writing $X_i=2F_i+E_i$ with $\lambda_i=q-|E_i|$ and $f_i=\lambda_i+\delta_i$, leaving any $\lambda_i+1$ pairs on leaf~$i$ and $\lambda_j$ on every other leaf~$j$ removes $(\sum_k\delta_k)-1=q$ pairs; more precisely, choosing $q$ pairs from the excess leaves (retaining $\lambda_i+1$ on leaf~$i$ and $\lambda_j$ on $j\neq i$, using $\sum_k\delta_k=q+1$) wins once at the center, forcing the residual stock on leaf~$i$ to be an anomaly (since $t\le 1$). Every anomaly satisfies $X(b)=0$ (otherwise $Q(X)>q\implies |X|\ge q+1$, so deleting a root pebble leaves mass $\ge q$, delivering a second hit to~$b$), whence $o(X)\le |H|-1\le q-1$ and $\ell=\min\{q-o(X):X\text{ anomaly}\}\ge 1$. Thus $\lambda_i\ge\ell$, giving $q+1+r\ell\le\sum f_i\le 2q-1$ and $r\le\lfloor(q-2)/\ell\rfloor$ (and $\ell\ge 1$ ensures valid division). For~$\mathrm{S0}$, each retained leaf is anomalous with $f_i\ge\ell+1$, giving $r\le\lfloor(q-1)/(\ell+1)\rfloor$.
+
+(b)~On a star with $r$ leaves over $H=\bigvee_b H_j$, a board with $t=0$ ($\mathrm{S0}$) holds $0$ at $(c,b)$ and at most~$1$ on each leaf of the shared fiber over~$b$ (whereas under~$\mathrm{S1}$, $t\le 1$ permits a single pile of~$2$ at a shared leaf over~$b$ with empty center). For~$\mathrm{S0}$, for each arm~$j$ consider only its stock off that fiber, and let $D_j$ be the set of fiber leaves reachable individually from that arm. The sets $D_j$ are disjoint and avoid initially occupied leaves (else two arrivals win at a leaf). Padding leaves outside~$D_j$ by singletons in arm~$j$ and applying~$\mathrm{S0}$ bounds arm~$j$'s non-fiber mass by $(r+1)(q_j-1)+|D_j|$. Summing over~$j$ and adding the original fiber tokens yields at most $(r+1)(q-1)+r$. For~$\mathrm{S1}$, temporarily remove the shared fiber stock; at most one arm alone can deliver~$1$ to $(c,b)$. Assign the entire fiber stock to that arm (or to a singleton graph at~$b$ if none delivers) and apply~$\mathrm{S1}$ there. Every other arm~$j$ has off-fiber stock $Y_{ij}$ satisfying $\sum_i[Q(Y_{ij})-(q_j-1)]\le\sum_i f(Y_{ij})\le q_j-1$ (since $o(Y_{ij})\le|H_j|-1$ and a direct push cannot win at $(c,b)$). Summing yields $\sum_i[Q(X_i)-q]\le q$.
+\end{proof}
+
+\section{Odd-2PP attachment lifting without finite enumeration}\label{sec:odd-lift}
+
+A core $(B,a)$ satisfies the \emph{extension property}~\textup{(E)} if every $D\in\mathcal{L}$ is coordinatewise dominated by some $D'\in\mathcal{L}$ of mass $p-1$. Property~\textup{(E)} immediately implies that for every nonnegative weight vector $U\colon V(B)\to\mathbb{Z}_{\ge 0}$,
+\begin{equation}\label{eq:ext-identity}
+  M(1+U) = (p-1) + M(U).
+\end{equation}
+Indeed, for any $D\in\mathcal{L}$, $\sum(1+U_x)D(x)=|D|+\sum U_x D(x)\le (p-1)+M(U)$; conversely, extending a maximizer $D_U\in\mathcal{L}$ of $\sum U_x D(x)$ to $D'\in\mathcal{L}$ of mass $p-1$ attains equality.
+
+\begin{theorem}[Odd-2PP attachment lifting and preservation of \textup{(O)}]\label{thm:odd-lift}
+Let $(B,a)$ be a connected core of price~$p$ with pendant-tree attachment~$G$ and weights~$W$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{Product lifting.} Suppose $(B,a)\cart(H,b)$ satisfies rooted Graham at $pq$, $(H,b)$ satisfies~\eqref{eq:prop-O}, and $(B,a)$ satisfies~\eqref{eq:ext-identity} at $U=W-1$ (in particular, if $(B,a)$ satisfies~\textup{(E)}). Then $\pi(G\cart H,(a,b))\le \pi(G,a)\,q$.
+\item[\textup{(b)}] \emph{Preservation of~\textup{(O)}.} If $(B,a)$ satisfies both~\eqref{eq:prop-O} and~\textup{(E)}, then every pendant-tree attachment $(G,a)$ also satisfies~\eqref{eq:prop-O}. Consequently, if both cores satisfy~\eqref{eq:prop-O} and~\textup{(E)} and their product satisfies rooted Graham, then attaching arbitrary rooted trees independently to every vertex of both cores preserves rooted Graham.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a)~Let $C$ be a losing board on $G\cart H$, with compressed row stocks $X_x$ on~$B$ and true subtree harvests $t_x$ at $(x,b)$. The compressed board loses on $B\cart H$, so $\sum_x |X_x|\le pq-1$, and $t=(t_x)\in\mathcal{L}$. Applying Lemma~\ref{lem:s1-sub}(c) with $s=t_x$ (allowed including $t_x=0$ by~\eqref{eq:prop-O}) and summing over $x\in V(B)$ gives
+\[
+\begin{aligned}
+  |C| = \sum_{x\in V(B)} N_x
+  &\le \sum_{x\in V(B)} |X_x| + q\sum_{x\in V(B)} K_x + q\sum_{x\in V(B)} (W_x-1)t_x \\
+  &\le pq - 1 + q\sum_x K_x + q M(W-1) = q\pi(G,a) - 1,
+\end{aligned}
+\]
+using~\eqref{eq:ext-identity} and Theorem~\ref{thm:attach-price}.
+
+(b)~We first prove by bottom-up induction that for any single rooted tree $T_v$ with stock $C$ and actual root harvest $d=\eta(C)$,
+\begin{equation}\label{eq:tree-odd2pp}
+  Q(C) \le K_v + W_v\lfloor d/2\rfloor + (d\bmod 2).
+\end{equation}
+For a leaf both sides equal $\lceil C(v)/2\rceil$. For a nonleaf with $d=0$, every child has $d_z\le 1$, contributing at most $K_z+1\le K_z+W_z$ by induction (and $C(v)=0$), giving $Q(C)\le K_v$. For $d\ge 1$, a child with $k_z=\lfloor d_z/2\rfloor\ge 1$ contributes above its budget $K_z+W_z$ at most $1+(W_v/2)(k_z-1)$ (since $W_z\le W_v/2$, noting $W_z k_z+(d_z\bmod 2)-(W_z)\le 1+(W_v/2)(k_z-1)$); children with $k_z=0$ contribute no excess; and an initial root pile $r=C(v)>0$ contributes $\lceil r/2\rceil\le 1+(W_v/2)(r-1)$. Summing over all $m\ge 1$ positive groups with total $d$ gives excess at most $m+(W_v/2)(d-m)\le 1+(W_v/2)(d-1)\le W_v\lfloor d/2\rfloor+(d\bmod 2)$ (true for both parities of~$d$).
+
+Now take a stock $C$ on~$G$ with $h_a(C)\le 1$ and let $D=D_C$ be its compressed core vector. Then $F(D)$ loses on~$B$ (else two copies give two hits at~$a$). Applying~\eqref{eq:tree-odd2pp},~\eqref{eq:prop-O} on~$B$,~\eqref{eq:ext-identity} at $U=W-1$, and Theorem~\ref{thm:attach-price},
+\[
+\begin{aligned}
+  Q(C) &\le \sum_{x\in V(B)} K_x + Q(D) + \sum_{x\in V(B)} (W_x-1)F(D)_x \\
+  &\le \sum_x K_x + p + M(W-1) = 1 + \sum_x K_x + M(W) = \pi(G,a).
+\end{aligned}
+\]
+For two cores both satisfying~\eqref{eq:prop-O} and~\textup{(E)}, apply~(a) and~(b) to the first core, then apply~(a) to the second using the preserved~\eqref{eq:prop-O}.
+\end{proof}
+
+\begin{remark}[Sharpness of property~\textup{(E)}]\label{rem:ext-sharp}
+Property~\textup{(E)} cannot be dropped from the accounting in Theorem~\ref{thm:odd-lift}(a). Take the three-gate core with root~$a$ adjacent to gates $g_1,g_2,g_3$ and one far vertex~$f$ adjacent to all three gates. Then $p=5$. Attach one pendant leaf to~$f$ ($W_f=2$, $W_{g_i}=1$). The losing triple $3e_f$ is maximal of mass~$3<4$ and gives $M(W)=6$, $M(W-1)=3$ (while the mass-$4$ loser $e_f+e_{g_1}+e_{g_2}+e_{g_3}$ gives weights $5$ and~$1$), so $p-1+M(W-1)-M(W)=1>0$.
+\end{remark}
+
+\section{Rooted bipartite products at eccentricity at most two}\label{sec:bip-ecc2}
+
+Consider a bipartite graph $H$ rooted at~$b$ with $\ecc_H(b)\le 2$. Call $N_H(b)$ the \emph{gates} and the remaining nonroot vertices the \emph{far sites}. Suppose first that every far site has at least two gates. Then $\pi(H,b)=q=|V(H)|$: a losing stock has empty root, at most~$1$ on each gate, at most~$3$ on each far site, and the gate neighborhoods of far stacks of size~$2$ or~$3$ must be pairwise disjoint and empty (so each stack's gain over~$1$ per site is paid by at least as many empty gates).
+
+\begin{theorem}[Row inequalities for bipartite factors at eccentricity $\le 2$]\label{thm:bip-rows}
+Let $(H,b)$ be bipartite of eccentricity $\le 2$ with every far site having at least two gates, so $q=|V(H)|$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] If $h_b(X)\le 1$, then $|X|+|\supp(X)|\le 2q$; in particular $(H,b)$ satisfies~\eqref{eq:prop-O}.
+\item[\textup{(b)}] If $h_b(X)\le 3$, internal moves in~$X$ followed by crossing to a neighboring row provide a packet~$F'$ satisfying
+\begin{equation}\label{eq:bip-packet}
+  |F'| = f(X), \qquad f(X) - |\supp(F')| \le 2\bigl(q - o(X)\bigr).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Set $c=X(b)$, $A=\sum_{u\text{ gate}}\lfloor X(u)/2\rfloor$, $R=\sum_{x\text{ far}}\lfloor X(x)/2\rfloor$, and let $e$ count even gate sites (including zero). If $R>0$, send each far pair to an adjacent gate, choosing the allocation so that at least one gate ends even (if all end odd, redirect one pair to a second neighbor, flipping two parities). Since the gates start with $2A+\#\text{gates}-e$ tokens and at most $\#\text{gates}-1$ remain unpaired, $h_b(X)\le j$ implies
+\begin{equation}\label{eq:bip-eq14}
+  R \le 2(j - c - A) + e - 1.
+\end{equation}
+(a)~Let $E=q-o(X)$ and let $e_+$ count positive even sites. Since $|X|+|\supp(X)|=2f+2o+e_+$, we need $2f+e_+\le 2E$. If $R=0$, then $c+A\le 1$, and only $(c,A)=(0,1)$ is nontrivial, where the empty root and any positive even site pay themselves. If $R>0$ and $c=0$,~\eqref{eq:bip-eq14} at $j=1$ gives $f=A+R\le 1+e-A$; at most $A$ gates are positive even, the root is empty, and all other positive even sites are even far sites. If $R>0$ and $c=1$, then $A=0$ and $f\le e-1$.
+
+(b)~If $R=0$, then $f\le\lfloor c/2\rfloor+3-c$; with $c$ even this suffices because any nonzero half-stock occupies at least one site, with $c=3$ we have $f\le 1$, and with $c=1$ only two pairs on a single gate and no even sites could cause trouble, in which case firing one pair to the root singleton yields pairs at two sites. Suppose $R>0$. Let $k$ count far sites with pairs and $u$ gates with pairs. If a far site holds more than one pair, shifting an excess pair to an adjacent gate singleton retains a pair at the source and raises packet support by~$1$. Perform $m$ such gains using distinct gate singletons. By~\eqref{eq:bip-eq14} at $j=3$ (with $\lfloor c/2\rfloor$ canceling its support indicator),
+\[
+  f - |\supp(F')| \le 6 - 2c - A + e - 1 - k - u - m.
+\]
+Since $E\ge e+\mathbf{1}_{c\text{ even}}$, we obtain $f - |\supp(F')|\le 2E\le 2(q-o)$ whenever $k+u+A+e+m\ge 3$ or $c\ge 2$. Choose $m$ maximal. If $u\ge 1$, then $A\ge 1$ and $k\ge 1$, so $k+u+A\ge 3$. Otherwise $u=A=0$, so every gate is empty or a singleton: if no far site has excess ($R=k$), then $f-|\supp(F')|=0\le 2E$; if some far site has excess, then every far site with excess has at least two adjacent gates, each either empty or a singleton available for a gain: thus either $R-k=1$, $e=0$, and $m=1$ (forcing $R=k+m$ and $f-|\supp(F')|=0\le 2E$), or else $k+e+m\ge 3$ (check: if $e\ge 2$ then $k+e\ge 3$; if $e=1$ then either $k\ge 2$ or the unique excess site has an adjacent singleton giving $m\ge 1$; if $e=0$ then $k\ge 2$ gives $m\ge 1$, while $k=1$ and $R-k\ge 2$ give $m\ge 2$).
+\end{proof}
+
+\begin{corollary}[All bipartite eccentricity-$\le 2$ products and dual tree attachments]\label{cor:bip-prod}
+\begin{enumerate}\setlength{\itemsep}{1pt}\raggedright
+\item[\textup{(a)}] For any two connected bipartite graphs $(G,a)$ and $(H,b)$ of eccentricity at most~$2$ at the specified roots, $\pi(G\cart H,(a,b))\le \pi(G,a)\pi(H,b)$.
+\item[\textup{(b)}] If moreover every far vertex in both $G$ and $H$ has degree exactly~$2$, then attaching arbitrary rooted trees independently to every vertex of both $G$ and~$H$ preserves rooted Graham at the original core targets (and the same holds for any price-preserving spanning supergraph of either factor).
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+(a)~Assume first every far site has at least two gates in both factors. Take a losing product board on $G\cart H$ and let $q=|V(H)|=\pi(H,b)$. Push each far row of individual harvest~$\le 1$ into an adjacent gate; by Theorem~\ref{thm:bip-rows}(a) this costs at most~$q$ per row. Remaining far rows have pairwise disjoint gate sets (else two send pairs to a shared gate and win). Pick two gates $Y,Z$ for each remaining far row~$X$. Sending the packet~$F'$ of Theorem~\ref{thm:bip-rows}(b) wholly to either gate in separate plays yields $|Y|+|Z|+2f+|\supp(Y+F')|+|\supp(Z+F')|\le 4q$ by Theorem~\ref{thm:bip-rows}(a). In the actual play, split~$F'$ between $Y$ and~$Z$ at each site so at most one combined total is odd whenever $F'$ is positive; writing $o'$ for the odd count across both gates gives $|\supp(Y+F')|+|\supp(Z+F')|-o'\ge|\supp(F')|$. Sending the resulting gate pairs to the root row as $D$ (mass $(|Y|+|Z|+f-o')/2$) and applying~\eqref{eq:bip-packet} yields
+\begin{equation}\label{eq:bip-eq15}
+  2\bigl(|Y|+|Z|+|X|-|D|\bigr) \le 4q + f + 2o(X) - |\supp(F')| \le 6q.
+\end{equation}
+Unused gates push their half-packets to the root row at cost~$\le q$ each, and the root row holds at most $q-1$, proving the bound. If some far sites have degree~$1$, duplicate once each gate adjacent to such a site (preserving neighbors); this raises order to the exact rooted price $\pi$, and projecting the duplicate pairs preserves all legal moves, extending the bound to all bipartite factors of eccentricity~$\le 2$.
+
+(b)~When every far degree equals~$2$, property~\textup{(E)} holds: increase every far stack to~$3$, every other far site to~$1$, and every unblocked gate to~$1$. By the losing characterization above, this remains losing and has mass $|V|-1$. Theorem~\ref{thm:odd-lift}(b) and Theorem~\ref{thm:bip-rows}(a) then allow arbitrary independent tree attachments on both sides.
+\end{proof}
+
+% ============================================================================
+\section*{Part II: Tree-Strip Matching, Slice Inequalities, and DAG Weights}
+% ============================================================================
+
+\section{Unrestricted-length tree-strip matching and 1D equivalence}\label{sec:strip}
+
+Recall the exact reach-excess formulation: for connected rooted $(G,a)$ and $(H,b)$ of orders $g,h$ and prices $p=g+\alpha$, $q=h+\beta$, set $S=pq-gh$. The rooted bound $\pi(G\cart H,(a,b))\le pq$ is equivalent to
+\begin{equation}\label{eq:route2}
+  |C| - |R_{G\cart H}(C)| \le S
+  \qquad\text{for every $(a,b)$-losing board $C$}
+\end{equation}
+(padding every unreachable nonroot cell by an inert singleton cannot turn a loser into a winner). Extracting disjoint minimal $a$-winning pieces $P$ (count~$m$, together with root-row tokens~$T$) in each column leaving losing remainders~$L_y$, the case $m\le\beta$ closes immediately since $|C|\le h(p-1)+(q-1)+\beta(p-1)=pq-1$. At the first threshold $m=\beta+1$, let $Y$ be the union of components of $H-b$ containing nontrivial pieces, $K$ the intersection of the reaches of all nontrivial pieces and all $L_y$ ($y\in Y$) excluding~$a$, $T'=K\cap R_G(L_b)$, $\mathcal{W}=\{u:(u,b)\in R_{G\cart H}(C)\}$, $s_G(A)=\alpha+|R_G(A)|-|A|$, $s_H(A)=\beta+|R_H(A)|-|A|$, and $B_a$ the column vector of extracted pieces and root-row tokens. On any losing board at $m=\beta+1$, the excess $e_X(C)=|C|-|R_{G\cart H}(C)|-S$ satisfies
+\begin{equation}\label{eq:threshold-est}
+  e_X(C) \le |T'| + \alpha - \sum_P s_G(P) - \sum_y s_G(L_y) - s_H(B_a)
+  - \bigl|\mathcal{W}\setminus(R_G(L_b)\cup K)\bigr|.
+\end{equation}
+Indeed, at $m=\beta+1$ the term $(m-1)(g-1)$ cancels identically from $|C|-\sum_P(|R_G(P)|-1)-\sum_y|R_G(L_y)|-|R_H(B_a)|-S$, leaving $\alpha-\sum_P s_G(P)-\sum_y s_G(L_y)-s_H(B_a)$ plus the excess of $\sum_P(|R_G(P)|-1)+\sum_y|R_G(L_y)|+|R_H(B_a)|$ over $|R_{G\cart H}(C)|+(m-1)(g-1)$: every site $u\in K$ absent from some $R_G(L_y)$ ($y\in Y$) contributes a distinct reachable pair $(u,y')$ along a path from a piece in $Y$ to the first missing remainder, every $u\in K\setminus R_G(L_b)$ contributes $(u,b)$ (while $u\in K\cap R_G(L_b)$ is charged to~$T'$), and every $u\in\mathcal{W}\setminus(R_G(L_b)\cup K)$ contributes an extra uncharged site in row~$b$.
+The next theorem closes the entire first threshold whenever $G$ contains a rooted price-preserving spanning tree (or root wedge of such factors), at arbitrary path length and against every connected partner.
+
+\begin{theorem}[Unrestricted-length tree-strip matching]\label{thm:tree-strip}
+Suppose $(G,a)$ admits a spanning tree~$T$ of rooted price $p=K+1$ (where $K=\sum_{x\neq a}w_x$, $w_x=2^{d_x}$). On a path of arbitrary length $t\ge 1$, place $S=P+L$ at the start (with $P$ a nontrivial minimal $a$-winning piece and $L$ losing) and arbitrary losing stocks $M_1,\dots,M_t$ at the remaining vertices. If
+\begin{equation}\label{eq:strip-cond}
+  |S| + \sum_{i=1}^t |M_i| \ge (t+1)(p-1) + 2,
+\end{equation}
+then within-column moves and forward path moves deliver a pebble to~$a$ at the last vertex. In particular, the first threshold $m=\beta+1$ closes against every connected partner~$(H,b)$, and the same holds for any root wedge of such factors (and any price-preserving spanning supergraph).
+\end{theorem}
+\begin{proof}
+Delete one token from~$P$; both parts now lose on~$G$ and hence on~$T$. Pushing pairs bottom-up in~$T$ normalizes any losing stock~$A$ to a binary nonroot vector~$U$ of weight $w(U)\ge |A|$ (by~\eqref{eq:tree-mass-bound}). For any two binary subsets $U,V\subseteq V(T)\setminus\{a\}$,
+\begin{equation}\label{eq:w-inter}
+  w(U) + w(V) = w(U\cup V) + w(U\cap V) \le K + w(U\cap V),
+\end{equation}
+and pairing the coincident bits sends one copy of $U\cap V$ across the next edge. Applying~\eqref{eq:w-inter} to the two parts of $S-e_u$ produces a first packet of weight $w_0\ge |S|-1-K$. Inductively intersecting with the normalized binary vector of each~$M_i$ loses at most $K-|M_i|$ weight per step, so after $t$ steps the final packet plus~$M_t$ has combined weight at least $|S|-1+\sum_{i=1}^t|M_i|-tK > K$, impossible for a losing stock on~$T$.
+
+At the first threshold $m=\beta+1$ on a mass-$pq$ loser, mass conservation and $T+m\le q-1$ give $\sum_y(p-1-|L_y|)+\sum_P(p-|P|)=p-h+T\le p-2$, so any piece together with the remainders along its path to~$b$ satisfies~\eqref{eq:strip-cond}. For a root wedge $\bigvee_a G_j$, $p-1=\sum_j(p_j-1)$ and every nontrivial minimal winner sits in a single arm~$j_0$; all other arms contribute at most $(t+1)(p_j-1)$, leaving~\eqref{eq:strip-cond} in arm~$j_0$.
+\end{proof}
+
+\begin{proposition}[1D strip equivalence and $C_4$ online-packet obstruction]\label{prop:strip-equiv}
+\begin{enumerate}\setlength{\itemsep}{1pt}\raggedright
+\item[\textup{(a)}] For any rooted $(G,a)$ of price $p=g+\alpha$, the forward path property (nonpositive unpaid demand over every failing forward word) for all root-free starts $S=P+L$ and losing relays $M_1,\dots,M_t$ is equivalent to the strip implication: no forward win at the last root implies $|S|+\sum_{i=1}^t|M_i|\le (t+1)(p-1)+1$.
+\item[\textup{(b)}] On $C_4$ (vertices $0,1,2,3$ with root~$0$, neighbors $1,2$, opposite~$3$, price~$4$), take $S=7e_3$, $M=e_1+e_2+e_3$, and the six endings $(M,e_i),(e_i,M)$ ($i\in\{1,2,3\}$). Every word has exact mass $14=4(4-1)+2$ and admits a forward win, yet each of the five maximal packets attainable after the first relay ($2e_3,e_1+e_3,e_2+e_3,e_1+e_2,e_0$) fails on at least one of these six endings (respectively $(M,e_3),(e_2,M),(e_1,M),(e_3,M),(e_1,M)$).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a)~Let $U_0,\dots,U_t\subseteq V(G)\setminus\{a\}$ be the unions of column reaches over all reachable forward positions of a failing forward play (not a single fixed play). The unpaid demand is $|S|+\sum_i|M_i|-1-(t+1)\alpha-\sum_i|U_i|$. Since $|U_i|\le g-1$, exceeding $(t+1)(p-1)+1$ makes this positive. Conversely, padding each missing nonroot site $v\notin U_i$ by~$1$ preserves failure (no padded token can be used before reaching~$v$), keeps every remainder losing and~$P$ minimal, and replaces $|U_i|$ by $g-1$, so positive unpaid demand violates the mass bound.
+
+(b)~Direct check of all legal moves in $C_4$: starting from $7e_3$ and crossing into $M=e_1+e_2+e_3$, the five maximal deliverable packets after the second column are $2e_3,e_1+e_3,e_2+e_3,e_1+e_2,e_0$. Each fails on the listed ending, while for each ending some packet from the full family wins ($e_1+e_3$ wins on all three endings $(M,e_i)$, and $2e_3$ wins on all three endings $(e_i,M)$).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\begin{scope}[shift={(0,0)}]
+  \fill[softblue,rounded corners=10pt] (0,0) rectangle (6.7,3.3);
+  \draw[accent,thick,rounded corners=10pt] (0,0) rectangle (6.7,3.3);
+  \node[accent,font=\bfseries\footnotesize] at (3.35,2.95) {(a) Tree-strip matching (Thm.~\ref{thm:tree-strip})};
+  \node[draw=warm,fill=softwarm,rounded corners=5pt,thick,font=\scriptsize,minimum width=0.95cm,minimum height=1.05cm,align=center] (s0) at (0.88,1.5) {$S{=}P{+}L$\\[-1pt]$w_0$};
+  \node[draw=accent,fill=white,rounded corners=5pt,thick,font=\scriptsize,minimum width=0.88cm,minimum height=1.05cm,align=center] (s1) at (2.72,1.5) {$M_1$\\[-1pt]$w_1$};
+  \node[font=\footnotesize] (dots) at (4.0,1.5) {$\cdots$};
+  \node[draw=accent,fill=white,rounded corners=5pt,thick,font=\scriptsize,minimum width=0.92cm,minimum height=1.05cm,align=center] (st) at (5.55,1.5) {$M_t$\\[-1pt]$w_t{>}K$};
+  \draw[-{Stealth[length=2mm]},thick,accent] (s0) -- node[above,font=\tiny]{$U\cap V$} (s1);
+  \draw[-{Stealth[length=2mm]},thick,accent] (s1) -- (dots);
+  \draw[-{Stealth[length=2mm]},thick,accent] (dots) -- node[above,font=\tiny]{$U\cap V$} (st);
+  \node[font=\scriptsize,align=center] at (3.35,0.45) {Loss $\le K-|M_i|$ per step; works for all $t\ge 1$};
+\end{scope}
+\begin{scope}[shift={(7.3,0)}]
+  \fill[softwarm,rounded corners=10pt] (0,0) rectangle (6.7,3.3);
+  \draw[warm,thick,rounded corners=10pt] (0,0) rectangle (6.7,3.3);
+  \node[warm,font=\bfseries\scriptsize] at (3.35,2.95) {(b) Raw $f_X$ vs.\ closure $\widehat{f}_X$ on $P_3$ (Thm.~\ref{thm:gale})};
+  \node[circle,draw=ink,fill=white,inner sep=2pt,font=\scriptsize] (v0) at (1.5,1.85) {$0$};
+  \node[circle,draw=ink,fill=white,inner sep=2pt,font=\scriptsize] (v1) at (3.35,1.85) {$1$};
+  \node[circle,draw=ink,fill=white,inner sep=2pt,font=\scriptsize] (v2) at (5.2,1.85) {$2$};
+  \draw[ink,thick] (v0)--(v1)--(v2);
+  \node[font=\scriptsize,above=2pt] at (v0.north) {$X=1$};
+  \node[font=\scriptsize,above=2pt] at (v1.north) {$X=1$};
+  \node[font=\scriptsize,above=2pt] at (v2.north) {$X=1$};
+  \node[font=\scriptsize,align=center] at (3.35,0.92) {$f_X(\{0,1\})=1 > 0 = f_X(\{0,1,2\})$\\greedy marginal $-1$ on raw $f_X$};
+  \node[accent,font=\scriptsize\bfseries] at (3.35,0.38) {Closure: $\widehat{f}_X(\{0,1\})=\widehat{f}_X(\{0,1,2\})=0$};
+\end{scope}
+\end{tikzpicture}
+\caption{(a)~Unrestricted-length tree-strip matching iteratively intersects normalized binary vectors, winning whenever total mass reaches $(t+1)(p-1)+2$. (b)~On $P_3$ with $X=(1,1,1)$, raw $f_X$ drops from $1$ to $0$ upon adding vertex~$2$, yielding a negative greedy coordinate, while its monotone closure $\widehat{f}_X$ is identically~$0$.}
+\label{fig:strip-gale}
+\end{figure}
+
+\section{General slice inequalities for the real relaxation}\label{sec:slices}
+
+By Paper~A, Appendix~B~\cite{paperA} and its charged-set formulation in Paper~Q~\cite{paperQ}, the real-move product bound $\rho(G\cart H,(a,b))\le pq$ holds whenever, for every nonroot pile site $(v,w)\neq(a,b)$ and every charged set~$C$ avoiding $(v,w)$ and $(a,b)$, letting $K$ be one plus the minimum number of charged vertices on a path from $(v,w)$ to $(a,b)$,
+\begin{equation}\label{eq:slice-goal}
+  |C| + 2 + pq - gh \ge 2^K
+  \qquad (1\le K\le \dist_G(v,a)+\dist_H(w,b)).
+\end{equation}
+Here $p=g+\alpha$, $q=h+\beta$, so $pq-gh=h\alpha+p\beta$. When one coordinate equals its root, the straight factor path immediately gives~\eqref{eq:slice-goal}; assume $v\neq a$ and $w\neq b$. Set $d=\dist_H(w,b)$ and $D_y=\dist_H(w,y)+\dist_H(y,b)$.
+
+\begin{theorem}[General slice inequalities]\label{thm:slice}
+For any $(v,w)$ and charged set~$C$ as above:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{Short distances ($K\le d$).} One has $|C|+2+\beta\ge 2^K$, proving~\eqref{eq:slice-goal}.
+\item[\textup{(b)}] \emph{Remaining lengths ($K>d$).} Setting $M_H(w,K)=\sum_{y\in V(H):D_y\le K}2^{K-D_y}$, we have
+\begin{equation}\label{eq:slice-mh}
+  |C| + h\alpha + 2 \ge M_H(w,K).
+\end{equation}
+Hence $M_H(w,K)+p\beta\ge 2^K$ suffices for~\eqref{eq:slice-goal} (and the transpose applies independently).
+\item[\textup{(c)}] \emph{Packing alternative.} If there exist $m$ internally vertex-disjoint paths from $(v,w)$ to $(a,b)$, then $|C|\ge m(K-1)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a)~Let $S\subseteq V(H)\setminus\{w,b\}$ consist of vertices whose $G$-column contains a charge. Every $w$--$b$ path meets at least $K-1$ vertices of~$S$ (else it has an uncharged internal column, enabling a route along row~$v$, down that column to~$a$, and along row~$a$ with at most $K-2$ charges). The one-factor charge bound in~$H$ gives $|C|+2+\beta\ge|S|+2+\beta\ge 2^K$.
+
+(b)~In column~$y$, let $c_y$ count charges, let $i_y,j_y\in\{0,1\}$ indicate charges at $(v,y),(a,y)$, and let $k_y$ be one plus the minimum internal charge count on a $v$--$a$ path in column~$y$. The one-factor bound in~$G$ gives $c_y+\alpha\ge 2^{k_y}-2+i_y+j_y$. For $y\neq w,b$, concatenating a shortest $w$--$y$ path on row~$v$, the column path, and a shortest $y$--$b$ path on row~$a$ traverses at most $D_y-2$ strictly interior horizontal vertices, so $k_y\ge K-D_y+u$ where $u=2-i_y-j_y\in\{0,1,2\}$. For $D_y\le K$, $2^{K-D_y+u}-u\ge 2^{K-D_y}$. For $y\in\{w,b\}$, one endpoint is uncharged and the other indicator $z\in\{0,1\}$ yields $k_y\ge K-d+1-z$, giving $c_y+\alpha\ge 2^{K-d}-1$. Omitted columns have $c_y+\alpha\ge 0$. Summing over $y\in V(H)$ yields~\eqref{eq:slice-mh}, and adding $p\beta$ recovers~\eqref{eq:slice-goal}.
+
+(c)~Each internally disjoint path contains at least $K-1$ charged internal vertices.
+\end{proof}
+
+\section{Multi-gate DAG weight inequalities}\label{sec:dag}
+
+Pure spanning-tree weight strategies cannot achieve exact rooted prices even on simple graphs such as~$Q_3$. The following multi-gate DAG inequalities apply to every connected rooted graph $(G,a)$ containing the stated subgraph (by subgraph monotonicity).
+
+\begin{theorem}[Diamond, bridged two-gate, and twin-antipode DAG weights]\label{thm:dag}
+Let $(G,a)$ be a connected rooted graph and let $C$ be any $a$-losing board on~$G$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{Diamond DAG $D_r$ ($r\ge 2$).} Suppose $a\sim g$, $g\sim\{u_1,\dots,u_r\}$, and $z\sim\{u_1,\dots,u_r\}$. Then
+\[
+  2C(g) + \sum_{i=1}^r C(u_i) + C(z) \le \max(7,\,r+3),
+\]
+and for $r=2$ the sharp non-tree facet holds: $6C(g)+3C(u_1)+3C(u_2)+2C(z)\le 14$ (attained at four affinely independent losing boards $(1,1,1,1)$, $(0,3,1,1)$, $(0,1,3,1)$, and $(0,0,0,7)$ in the four-dimensional losing hull $\mathrm{conv}(\mathcal{L}(D_2))$; note that the weaker $5C(g)$ form is tight with equality on only a two-dimensional face since $C(g)=1$ gives score $\le 13$).
+\item[\textup{(b)}] \emph{Bridged two-gate DAG $B_r$ ($r\ge 0$).} Suppose $a\sim\{g_1,g_2\}$, $g_1\sim w_1$, $g_2\sim\{w_2,u_1,\dots,u_r\}$, $w_1\sim w_2$, and $z\sim\{w_1,w_2,u_1,\dots,u_r\}$. Assuming $\pi(B_2,a)=8$, every $r\ge 0$ satisfies $\sum_{v\in V(B_r)\setminus\{a\}}C(v)\le\max(7,r+5)$.
+\item[\textup{(c)}] \emph{Twin-antipode DAG $E_r^{\mathrm{ant}}$ ($r\ge 0$).} Suppose $a\sim\{g_1,g_2\}$, $g_1\sim\{m,u_0,\dots,u_r\}$, $g_2\sim\{m,v\}$, $z_1\sim\{m,u_0,\dots,u_r\}$, $z_2\sim\{m,v\}$, and $z_1\sim z_2$. Assuming $\pi(E_0^{\mathrm{ant}},a)=9$, every $r\ge 0$ satisfies $\sum_{x\in V(E_r^{\mathrm{ant}})\setminus\{a\}}C(x)\le 8+r$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a)~Set $c_g=C(g)\le 1$, $m=\sum_{i=1}^r C(u_i)$, $o=\#\{i:C(u_i)\text{ odd}\}\le r$, $c_z=C(z)$, and $p_z=\lfloor c_z/2\rfloor$. If $c_g=1$: when $m=0$ we have $c_z\le 3$ (else $4@z\to 2@u_1\to 1@g\to a$), and when $m\ge 1$ we have $C(u_i)\le 1$ for every~$i$ (else $2@u_i\to 1@g$ gives $2@g\to a$), hence $m\le r$, and $c_z\le 1$ (else $2@z$ onto an occupied $u_i$ gives $2@u_i\to 1@g\to a$). Thus $2c_g+m+c_z\le \max(5,r+3)\le \max(7,r+3)$ and, at $r=2$, $6c_g+3m+2c_z\le 6+6+2=14$. If $c_g=0$, push $p_z$ pairs from~$z$ onto distinct odd~$u_i$'s. If $p_z\le o$, no double forms at~$g$, so $m-o+2p_z\le 2$, giving $2c_g+m+c_z\le o+3\le r+3$ and (at $r=2$) $3m+2c_z\le 3(m+2p_z)-2p_z+2\le 8+3o\le 14$. If $p_z>o$, distribute one pair to each odd~$u_i$ and place any surplus at one vertex; then $\lfloor(m+p_z)/2\rfloor\le 1$, so $m+p_z\le 3$, giving $2c_g+m+c_z\le 7$ and $3m+2c_z\le 4(m+p_z)-m+2\le 14$. For $r=2$, the four losing boards $(g,u_1,u_2,z)\in\{(1,1,1,1),(0,3,1,1),(0,1,3,1),(0,0,0,7)\}$ achieve equality~$14$ and are affinely independent (subtracting $(0,0,0,7)$ yields the $3\times 4$ matrix with rows $(1,1,1,-6)$, $(0,3,1,-6)$, $(0,1,3,-6)$, whose $3\times 3$ minor on the first three columns $(g,u_1,u_2)$ has first column~$e_1$ and lower-right $2\times 2$ determinant $8\neq 0$), so $6C(g)+3C(u_1)+3C(u_2)+2C(z)\le 14$ is a true facet of the four-dimensional hull (whereas $5C(g)+3C(u_1)+3C(u_2)+2C(z)\le 14$ omits $(1,1,1,1)$ and meets the hull in a two-dimensional face).
+
+(b)~For $r\in\{0,1\}$, define the graph homomorphism $\varphi\colon B_2\to B_r$ fixing $a,g_1,g_2,w_1,w_2,z$ (and $u_1$ when $r=1$) and sending each absent $u_i$ to~$w_2$ (valid since $N_{B_2}(u_i)=\{g_2,z\}\subset\{g_2,z,w_1\}=N_{B_2}(w_2)$). Pushing any legal pebbling play on $B_2$ forward along $\varphi$ (summing piles on each fiber) projects any winning play from a zero-extended $B_r$-board to a winning play on~$B_r$; contrapositively, every $a$-losing board on~$B_r$ extends by zeros to an $a$-losing board on~$B_2$, hence has mass~$\le 7$. For $r\ge 3$, among the $r$ false twins $u_1,\dots,u_r$ adjacent to~$g_2$, at least one holds at most~$1$ pebble (else two push to $g_2\to a$). Deleting it leaves a losing board on $B_{r-1}$, so induction yields mass at most $1+\max(7,r+4)=r+5$.
+
+(c)~The same false-twin deletion on $u_0,\dots,u_r$ ($r+1\ge 2$ twins when $r\ge 1$) yields $|C|\le 1+(8+r-1)=8+r$ from the base case $\pi(E_0^{\mathrm{ant}},a)=9$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+\begin{scope}[shift={(0,0)}]
+  \fill[softblue,rounded corners=9pt] (0,0) rectangle (4.3,3.0);
+  \draw[accent,thick,rounded corners=9pt] (0,0) rectangle (4.3,3.0);
+  \node[accent,font=\bfseries\footnotesize] at (2.15,2.65) {Diamond $D_2$};
+  \node[circle,draw=warm,fill=softwarm,thick,inner sep=1.8pt] (a) at (2.15,0.45) {$a$};
+  \node[circle,draw=accent,fill=white,thick,inner sep=1.8pt] (g) at (2.15,1.05) {$g$};
+  \node[circle,draw=ink,fill=white,inner sep=1.5pt] (u1) at (1.35,1.65) {$u_1$};
+  \node[circle,draw=ink,fill=white,inner sep=1.5pt] (u2) at (2.95,1.65) {$u_2$};
+  \node[circle,draw=ink,fill=white,inner sep=1.8pt] (z) at (2.15,2.2) {$z$};
+  \draw[ink,thick] (a)--(g) (g)--(u1) (g)--(u2) (z)--(u1) (z)--(u2);
+\end{scope}
+\begin{scope}[shift={(4.85,0)}]
+  \fill[softblue,rounded corners=9pt] (0,0) rectangle (4.3,3.0);
+  \draw[accent,thick,rounded corners=9pt] (0,0) rectangle (4.3,3.0);
+  \node[accent,font=\bfseries\footnotesize] at (2.15,2.65) {Bridged $B_2$};
+  \node[circle,draw=warm,fill=softwarm,thick,inner sep=1.8pt] (a) at (2.15,0.45) {$a$};
+  \node[circle,draw=accent,fill=white,thick,inner sep=1.5pt] (g1) at (1.1,1.0) {$g_1$};
+  \node[circle,draw=accent,fill=white,thick,inner sep=1.5pt] (g2) at (3.2,1.0) {$g_2$};
+  \node[circle,draw=ink,fill=white,inner sep=1.3pt] (w1) at (1.1,1.65) {$w_1$};
+  \node[circle,draw=ink,fill=white,inner sep=1.3pt] (w2) at (2.15,1.65) {$w_2$};
+  \node[circle,draw=ink,fill=white,inner sep=1.3pt] (u1) at (3.0,1.65) {$u_1$};
+  \node[circle,draw=ink,fill=white,inner sep=1.3pt] (u2) at (3.8,1.65) {$u_2$};
+  \node[circle,draw=ink,fill=white,inner sep=1.8pt] (z) at (2.15,2.22) {$z$};
+  \draw[ink,thick] (a)--(g1) (a)--(g2) (g1)--(w1) (g2)--(w2) (g2)--(u1) (g2)--(u2) (w1)--(w2) (z)--(w1) (z)--(w2) (z)--(u1) (z)--(u2);
+\end{scope}
+\begin{scope}[shift={(9.7,0)}]
+  \fill[softblue,rounded corners=9pt] (0,0) rectangle (4.3,3.0);
+  \draw[accent,thick,rounded corners=9pt] (0,0) rectangle (4.3,3.0);
+  \node[accent,font=\bfseries\footnotesize] at (2.15,2.65) {Twin-antipode $E_0^{\mathrm{ant}}$};
+  \node[circle,draw=warm,fill=softwarm,thick,inner sep=1.8pt] (a) at (2.15,0.42) {$a$};
+  \node[circle,draw=accent,fill=white,thick,inner sep=1.4pt] (g1) at (1.2,0.92) {$g_1$};
+  \node[circle,draw=accent,fill=white,thick,inner sep=1.4pt] (g2) at (3.1,0.92) {$g_2$};
+  \node[circle,draw=ink,fill=white,inner sep=1.3pt] (u0) at (0.75,1.5) {$u_0$};
+  \node[circle,draw=ink,fill=white,inner sep=1.3pt] (m) at (2.15,1.5) {$m$};
+  \node[circle,draw=ink,fill=white,inner sep=1.3pt] (v) at (3.55,1.5) {$v$};
+  \node[circle,draw=ink,fill=white,inner sep=1.3pt] (z1) at (1.35,2.15) {$z_1$};
+  \node[circle,draw=ink,fill=white,inner sep=1.3pt] (z2) at (2.95,2.15) {$z_2$};
+  \draw[ink,thick] (a)--(g1) (a)--(g2) (g1)--(u0) (g1)--(m) (g2)--(m) (g2)--(v) (z1)--(u0) (z1)--(m) (z2)--(m) (z2)--(v) (z1)--(z2);
+\end{scope}
+\end{tikzpicture}
+\caption{Base members of the three multi-gate DAG families of Theorem~\ref{thm:dag}.}
+\label{fig:dags}
+\end{figure}
+
+% ============================================================================
+\section*{Part III: Gale Polymatroids and Factor-Demand Capacities}
+% ============================================================================
+
+\section{Gale polymatroids and exact zero-loss capacities}\label{sec:gale}
+
+Let $G=(V,E)$ be a finite simple graph and let $X\in\mathbb{Z}_{\ge 0}^V$. Write $P_0(v)=\lfloor X(v)/2\rfloor$ and $O(X)=\{v\in V:X(v)\text{ odd}\}$. A \emph{zero-loss move} sends a pair from~$u$ onto an adjacent \emph{odd} vertex~$v$, preserving the total number of pairs. Write $\mathcal{P}_{\mathrm{ZL}}(X)\subseteq\mathbb{Z}_{\ge 0}^V$ for the exact set of pair vectors reachable from~$P_0$ via finite sequences of zero-loss moves. Define the \emph{raw Gale cut function} and its \emph{monotone closure} by
+\begin{equation}\label{eq:gale-defs}
+  f_X(T) = P_0(T) + \bigl|T\cap O(X)\cap N_G(V\setminus T)\bigr|,
+  \qquad
+  \widehat{f}_X(T) = \min_{S\supseteq T} f_X(S)
+  \qquad (T\subseteq V).
+\end{equation}
+Paper~Q~\cite{paperQ} proves the inside-boundary cut characterization $q\in\mathcal{P}_{\mathrm{ZL}}(X)\iff |q|=|P_0|$ and $q(T)\le f_X(T)$ for all $T\subseteq V$. We now establish the exact polymatroid structure, the non-monotonicity trap of raw~$f_X$, and the fixed BFS level-set distance potential bound.
+
+\begin{theorem}[Gale polymatroid base polytope law]\label{thm:gale}
+For every finite simple graph $G=(V,E)$ and every board $X\in\mathbb{Z}_{\ge 0}^V$:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] $f_X$ is submodular ($f_X(A\cup B)+f_X(A\cap B)\le f_X(A)+f_X(B)$ for all $A,B\subseteq V$), with $f_X(\emptyset)=0$ and $f_X(V)=|P_0|$.
+\item[\textup{(b)}] $\widehat{f}_X$ is monotone, submodular, satisfies $\widehat{f}_X(\emptyset)=0$, $\widehat{f}_X(V)=|P_0|$, and $\widehat{f}_X(T)\le f_X(T)$, and has the same nonnegative base polytope constraints as~$f_X$. In particular,
+\begin{align*}
+  \mathcal{P}_{\mathrm{ZL}}(X) &= B(\widehat{f}_X)\cap\mathbb{Z}^V, \\
+  B(\widehat{f}_X) &= B(f_X)\cap\mathbb{R}_{\ge 0}^V = \bigl\{q\in\mathbb{R}^V : q(V)=|P_0|,\; q(T)\le\widehat{f}_X(T)\;\forall T\subseteq V\bigr\}.
+\end{align*}
+(Note that nonnegativity is automatic for $B(\widehat{f}_X)$ by complement constraints $q(V\setminus\{v\})\le\widehat{f}_X(V\setminus\{v\})\le|P_0|$, whereas on the raw side $B(f_X)\cap\mathbb{R}_{\ge 0}^V$ is required explicitly.) Hence every linear functional $\max_{q\in\mathcal{P}_{\mathrm{ZL}}(X)} w^\top q$ is solved exactly by Edmonds' greedy algorithm~\cite{edmonds1970} applied to~$\widehat{f}_X$.
+\item[\textup{(c)}] \emph{Failure of raw-$f_X$ monotonicity and greedy.} On $K_2$ with $X=(1,1)$, $f_X(\{0\})=1>0=f_X(\{0,1\})$. On $P_3$ ($0$--$1$--$2$) with $X=(1,1,1)$ and ordering $(0,1,2)$, Edmonds' greedy algorithm on raw~$f_X$ outputs marginal $f_X(\{0,1,2\})-f_X(\{0,1\})=0-1=-1<0$, whereas $\widehat{f}_X\equiv 0$ yields the valid vector $(0,0,0)$.
+\item[\textup{(d)}] \emph{Fixed BFS level-set distance potential bound.} Let $G$ be connected (or restrict to the connected component of~$a$), root~$G$ at~$a$, set $D=\ecc_G(a)$, and let $L_{\le d}=\{v\in V:\dist_G(v,a)\le d\}$ ($L_{\le -1}=\emptyset$). Every $q\in B(\widehat{f}_X)$ satisfies
+\begin{equation}\label{eq:fixed-bfs}
+  \Phi_a(q) = \sum_{v\in V} 2^{-\dist_G(v,a)}q(v)
+  \le \sum_{d=0}^D 2^{-d}\bigl(\widehat{f}_X(L_{\le d})-\widehat{f}_X(L_{\le d-1})\bigr),
+\end{equation}
+with equality attained by a greedy vector respecting the order of increasing distance from~$a$. By contrast, minimizing the right-hand side over \emph{unrestricted} chains $\emptyset=S_{-1}\subseteq S_0\subseteq\dots\subseteq S_D=V$ collapses at $S_0=\dots=S_{D-1}=\emptyset, S_D=V$ to $2^{-D}|P_0|$, strictly below $\max_{q\in B(\widehat{f}_X)}\Phi_a(q)$ whenever positive mass can sit at distance~$<D$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a)~The term $P_0(T)$ is modular. For the inside odd boundary $g(T)=|T\cap O(X)\cap N_G(V\setminus T)|$, check each vertex $v\in O(X)$ pointwise: if $v\in A\cap B$ and $v$ has a neighbor outside $A\cup B$, that neighbor lies outside both $A$ and~$B$; if $v$ has a neighbor outside $A\cap B$ only, that neighbor lies outside $A$ or~$B$; if $v\in A\setminus B$ and $v$ has a neighbor outside $A\cup B$, that neighbor lies outside~$A$ (and symmetrically for $B\setminus A$); and if $v\notin A\cup B$ it belongs to none of the four boundaries. Summing yields $g(A\cup B)+g(A\cap B)\le g(A)+g(B)$.
+
+(b)~Monotonicity follows by taking a minimizer $S\supseteq B$ for $\widehat{f}_X(B)$, which also contains~$A$. For submodularity, let $S_A\supseteq A$ and $S_B\supseteq B$ attain $\widehat{f}_X(A)$ and $\widehat{f}_X(B)$; then $S_A\cup S_B\supseteq A\cup B$ and $S_A\cap S_B\supseteq A\cap B$, so
+\[
+  \widehat{f}_X(A\cup B)+\widehat{f}_X(A\cap B)
+  \le f_X(S_A\cup S_B)+f_X(S_A\cap S_B)
+  \le f_X(S_A)+f_X(S_B)
+  = \widehat{f}_X(A)+\widehat{f}_X(B).
+\]
+Clearly $\widehat{f}_X(V)=f_X(V)=|P_0|$ and $\widehat{f}_X\le f_X$. For any $q\in\mathbb{R}_{\ge 0}^V$, $q(T)\le\widehat{f}_X(T)$ implies $q(T)\le f_X(T)$; conversely, if $q(S)\le f_X(S)$ for all~$S$, then choosing $S\supseteq T$ attaining $\widehat{f}_X(T)$ gives $q(T)\le q(S)\le f_X(S)=\widehat{f}_X(T)$. Combined with Paper~Q's zero-loss transfer theorem~\cite{paperQ} (or directly via unit-in-capacity max-flow/min-cut~\cite{gale1957}), $\mathcal{P}_{\mathrm{ZL}}(X)=B(\widehat{f}_X)\cap\mathbb{Z}^V$, and Edmonds' greedy theorem~\cite{edmonds1970} yields exact linear optimization over~$\widehat{f}_X$. (Note that $\widehat{f}_X$ is nonnegative and nondecreasing, ensuring nonnegativity of every greedy output coordinate.)
+
+(c)~Direct evaluation: on $K_2$, $P_0(\{0\})=0$ and $0$ is odd adjacent to~$1$, so $f_X(\{0\})=1$, whereas $V\setminus\{0,1\}=\emptyset$ gives $f_X(\{0,1\})=0$. On $P_3$, $f_X(\{0,1\})=1$ (via vertex~$1$ adjacent to~$2$) and $f_X(\{0,1,2\})=0$, yielding marginal $-1$. Since $S=\{0,1,2\}\supseteq\{0,1\}$, $\widehat{f}_X(\{0,1\})=0$.
+
+(d)~Summation by parts gives $\Phi_a(q)=2^{-D}q(L_{\le D})+\sum_{d=0}^{D-1}2^{-(d+1)}q(L_{\le d})$. Substituting $q(L_{\le D})=|P_0|=\widehat{f}_X(L_{\le D})$ and $q(L_{\le d})\le\widehat{f}_X(L_{\le d})$ and summing back yields~\eqref{eq:fixed-bfs}. Because the weights $2^{-d}$ are strictly decreasing, any ordering of~$V$ by nondecreasing distance from~$a$ produces a greedy vector $q^*\in B(\widehat{f}_X)\cap\mathbb{Z}^V$ satisfying $q^*(L_{\le d})=\widehat{f}_X(L_{\le d})$ for all~$d$, attaining equality. The unrestricted chain $S_0=\dots=S_{D-1}=\emptyset,S_D=V$ evaluates to $2^{-D}|P_0|$.
+\end{proof}
+
+\section{Demand cuts, multi-donor combining, and nested rescue}\label{sec:donors}
+
+Write $W_a(G)$ for the finite set of coordinatewise-minimal $a$-winning stocks on~$G$.
+
+\begin{theorem}[Single-donor demand cut and multi-donor combining]\label{thm:donors}
+Let $G=(V,E)$ be a finite connected graph with receiver stock $A\in\mathbb{Z}_{\ge 0}^V$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{Single-donor demand cut.} For a donor~$X$ and demand $d\in\mathbb{Z}_{\ge 0}^V$, there exists $q\in\mathcal{P}_{\mathrm{ZL}}(X)$ with $d\le q$ if and only if $d(S)\le f_X(S)$ for every connected nonempty $S\subseteq V$. Hence a zero-loss transfer followed by a win at~$a$ exists if and only if some $w\in W_a(G)$ satisfies $\sum_{v\in S}\pos{w(v)-A(v)}\le f_X(S)$ for every connected nonempty $S\subseteq V$.
+\item[\textup{(b)}] \emph{Multi-donor combining.} Let independent donors $X_1,\dots,X_k$ transfer once to a central copy holding~$A$, with polymatroid ranks $r_i=\widehat{f}_{X_i}$. A stock $d\in\mathbb{Z}_{\ge 0}^V$ is simultaneously attainable in the center if and only if $\pos{d-A}(S)\le\sum_{i=1}^k r_i(S)$ for all $S\subseteq V$. If the center subsequently only ships pairs to a further copy, the deliverable outputs $y\in\mathbb{Z}_{\ge 0}^V$ are precisely those satisfying
+\begin{equation}\label{eq:two-cross}
+  2y(S) \le A(S) + \sum_{i=1}^k r_i(S) \qquad\text{for all }S\subseteq V.
+\end{equation}
+\item[\textup{(c)}] \emph{Two-crossing exchange obstruction.} On $P_3$ ($u$--$v$--$w$), let $A=e_u+e_w$, $X_1=2e_u+e_v$, and $X_2=2e_w+e_v$. Under~\eqref{eq:two-cross}, both $e_u+e_w$ and $e_v$ are deliverable, whereas neither $e_u+e_v$ nor $e_v+e_w$ is deliverable. Thus the downward-closed output set~\eqref{eq:two-cross} fails integral polymatroid augmentation.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a)~Every integral independent vector of an integral polymatroid extends to an integral base (if no coordinate can increase by~$1$, submodularity makes the union of tight sets tight, forcing $V$ tight). Independence reads $d(T)\le\widehat{f}_X(T)$ for all~$T$, equivalent to $d(S)\le f_X(S)$ for all~$S$ by Theorem~\ref{thm:gale}(b). Because both $d$ and~$f_X$ add across vertex subsets with no edges between them, any failing cut contains a failing connected component. Setting $d=\pos{w-A}$ gives the demand test.
+
+(b)~Attach a disjoint copy of the unit-in-capacity flow network for each donor~$X_i$ to common nodes~$v$, each linked to a sink with capacity $\pos{d(v)-A(v)}$. Fixing the subset $S\subseteq V$ of common nodes on the sink side, the minimum upstream cut costs $\sum_i r_i(S)$ and the remaining sink edges cost $\pos{d-A}(V\setminus S)$. Integral max-flow/min-cut gives the stated criterion. Setting $d=2y$ yields~\eqref{eq:two-cross} (recovering $\pos{2y-A}(S)\le\sum_i r_i(S)$ by restricting to the positive support of $2y-A$ inside~$S$).
+
+(c)~Here $r_1(S)=\mathbf{1}_{S\cap\{u,v\}\neq\emptyset}$ and $r_2(S)=\mathbf{1}_{S\cap\{v,w\}\neq\emptyset}$. Checking all eight subsets verifies~\eqref{eq:two-cross} for $e_u+e_w$ and $e_v$. For $S=\{u,v\}$, $A(S)+r_1(S)+r_2(S)=1+1+1=3<4=2(e_u+e_v)(S)$, and symmetrically $S=\{v,w\}$ rules out $e_v+e_w$.
+\end{proof}
+
+\paragraph{Uniform nested rescue.}
+For $D\ge 5$ and $Q=2^{D-5}$, let $\mathcal{N}_D^{\mathrm{clq},3}$ be the two-level layered graph of root~$v_0$, price $p=32Q$, $|L_0|=1$, $|L_1|=3$, $|L_j|=2^j$ ($2\le j\le D-4$), clique $L_{D-3}\cong K_{3Q}$ ($2Q$ large branches and $Q$ small branches), clique $L_{D-2}\cong K_{7Q}$, complete $7Q$-partite outer layer $L=L_{D-1}$ ($15Q$ vertices split into $4Q$ triple groups and $3Q$ singleton groups, each with its own parent in $L_{D-2}$; each large branch sits above two triple-group parents and one singleton-group parent, each small branch sits above one singleton-group parent, and the layers are joined completely from each $L_j$ to $L_{j+1}$ for all $0\le j\le D-4$, including all small branches in $L_{D-3}$), and apex~$x$ adjacent to every vertex of~$L$ (the same construction as in companion Paper~P). Consider its exceptional donor $X=(40Q-1)e_x+\mathbf{1}_L$ ($20Q-1$ pairs at~$x$, zero-loss options $(20Q-1-|S|)e_x+\mathbf{1}_S$ for any $S\subseteq L$) and any receiver $A$ of mass $|A|=9Q+1$.
+
+\begin{proposition}[Uniform nested rescue]\label{prop:nested-rescue}
+For every $D\ge 5$, zero-loss transfer from~$X$ wins on $\mathcal{N}_D^{\mathrm{clq},3}$ whenever
+\begin{equation}\label{eq:rescue-cond}
+  A(x) + 2\sum_{c\in L}\lfloor A(c)/2\rfloor + \sum_{\text{triple groups }T}\min\bigl(2,|T\cap O(A)|\bigr) \ge 4Q + 1.
+\end{equation}
+In particular, it wins for every receiver supported on $L\cup\{x\}$, and also for every receiver with at most one pebble inside $L_{D-2}$ or closer to~$v_0$.
+\end{proposition}
+\begin{proof}
+Select two distinct helper leaves per triple group, preferring odd sites of~$A$ ($8Q$ helpers total, $u=\sum_T\min(2,|T\cap O(A)|)$ already odd). Reserve $8Q-u$ of the $20Q-1$ donor pairs at~$x$ for zero-loss transfer onto the remaining even helpers of~$A$ (converting them into odd helper sites in the receiver copy), leaving $12Q-1+u$ donor tokens at~$x$ in the transferred board~$q_S\in\mathcal{P}_{\mathrm{ZL}}(X)$ to combine with the receiver stock~$A$. By~\eqref{eq:rescue-cond}, the pairs subsequently available in the receiver copy at~$x$ and in~$L$ number at least $\lfloor(A(x)+12Q-1+u)/2\rfloor+\sum_{c\in L}\lfloor A(c)/2\rfloor\ge 8Q$. Assign one pair to each selected helper's group parent (firing directly from within the group, or via the odd helper from outside). Each triple-group parent receives~$2$, each large branch receives~$2$, and all $2Q=2^{D-4}$ large branches send~$1$ to a common vertex of $L_{D-4}$, winning at~$v_0$.
+
+For support on $L\cup\{x\}$, let $s\le 3Q$ count odd singleton-group leaves and $t$ count all-odd triple groups. The left side of~\eqref{eq:rescue-cond} is $9Q+1-s-t$, and $s+3t\le 9Q+1$ implies $s+t\le\lfloor(9Q+1+2s)/3\rfloor\le 5Q$. If exactly one pebble lies inside $L_{D-2}$ or closer and~\eqref{eq:rescue-cond} fails, the outer mass $9Q$ forces $s=3Q$, $t=2Q$, $A(x)=0$, leaving $8Q-1$ pairs (one short). Each possible inner location pays the shortage: in layers $\le D-4$, use $2Q-1$ large branches along a path through the inner pebble; in a large branch, skip one of its triple-group parents; in a small branch, replace one large branch using three reserved apex pairs through its occupied singleton leaf (producing four leaf pebbles, then two at its singleton-group parent and one joining the occupied small branch, using the complete $L_{D-4}$--$L_{D-3}$ join); in a triple-group parent, drop one planned arrival; in a singleton-group parent~$b_s$, drop one helper in an empty triple group (available since only $2Q$ of $4Q$ are occupied), raising apex pairs to~$8Q$, and send one pair through an odd singleton leaf to~$b_s$ (raising $b_s$ from~$1$ to~$2$) and across the $L_{D-2}$-clique to replace the omitted arrival.
+\end{proof}
+
+\section{Factor-demand capacities and signed-transfer monoid}\label{sec:factor}
+
+For rooted $(G,a)$ and $(H,b)$, build backward demand sets $\mathcal{D}_k$ starting from $e_{(a,b)}$: one expansion in~$G$ replaces each requested $(u,v)$ independently by a minimal demand in $W_u(G)$ inside column~$v$ (identity allowed), and symmetrically in~$H$. Take $\mathcal{D}_3$ from alternating patterns $GHG$ and $HGH$, and take $\mathcal{D}_k$ with $k=\max(2,\pi(G)\pi(H)-1)$ for unrestricted plays (each legal move drops mass by~$1$, so a winning play from mass $\pi(G)\pi(H)$ uses at most $k$ stages). Each $\mathcal{D}_k$ contains the pure demand $2^{\dist_G(u,a)+\dist_H(v,b)}e_{(u,v)}$ for every cell $x=(u,v)$.
+
+\begin{theorem}[Exact factor-demand capacity identity]\label{thm:factor-cap}
+For any finite set $\mathcal{D}\subseteq\mathbb{Z}_{\ge 0}^V\setminus\{0\}$ of nonzero demands containing a pure demand $k_x e_x$ ($k_x\ge 1$) for every $x\in V$, let $\mathcal{I}$ be the set of choices $i\colon\mathcal{D}\to V$ with $d(i(d))>0$ for all $d\in\mathcal{D}$, and put $c_x(i)=\min_{d:\,i(d)=x}(d(x)-1)$. Then
+\begin{equation}\label{eq:factor-cap}
+  \max\bigl\{|C| : C\text{ dominates no }d\in\mathcal{D}\bigr\}
+  = \max_{i\in\mathcal{I}} \sum_{x\in V} c_x(i).
+\end{equation}
+In particular, since every product demand in $\mathcal{D}_3$ or $\mathcal{D}_k$ is nonzero, a stock $C$ wins in three stages (resp.\ unrestrictedly at mass $\le\pi(G)\pi(H)$) if and only if $C$ dominates some member of $\mathcal{D}_3$ (resp.\ $\mathcal{D}_k$), so three-stage (resp.\ unrestricted) rooted Graham holds if and only if $\sum_x c_x(i)\le\pi(G,a)\pi(H,b)-1$ for every $i\in\mathcal{I}$ on $\mathcal{D}_3$ (resp.\ $\mathcal{D}_k$). (Note that the stage-length set, the global budget $\pi(G)\pi(H)$, and the rooted bound $\pi(G,a)\pi(H,b)$ are distinct parameters.) On $K_2\cart K_2$ (minimal demands $\{e_r,2e_x,2e_y,4e_z,2e_z+e_x,2e_z+e_y\}$), both sides equal~$3$, attained by $e_x+e_y+e_z$ and $3e_z$.
+\end{theorem}
+\begin{proof}
+For every $i\in\mathcal{I}$, the pure demand forces $\{d:i(d)=x\}\neq\emptyset$, so $c_x(i)$ is well-defined; the vector $c(i)$ misses every $d\in\mathcal{D}$ at coordinate~$i(d)$ and has mass $\sum_x c_x(i)$. Conversely, any stock~$C$ dominating no $d\in\mathcal{D}$ picks for each~$d$ a coordinate $i(d)$ with $C(i(d))<d(i(d))$ (forcing $d(i(d))>0$), giving $C(x)\le c_x(i)$ pointwise and hence $|C|\le\sum_x c_x(i)$. To bridge from $\mathcal{D}_3$ and $\mathcal{D}_k$ to multi-stage plays: given a winning play split into $k$ alternating factor stages, mark disjoint input ancestors of each requested output pebble at the last stage, trim each group to a minimal one-output demand in that factor (using identity expansions for untouched cells), and iterate backwards through all $k$ stages to obtain a dominated demand $d\in\mathcal{D}_k$; conversely, disjoint demands execute independently in each stage, so any stock dominating $d\in\mathcal{D}_k$ wins in at most~$k$ stages.
+\end{proof}
+
+We close with the exact signed-transfer monoid decomposition and the universal-root $+2$ barrier margin.
+
+\begin{theorem}[Signed-transfer monoid, exact $\mathrm{VH}$, and $+2$ barrier margin]\label{thm:signed}
+Define the reachability monoid $\mathcal{P}_K=\{b\in\mathbb{Z}^{V(K)}:\exists y\in\mathbb{Z}_{\ge 0}^{\vec{E}(K)},\;b+A_K y\ge 0\}$, where $A_K$ is the directed move incidence matrix ($-2e_u+e_v$ per arc $u\to v$).
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{Product decomposition.} For all $C,t\in\mathbb{Z}_{\ge 0}^{V(G)\times V(H)}$, $C$ covers~$t$ in $G\cart H$ (at arbitrary stage alternation) if and only if there exists a \emph{signed} integer matrix $Z\in\mathbb{Z}^{V(G)\times V(H)}$ with $C_{u,\cdot}-Z_{u,\cdot}\in\mathcal{P}_H$ for all~$u$ and $Z_{\cdot,v}-t_{\cdot,v}\in\mathcal{P}_G$ for all~$v$.
+\item[\textup{(b)}] \emph{Two-stage $\mathrm{HV}$ and exact $\mathrm{VH}$.} $C$ covers~$t$ in $\mathrm{HV}$ iff such a $Z$ exists with $Z\ge 0$, and in $\mathrm{VH}$ iff such a $Z$ exists with $Z\le C+t$ (substituting $Z=C+t-Y$ for the intermediate stock $Y\ge 0$).
+\item[\textup{(c)}] \emph{Signed cut-fiber gluing.} If $G=B_1\cup_{\{c\}}B_2$ with $V(B_1)\cap V(B_2)=\{c\}$, $t$ supported on $B_1\cart H$, and $C=C_1+C_2$ with $\supp(C_i)\subseteq V(B_i)\times V(H)$, then $C$ covers~$t$ iff there exists $z\in\mathbb{Z}^{V(H)}$ with $C_2-z\delta_c\in\mathcal{P}_{B_2\cart H}$ and $C_1+z\delta_c-t\in\mathcal{P}_{B_1\cart H}$.
+\item[\textup{(d)}] \emph{Universal-root $+2$ barrier margin.} Suppose $\ecc_H(b)=1$ with order $m\ge 2$ (so $\pi_k(H,b)=m+2(k-1)$), and write $g=|V(G)|$ and $p=\pi(G,a)$. Let $\Gamma_G(H)=(g-1)(m-1)+2(p-1)$ and $\Gamma_H(G)=(m-1)(\pi_2(G,a)-1)$, with $M=pm$. Then
+\[
+  2M - \bigl(\Gamma_G(H)+\Gamma_H(G)\bigr) = (m-1)\bigl(2p+2-g-\pi_2(G,a)\bigr) + 2.
+\]
+In particular, whenever $\ecc_G(a)=\ecc_H(b)=1$ (so $p=g$ and $\pi_2(G,a)=g+2$), the exact two-stage separation margin is $+2$, and any connected $(G,a)$ with $\pi_2(G,a)+g\le 2p+2$ satisfies rooted Graham against every universal-root~$(H,b)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a)~Writing $A_{G\cart H}(y^G,y^H)=A_G^{\mathrm{col}}y^G+A_H^{\mathrm{row}}y^H$: if $C-t+A_G^{\mathrm{col}}y^G+A_H^{\mathrm{row}}y^H\ge 0$, set $Z=C+A_H^{\mathrm{row}}y^H$. Conversely, adding $C-Z+A_H^{\mathrm{row}}y^H\ge 0$ and $Z-t+A_G^{\mathrm{col}}y^G\ge 0$ cancels~$Z$, and cycle elimination (as in~\cite{paperD}) yields a legal play.
+
+(b)~For $\mathrm{HV}$, $Z\ge 0$ directly encodes the nonnegative intermediate stock after $H$-moves. For $\mathrm{VH}$, $C$ wins iff some $Y\ge 0$ satisfies $C-Y\in\mathcal{P}_G^{\mathrm{col}}$ and $Y-t\in\mathcal{P}_H^{\mathrm{row}}$; setting $Z=C+t-Y$ transforms $Y\ge 0$ precisely into $Z\le C+t$.
+
+(c)~Partitioning directed arcs into $\vec{E}(B_1\cart H)$ and $\vec{E}(B_2\cart H)\setminus\vec{E}(\{c\}\times H)$ and putting $z_v=(C_2+A_2 y_2)_{c,v}$ cancels $z\delta_c$ identically. (Note that one-way $z\ge 0$ fails on $P_3\cart P_3$ with $c=1$, root $(0,2)$, $C_1=2e_{(1,0)}+e_{(1,2)}$, and $C_2=e_{(2,0)}+e_{(2,1)}+e_{(2,2)}$, which wins in five moves via signed transfer $z=(-2,0,+1)$.)
+
+(d)~The identity follows by direct algebraic expansion of $2pm-[(g-1)(m-1)+2(p-1)+(m-1)(\pi_2-1)]=(m-1)(2p+2-g-\pi_2)+2$, and at $p=g$, $\pi_2=g+2$ the first factor vanishes, leaving $+2$. To deduce rooted Graham when $\pi_2(G,a)+g\le 2p+2$, note first that $G=K_1$ is trivial ($\pi(K_1\cart H,(a,b))=m=pm$). For connected $G$ with $g\ge 2$, let $C$ be any $(a,b)$-losing board on $G\cart H$, let $A=\sum_{v\neq b}C(a,v)$ be the mass of the $a$-row, and let $B=\sum_{u\neq a}C(u,b)$ be the mass of the $b$-column (note $C(a,b)=0$ and $C(a,v)\le 1$ for every $v\neq b$, since $v\sim b$). In $H$-first order, let $t_u=h_b^H(C_{u,\cdot})\ge C(u,b)$ for each $u\neq a$. Then $\sum_{u\neq a}t_u\le p-1$ (else column~$b$ wins~$a$ in~$G$), and by $\pi_k(H,b)=m+2(k-1)$, the non-$b$ part of row~$u$ has mass at most $(m-1)+2(t_u-C(u,b))$; summing over $u\neq a$ gives
+\[
+  |C|-A-B \le (g-1)(m-1) + 2\sum_{u\neq a}t_u - 2B \le \Gamma_G(H) - 2B,
+\]
+so $|C|\le \Gamma_G(H)+A-B$. In $G$-first order, every column $v\neq b$ cannot deliver~$2$ to $(a,v)$ (since $v\sim b$), so $|C_{\cdot,v}|\le \pi_2(G,a)-1$. Moreover, if $C(a,v)=1$, then $C_{\cdot,v}-e_a$ cannot deliver~$1$ to $(a,v)$, so $|C_{\cdot,v}|\le p$; using the strict rooted two-pebbling increment $p+2\le\pi_2(G,a)$ for every connected $G$ of order $g\ge 2$ (established in companion Paper~L~\cite{paperL}, \texttt{GraphPebbling.Core.piRooted\_add\_two\_gap}), this gives $|C_{\cdot,v}|+C(a,v)\le p+1\le\pi_2(G,a)-1$. Summing over the $m-1$ columns $v\neq b$ yields $|C|-B+A\le\Gamma_H(G)$, so $|C|\le \Gamma_H(G)+B-A$. Adding the two bounds cancels $A-B$ and yields $2|C|\le\Gamma_G(H)+\Gamma_H(G)=2M-2-(m-1)(2p+2-g-\pi_2(G,a))\le 2M-2$, hence $|C|\le M-1$.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Formalization and verification scope for Paper~Q2. Every listed Lean theorem is compiled and kernel-checked in Lean~4.37.1 with Mathlib~v4.37.1, using only \texttt{\{propext, Classical.choice, Quot.sound\}}.}
+\label{tab:scope}
+\scriptsize
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.1cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.5cm}@{}}
+\toprule
+Result & Lean~4.37.1 module & Written / Python check \\
+\midrule
+Attachment price \& compression (Thm.~\ref{thm:attach-price}) & \texttt{TreeAttachments.lean} & Full graph lifting; 6 instances (3 cores) \\
+Deepest-level deletion (Prop.~\ref{prop:deepest-del}) & \texttt{TreeAttachments.lean} & Height bijection; 5 trees \\
+Multi-hit $\mathrm{S1}$ \& reduction (Lem.~\ref{lem:s1-sub}, Thm.~\ref{thm:s1-finite}) & \texttt{TreeAttachments.lean} (Lem.~\ref{lem:s1-sub}) & Thm.~\ref{thm:s1-finite}, Prop.~\ref{prop:s0s1-glue} written \\
+Odd-2PP lift, (O), gap (Thm.~\ref{thm:odd-lift}, Rem.~\ref{rem:ext-sharp}) & \texttt{TreeAttachments.lean} & Full lifting; 3-gate check \\
+Bipartite $\ecc\le 2$ (Thm.~\ref{thm:bip-rows}, Cor.~\ref{cor:bip-prod}) & \texttt{StripsAndSlices.lean} (Thm.~\ref{thm:bip-rows} arith.) & Thm.~\ref{thm:bip-rows} \& Cor.~\ref{cor:bip-prod} written \\
+Tree-strip \& 1D equiv.\ (Thm.~\ref{thm:tree-strip}, Prop.~\ref{prop:strip-equiv}) & \texttt{StripsAndSlices.lean} & $C_4$ 6-ending check \\
+General slice inequalities (Thm.~\ref{thm:slice}) & \texttt{StripsAndSlices.lean} & Full path/column bound \\
+DAG weights $D_r, B_r, E_r^{\mathrm{ant}}$ (Thm.~\ref{thm:dag}) & \texttt{StripsAndSlices.lean} & $D_2$ maxes/facet \& $\pi(B_0,a)\le 8$ checked \\
+Gale submodularity \& $B(\widehat{f}_X)$ (Thm.~\ref{thm:gale}) & \texttt{GalePolymatroid.lean} (\texttt{SimpleGraph}) & BFS equality (6 graphs) \\
+Raw-$f_X$ counterex.\ \& BFS (Thm.~\ref{thm:gale}(c)--(d)) & \texttt{GalePolymatroid.lean} (\texttt{SimpleGraph}) & $K_2, P_3, P_4$ verified \\
+Multi-donor, $P_3$, rescue (Thm.~\ref{thm:donors}, Prop.~\ref{prop:nested-rescue}) & \texttt{FactorDemandAndSigned.lean} (Thm.~\ref{thm:donors}(c)) & Flow \& Prop.~\ref{prop:nested-rescue} written \\
+Factor cap., monoid, $+2$ (Thms.~\ref{thm:factor-cap}--\ref{thm:signed}) & \texttt{FactorDemandAndSigned.lean} (Thm.~\ref{thm:factor-cap}, Thm.~\ref{thm:signed} shift arith./identities) & $K_2^2$ exact cap.\ $=3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begingroup\raggedright\verification{The Lean~4.37.1 + Mathlib~v4.37.1 formalization comprises four targeted source modules (\texttt{TreeAttachments.lean}, \texttt{StripsAndSlices.lean}, \texttt{GalePolymatroid.lean}, and \texttt{FactorDemandAndSigned.lean}) wired into \texttt{PaperQ2Audit.lean} over \texttt{SimpleGraph} with zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}, and zero wholesale \texttt{import Mathlib}. All headline algebraic, lattice, submodularity, polymatroid-closure, counterexample, DAG-weight, factor-demand, and signed-transfer theorems listed in Table~\ref{tab:scope} pass clean compilation, axiom inspection strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}, and \texttt{leanchecker} replay. Full graph-theoretic move-sequence lifting for Theorems~\ref{thm:attach-price}, \ref{thm:s1-finite}, \ref{thm:odd-lift}, \ref{thm:bip-rows}--\ref{thm:tree-strip}, \ref{thm:slice}, \ref{thm:donors}, and Proposition~\ref{prop:nested-rescue}, together with the converse max-flow/min-cut step of Theorem~\ref{thm:gale}(b) (citing~\cite{paperQ}), is established by the written proofs above; the two base-case graph prices $\pi(B_2,a)=8$ and $\pi(E_0^{\mathrm{ant}},a)=9$ in Theorem~\ref{thm:dag}(b)--(c) are explicitly stated assumptions (not proved here or checked by \texttt{verify.py}). An independent read-only Python verifier (\texttt{verify.py}, enforcing enabled assertions) independently checks pendant-tree attachment prices (six instances on three cores, formula consistency without board-by-board compression equivalence), deepest-level deletion, the three-gate gap, exact $\mathcal{P}_{\mathrm{ZL}}(X)=B(\widehat{f}_X)\cap\mathbb{Z}^V$ equality and Edmonds' greedy via BFS, raw-$f_X$ non-monotonicity and greedy failure, fixed BFS level-set potentials, the $C_4$ online-packet obstruction (verifying five listed maximal packets without checking completeness of the maximal list), the $P_3$ two-crossing obstruction, the $K_2\cart K_2$ factor-demand capacity, universal-root $+2$ margins, $D_2$ maxima/facet and $\pi(B_0,a)\le 8$, and package SHA-256 pins (it does not include a general weighted tree-strip matching check).}\endgroup
+
+{\sloppy\footnotesize
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+}
+
+\end{document}

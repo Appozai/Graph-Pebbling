@@ -1,0 +1,28 @@
+name = "paper_x2"
+version = "0.1.0"
+defaultTargets = ["PaperX2Audit"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "WeightedGraph"
+srcDir = "src"
+
+[[lean_lib]]
+name = "WeightedTable"
+srcDir = "src"
+
+[[lean_lib]]
+name = "WeightedOnset"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PaperX2Examples"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PaperX2Audit"
+srcDir = "src"

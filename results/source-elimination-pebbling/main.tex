@@ -1,0 +1,436 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.95in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,array,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{sage}{HTML}{2E6B4E}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\definecolor{softsage}{HTML}{EBF4EF}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Source Elimination and Neighborhood-Supported Pebbling},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling and formal verification}
+}
+\setlength{\emergencystretch}{1.4em}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{5pt}
+\setlength{\belowcaptionskip}{3pt}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\pos}[1]{(#1)_+}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\vspace{-3pt}\begingroup\footnotesize\raggedright #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Source Elimination and\\Neighborhood-Supported Pebbling}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $G=(V,E)$ be a finite simple undirected graph, let $z,r\in V$ be distinct vertices, and let $G-E(z)$ denote the spanning subgraph obtained by deleting all edges incident to~$z$ while retaining every vertex (including~$z$ and~$r$, even when $r\in N(z)$). We prove an exact characterization---called \emph{Condition~E}---of ordinary unrestricted graph pebbling whenever the \emph{initial} stock $C$ is supported on the closed neighborhood $N[z]$: arbitrary legal plays in~$G$ (which may freely visit vertices outside $N[z]$) can place a pebble on~$r$ if and only if there exists a componentwise-minimal winning demand $b$ at~$r$ in $G-E(z)$, supported on the open neighborhood $N(z)$, satisfying
+\[
+  2\sum_{v\in N(z)}\pos{b(v)-C(v)}
+  \;\le\;
+  C(z)+\sum_{v\in N(z)}\left\lfloor\frac{\pos{C(v)-b(v)}}{2}\right\rfloor,
+\]
+where $\pos{x}=\max(x,0)$. Necessity normalizes an arbitrary legal play to an acyclic move program, extracts a target-rooted binary ancestry tree, cuts every outgoing firing from~$z$, and assigns pairwise-disjoint same-donor cherry credits in $N(z)$ to every arrival at~$z$; a separable integer minimization over neighbor donations produces the exact per-coordinate floor terms. Sufficiency converts the budget directly into legal neighbor-to-$z$ collections, $z$-to-neighbor dispatches, and a source-avoiding execution in $G-E(z)$. We establish exact corollaries for the adjacent-target case $r\in N(z)$ (distinguishing pendant neighbors from non-pendant neighbors such as $K_3$), surplus-free and odd-surplus parity rules, and unconditional sufficiency beyond $N[z]$. Concrete counterexamples on $P_4$ and $P_3$ show that the necessity direction fails once $\supp(C)\nsubseteq N[z]$. Every theorem and counterexample is formalized end-to-end in a standalone Lean~4.37.1 + Mathlib~v4.37.1 package over \texttt{SimpleGraph} using only standard axioms, and cross-checked exhaustively against exact reachability on concrete graphs.
+\end{abstract}
+
+\section{Introduction and scope}\label{sec:intro}
+
+Let $G=(V,E)$ be a finite simple undirected graph. A \emph{configuration} is a function $C\colon V\to\mathbb{Z}_{\ge 0}$, with \emph{mass} $|C|=\sum_{v\in V}C(v)$ and \emph{support} $\supp(C)=\{v\in V:C(v)>0\}$. Write $e_v$ for the unit indicator at~$v$, $N(z)=\{v\in V:zv\in E\}$ for the open neighborhood of~$z$, and $N[z]=N(z)\cup\{z\}$ for its closed neighborhood. A legal \emph{pebbling move} along an edge $uv\in E$ requires $C(u)\ge 2$, removes two pebbles from~$u$, and places one pebble on~$v$. Moves may occur in any order along any edge of~$G$ with no acyclicity or shortest-path restriction. Write $C\leadsto_G r$ if some finite (possibly empty) sequence of legal moves transforms $C$ into a configuration $D$ with $D(r)\ge 1$. For background on graph pebbling and flow/cycle-elimination arguments, see Chung~\cite{chung1989}, Hurlbert~\cite{hurlbert1999}, Bunde, Chambers, Cranston, Milans, and West~\cite{bccmw2005}, and Herscovici, Hester, and Hurlbert~\cite{hhh2011}.
+
+A recurring reduction problem in pebbling asks when a designated source vertex~$z$ carrying a large stock $C(z)$ can be \emph{eliminated} in favor of an exact condition on the smaller graph obtained by removing edges incident to~$z$. Define the \emph{source-deleted spanning subgraph} $G-E(z)$ on the \emph{same} vertex set~$V$ by
+\[
+  uv\in E(G-E(z)) \iff u\neq z,\; v\neq z,\;\text{and}\; uv\in E(G).
+\]
+Crucially, $G-E(z)$ deletes all edges incident to~$z$ while retaining all vertices, including $r$ even when $r\in N(z)$. A demand $b\colon V\to\mathbb{Z}_{\ge 0}$ is a \emph{componentwise-minimal winning demand} at~$r$ in a graph~$H$ if $b\leadsto_H r$ and every $u\colon V\to\mathbb{Z}_{\ge 0}$ with $u\leadsto_H r$ and $u\le b$ pointwise satisfies $u=b$.
+
+\begin{theorem}[{Condition~E: source elimination on $N[z]$}]\label{thm:conditionE}
+Let $G=(V,E)$ be a finite simple graph, let $z,r\in V$ satisfy $z\neq r$, and let $C\colon V\to\mathbb{Z}_{\ge 0}$ satisfy $\supp(C)\subseteq N[z]$. Then $C\leadsto_G r$ (under arbitrary legal plays in~$G$) if and only if there exists a componentwise-minimal winning demand $b\colon V\to\mathbb{Z}_{\ge 0}$ at~$r$ in $G-E(z)$, with $\supp(b)\subseteq N(z)$, such that
+\begin{equation}\label{eq:condE}
+  2\sum_{v\in N(z)}\pos{b(v)-C(v)}
+  \;\le\;
+  C(z)+\sum_{v\in N(z)}\left\lfloor\frac{\pos{C(v)-b(v)}}{2}\right\rfloor,
+\end{equation}
+where $\pos{x}=\max(x,0)$.
+\end{theorem}
+
+\paragraph{Exact scope and boundary guardrails.}
+Three scope boundaries are essential to the statement of Theorem~\ref{thm:conditionE}:
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \emph{Initial stock vs.\ intermediate moves.} The hypothesis $\supp(C)\subseteq N[z]$ restricts only the \emph{initial configuration}~$C$. Arbitrary legal plays witnessing $C\leadsto_G r$ may freely visit and accumulate pebbles on vertices outside $N[z]$.
+  \item \emph{Asymmetry outside $N[z]$.} Configurations with positive initial stock outside $N[z]$ lie strictly outside the equivalence of Theorem~\ref{thm:conditionE}. The \emph{sufficiency} direction still holds unconditionally for every $C\colon V\to\mathbb{Z}_{\ge 0}$ by additive reserve monotonicity (Corollary~\ref{cor:variants}(a)), whereas \emph{necessity} fails even for a single move on $P_4$ or $P_3$ and for synergistic plays combining $z$ with a non-neighbor (Section~\ref{sec:corollaries}).
+  \item \emph{Adjacent targets $r\in N(z)$.} Because $G-E(z)$ retains vertex~$r$ and removes edge $zr$, Theorem~\ref{thm:conditionE} holds uniformly for $r\in N(z)$ as well as $r\notin N(z)$. When $r\in N(z)$, the unit demand $e_r$ is always a minimal winning demand in $G-E(z)$ supported on $N(z)$, yielding an exact criterion when $r$ is a pendant neighbor of~$z$ and a sufficient (but not always necessary) criterion when $r$ has other neighbors in $G-E(z)$ (Section~\ref{sec:corollaries}).
+\end{enumerate}
+
+\paragraph{Relation to companion work.}
+Two companion preprints treat complementary facets of source and demand structure, and we keep their contributions distinct from ours:
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Paper~Y~\cite{paperY} (independent-emitter deletion and unit-source parity).} Paper~Y derives cut characterizations for deleting arcs from an independent set of emitters inside a \emph{fixed} acyclic move table, and establishes parity stripping for unit-helper backgrounds. Theorem~\ref{thm:conditionE} instead quantifies over \emph{all} unrestricted legal plays in~$G$ (with no fixed move table), allows arbitrary integer stock on $N(z)$, and produces the exact separable floor credit $\lfloor\pos{C(v)-b(v)}/2\rfloor$ at each neighbor.
+  \item \textbf{Paper~D2~\cite{paperD2} (multi-target minimal demands).} Paper~D2 develops general minimal winning demands for simultaneous multi-target reachability and prescribed stage sequences. Theorem~\ref{thm:conditionE} consumes only single-target minimal winning demands inside the source-deleted graph $G-E(z)$ as a plug-in parameter for eliminating a closed-neighborhood source.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.96cm,y=0.94cm,font=\small]
+  % Ambient graph oval
+  \draw[accent!65,dashed,thick,rounded corners=14pt,fill=softblue!45] (0,0.15) rectangle (14.4,4.45);
+  \node[accent,font=\footnotesize\bfseries,anchor=east] at (14.05,4.12) {Ambient graph $G$ (arbitrary plays allowed)};
+
+  % Closed neighborhood N[z] box
+  \draw[warm,thick,rounded corners=11pt,fill=softwarm!55] (0.45,0.55) rectangle (6.25,4.05);
+  \node[warm,font=\footnotesize\bfseries] at (3.35,3.72) {Initial stock: $\supp(C)\subseteq N[z]$};
+
+  % Source z
+  \node[circle,draw=warm,fill=white,very thick,minimum size=8.2mm,inner sep=0pt] (z) at (1.45,2.25) {$z$};
+  \node[below=2pt of z,font=\scriptsize,warm] {$C(z)$};
+
+  % Neighbors in N(z)
+  \node[circle,draw=accent,fill=white,thick,minimum size=6.8mm,inner sep=0pt] (v1) at (4.05,3.15) {$v_1$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6.8mm,inner sep=0pt] (v2) at (4.05,2.25) {$v_2$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6.8mm,inner sep=0pt] (v3) at (4.05,1.35) {$v_3$};
+
+  % Deleted edges incident to z (dashed)
+  \draw[warm,thick,dashed,-{Stealth[length=2mm]}] (z) to node[above left,font=\scriptsize,inner sep=1.5pt] {$d_1$} (v1);
+  \draw[warm,thick,dashed,{Stealth[length=2mm]}-{Stealth[length=2mm]}] (z) -- node[above,font=\scriptsize,inner sep=1.5pt] {$k_2,d_2$} (v2);
+  \draw[warm,thick,dashed,-{Stealth[length=2mm]}] (v3) to node[below left,font=\scriptsize,inner sep=1.5pt] {$k_3$} (z);
+
+  % G - E(z) region
+  \draw[sage,thick,rounded corners=11pt,fill=softsage!60] (7.25,0.68) rectangle (13.95,3.68);
+  \node[sage,font=\footnotesize\bfseries,anchor=west] at (7.55,3.34) {Source-deleted graph $G-E(z)$};
+
+  % Interior vertices and target r
+  \node[circle,draw=sage,fill=white,thick,minimum size=6.2mm,inner sep=0pt] (w1) at (9.15,2.50) {$w_1$};
+  \node[circle,draw=sage,fill=white,thick,minimum size=6.2mm,inner sep=0pt] (w2) at (9.15,1.60) {$w_2$};
+  \node[circle,draw=accent,fill=white,very thick,minimum size=8mm,inner sep=0pt] (r) at (12.15,2.35) {$r$};
+
+  \draw[sage,thick] (v1) -- (w1);
+  \draw[sage,thick] (v2) -- (w1);
+  \draw[sage,thick] (v2) -- (w2);
+  \draw[sage,thick] (v3) -- (w2);
+  \draw[sage,thick] (w1) -- (w2);
+  \draw[sage,thick,-{Stealth[length=2mm]}] (w1) -- (r);
+  \draw[sage,thick,-{Stealth[length=2mm]}] (w2) -- (r);
+
+  % Clean pill labels placed inside N[z] to the right of v_i, above/below edges
+  \node[font=\scriptsize,accent,fill=white,draw=accent!40,rounded corners=2pt,inner sep=1.4pt] at (5.3,3.15) {$C(v_1)\!\to\!b(v_1)$};
+  \node[font=\scriptsize,accent,fill=white,draw=accent!40,rounded corners=2pt,inner sep=1.4pt] at (5.3,2.25) {$C(v_2)\!\to\!b(v_2)$};
+  \node[font=\scriptsize,accent,fill=white,draw=accent!40,rounded corners=2pt,inner sep=1.4pt] at (5.3,1.35) {$C(v_3)\!\to\!b(v_3)$};
+
+  \node[below=2pt of r,font=\scriptsize,accent,align=center] {retained\\($b\leadsto_{G-E(z)} r$)};
+  \node[font=\scriptsize,ink,anchor=west] at (7.48,0.88) {no edges incident to $z$; $r\in N(z)$ allowed};
+\end{tikzpicture}
+\caption{Decomposition behind Condition~E. The initial stock $C$ is supported on $N[z]$, while arbitrary plays in~$G$ may use all vertices in $V\setminus N[z]$. Deleting all edges incident to~$z$ yields $G-E(z)$ (retaining~$r$); the neighbor exchange trades donor pairs $k_v$ sent to~$z$ for dispatches $d_v$ sent from~$z$ to supply a minimal winning demand $b$ supported on $N(z)$.}
+\label{fig:architecture}
+\end{figure}
+
+\section{Acyclic ancestry trees and arrival credits}\label{sec:necessity}
+
+We prove the necessity direction of Theorem~\ref{thm:conditionE} in four modular steps matching our Lean formalization: (i)~cycle cancellation to an acyclic move program, (ii)~lifting the trace to per-pebble binary ancestry trees, (iii)~cutting source-donor firings to obtain pairwise-disjoint cherry credits at~$z$, and (iv)~a separable integer cost minimization over neighbor donations.
+
+\begin{lemma}[Acyclic count witness]\label{lem:acyclic}
+Let $G=(V,E)$ be a finite simple graph and $C,d\colon V\to\mathbb{Z}_{\ge 0}$. If some finite sequence of legal moves transforms $C$ into a configuration dominating~$d$, then there exists an acyclic-support multiplicity function $f\colon V\times V\to\mathbb{Z}_{\ge 0}$ supported on directed edges of~$G$ satisfying the signed balance
+\[
+  C(v) + \sum_{u\in V} f(u,v) \;\ge\; 2\sum_{w\in V} f(v,w) + d(v)
+  \qquad\text{for all }v\in V,
+\]
+together with an exact-count legal execution whose move multiplicity on each $(u,v)$ equals $f(u,v)$ and which terminates in a configuration dominating~$d$.
+\end{lemma}
+\begin{proof}
+This follows the standard cycle-elimination argument~\cite{bccmw2005}. Counting moves in any legal execution yields a feasible multiplicity table~$f_0$. While the positive support $\operatorname{Arc}(f)=\{(u,v):f(u,v)>0\}$ contains a directed cycle, choose a shortest positive directed cycle $v_0,v_1,\dots,v_{m-1}$ (which is necessarily vertex-simple by minimality). Subtracting~$1$ from each arc $(v_i,v_{(i+1)\bmod m})$ decreases both incoming and outgoing counts at every cycle vertex by~$1$ (raising its net balance by~$1$), leaves all other vertices unchanged, and strictly decreases $\sum_{u,v}f(u,v)$. Termination yields an acyclic balanced witness~$f$. Ordering vertices by increasing cardinality of their strict transitive-predecessor set guarantees that when vertex~$u$ is processed, all incoming arcs to~$u$ have already fired; thus $u$ holds $C(u)+\mathrm{in}_f(u)\ge 2\,\mathrm{out}_f(u)+d(u)$, allowing all outgoing moves from~$u$ to fire legally in sequence.
+\end{proof}
+
+Define a \emph{token ancestry tree} rooted at $x\in V$ inductively: either a single \emph{leaf} $\mathrm{leaf}(x)$ representing one initial pebble at~$x$, or a \emph{firing node} $\mathrm{fire}(e,t_L,t_R)$ joining two trees $t_L,t_R$ rooted at~$u$ across an edge $e=uv\in E$ to produce a tree rooted at~$v$. The \emph{leaf stock} $S(t)\colon V\to\mathbb{Z}_{\ge 0}$ sums the leaf multiplicities of~$t$. A \emph{cherry} is a firing node whose two children are both leaves at the same donor vertex.
+
+\begin{lemma}[Acyclic target-tree extraction and cherry lemma]\label{lem:cherry}
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] Every token ancestry tree~$t$ is either a single leaf or contains a cherry at some site~$v$ appearing among its leaves, in which case $S(t)(v)\ge 2$.
+  \item[\textup{(b)}] Every legal execution from $C$ placing a pebble on~$r$ yields an acyclic move table~$f$ and a target-rooted ancestry tree~$t$ at~$r$ such that every firing edge of~$t$ lies in $\operatorname{Arc}(f)$, every leaf of~$t$ lies in $\supp(C)$, and $S(t)\le C$ pointwise.
+  \item[\textup{(c)}] Every token ancestry tree~$t$ rooted at~$x$ satisfies $S(t)\leadsto_G x$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Part~(a) follows by structural induction on~$t$: if neither child of a firing node contains a cherry, both are leaves at the common donor, forming a cherry there. Part~(b) runs the exact-count execution from Lemma~\ref{lem:acyclic} while maintaining a list of live ancestry trees at each vertex; initially each vertex~$v$ holds $C(v)$ copies of $\mathrm{leaf}(v)$, and each legal move $(u,v)$ pops two trees at~$u$ and pushes their $\mathrm{fire}$ node at~$v$, preserving the total leaf-stock sum across all live trees. Selecting any tree at~$r$ upon termination gives $S(t)\le C$ and confines all firing edges to $\operatorname{Arc}(f)$. Part~(c) executes the left subtree, reserves its output while executing the right subtree, and fires the root edge.
+\end{proof}
+
+Fix a vertex~$z\in V$. For any ancestry tree~$t$ rooted at~$x$, write:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $\ell_z(t)=S(t)(z)$ for the number of leaves of~$t$ located at~$z$;
+  \item $a_z(t)$ for the number of internal firing nodes of~$t$ whose recipient is~$z$ (\emph{arrivals});
+  \item $d_z(t)$ for the number of internal firing nodes of~$t$ whose donor is~$z$ (\emph{dispatches});
+  \item $\delta_z(t)\colon V\to\mathbb{Z}_{\ge 0}$ for the vector counting dispatch nodes by recipient $v\in N(z)$.
+\end{itemize}
+By structural induction on~$t$, source tokens satisfy the exact conservation identity
+\begin{equation}\label{eq:source-balance}
+  \ell_z(t) + a_z(t) = 2 d_z(t) + \mathbf{1}_{x=z}.
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.96cm,y=0.92cm,font=\small]
+  % Full target tree (shifted left so leaf v_1 has clear margin from legend box)
+  \node[circle,draw=accent,fill=softblue,very thick,minimum size=7mm,inner sep=0pt] (r) at (5.5,3.95) {$r$};
+  \node[circle,draw=sage,fill=white,thick,minimum size=6.4mm,inner sep=0pt] (u1) at (3.8,2.95) {$w$};
+  \node[circle,draw=warm,fill=softwarm,very thick,minimum size=6.6mm,inner sep=0pt] (v1) at (2.4,2.0) {$v_1$};
+  \node[circle,draw=sage,fill=white,thick,minimum size=6.4mm,inner sep=0pt] (v2) at (5.4,2.0) {$v_1$};
+  \node[circle,draw=warm,fill=softwarm,very thick,minimum size=6.6mm,inner sep=0pt] (zL) at (1.3,1.02) {$z$};
+  \node[circle,draw=warm,fill=softwarm,very thick,minimum size=6.6mm,inner sep=0pt] (zR) at (3.55,1.02) {$z$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6mm,inner sep=0pt] (leaf2) at (5.05,1.02) {$v_2$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6mm,inner sep=0pt] (leaf3) at (6.25,1.02) {$v_2$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6mm,inner sep=0pt] (leafR) at (7.15,2.95) {$w$};
+
+  \draw[sage,thick,{Stealth[length=1.8mm]}-] (r) -- (u1);
+  \draw[sage,thick,{Stealth[length=1.8mm]}-] (r) -- (leafR);
+  \draw[sage,thick,{Stealth[length=1.8mm]}-] (u1) -- (v1);
+  \draw[sage,thick,{Stealth[length=1.8mm]}-] (u1) -- (v2);
+  \draw[warm,very thick,dashed,{Stealth[length=1.8mm]}-] (v1) -- (zL);
+  \draw[warm,very thick,dashed,{Stealth[length=1.8mm]}-] (v1) -- (zR);
+  \draw[sage,thick,{Stealth[length=1.8mm]}-] (v2) -- (leaf2);
+  \draw[sage,thick,{Stealth[length=1.8mm]}-] (v2) -- (leaf3);
+
+  % Cut line across source dispatches
+  \draw[warm,thick,dotted] (0.55,1.52) -- (4.35,1.52);
+  \node[warm,font=\scriptsize\bfseries,anchor=east] at (0.52,1.52) {cut};
+
+  % Arrival subtrees beneath z (dispatch-free by acyclicity)
+  \node[draw=warm,fill=softwarm!40,rounded corners=5pt,font=\scriptsize,align=center,inner sep=3.2pt] (subL) at (1.3,0.12) {dispatch-free\\cherry $2\cdot e_{u_L}$};
+  \node[draw=warm,fill=softwarm!40,rounded corners=5pt,font=\scriptsize,align=center,inner sep=3.2pt] (subR) at (3.55,0.12) {dispatch-free\\cherry $2\cdot e_{u_R}$};
+  \draw[warm,thick] (zL) -- (subL);
+  \draw[warm,thick] (zR) -- (subR);
+
+  % Legend box on the right with clear gap from leaf v_1
+  \node[draw=accent!60,fill=softblue!40,rounded corners=7pt,text width=5.1cm,font=\scriptsize,inner sep=6pt,align=left,anchor=west] at (8.35,1.85) {
+    \textbf{Cut accounting (Lemma~\ref{lem:cut}):}\\[2.5pt]
+    $\bullet$ Residual tree $t_{\mathrm{res}}$ lies in $G-E(z)$ with leaves in $N(z)$: $S(t_{\mathrm{res}})=K+\delta_z(t)$.\\[2.5pt]
+    $\bullet$ Cut subtrees are pairwise disjoint: $S(t)=K+R$ and $2c\le R$.\\[2.5pt]
+    $\bullet$ Each arrival at $z$ is dispatch-free (no cycle in $\operatorname{Arc}(f)$), yielding $1$ cherry credit in $N(z)$: $\sum c = a_z(t)$.
+  };
+
+  % Labels for leaf stock vs synthetic leaf
+  \node[sage,font=\scriptsize\bfseries,anchor=south east] at (2.0,2.04) {synthetic leaf};
+  \node[accent,font=\scriptsize,anchor=north] at (5.65,0.62) {kept stock $K$};
+  \node[accent,font=\scriptsize,right=2pt of leafR] {$\in K$};
+\end{tikzpicture}
+\caption{Cutting a target-rooted ancestry tree~$t$ at every source-donor firing $z\to v$ (with $u_L,u_R\to z$, $z\to v_1$, $v_2\to v_1$, $v_1\to w$, $w\to r$, and $u_L,u_R,v_1,v_2,w\in N(z)$). Because $\operatorname{Arc}(f)$ is acyclic, every non-leaf subtree rooted at~$z$ contains no outgoing firing from~$z$ and no leaf at~$z$; hence each non-leaf arrival at~$z$ supplies a disjoint same-donor cherry in $N(z)$ earning credit~$1$ toward the source budget (whereas initial source leaves at~$z$ earn credit~$0$).}
+\label{fig:ancestry-cut}
+\end{figure}
+
+\begin{lemma}[Tree cutting with disjoint arrival credits]\label{lem:cut}
+Let $f$ be acyclic, let $x\neq z$, and let $t$ be a token ancestry tree rooted at~$x$ with all firing edges in $\operatorname{Arc}(f)$ and all leaves in $N[z]$. Then there exist a token ancestry tree $t_{\mathrm{res}}$ in $G-E(z)$ rooted at~$x$ and configurations $K,R,c\colon V\to\mathbb{Z}_{\ge 0}$ such that:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] $S(t)=K+R$ and $S(t_{\mathrm{res}})=K+\delta_z(t)$ pointwise;
+  \item[\textup{(b)}] all leaves of $t_{\mathrm{res}}$ lie in $N(z)$, and $\supp(\delta_z(t))\subseteq N(z)$;
+  \item[\textup{(c)}] $2c\le R$ pointwise, $\supp(c)\subseteq N(z)$, and $\sum_{v\in V}c(v)=a_z(t)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+First observe that no tree~$s$ rooted at~$z$ with all firing edges in $\operatorname{Arc}(f)$ can contain a firing node with donor~$z$: following edges from such a firing to the root~$z$ would yield a nonempty directed cycle through~$z$ in $\operatorname{Arc}(f)$, contradicting acyclicity. By the same acyclicity, a non-leaf tree~$s$ rooted at~$z$ has no leaf at~$z$ (else a positive path from~$z$ to~$z$ arises) and contains zero internal arrivals at~$z$ in its child subtrees, so $a_z(s)=1$. Since all leaves of~$s$ lie in $N[z]\setminus\{z\}=N(z)$, Lemma~\ref{lem:cherry}(a) gives a cherry at some $u\in N(z)$ with $S(s)(u)\ge 2$; setting $c_s=e_u$ satisfies $2c_s\le S(s)$, $\supp(c_s)\subseteq N(z)$, and $\sum c_s=a_z(s)$ (for a leaf~$s$ at~$z$, take $c_s=0$ since $a_z(s)=0$).
+
+Now induct on~$t$ (with root $x\neq z$). If $t=\mathrm{leaf}(x)$, then $x\in N(z)$ and we take $t_{\mathrm{res}}=\mathrm{leaf}(x)$, $K=e_x$, and $R=c=0$. If $t=\mathrm{fire}(e,t_L,t_R)$ with donor~$z$ and recipient $x\in N(z)$, both $t_L,t_R$ are rooted at~$z$ and hence dispatch-free, giving $\delta_z(t)=e_x$, $t_{\mathrm{res}}=\mathrm{leaf}(x)$ in $G-E(z)$, $K=0$, $R=S(t_L)+S(t_R)$, and $c=c_{t_L}+c_{t_R}$; since $x\neq z$, $a_z(t)=a_z(t_L)+a_z(t_R)=\sum c$. Finally, if the donor $u$ satisfies $u\neq z$, then $ux\in E(G-E(z))$, and summing the inductive outputs on $t_L$ and $t_R$ preserves (a)--(c) coordinatewise.
+\end{proof}
+
+\begin{lemma}[Separable integer minimization]\label{lem:cost}
+For integers $a,b,k$ with $k\ge 0$, define $\phi_{a,b}(k)=2\pos{b-a+2k}-k$. Then
+\[
+  \min_{k\in\mathbb{Z}_{\ge 0}}\phi_{a,b}(k)
+  = 2\pos{b-a}-\left\lfloor\frac{\pos{a-b}}{2}\right\rfloor,
+\]
+attained at $k^*=\lfloor\pos{a-b}/2\rfloor$. Consequently, for any finite set~$S$, integer~$p$, and nonnegative functions $k,d\colon S\to\mathbb{Z}_{\ge 0}$ satisfying $b_v\le a_v-2k_v+d_v$ for all $v\in S$ and $2\sum_{v\in S}d_v\le p+\sum_{v\in S}k_v$, we have
+\[
+  2\sum_{v\in S}\pos{b_v-a_v}\;\le\; p + \sum_{v\in S}\left\lfloor\frac{\pos{a_v-b_v}}{2}\right\rfloor.
+\]
+\end{lemma}
+\begin{proof}
+Case-split on $b\le a$ vs.\ $b>a$. If $b\le a$ and $b-a+2k\le 0$, then $k\le \lfloor(a-b)/2\rfloor$, so $\phi_{a,b}(k)=-k\ge -\lfloor(a-b)/2\rfloor$; if $b-a+2k>0$, write $a-b=2h+\varepsilon$ with $h=\lfloor(a-b)/2\rfloor\ge 0$ and $\varepsilon\in\{0,1\}$; then $k\ge h+1$, so $\phi_{a,b}(k)=2(b-a)+3k=3k-4h-2\varepsilon\ge 3(h+1)-4h-2\varepsilon=-h+3-2\varepsilon\ge -h=-\lfloor(a-b)/2\rfloor$. If $b>a$, then $\phi_{a,b}(k)=2(b-a)+3k\ge 2(b-a)$ for all $k\ge 0$. Plugging in $k^*=\lfloor\pos{a-b}/2\rfloor$ achieves equality in both cases. For the sum inequality, $b_v\le a_v-2k_v+d_v$ and $d_v\ge 0$ imply $\pos{b_v-a_v+2k_v}\le d_v$, so $\sum_{v\in S}\phi_{a_v,b_v}(k_v)\le 2\sum_{v\in S}d_v-\sum_{v\in S}k_v\le p$; applying the pointwise minimum concludes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conditionE}]
+\textbf{Necessity.} Assume $C\leadsto_G r$ with $z\neq r$ and $\supp(C)\subseteq N[z]$. By Lemma~\ref{lem:cherry}(b), extract an acyclic move table~$f$ and a target-rooted tree~$t$ at~$r$ with all firing edges in $\operatorname{Arc}(f)$, all leaves in $N[z]$, and $S(t)\le C$. Apply Lemma~\ref{lem:cut} to obtain a residual tree $t_{\mathrm{res}}$ in $G-E(z)$ with leaves in $N(z)$, together with $K,R,c$ and dispatch vector $d=\delta_z(t)$. By Lemma~\ref{lem:cherry}(c), $S(t_{\mathrm{res}})\leadsto_{G-E(z)} r$. Because the set of winning configurations below $S(t_{\mathrm{res}})$ is finite and nonempty, descending in total mass yields a componentwise-minimal winning demand $b\le S(t_{\mathrm{res}})$ at~$r$ in $G-E(z)$. Since $\supp(S(t_{\mathrm{res}}))\subseteq N(z)$, we also have $\supp(b)\subseteq N(z)$. For every $v\in N(z)$,
+\[
+  2c(v)+b(v)\le 2c(v)+S(t_{\mathrm{res}})(v)\le R(v)+K(v)+d(v)=S(t)(v)+d(v)\le C(v)+d(v),
+\]
+so $b(v)\le C(v)-2c(v)+d(v)$. For the source budget, since $r\neq z$, equation~\eqref{eq:source-balance} yields $\ell_z(t)+a_z(t)=2d_z(t)$; combining $\ell_z(t)=S(t)(z)\le C(z)$, $\sum_{v\in N(z)}d(v)=d_z(t)$, and $\sum_{v\in N(z)}c(v)=a_z(t)$ gives $2\sum_{v\in N(z)}d(v)\le C(z)+\sum_{v\in N(z)}c(v)$. Applying Lemma~\ref{lem:cost} with $S=N(z)$ and $p=C(z)$ yields~\eqref{eq:condE}.
+
+\textbf{Sufficiency.} In fact we prove sufficiency for \emph{every} $C\colon V\to\mathbb{Z}_{\ge 0}$, without assuming $\supp(C)\subseteq N[z]$ or minimality of~$b$. Let $b\colon V\to\mathbb{Z}_{\ge 0}$ satisfy $\supp(b)\subseteq N(z)$, $b\leadsto_{G-E(z)} r$, and~\eqref{eq:condE}. Split $C$ into a neighbor surplus $C^+(v)=\pos{C(v)-b(v)}$ for $v\in N(z)$ ($0$ elsewhere) and a base $B(v)=\min(C(v),b(v))$ for $v\in N(z)$ ($B(v)=C(v)$ elsewhere), so $C=C^++B$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Donor collection.} For each $v\in N(z)$, fire edge $v\to z$ exactly $\lfloor C^+(v)/2\rfloor$ times while preserving $B$ (and any previously collected pebbles at~$z$) as an additive reserve. This places at least $C(z)+\sum_{v\in N(z)}\lfloor\pos{C(v)-b(v)}/2\rfloor$ pebbles on~$z$ while leaving $B$ intact elsewhere.
+  \item \emph{Deficit dispatch.} By~\eqref{eq:condE}, $z$ holds at least $2\sum_{v\in N(z)}\pos{b(v)-C(v)}$ pebbles. For each $v\in N(z)$, fire edge $z\to v$ exactly $\pos{b(v)-C(v)}$ times, preserving~$B|_{V\setminus\{z\}}$ and previously dispatched neighbor pebbles as an additive reserve. Let $D$ denote the resulting configuration. Each $v\in N(z)$ now holds at least $\min(C(v),b(v))+\pos{b(v)-C(v)}=b(v)$, and all other vertices satisfy $b(v)=0\le D(v)$.
+  \item \emph{Source-deleted execution.} Every legal move in $G-E(z)$ is also a legal move in~$G$. By additive reserve monotonicity, executing the witnessing sequence for $b\leadsto_{G-E(z)} r$ on top of the current configuration places a pebble on~$r$.\qedhere
+\end{enumerate}
+\end{proof}
+
+\section{Corollaries, adjacent targets, and necessity of \texorpdfstring{$\supp(C)\subseteq N[z]$}{supp(C) subseteq N[z]}}\label{sec:corollaries}
+
+The proof of Theorem~\ref{thm:conditionE} yields several immediate structural consequences, all formalized in our Lean library.
+
+\begin{corollary}[Variants and parity properties]\label{cor:variants}
+Let $G=(V,E)$ be a finite simple graph and $z,r\in V$ with $z\neq r$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Unconditional sufficiency.} For \emph{every} $C\colon V\to\mathbb{Z}_{\ge 0}$ (not necessarily supported on $N[z]$), if some $b\colon V\to\mathbb{Z}_{\ge 0}$ with $\supp(b)\subseteq N(z)$ and $b\leadsto_{G-E(z)} r$ satisfies~\eqref{eq:condE}, then $C\leadsto_G r$.
+  \item[\textup{(b)}] \emph{Non-minimal variant.} When $\supp(C)\subseteq N[z]$, Theorem~\ref{thm:conditionE} holds identically if the minimality requirement on~$b$ is dropped.
+  \item[\textup{(c)}] \emph{Surplus-free and odd-surplus rules.} Whenever $C(v)\le b(v)$ for all $v\in N(z)$, inequality~\eqref{eq:condE} simplifies to $2\sum_{v\in N(z)}(b(v)-C(v))\le C(z)$. Whenever $v\in N(z)$ satisfies $C(v)\ge b(v)$ with $C(v)-b(v)$ even, adding one pebble at~$v$ leaves the floor credit $\lfloor(C(v)-b(v))/2\rfloor$ unchanged.
+\end{enumerate}
+\end{corollary}
+
+\begin{corollary}[Adjacent target $r\in N(z)$]\label{cor:adjacent}
+Suppose $zr\in E(G)$ (so $r\in N(z)$).
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] The unit demand $e_r$ is a componentwise-minimal winning demand at~$r$ in $G-E(z)$ with $\supp(e_r)\subseteq N(z)$. Consequently, for every $C\colon V\to\mathbb{Z}_{\ge 0}$,
+  \begin{equation}\label{eq:adj-suff}
+    C(r)\ge 1 \quad\text{or}\quad C(z)+\sum_{v\in N(z)\setminus\{r\}}\left\lfloor\frac{C(v)}{2}\right\rfloor \ge 2
+    \qquad\Longrightarrow\qquad C\leadsto_G r.
+  \end{equation}
+  \item[\textup{(b)}] If $r$ is a \emph{pendant neighbor} of~$z$ ($\deg_G(r)=1$), then $r$ is isolated in $G-E(z)$, so $e_r$ is the unique minimal winning demand at~$r$ in $G-E(z)$, and~\eqref{eq:adj-suff} becomes an \emph{exact equivalence} for all $C$ with $\supp(C)\subseteq N[z]$.
+  \item[\textup{(c)}] If $r$ is \emph{not} pendant, the reverse implication in~\eqref{eq:adj-suff} can fail even when $\supp(C)\subseteq N[z]$: on $K_3$ with vertices $\{0,1,2\}$, $z=0$, $r=1$, and $C=(0,0,2)$, we have $C\leadsto_{K_3} 1$ (via $2\to 1$), while~\eqref{eq:adj-suff} evaluates to $0\ge 1$ or $0+\lfloor 2/2\rfloor=1\ge 2$ (false). The exact Condition~E succeeds using the second minimal winning demand $b=2e_2$ in $K_3-E(0)$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+For~(a), $e_r$ wins at~$r$ with zero moves and is minimal because zero stock cannot move; plugging $b=e_r$ into Corollary~\ref{cor:variants}(a) yields~\eqref{eq:adj-suff} (if $C(r)\ge 1$, the deficit is~$0$). For~(b), no legal move in $G-E(z)$ touches~$r$, so every winning demand $b$ satisfies $b(r)\ge 1$; bounding the deficit below by $\pos{1-C(r)}$ and the reserve above by $\lfloor\pos{C(r)-1}/2\rfloor+\sum_{v\in N(z)\setminus\{r\}}\lfloor C(v)/2\rfloor$ gives~\eqref{eq:adj-suff} when $C(r)=0$. Part~(c) is checked directly: in $K_3-E(0)$, the unique edge is $12$, so $2e_2$ reaches~$1$ and is minimal because the potential $2x_1+x_2$ is nonincreasing along $12$.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.96cm,y=1.0cm,font=\small]
+  % Left panel: Synergistic counterexample on P_4
+  \begin{scope}[shift={(0,0)}]
+    \draw[warm!70,thick,rounded corners=10pt,fill=softwarm!40] (0,0) rectangle (6.95,3.95);
+    \node[warm,font=\footnotesize\bfseries] at (3.475,3.58) {(a) Counterexample outside $N[z]$ on $P_4$};
+
+    \draw[warm,dashed,rounded corners=7pt,fill=white] (0.55,1.02) rectangle (3.0,3.06);
+    \node[warm,font=\scriptsize] at (1.775,2.78) {$N[0]=\{0,1\}$};
+
+    \node[circle,draw=warm,fill=softwarm,very thick,minimum size=6.6mm,inner sep=0pt] (p0) at (1.05,2.04) {$0$};
+    \node[circle,draw=accent,fill=white,thick,minimum size=6.6mm,inner sep=0pt] (p1) at (2.48,2.04) {$1$};
+    \node[circle,draw=sage,fill=softsage,thick,minimum size=6.6mm,inner sep=0pt] (p2) at (4.25,2.04) {$2$};
+    \node[circle,draw=accent,fill=white,very thick,minimum size=6.6mm,inner sep=0pt] (p3) at (5.85,2.04) {$3$};
+
+    \draw[ink,thick,-{Stealth[length=2mm]}] (p0) -- node[above,font=\scriptsize] {1} (p1);
+    \draw[ink,thick,-{Stealth[length=2mm]}] (p1) -- node[above,font=\scriptsize] {2} (p2);
+    \draw[ink,thick,-{Stealth[length=2mm]}] (p2) -- node[above,font=\scriptsize] {3} (p3);
+
+    \node[below=3pt of p0,font=\scriptsize,warm] {$2$};
+    \node[below=3pt of p1,font=\scriptsize,accent] {$1$};
+    \node[below=3pt of p2,font=\scriptsize,sage] {$1$};
+    \node[below=3pt of p3,font=\scriptsize,accent] {$0$};
+
+    \node[font=\scriptsize,ink,align=center] at (3.475,0.48) {
+      $C=(2,1,1,0)$: neither $C|_{N[0]}$ nor $C|_{V\setminus N[0]}$ wins,\\
+      yet $C\leadsto_{P_4} 3$. Condition~E fails ($b=4e_1$: $6\not\le 2$).
+    };
+  \end{scope}
+
+  % Right panel: 5-vertex Banner graph with cooperative demand 2e_1 + 2e_3
+  \begin{scope}[shift={(7.25,0)}]
+    \draw[accent!70,thick,rounded corners=10pt,fill=softblue!45] (0,0) rectangle (7.65,3.95);
+    \node[accent,font=\footnotesize\bfseries] at (3.825,3.58) {(b) Banner ($b=2e_1+2e_3$ essential)};
+
+    \node[circle,draw=warm,fill=softwarm,very thick,minimum size=6.2mm,inner sep=0pt] (bz) at (1.35,2.04) {$0$};
+    \node[circle,draw=accent,fill=white,thick,minimum size=6.2mm,inner sep=0pt] (b1) at (2.85,2.54) {$1$};
+    \node[circle,draw=accent,fill=white,thick,minimum size=6.2mm,inner sep=0pt] (b3) at (2.85,1.54) {$3$};
+    \node[circle,draw=sage,fill=white,thick,minimum size=6.2mm,inner sep=0pt] (b2) at (4.50,2.04) {$2$};
+    \node[circle,draw=accent,fill=white,very thick,minimum size=6.2mm,inner sep=0pt] (b4) at (6.05,2.04) {$4$};
+
+    \draw[warm,thick,dashed] (bz) -- (b1);
+    \draw[warm,thick,dashed] (bz) -- (b3);
+    \draw[sage,thick,-{Stealth[length=1.9mm]}] (b1) -- (b2);
+    \draw[sage,thick,-{Stealth[length=1.9mm]}] (b3) -- (b2);
+    \draw[sage,thick,-{Stealth[length=1.9mm]}] (b2) -- (b4);
+
+    \node[left=3pt of bz,font=\scriptsize,warm] {$z$};
+    \node[font=\scriptsize,accent,anchor=west] at (3.27,2.72) {$b_1=2$};
+    \node[font=\scriptsize,accent,anchor=west] at (3.27,1.36) {$b_3=2$};
+    \node[right=3pt of b4,font=\scriptsize,accent] {$r$};
+
+    \node[font=\scriptsize,ink,align=center] at (3.825,0.48) {
+      Minimal demands: $4e_1$, $4e_3$, $2e_1+2e_3$.\\
+      $(1,1,0,3,0)$ loses ($2\not\le 1$);\; $(1,1,0,4,0)$ wins.
+    };
+  \end{scope}
+\end{tikzpicture}
+\caption{(a)~Synergistic counterexample showing why $\supp(C)\subseteq N[z]$ is required for the necessity direction of Condition~E. (b)~The 5-vertex banner graph ($C_4$ with pendant leaf~$4$ at~$2$), illustrating a genuinely cooperative multi-neighbor minimal winning demand $2e_1+2e_3$ in $G-E(0)$ and odd-surplus parity separation.}
+\label{fig:examples}
+\end{figure}
+
+\begin{proposition}[{Sharpness of $\supp(C)\subseteq N[z]$}]\label{prop:counterexamples}
+The necessity direction of Theorem~\ref{thm:conditionE} fails whenever $\supp(C)\subseteq N[z]$ is dropped:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Minimal one-move failure ($r\notin N(z)$).} On $P_4$ ($0$--$1$--$2$--$3$) with $z=0$, $r=3$, and $C=(0,0,2,0)$, we have $C\leadsto_{P_4} 3$ in one move ($2\to 3$). Every winning demand $b$ supported on $N(0)=\{1\}$ in $P_4-E(0)$ satisfies $b(1)\ge 4$, yielding $2\pos{b(1)-0}\ge 8 > 0 = C(0)+\lfloor\pos{0-b(1)}/2\rfloor$.
+  \item[\textup{(b)}] \emph{Synergistic failure ($r\notin N(z)$, $C(z)>0$).} On $P_4$ with $z=0$, $r=3$, and $C=(2,1,1,0)$ (Figure~\ref{fig:examples}(a)), neither $C|_{N[0]}=(2,1,0,0)$ nor $C|_{V\setminus N[0]}=(0,0,1,0)$ reaches~$3$ (each has potential $4<8$ under $w(i)=2^i$), yet $C\leadsto_{P_4} 3$ via $(0,1),(1,2),(2,3)$. Again every winning demand supported on $N(0)=\{1\}$ has $b(1)\ge 4$, giving $2\pos{b(1)-1}\ge 6 > 2 = C(0)$.
+  \item[\textup{(c)}] \emph{Adjacent-target failure ($r\in N(z)$).} On $P_3$ ($0$--$1$--$2$) with $z=0$, $r=1$, and $C=(0,0,2)$, we have $C\leadsto_{P_3} 1$ via $2\to 1$, while every winning demand supported on $N(0)=\{1\}$ has $b(1)\ge 1$, giving $2\pos{b(1)-0}\ge 2 > 0$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+In all three cases the winning sequences are exhibited directly. For the lower bounds on~$b$, observe that any weight function $w\colon V\to\mathbb{Z}_{\ge 0}$ satisfying $w(v)\le 2w(u)$ along every edge $uv$ of~$H$ makes $\sum_{v\in V}x(v)w(v)$ nonincreasing under legal moves in~$H$, so $x\leadsto_H r$ implies $\sum_v x(v)w(v)\ge w(r)$. Taking $w(i)=2^i$ on $P_4-E(0)$ yields $2b(1)\ge 8$, and taking $w=(0,2,1)$ on $P_3-E(0)$ yields $2b(1)\ge 2$. The same weight $w(i)=2^i$ rules out $C|_{N[0]}$ and $C|_{V\setminus N[0]}$ in~(b).
+\end{proof}
+
+\section{Exact computational verification}\label{sec:verify}
+
+A standalone, single-threaded Python verifier (\texttt{verify.py}, standard library only) independently compares exact BFS reachability against Condition~E across all closed-neighborhood configurations inside finite boxes on 13 graph/source/target instances covering both $r\in N(z)$ (genuine pendant $r$ with $\deg(r)=1$, and non-pendant) and $r\notin N(z)$, cycles, complete bipartite graphs, the diamond $K_4-e$, and the 5-vertex banner graph of Figure~\ref{fig:examples}(b). For each instance, all minimal winning demands supported on $N(z)$ in $G-E(z)$ are enumerated completely using the exact bound $b(v)\le 2^{\mathrm{dist}_{G-E(z)}(v,r)}$ (with $b(v)=0$ if $v$ cannot reach~$r$ in $G-E(z)$). Table~\ref{tab:verify} summarizes all 986 checked configurations, with zero mismatches.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{0.92}
+\caption{Exhaustive exact verification of Condition~E against BFS reachability on closed-neighborhood boxes (0 mismatches across 986 configurations).}\label{tab:verify}
+\begin{tabular}{@{}lccccp{4.3cm}c@{}}
+\toprule
+Graph & $(z,r)$ & $r\in N(z)$? & Configs & Wins & Minimal demands on $N(z)$ & Match \\
+\midrule
+$P_3$ & $(1,0)$ & yes (pendant) & $100$ & $94$ & $e_0$ & exact \\
+$P_3$ & $(0,1)$ & yes ($\deg=2$) & $20$ & $18$ & $e_1$ & exact \\
+$P_3$ & $(0,2)$ & no & $30$ & $24$ & $2e_1$ & exact \\
+$K_3$ & $(0,1)$ & yes & $60$ & $56$ & $e_1,\;2e_2$ & exact \\
+$P_4$ & $(0,3)$ & no & $54$ & $34$ & $4e_1$ & exact \\
+$C_4$ & $(0,2)$ & no & $80$ & $70$ & $2e_1,\;2e_3$ & exact \\
+$C_5$ & $(0,2)$ & no & $120$ & $101$ & $2e_1,\;4e_4$ & exact \\
+$K_{2,3}$ & $(0,1)$ & no & $108$ & $90$ & $2e_2,\;2e_3,\;2e_4$ & exact \\
+$K_{2,3}$ & $(2,3)$ & no & $80$ & $70$ & $2e_0,\;2e_1$ & exact \\
+Diamond & $(0,3)$ & no & $80$ & $70$ & $2e_1,\;2e_2$ & exact \\
+Diamond & $(0,1)$ & yes & $48$ & $44$ & $e_1,\;2e_2$ & exact \\
+Diamond & $(1,2)$ & yes & $81$ & $73$ & $2e_0,\;e_2,\;2e_3$ & exact \\
+Banner & $(0,4)$ & no & $125$ & $86$ & $4e_1,\;4e_3,\;2e_1+2e_3$ & exact \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On the 5-vertex banner graph (Figure~\ref{fig:examples}(b)), \texttt{verify.py} additionally confirms the odd-surplus parity separation: $(1,1,0,3,0)$ loses (matching $2(2-1)=2\not\le 1+\lfloor(3-2)/2\rfloor=1$), while $(1,1,0,4,0)$ wins (matching $2\le 1+\lfloor(4-2)/2\rfloor=2$) and $(0,2,0,2,0)$ wins directly via $2e_1+2e_3$. It also confirms the multi-neighbor separation on $C_4$ ($(2,1,0,1)$ wins, $(1,1,0,1)$ loses), all three counterexamples of Proposition~\ref{prop:counterexamples}, and an example outside $N[z]$ where Condition~E sufficiency still holds ($P_4$ with $C=(6,1,1,0)$).
+
+\vspace{-10pt}
+\section{Concluding remarks}\label{sec:concl}
+
+Theorem~\ref{thm:conditionE} reduces ordinary unrestricted single-target pebbling on closed-neighborhood initial stock to a separable neighbor-donation inequality parameterized solely by the minimal winning demands of $G-E(z)$ supported on $N(z)$. Two natural follow-up directions remain outside the scope of this note: (i)~generalizing the arrival-credit cut to initial stock supported on balls of radius $k\ge 2$ around~$z$, where multi-edge paths replace single-edge donations and overlaps between shortest paths become relevant; and (ii)~characterizing when synergistic outside-$N[z]$ interactions can be captured by extending the demand support beyond $N(z)$.
+
+\vspace{-10pt}
+\verification{The companion standalone Lean~4.37.1 + Mathlib~v4.37.1 package contains 7 focused library modules under \texttt{PaperL3} (\texttt{Basic}, \texttt{Acyclic}, \texttt{Provenance}, \texttt{Cost}, \texttt{Outpost}, \texttt{ConditionE}, \texttt{Corollaries}) plus \texttt{PaperL3Audit.lean}, with 49 \texttt{\#print axioms} declarations, zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}. All audited declarations depend strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Key exported theorems include \texttt{ordinary\_winner\_iff\_minimal\_neighborhood\_conditionE} (natural-subtraction form), \texttt{ordinary\_winner\_iff\_minimal\_neighborhood\_conditionE\_int} (explicit $\pos{x}=\max(x,0)$ form over~$\mathbb{Z}$), \texttt{ordinary\_winner\_cut\_budget}, \texttt{conditionE\_sufficiency\_unrestricted}, \texttt{adjacent\_target\_unitDemand\_sufficient}, \texttt{pendant\_adjacent\_target\_iff}, \texttt{triangle\_adjacent\_other\_minimal\_demand}, \texttt{p3\_adjacent\_counterexample\_outside\_closed\_nbhd}, \texttt{p4\_counterexample\_outside\_closed\_nbhd}, \texttt{p4\_synergistic\_counterexample}, and \texttt{c4\_multi\_neighbor\_example}. The standalone Python verifier (\texttt{verify.py}, guarded against \texttt{python3 -O}) checks pinned toolchain/manifest hashes, \texttt{SOURCES.sha256} checksums, and all 986 exhaustive box configurations in Table~\ref{tab:verify}.}
+
+\vspace{-12pt}
+\begingroup\scriptsize\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{-1pt}\setlength{\parsep}{0pt}\setlength{\parskip}{0pt}}
+\vspace{-6pt}
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

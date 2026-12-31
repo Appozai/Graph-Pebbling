@@ -1,0 +1,402 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\definecolor{accent}{HTML}{9E2A2B}
+\definecolor{tint}{HTML}{F5F6F8}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Vertex-Transitive Two-Pebbling at Large Order and Small Diameter},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+\DeclareMathOperator{\ecc}{ecc}
+\DeclareMathOperator{\diam}{diam}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\Rim}{Rim}
+\DeclareMathOperator{\Far}{Far}
+\DeclareMathOperator{\Aut}{Aut}
+
+\title{\bfseries Vertex-Transitive Two-Pebbling\\at Large Order and Small Diameter}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Whether every finite connected vertex-transitive graph satisfies the ordinary two-pebbling property remains \textbf{open}. We prove several partial theorems in Mathlib-free Core Lean~4.34.1 that narrow the possible counterexamples both at small diameter and at large order, and we pair them with independent exact computational evidence. First, at diameter at most~$3$, every connected vertex-transitive graph with degree at least~$9$ or with $\kappa(G)+\pi(G)-n\ge 9$ satisfies global two-pebbling (\texttt{Hop.degree\_nine}, \texttt{Hop.nine}); consequently, any failure at diameter at most~$3$ satisfies
+\[
+  \deg(G)\le 8,\qquad n\le 457,\qquad \kappa(G)+\pi(G)-n\le 8
+\]
+(\texttt{NineOut.three}), superseding the earlier degree-$9$ Moore bound $n\le 658$. Second, via a Menger free-pair flow (\texttt{Shell.flow}, \texttt{Wall.board}), every failure at any diameter~$D$ exhibits a thin vertex cut around the root (\texttt{Thin.closed}, \texttt{Thin.closed\_every}). Third, at arbitrary diameter $D\ge 1$, every connected vertex-transitive graph of order $n\ge 2^{24D}$ satisfies global two-pebbling (\texttt{Steep.large}), sharpening the earlier $2^{74D}$ threshold and improving the four-formula closed-form comparison of Table~\ref{tab:exp} for all $D\ge 14$ (while in the enlarged comparison including \texttt{Grow.by\_order} the first improvement over $2^{24D}$ occurs at $D=31$). Fourth, we establish the uniform price window $n\le\pi(G)\le n+4^D$ (\texttt{Law.price\_window}), the crowding and empty-site bound $z+\pi(G)-n+2\le 4^D$ for every failing board (\texttt{Inward.half}), and few-pile lower bounds (\texttt{Few.three}, \texttt{Sparse.deg\_four}, \texttt{Sparse.deg\_seven}). Independently by exact Python computation (outside Lean), we verify an explicit $10$-vertex $3$-regular $3$-connected non-vertex-transitive graph of diameter~$3$ with $\pi(G)=10$ that fails two-pebbling at score~$21$ (showing regularity, connectivity, and diameter alone do not imply the diameter-$3$ conjecture), exhaustively enumerate all $7$ connected vertex-transitive cubic graphs of diameter~$3$ (orders $8$--$14$) and verify two-pebbling on each, and confirm that $C_9$ has a two-pile two-hit loser at score~$39$ (below $2\pi(C_9)=42$; winning threshold $43$, max one-pile losing score $38$). Degrees $4$--$8$ at diameter~$3$ (thin-cut cases for $d\in\{6,7,8\}$; all $d\in\{4,5\}$) and diameters $D\ge 4$ with $n<2^{24D}$ outside the closed bounds remain open.
+\end{abstract}
+
+\section{Definitions and status of the problem}
+Let $G=(V,E)$ be a finite simple undirected graph of order $n=|V|$. A \emph{board} (or \emph{configuration}) $B\colon V\to\mathbb{Z}_{\ge 0}$ places $B(v)$ pebbles on each vertex $v\in V$. Its \emph{mass}, \emph{support size}, and \emph{empty-site count} are
+\begin{align*}
+  |B| &= \sum_{v\in V} B(v), &
+  |\supp(B)| &= |\{v\in V:B(v)>0\}|, \\
+  z(B) &= |\{v\in V:B(v)=0\}| = n-|\supp(B)|.
+\end{align*}
+A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and places one pebble on~$v$. A board~$B$ \emph{delivers} $k$ pebbles to a root $r\in V$ if some finite sequence of moves reaches a board with at least~$k$ pebbles on~$r$. The \emph{rooted $1$-pebbling number} (or \emph{price}) $\pi(G,r)$ is the least~$p$ such that every board of mass at least~$p$ delivers one pebble to~$r$; the \emph{global price} is $\pi(G)=\max_{r\in V}\pi(G,r)$. Write $x=\pi(G)-n\ge 0$ for the \emph{price excess}.
+
+Following Chung~\cite{chung1989} (see also~\cite{psv1995,hurlbert1999,snevily2000}; for the product-conjecture context see~\cite{gu2026}), a connected graph~$G$ satisfies the \emph{global (standard) two-pebbling property} (2PP) if for every root $r\in V$ and every board~$B$,
+\begin{equation}\label{eq:2pp}
+  |B|+|\supp(B)|\ge 2\pi(G)+1 \implies B\text{ delivers }2\text{ pebbles to }r.
+\end{equation}
+In our Lean~4.34.1 formalization this predicate is \texttt{HasGlobal2PP G c}, matching the global support-score convention $|B|+|\supp(B)|\ge 2\pi(G)+1$ (distinct from both the weaker odd-support count and the unshifted threshold $2n+1$ when $\pi(G)>n$). A board~$B$ violating~\eqref{eq:2pp} at root~$r$ is a \emph{failing board} (at~$r$). Using $|\supp(B)|=n-z(B)$ and $\pi(G)=n+x$, the threshold in~\eqref{eq:2pp} rearranges to
+\[
+  |B|\ge n+z(B)+2x+1,\qquad\text{equivalently}\qquad |B|-|\supp(B)|\ge 2z(B)+2x+1.
+\]
+Notice that when $B$ is a failing board (i.e.\ $|B|+|\supp(B)|\ge 2\pi(G)+1$ and $B$ fails to deliver two pebbles to~$r$), the root must be empty ($B(r)=0$), else removing one pebble from~$r$ leaves $|B|-1\ge 2\pi(G)-|\supp(B)|\ge\pi(G)$ pebbles (since $|\supp(B)|\le n\le\pi(G)$), which deliver a second pebble to~$r$.
+
+A graph~$G$ is \emph{vertex-transitive} if for every pair $u,v\in V$ there is an automorphism $\phi\in\Aut(G)$ with $\phi(u)=v$. In this case $\pi(G,r)=\pi(G)$ for every~$r$, the eccentricity $\ecc_G(r)$ equals the diameter $\diam(G)$, and \texttt{one\_root\_iff} reduces~\eqref{eq:2pp} to a single fixed root~$r$. For any vertex~$r$, write $N[r]=\{r\}\cup N(r)$ for the closed neighborhood; in Lean, \texttt{TenAtoms.width G r} is $|N[r]|=\deg_G(r)+1$, so \texttt{width G r $\le$ 9} means $\deg(G)\le 8$ and \texttt{width G r $\ge$ 10} means $\deg(G)\ge 9$. A board~$B$ is \emph{packed} (\texttt{TenNext.Packed}) if every neighbor of every vertex~$v$ with $B(v)\ge 3$ is occupied. A \emph{pile} is a vertex with $B(v)\ge 2$. Write $\kappa(G)$ for the vertex-connectivity of~$G$ (\texttt{IsKConnected G k}).
+
+\medskip
+\noindent\textbf{Open problem.} The universal statement---that every finite connected vertex-transitive graph satisfies~\eqref{eq:2pp} (\texttt{Cut.Target} in Lean)---remains \textbf{open}. No unrestricted proof and no counterexample are known. Every theorem in this paper isolates partial closures and structural constraints on any hypothetical counterexample.
+
+\section{Overview of results}
+Table~\ref{tab:summary} summarizes the main formalized results in our self-contained Core Lean~4.34.1 package ($515$ modules, zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms) alongside the separate computational results reproduced by \texttt{verify.py}.
+
+\begin{table}[htbp]
+\centering
+\caption{Main results and evidence status. Lean theorems live in the standalone Core Lean~4.34.1 closure of \texttt{PaperZAudit.lean}; computational results are reproduced independently in \texttt{verify.py} and are \emph{not} formalized in Lean.}
+\label{tab:summary}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Declaration / Source & Scope and status \\
+\midrule
+Deg.~$\ge 9$ or $\kappa+x\ge 9$ at $\diam\le 3$ & \texttt{Hop.degree\_nine}, \texttt{Hop.nine} & Lean 4.34.1 (VT) \\
+Leftover $\deg\le 8$, $n\le 457$, $\kappa+x\le 8$ & \texttt{NineOut.three}, \texttt{NineOut.board} & Lean 4.34.1 (VT, $\diam\le 3$) \\
+Free-pair Menger flow & \texttt{Shell.flow} & Lean 4.34.1 (any conn.) \\
+Failing board induces small cut & \texttt{Wall.board} & Lean 4.34.1 (any conn.) \\
+Thin-cut closure ($\diam\le 3$ / all $D$) & \texttt{Thin.closed}, \texttt{Thin.closed\_every} & Lean 4.34.1 (VT) \\
+Order $n\ge 2^{24D}$ forces 2PP & \texttt{Steep.large}, \texttt{Steep.steep} & Lean 4.34.1 (VT, $D\ge 1$) \\
+Price window $n\le\pi(G)\le n+4^D$ & \texttt{Law.price\_window} & Lean 4.34.1 (VT, all $D$) \\
+Empty-site bound $z+x+2\le 4^D$ (failing $B$) & \texttt{Inward.half}, \texttt{Inward.half\_degree} & Lean 4.34.1 (VT, all $D$) \\
+Deg.~$\ge(4(D+1)^2+3(D+1))2^{D+1}$ & \texttt{Orbit.wide} & Lean 4.34.1 (VT, $D\ge 1$) \\
+Pile count $\ge 3$ if $z+x\ge 2^D-1$ (failing $B$, $D\ge 1$) & \texttt{Few.three}, \texttt{Few.piles} & Lean 4.34.1 (any conn.) \\
+$\deg\ge 4$: $\ge 2$ piles; $\deg\ge 7$: $\ge 4$ piles (failing $B$) & \texttt{Sparse.deg\_four}, \texttt{Sparse.deg\_seven} & Lean 4.34.1 (VT, $\diam\le 3$) \\
+10-vertex non-VT failing witness & \texttt{verify\_non\_vt\_cubic10} (\texttt{verify.py}) & Exact computation \\
+7 VT cubic $\diam=3$ graphs satisfy 2PP & \texttt{verify\_cubic\_vt\_d3} (\texttt{verify.py}) & Exact computation \\
+$C_9$ refutes one-pile claim ($39<42$) & \texttt{verify\_c9\_one\_pile\_refutation} & Exact computation \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Diameter at most three: degree nine and the 457-vertex bound}
+At diameter at most~$3$, the bottleneck is controlling boards with few empty sites outside the root's neighborhood. A key mechanism in \texttt{Hop.lean}--\texttt{Close.lean} is that a pile of~$4$ pebbles can deliver one pebble to any site at distance~$2$ while leaving the intermediate occupied site completely intact (\texttt{Hop.hop4}). Thus multiple piles can ``hop'' sequentially without destroying each other's routes, allowing cost accounting to be deferred until the final step.
+
+\begin{theorem}[Diameter at most three; \texttt{Hop.lean}, \texttt{Close.lean}, \texttt{NineOut.lean}]\label{thm:nineout}
+Let $G$ be a finite connected vertex-transitive graph with $\diam(G)\le 3$ and $x=\pi(G)-n$.
+\begin{enumerate}
+\item If $\deg(G)\ge 9$ (\texttt{Hop.degree\_nine}) or $\kappa(G)+x\ge 9$ (\texttt{Hop.nine}), then $G$ satisfies global two-pebbling.
+\item For any degree and without any $k$-connectivity assumption, every packed failing board~$B$ (meaning every vertex with at least~$3$ pebbles has only occupied neighbors) satisfies $z(B)+x\le 9$ (\texttt{NineOut.board}).
+\item Consequently, if $G$ fails global two-pebbling (\texttt{NineOut.three}), then
+\[
+  \deg(G)\le 8,\qquad n\le 457,\qquad \kappa(G)+\pi(G)-n\le 8.
+\]
+\end{enumerate}
+\end{theorem}
+
+The order bound $457$ is simply the Moore bound for a regular graph of degree $d\le 8$ and diameter at most~$3$:
+\[
+  1 + d + d(d-1) + d(d-1)^2 \;\le\; 1 + 8 + 8\cdot 7 + 8\cdot 7^2 \;=\; 457.
+\]
+This supersedes the earlier bound $658 = 1+9+9\cdot 8+9\cdot 8^2$ obtained when only degree $d\ge 10$ was closed. (The equivalence \texttt{NineOut.frontier} records that universal vertex-transitive 2PP reduces to its restriction to graphs failing all closed-form tests, including the constraints of Theorem~\ref{thm:nineout}(3).)
+
+The proof of Theorem~\ref{thm:nineout}(1)--(2) partitions the middle and outer layers into ``rows'' assigned to middle sites (\texttt{Rows.lean}). A row is \emph{hot} when it carries as many pebbles as the no-cheap-delivery bound permits. Each empty site beyond the root's neighborhood forces an additional hot row (\texttt{Hop.pressure}). When enough hot rows exist, two can load a third at a single hub (\texttt{Triple.lean}, \texttt{Twice.lean}). In the open case ($z\le \kappa$), one loaded row delivers the first pebble while vertex-connectivity supplies an occupied route for the second. In the closed case ($z\le 10$ with an empty site beyond $N(r)$), either six hot rows win twice directly, or two full rows collide at a hub or violate the cost bound (\texttt{Close.lean}).
+
+\section{Thin cuts from failing boards}
+Using Menger's theorem (\texttt{Cut.menger} in \texttt{CutLink.lean}), \texttt{Shell.lean} models pairs of pebbles walking along disjoint paths through odd-occupied sites (each odd relay site receives one and spends two, shifting $2k+1\to 2k$ and consuming its available singleton resource once along that path). Only empty neighbors of~$r$ incur a bottleneck, because two pairs must meet there.
+
+For a vertex subset $X\subseteq V$ containing~$r$, define its \emph{rim} and \emph{far set} by
+\[
+  \Rim(X)=\{v\in V\setminus X : \exists u\in X,\ uv\in E\},\qquad
+  \Far(X)=V\setminus(X\cup\Rim(X)).
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=Latex]
+  % Zones
+  \fill[tint,rounded corners=8pt] (-0.3,-1.35) rectangle (3.55,1.85);
+  \fill[teal!10,rounded corners=8pt] (4.10,-1.35) rectangle (6.70,1.85);
+  \fill[accent!8,rounded corners=8pt] (7.25,-1.35) rectangle (11.35,1.85);
+
+  \node[ink,font=\footnotesize\bfseries] at (1.62,1.52) {$X$ (root side)};
+  \node[teal,font=\footnotesize\bfseries] at (5.40,1.52) {$\Rim(X)$ (cut)};
+  \node[accent,font=\footnotesize\bfseries] at (9.30,1.52) {$\Far(X)$ (pairs)};
+
+  % Root and neighbors
+  \node[draw=ink,fill=ink,text=white,circle,inner sep=2.5pt] (r) at (0.7,0.15) {$r$};
+  \node[draw=ink,fill=white,thick,circle,inner sep=2pt] (x1) at (2.4,0.65) {};
+  \node[draw=ink,fill=white,thick,circle,inner sep=2pt] (x2) at (2.4,-0.35) {};
+  \node[ink!75,font=\scriptsize,below=2pt of r] {$B(r)=0$};
+  \node[ink!75,font=\scriptsize,below=1pt of x2] {$X\cap N(r)$};
+
+  % Rim vertices
+  \node[draw=teal,fill=white,thick,circle,inner sep=2pt] (m1) at (5.4,0.7) {};
+  \node[draw=teal,fill=white,thick,circle,inner sep=2pt] (m2) at (5.4,0.15) {};
+  \node[draw=teal,fill=white,thick,circle,inner sep=2pt] (m3) at (5.4,-0.45) {};
+  \node[teal,font=\scriptsize,align=center] at (5.4,-0.98) {$|\Rim(X)|\le z(B)$};
+
+  % Far vertices
+  \node[draw=accent,fill=accent!25,thick,circle,inner sep=2.2pt] (f1) at (8.35,0.65) {};
+  \node[draw=accent,fill=accent!25,thick,circle,inner sep=2.2pt] (f2) at (10.05,0.45) {};
+  \node[draw=accent,fill=accent!25,thick,circle,inner sep=2.2pt] (f3) at (8.80,-0.25) {};
+  \node[accent,font=\scriptsize,align=center] at (9.30,-0.95) {$|\Rim(X)|+2x+1$\\$\le 2\sum_{v\in\Far(X)}\lfloor B(v)/2\rfloor$};
+
+  % Edges
+  \draw[ink,thick] (r) -- (x1);
+  \draw[ink,thick] (r) -- (x2);
+  \draw[ink!60] (x1) -- (m1);
+  \draw[ink!60] (x1) -- (m2);
+  \draw[ink!60] (x2) -- (m3);
+  \draw[teal!80,thick,bend left=18] (r) to node[midway,above,fill=white,fill opacity=0.9,text opacity=1,inner sep=1.2pt,rounded corners=2pt,font=\scriptsize] {$\le |X\cap N(r)|+1$} (m1);
+  \draw[accent!65] (m1) -- (f1);
+  \draw[accent!65] (m2) -- (f1);
+  \draw[accent!65] (m2) -- (f3);
+  \draw[accent!65] (m3) -- (f3);
+  \draw[accent!65] (f1) -- (f2);
+  \draw[accent!65] (f3) -- (f2);
+\end{tikzpicture}
+\caption{Thin-cut decomposition $V=X\sqcup\Rim(X)\sqcup\Far(X)$ extracted from any failing board via Menger's theorem (\texttt{Wall.board}, \texttt{Thin.counts}). Every pair in~$X\cup\Rim(X)$ is separated from the root side by the minimum cut, forcing excess pairs into $\Far(X)$ while balancing root neighbors across~$X$ and $\Rim(X)$.}
+\label{fig:thincut}
+\end{figure}
+
+\begin{theorem}[Wall and thin-cut closure; \texttt{Shell.lean}, \texttt{Wall.lean}, \texttt{Thin.lean}]\label{thm:thin}
+Let $G$ be a finite connected graph with root~$r$ and $x=\pi(G)-n$.
+\begin{enumerate}
+\item (\texttt{Wall.board}) Every failing board~$B$ at~$r$ yields a subset $X\subseteq V$ with $r\in X$ such that
+\[
+  |\Rim(X)| \le 1 + |\{v\in X\cap N(r):B(v)=0\}| + |\{v\in\Rim(X)\setminus N(r):B(v)=0\}|
+\]
+and
+\[
+  |\Rim(X)|+2x+1 \le 2\sum_{v\in\Far(X)}\lfloor B(v)/2\rfloor.
+\]
+In particular (\texttt{Thin.counts}), $|\Rim(X)|\le z(B)$ and $|\Rim(X)\cap N(r)|\le |X\cap N(r)|+1$.
+\item Call $X\subseteq V$ \emph{$(x,m,w)$-narrow} around~$r$ (\texttt{Thin.Narrow}) if $r\in X$, $|\Rim(X)|+x\le m$, $|\Rim(X)\cap N(r)|\le |X\cap N(r)|+1$, and $|\Rim(X)|+2x+1\le w|\Far(X)|$.
+\begin{itemize}
+\item (\texttt{Thin.closed}) If $G$ is vertex-transitive with $\diam(G)\le 3$ and has \emph{no} set~$X$ that is either $(x,9,4)$-narrow or $(x,5,16)$-narrow around~$r$, then $G$ satisfies global two-pebbling.
+\item (\texttt{Thin.closed\_every}) For any $D\ge 1$, if $G$ is vertex-transitive with $\diam(G)\le D$ and has \emph{no} $(x,4^D-2,2^{D+1})$-narrow set around~$r$, then $G$ satisfies global two-pebbling.
+\end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\noindent\textbf{Exact limit of the thin-cut criterion.} For any vertex $v$ at distance at least~$3$ from~$r$, setting $X=V\setminus N[v]$ gives $v\in\Far(X)$ and $|\Rim(X)|\le \deg(G)$. Thus $X$ is automatically $(x,4^D-2,2^{D+1})$-narrow whenever $\deg(G)+2x+1\le 2^{D+1}$ and $\deg(G)+x\le 4^D-2$ (and automatically $(0,5,16)$-narrow at $D=3,x=0$ when $\deg(G)\le 5$, since $|\Rim(X)|\le 5$, $|\Far(X)|\ge 1$, and $\Rim(X)$ avoids $N(r)$; note that the crown $K_{5,5}-M$ at $x=0,\deg=4$ has five $(0,5,16)$-narrow sets and no $(0,9,4)$-narrow set). Consequently, Theorem~\ref{thm:thin} imposes no restriction on degrees $4$ and~$5$ at diameter~$3$ when $x=0$, nor below degree $32-2x$ at $D=4$ when $\diam(G)\ge 3$. Its strength lies in degrees $6,7,8$ at diameter~$3$ and in higher-degree graphs at larger diameter.
+
+\section{Large order at arbitrary diameter: the \texorpdfstring{$2^{24D}$}{2\^{}(24D)} bound}
+Earlier bounds in our Core Lean library established a uniform price window, empty-site bounds (for every failing board~$B$ in the sense of~\eqref{eq:2pp}), and degree thresholds depending on the diameter~$D$:
+\begin{itemize}
+\item \emph{Averaging law} (\texttt{Law.price\_window}, \texttt{Law.few\_holes}, \texttt{Law.degree}): For every connected vertex-transitive graph of diameter at most~$D$ and every failing board~$B$ in the sense of~\eqref{eq:2pp},
+\[
+  n\le \pi(G)\le n+4^D,\qquad z(B)+2x+1<2\cdot 4^D,
+\]
+and $\deg(G)\ge 3\cdot 4^D-3$ forces global two-pebbling.
+\item \emph{Inward crowding law} (\texttt{Inward.half}, \texttt{Inward.by\_half}, \texttt{Inward.half\_degree}): Moves strictly decreasing distance to~$v$ preserve the weighted sum $\sum_u B(u)2^{D-\dist(u,v)}$. For every failing board~$B$ in the sense of~\eqref{eq:2pp}, when $z+x+2>2^D$, no sequence of inward moves can cheaply deliver a pebble to~$r$, yielding $z(B)+x+2\le 4^D$. Consequently, $\kappa(G)+x\ge 4^D-1$ or $2\deg(G)+7\ge 3\cdot 4^D$ forces global two-pebbling. (Also \texttt{Inward.dear\_graph} closes graphs whose excess~$x$ exceeds both $2^D-2$ and half the near-weight excess.)
+\item \emph{Orbit-averaged routing} (\texttt{Orbit.wide}): Sending a fixed routing system through a balanced list of automorphisms forces global two-pebbling whenever $D\ge 1$ and $\deg(G)\ge (4(D+1)^2+3(D+1))2^{D+1}$, improving on \texttt{Law.degree} and \texttt{Inward.half\_degree} at large~$D$.
+\item \emph{Exponential-order closure} (\texttt{Swell.large}): Replacing single-neighbor averaging by doubling-length rounds and Menger links removes the extra factor of~$D$ in the exponent, closing all orders $n\ge 2^{74D}$.
+\end{itemize}
+
+\texttt{Steep.lean} tightens the doubling-round construction by forming piles only on routes up to half the diameter, tracking the absolute site count in longer rounds, and choosing the root radius without squaring the blocked-site count.
+
+\begin{theorem}[Large order with constant $24$; \texttt{Steep.lean}]\label{thm:steep}
+Let $G$ be a finite connected vertex-transitive graph with $\diam(G)\le D$.
+\begin{enumerate}
+\item (\texttt{Steep.steep}) If $D\ge 2$ and the closed balls $B_j(r)=\{u:\dist(u,r)\le j\}$ satisfy
+\[
+  |B_j(r)|\ge 2^{16j+8}\quad(1\le j\le D/2)
+  \qquad\text{and}\qquad
+  |B_j(r)|\ge 2^{12D}\quad(D/2<j\le D),
+\]
+then $G$ satisfies global two-pebbling.
+\item (\texttt{Steep.large}) For every $D\ge 1$, if $n\ge 2^{24D}$, then $G$ satisfies global two-pebbling.
+\end{enumerate}
+\end{theorem}
+
+The deduction of~\texttt{Steep.large} from~\texttt{Steep.steep} uses the submultiplicativity of ball growth in vertex-transitive graphs: $n\le |B_j(r)|^{\lceil D/j\rceil}$. For $D=1$, \texttt{Inward.half\_degree} applies directly since $n\ge 2^{24}$. Table~\ref{tab:exp} records the rounded upper bound exponent $e(D)$ (verified in \texttt{verify.py} by exact integer tenth-power checks; all $13$ printed entries are valid upper bounds, with equality allowed, e.g., the \emph{After} column equals $24.0$ from $D=14$ onward) for the four-formula comparison over orders $n>2^{e(D)D}$ (where \texttt{Grow.large} requires strict inequality $n>2^{(4\lceil\sqrt{D}\rceil+10)D}$; at $D=16$, equality $2^{416}$ is bridged via \texttt{Grow.by\_order} since the gate satisfies $160(D+1)^2 2^{2s}<2^{4s+10}$), taking the minimum of the largest unexcluded degree $d_0=(3\cdot 4^D-8)/2$ via the strict Moore bound $n<d_0^D$ for $D\ge 4$, the \texttt{Orbit.wide} bound, \texttt{Grow.large}, and the uniform constant ($74$ before, $24$ now). Adding the general two-parameter bound \texttt{Grow.by\_order} ($N(D,k)=\max([16(D+1)4^D]^{\lceil D/k\rceil},[16(D+1)(8(D+1)2^k+2)2^k]^D+1)$) covers $D\le 30$ already under the weaker $C=74$ baseline, shifting the first improvement from $2^{24D}$ up from $D=14$ to $D=31$ (also checked over $1\le k\le D$ in \texttt{verify.py}).
+
+\begin{table}[htbp]
+\centering
+\caption{Four-formula combined upper bound exponent $e(D)$ (rounded to one decimal) on open orders $n<2^{e(D)D}$ for vertex-transitive graphs of diameter at most~$D$, before (\texttt{Swell.large}, $C=74$) and after (\texttt{Steep.large}, $C=24$). Reproduced by \texttt{verify.py}.}
+\label{tab:exp}
+\footnotesize\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}rrrrrrrrrrrrrr@{}}
+\toprule
+$D$ & $4$ & $8$ & $12$ & $13$ & $14$ & $16$ & $20$ & $30$ & $50$ & $100$ & $256$ & $1000$ & $5000$ \\
+\midrule
+Before ($C=74$) & 8.6 & 16.6 & 22.5 & 23.7 & 24.9 & 26.0 & 30.0 & 34.0 & 42.0 & 50.0 & 74.0 & 74.0 & 74.0 \\
+After ($C=24$)  & 8.6 & 16.6 & 22.5 & 23.7 & \textbf{24.0} & \textbf{24.0} & \textbf{24.0} & \textbf{24.0} & \textbf{24.0} & \textbf{24.0} & \textbf{24.0} & \textbf{24.0} & \textbf{24.0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Thus $D=14$ is the first diameter where Theorem~\ref{thm:steep} lowers this four-formula closed-form benchmark (in the enlarged benchmark including \texttt{Grow.by\_order}, the first improvement occurs at $D=31$).
+
+\section{Few-pile reductions}
+A failing board~$B$ can always be packed by pushing pebbles from piles of size $\ge 3$ into empty neighbors without creating new piles (\texttt{Sparse.packed}). On a packed failing board, any pile that could walk to the root alone is bounded by the dear-first-delivery inequality (\texttt{Cheap.dear}): any sub-board delivering one pebble to~$r$ has mass at least $z(B)+x+2$.
+
+\begin{theorem}[Few-pile bounds; \texttt{Few.lean}, \texttt{Sparse.lean}]\label{thm:few}
+Let $B$ be a failing board at~$r$ on a finite connected graph~$G$ with $\diam(G)\le D$ and $x=\pi(G)-n$.
+\begin{enumerate}
+\item (\texttt{Few.piles}, \texttt{Few.three}) If $D\ge 1$ and $z(B)+x+2>2^D$, then
+\[
+  2(z(B)+x)+1\le \operatorname{piles}(B)\cdot (2^D-2),
+\]
+and in particular $B$ has at least~$3$ piles.
+\item (\texttt{Sparse.one}, \texttt{Sparse.two}) If $2^D\le \kappa(G)+x+2$, then $B$ has at least~$3$ piles. If $D\ge 3$ and $2^D\le \kappa(G)+x+4$, then $B$ has at least~$2$ piles (using a parity gain on packed one-pile boards and an occupied route when $z\le\kappa$).
+\item (\texttt{Sparse.deg\_four}, \texttt{Sparse.deg\_seven}) If $G$ is vertex-transitive with $\diam(G)\le 3$, then $\deg(G)\ge 4$ implies $\operatorname{piles}(B)\ge 2$, and $\deg(G)\ge 7$ implies $\operatorname{piles}(B)\ge 4$.
+\end{enumerate}
+\end{theorem}
+
+The equivalences \texttt{Sparse.}\allowbreak\texttt{leaf\_four} and \texttt{Sparse.}\allowbreak\texttt{leaf\_seven} express that, because \texttt{Sparse.}\allowbreak\texttt{deg\_four} and \texttt{Sparse.}\allowbreak\texttt{deg\_seven} already exclude failing boards with at most~$1$ pile (resp.\ at most~$3$ piles) in these degree classes, diameter-$3$ two-pebbling for $\deg(G)\ge 4$ (resp.\ $\deg(G)\ge 7$) is equivalent to the \emph{sparse-reduction implication} (\texttt{Thin}~\texttt{w}~\texttt{m}): for each fixed graph~$G$ in the class, if $G$ has a failing board, then that same graph~$G$ has a failing board with at most~$1$ pile (resp.\ at most~$3$ piles), possibly at another root.
+
+\section{Independent computational results}
+We separate three exact computational results (reproduced from scratch by \texttt{verify.py}, \emph{not} proved in Lean) that illustrate boundaries adjacent to Theorem~\ref{thm:nineout}.
+
+\subsection{Vertex-transitivity cannot be omitted from regularity-only statements}
+One might ask whether the diameter-$3$ conclusion follows from regularity, vertex-connectivity, and diameter alone (dropping symmetry). It does not. (Because $G_{10}$ has $\deg(G_{10})=3$ and $\kappa(G_{10})+x=3$, it does \emph{not} fall under the $\deg\ge 9$ or $\kappa+x\ge 9$ hypotheses of Theorem~\ref{thm:nineout}.)
+
+\begin{proposition}[Non-vertex-transitive obstruction; exact computation]\label{prop:nonvt}
+Consider the $10$-vertex simple graph~$G_{10}$ with edge set
+\[
+  \{01,\,23,\,34,\,05,\,15,\,06,\,26,\,17,\,47,\,48,\,68,\,78,\,29,\,39,\,59\}.
+\]
+Then $G_{10}$ is $3$-regular, $3$-vertex-connected, and has diameter~$3$, with $|\Aut(G_{10})|=6$ and three vertex orbits $\{0,2,8\}$, $\{1,3,4,5,7,9\}$, and $\{6\}$. Its global price is $\pi(G_{10})=10$ (checked at all $10$ roots). At root~$0$, the board
+\[
+  B=(0,0,1,5,6,0,0,1,1,1)
+\]
+has mass~$15$, support~$6$, and score $|B|+|\supp(B)|=21=2\pi(G_{10})+1$, yet fails to deliver two pebbles to~$0$. By automorphism, the orbit-$0$ roots $2$ and~$8$ also admit score-$21$ failing boards.
+\end{proposition}
+
+Because $G_{10}$ is not vertex-transitive, it is not a counterexample to vertex-transitive two-pebbling. It demonstrates rigorously that no proof of the diameter-$3$ conjecture can rely solely on degree, connectivity, and diameter; symmetry itself must enter.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+  % Place vertices by orbit for clarity:
+  % Orbit 2 (singleton): 6 at center
+  % Orbit 0 (failing roots): 0, 2, 8 on inner triangle around 6
+  % Orbit 1 (size 6): 1, 5, 3, 9, 4, 7 on outer ring
+  \coordinate (v6) at (0,0);
+  \coordinate (v0) at (90:1.55);
+  \coordinate (v2) at (210:1.55);
+  \coordinate (v8) at (330:1.55);
+
+  \coordinate (v1) at (65:3.0);
+  \coordinate (v5) at (115:3.0);
+  \coordinate (v9) at (175:3.0);
+  \coordinate (v3) at (235:3.0);
+  \coordinate (v4) at (305:3.0);
+  \coordinate (v7) at (5:3.0);
+
+  % Edges
+  \draw[ink!45,line width=0.65pt]
+    (v0)--(v1) (v2)--(v3) (v3)--(v4) (v0)--(v5) (v1)--(v5)
+    (v0)--(v6) (v2)--(v6) (v1)--(v7) (v4)--(v7) (v4)--(v8)
+    (v6)--(v8) (v7)--(v8) (v2)--(v9) (v3)--(v9) (v5)--(v9);
+
+  % Orbit 1 vertices
+  \foreach \v/\lbl/\pos in {v1/1/above right, v5/5/above left, v9/9/left, v7/7/right} {
+    \node[draw=teal,fill=white,thick,circle,inner sep=2.4pt] (\v n) at (\v) {};
+    \node[ink,font=\scriptsize,\pos=2pt of \v n] {$\lbl$};
+  }
+  % Piles at vertices 3 (5 pebbles) and 4 (6 pebbles)
+  \node[draw=accent,fill=accent!20,very thick,circle,inner sep=2.8pt] (v3n) at (v3) {\scriptsize\textbf{5}};
+  \node[accent,font=\scriptsize,below left=2pt of v3n] {$3$};
+  \node[draw=accent,fill=accent!20,very thick,circle,inner sep=2.8pt] (v4n) at (v4) {\scriptsize\textbf{6}};
+  \node[accent,font=\scriptsize,below right=2pt of v4n] {$4$};
+
+  % Orbit 0 vertices (0 is the root)
+  \node[draw=ink,fill=ink,text=white,thick,circle,inner sep=2.5pt] (v0n) at (v0) {\scriptsize\textbf{0}};
+  \node[ink,font=\scriptsize,above=2pt of v0n] {$r=0$};
+  \node[draw=ink,fill=white,very thick,circle,inner sep=2.4pt] (v2n) at (v2) {};
+  \node[ink,font=\scriptsize,below left=2pt of v2n] {$2$};
+  \node[draw=ink,fill=white,very thick,circle,inner sep=2.4pt] (v8n) at (v8) {};
+  \node[ink,font=\scriptsize,below right=2pt of v8n] {$8$};
+
+  % Orbit 2 vertex (6)
+  \node[draw=ink!60,fill=tint,thick,circle,inner sep=2.4pt] (v6n) at (v6) {};
+  \node[ink,font=\scriptsize,below=2pt of v6n] {$6$};
+
+  % Single-pebble markers
+  \node[ink!70,font=\scriptsize,above=2pt of v2n] {\tiny($1$)};
+  \node[ink!70,font=\scriptsize,above=2pt of v8n] {\tiny($1$)};
+  \node[ink!70,font=\scriptsize,right=2pt of v7n,yshift=7pt] {\tiny($1$)};
+  \node[ink!70,font=\scriptsize,left=2pt of v9n,yshift=7pt] {\tiny($1$)};
+
+  % Legend
+  \node[draw=ink!25,fill=tint,rounded corners=3pt,font=\scriptsize,align=left,anchor=west] at (4.15,0.0) {%
+    \textbf{Vertex orbits ($|\Aut|=6$):}\\[2pt]
+    $\bullet$/$\circ$ (thick): $\{0,2,8\}$ (failing roots)\\
+    teal circle: $\{1,3,4,5,7,9\}$\\
+    gray circle: $\{6\}$\\[4pt]
+    \textbf{Board at $r=0$ (score $21$):}\\
+    $B(3)=5,\ B(4)=6$,\\
+    $B(2)=B(7)=B(8)=B(9)=1$,\\
+    $B(0)=B(1)=B(5)=B(6)=0$.
+  };
+\end{tikzpicture}
+\caption{The $10$-vertex, $3$-regular, $3$-connected, non-vertex-transitive graph $G_{10}$ of diameter~$3$ and price~$10$ (Proposition~\ref{prop:nonvt}). Vertices $3$ and $4$ hold piles of~$5$ and~$6$ pebbles; vertices $2,7,8,9$ hold one pebble each. The total score is $15+6=21=2\pi(G_{10})+1$, yet two pebbles cannot reach root~$0$.}
+\label{fig:cubic10}
+\end{figure}
+
+\subsection{Complete verification of degree three at diameter three}
+For a $3$-regular graph of diameter at most~$3$, the Moore bound is $1+3+3\cdot 2+3\cdot 4=22$. Using a standalone breadth-first canonical generator with vertex-transitivity and isomorphism tests in \texttt{verify.py}, we exhaustively enumerate every connected vertex-transitive cubic graph of diameter exactly~$3$ across all even orders $n\in\{6,8,\dots,22\}$. Exactly~$7$ graphs exist: one of order~$8$, two of order~$10$, three of order~$12$, and one of order~$14$ (zero at orders $6,16,18,20,22$). Table~\ref{tab:cubicvt} records their exact rooted prices and maximum losing two-pebble scores, confirming that all~$7$ satisfy global two-pebbling.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete enumeration and exact two-pebbling verification of all $7$ connected vertex-transitive cubic graphs of diameter~$3$ across orders $6$--$22$ (reproduced in \texttt{verify.py}; computational, not Lean).}
+\label{tab:cubicvt}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Order $n$ & Count & Exact price $\pi(G)$ & Max losing 2-pebble score & Threshold $2\pi(G)+1$ \\
+\midrule
+8  & 1 &  8 & 16 & 17 \\
+10 & 2 & 10 & 20 & 21 \\
+12 & 1 & 14 & 26 & 29 \\
+12 & 2 & 12 & 24 & 25 \\
+14 & 1 & 14 & 28 & 29 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Two-hit loser on \texorpdfstring{$C_9$}{C9} below the two-pebbling threshold}
+One natural proof strategy is to conjecture that the maximum score of a two-hit losing board is always attained with at most one pile. Exact branch-and-bound in \texttt{verify.py} refutes this hypothesis already on the $9$-cycle $C_9$: its exact price is $\pi(C_9)=2\lfloor 2^5/3\rfloor+1=21$ (so ``failing'' boards in the sense of~\eqref{eq:2pp} require score $\ge 43$, and $C_9$ satisfies 2PP), every one-pile board of score~$39$ wins (the maximum one-pile losing score is $38$), yet the two-pile board $(0,0,0,1,26,7,1,0,0)$ has mass~$35$, support~$4$, and score~$39$ while being a \emph{two-hit loser} at root~$0$. Thus $C_9$ rules out any unconditional one-pile reduction for maximum two-hit losers. (By contrast, \texttt{Sparse.deg\_four} and \texttt{Sparse.deg\_seven} rule out failing boards with $\le 1$ or $\le 3$ piles for degrees $4$--$8$ at diameter~$3$.)
+
+\section{Open frontier and limitations}
+Universal vertex-transitive two-pebbling remains \textbf{open}. Note that every vertex-transitive graph of diameter at most~$2$ satisfies global 2PP by \texttt{Prepub.EccTwo.diameter\_two} (\texttt{EccTwo.lean}), and at degree~$2$ and diameter~$3$ the only connected graphs are $C_6$ and $C_7$, which satisfy 2PP ($\pi(C_6)=8$, $\pi(C_7)=11$; verified directly for empty roots by trimming to score $2\pi+1$ or $2\pi+2$ and for occupied roots via the $\pi+n$ cap). Combining Theorems~\ref{thm:nineout}, \ref{thm:thin}, \texttt{EccTwo.diameter\_two}, the $C_6/C_7$ checks, Theorems~\ref{thm:steep} and~\ref{thm:few}, and the computational degree-$3$ verification leaves two sharply bounded regions:
+\begin{enumerate}
+\item \emph{Diameter exactly three:} Degrees $4\le \deg(G)\le 8$, order $n\le 457$, and $\kappa(G)+\pi(G)-n\le 8$. For degrees $6,7,8$, only graphs admitting a thin cut around the root as in Theorem~\ref{thm:thin}(2) remain. (No claim is made here that degree~$8$ is closed.) For degrees $4$ and~$5$, the thin-cut condition is vacuous when $x=0$, so a different structural argument is needed.
+\item \emph{Larger diameter ($\diam(G)\ge 4$):} Order $n<2^{24D}$ outside the closed degree, connectivity, ratio, and thin-cut thresholds (Table~\ref{tab:exp}). This includes cycles times small factors, tori, and graphs with $n<2^D$ where exact price formulas are generally unavailable.
+\end{enumerate}
+
+\verification{The Core Lean~4.34.1 package in \texttt{package/src/} contains $515$ self-contained \texttt{.lean} modules (the complete transitive closure of \texttt{Thin}, \texttt{NineOut}, \texttt{Steep}, \texttt{Sparse}, \texttt{Few}, and \texttt{OrbitMain}, plus \texttt{PaperZAudit.lean}) with zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms. All $517$ entries ($515$ modules, \texttt{lean-toolchain}, and \texttt{verify.py}) match their pinned SHA-256 digests and form an acyclic DAG of $683$ directed import edges. A fresh standalone Core Lean~4.34.1 build of all $515$ modules verified all $36$ audited headline declarations in \texttt{PaperZAudit.lean} strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}, and \texttt{leanchecker --fresh -v PaperZAudit} exited~$0$ ($499.4$\,s). Proposition~\ref{prop:nonvt}, the degree-$3$ diameter-$3$ classification in Table~\ref{tab:cubicvt}, the $C_9$ one-pile refutation, and the frontier exponent checks in Table~\ref{tab:exp} are exact standalone computations reproduced by \texttt{package/verify.py} (not Lean proofs). Background libraries from Papers~D--F~\cite{paperD,paperE,paperF} are adapted from the released versions in the transitive closure (with minor API renamings such as \texttt{thm\_Kn\_lift} $\to$ \texttt{thm\_repaired\_Kn\_lift} in \texttt{PaperD\_TwoPebbling.lean}).}
+\begingroup\small\raggedright
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

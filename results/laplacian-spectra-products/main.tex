@@ -1,0 +1,374 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,array,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Laplacian Spectra and Effective Resistance on Cartesian Products},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Spectral graph theory and formal verification}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\divop}{\operatorname{div}}
+\newcommand{\Reff}{R_{\mathrm{eff}}}
+\newcommand{\Edir}{\mathcal{E}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small\raggedright #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Laplacian Spectra and Effective Resistance\\on Cartesian Products}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked Lean~4.37.1 and Mathlib~v4.37.1 formalization of the spectral and electrical network theory of Cartesian products $G\cart H$ of finite nonempty connected simple graphs. The underlying mathematical theorems---the Kronecker-sum decomposition $L_{G\cart H}=L_G\otimes I+I\otimes L_H$, algebraic connectivity, Moore--Penrose pseudoinverse formulas, zero-mean Poisson solvability, Thomson's variational principle, resistance subadditivity, and strict fiber contractions---are classical results of spectral and electrical graph theory (Fiedler~1973, Doyle--Snell~1984, Tetali~1991, Klein--Randi\'c~1993, Chung~1997, Bapat~2010). The contribution of this note is a clean, minimal-dependency formal library over \texttt{SimpleGraph} that separates and tracks every spectral assumption: first deriving the complete product spectrum, characteristic polynomial and root multiset, spectral Moore--Penrose pseudoinverse, two-sided zero-mean projector, unique zero-mean Poisson solution, attained Thomson minimum, subadditivity
+\[
+  \Reff^{G\cart H}\bigl((s_1,s_2),(t_1,t_2)\bigr)\le \Reff^G(s_1,t_1)+\Reff^H(s_2,t_2),
+\]
+and strict horizontal and vertical fiber contractions \emph{from complete factor Laplacian eigensystems alone} (with no assumed product eigensystem or pre-existing product minimizer); and second discharging the existence of complete factor eigensystems directly from \texttt{SimpleGraph.Connected} via Mathlib's real-symmetric spectral theorem and Laplacian kernel characterization. Every headline theorem is audited to depend only on the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, and is independently checked on concrete products by an exact rational verifier.
+\end{abstract}
+
+\section{Introduction and scope}
+Let $G=(V,E_G)$ and $H=(W,E_H)$ be finite, nonempty, simple undirected graphs. Their \emph{Cartesian product} $G\cart H$ has vertex set $V\times W$, with $(u_1,w_1)$ adjacent to $(u_2,w_2)$ if and only if either $u_1u_2\in E_G$ and $w_1=w_2$, or $w_1w_2\in E_H$ and $u_1=u_2$. Write $A_G$, $D_G$, and $L_G=D_G-A_G$ for the real adjacency, degree, and combinatorial Laplacian matrices of~$G$, and $\Edir_G(f)=f^\top L_G f$ for the Dirichlet energy of a function $f\colon V\to\mathbb{R}$.
+
+The spectral theory of $L_{G\cart H}$ and the variational theory of effective resistance are classical. Fiedler~\cite{fiedler_1973} introduced algebraic connectivity $\lambda_2$ and analyzed its behavior under Cartesian products; Doyle and Snell~\cite{doyle_snell_1984} gave the canonical exposition of electrical networks, Kirchhoff's laws, and Thomson's principle; Tetali~\cite{tetali_1991} connected random walks and effective resistance; Klein and Randi\'c~\cite{klein_randic_1993} introduced resistance distance as a graph metric and established its Laplacian pseudoinverse formula; and Chung~\cite{chung_1997} and Bapat~\cite{bapat_2010} treat Laplacian spectra, pseudoinverses, and Cartesian-product decompositions in detail. We make no claim of new classical mathematics in these statements.
+
+Instead, the contribution here is a self-contained, end-to-end formalization in Lean~4.37.1 with Mathlib~v4.37.1 designed for reuse and explicit hypothesis auditing. Two structural features organize the development:
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \emph{Factor-eigensystem-only derivation.} Every product-level spectral, pseudoinverse, Poisson, Thomson, subadditivity, and strict-contraction theorem is proved from complete factor Laplacian eigensystems \emph{alone}: neither a product eigensystem nor a pre-existing product Thomson minimizer is assumed as an input field. Even the vanishing of positive factor mode sums and the exact outer product of the constant zero mode are derived from the graph Laplacian identity $L_G\mathbf{1}=0$ and strict positivity of nonzero eigenvalues.
+  \item \emph{Unconditional connected-graph closure.} Using Mathlib's real-symmetric spectral theorem and the Laplacian kernel characterization on reachable pairs, we prove that every finite nonempty connected simple graph admits a complete orthonormal Laplacian eigensystem with sorted nonnegative eigenvalues, constant zero mode, and strictly positive remaining eigenvalues. Specializing the factor-only API yields unconditional theorems requiring only \texttt{G.Connected} and \texttt{H.Connected}.
+\end{enumerate}
+
+Table~\ref{tab:hypotheses} records the exact input hypotheses of each theorem family in the formal library. Note that the package stays strictly within spectral and electrical graph theory: no graph-pebbling bounds, census computations, or problem-specific heuristics are imported or assumed.
+
+\begin{table}[ht]
+\centering\small
+\caption{Summary of formal theorem layers and their exact input hypotheses.}\label{tab:hypotheses}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}l>{\raggedright\arraybackslash}p{5.7cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+\toprule
+Layer & Main results & Exact hypotheses used \\
+\midrule
+Matrix \& Dirichlet & Kronecker-sum $L_{G\cart H}$, vertex/edge counts, $\Edir_{G\cart H}$ fiber sum & Finite simple graphs $G,H$; no connectivity or spectral data \\
+Product spectrum & Tensor basis completeness, $L_{G\cart H}=U^\top D U$, charpoly \& root multiset, $\lambda_2$ & Complete factor eigensystems (\texttt{card\_eq}, sorted, $\mu_0=0$, $\mu_i>0$ for $i\neq 0$); $n_V,n_H\ge 2$ for $\lambda_2$ \\
+Pseudoinverse \& Poisson & Four Moore--Penrose equations, $L L^+=L^+ L=I-\frac{1}{|V\times W|}\mathbf{1}\mathbf{1}^\top$, zero-mean Poisson existence/uniqueness & Nonempty $V,W$ and complete factor eigensystems (no constant-mode field needed) \\
+Thomson \& resistance & $\Edir(V)=V(s)-V(t)=\Reff(s,t)$, attained minimum, subadditivity, parallel two-flow bound & Nonempty $V,W$ and complete factor eigensystems (incl.\ \texttt{basis\_zero\_const}; parallel two-flow bound uses a complete eigensystem on its single graph, assuming connectivity in the ambient bridge) \\
+Strict fiber contraction & Four-cycle obstruction, strict $\Reff^{G\cart H}<\Reff^G$ (horiz.) and $<\Reff^H$ (vert.) & Nonempty $V,W$, complete factor eigensystems on both factors (incl.\ \texttt{basis\_zero\_const}), $s\neq t$, opposite factor connected and nontrivial \\
+Unconditional bridge & Existence of complete eigensystem; all product theorems above & Nonempty finite types and \texttt{G.Connected}, \texttt{H.Connected} ($n_V,n_H\ge 2$ for $\lambda_2$; \texttt{Nontrivial} opposite factor for strictness) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Kronecker decomposition, Dirichlet energy, and product spectrum}
+We write $A\otimes B$ for the Kronecker product of matrices over a commutative ring~$R$, indexed by $V\times W$ via $(A\otimes B)_{(u_1,w_1),(u_2,w_2)}=A_{u_1,u_2}B_{w_1,w_2}$.
+
+\begin{proposition}[Matrix and count decompositions]\label{prop:matrix}
+For finite simple graphs $G=(V,E_G)$ and $H=(W,E_H)$ and any commutative ring~$R$:
+\begin{align*}
+  A_{G\cart H} &= A_G\otimes I_W + I_V\otimes A_H,\\
+  D_{G\cart H} &= D_G\otimes I_W + I_V\otimes D_H,\\
+  L_{G\cart H} &= L_G\otimes I_W + I_V\otimes L_H.
+\end{align*}
+Moreover, $|V\times W|=|V|\,|W|$ and $|E(G\cart H)|=|W|\,|E_G|+|V|\,|E_H|$.
+\end{proposition}
+\begin{proof}
+For the adjacency identity, $(u_1,w_1)$ and $(u_2,w_2)$ are adjacent in $G\cart H$ precisely when either $u_1u_2\in E_G$ and $w_1=w_2$, or $w_1w_2\in E_H$ and $u_1=u_2$; irreflexivity of simple graphs makes these two cases mutually exclusive, so the indicator equals the Kronecker sum. The degree identity follows from $\deg_{G\cart H}(u,w)=\deg_G(u)+\deg_H(w)$ on the diagonal and vanishing off-diagonal entries. Subtracting gives $L_{G\cart H}=L_G\otimes I_W+I_V\otimes L_H$. Summing degrees over $V\times W$ and applying the handshaking lemma yields $|E(G\cart H)|=|W|\,|E_G|+|V|\,|E_H|$.
+\end{proof}
+
+\begin{proposition}[Dirichlet energy decomposition]\label{prop:dirichlet}
+For every $f\colon V\to\mathbb{R}$,
+\[
+  \Edir_G(f)=f^\top L_G f = \frac{1}{2}\sum_{u\in V}\sum_{v\in V}\mathbf{1}[uv\in E_G]\,(f(u)-f(v))^2.
+\]
+For every $F\colon V\times W\to\mathbb{R}$, the product Dirichlet energy splits additively across horizontal and vertical fibers:
+\[
+  \Edir_{G\cart H}(F)
+  = \sum_{w\in W}\Edir_G\bigl(F(\cdot,w)\bigr)
+  + \sum_{v\in V}\Edir_H\bigl(F(v,\cdot)\bigr).
+\]
+\end{proposition}
+\begin{proof}
+The first identity is the standard edge-difference representation of the Laplacian quadratic form. For the product, Proposition~\ref{prop:matrix} gives $(L_G\otimes I_W)F(u,w)=(L_G F(\cdot,w))(u)$ and $(I_V\otimes L_H)F(u,w)=(L_H F(u,\cdot))(w)$. Expanding $F^\top L_{G\cart H}F$ and exchanging the order of summation in the first term yields the fiber sum.
+\end{proof}
+
+For $f\colon V\to\mathbb{R}$ and $g\colon W\to\mathbb{R}$, define the tensor function $(f\otimes g)(u,w)=f(u)g(w)$. Call a pair $(\mu,\phi)$ with $\mu\colon\operatorname{Fin}n\to\mathbb{R}$ and $\phi\colon\operatorname{Fin}n\to X\to\mathbb{R}$ a \emph{complete factor Laplacian eigensystem} for $\Gamma=(X,E_\Gamma)$ if: (i)~$|X|=n$; (ii)~the vectors $\{\phi_i\}$ are pairwise orthonormal under the standard dot product $\langle f,g\rangle=\sum_{x\in X}f(x)g(x)$; (iii)~$L_\Gamma\phi_i=\mu_i\phi_i$ for all~$i$; (iv)~$\mu_0\le\mu_1\le\dots\le\mu_{n-1}$ with $\mu_0=0$ (when $n>0$); and (v)~$\mu_i>0$ for every $i\neq 0$. A \emph{complete Laplacian eigensystem} additionally records constancy of $\phi_0$ (which Theorem~\ref{thm:poisson} below shows is actually redundant).
+
+\begin{theorem}[Complete product spectrum and algebraic connectivity]\label{thm:spectrum}
+Let $(\mu,\phi)$ and $(\nu,\psi)$ be complete factor Laplacian eigensystems for $G=(V,E_G)$ and $H=(W,E_H)$ with $n_V=|V|$ and $n_H=|W|$. Let $U$ be the $(n_V n_H)\times(V\times W)$ matrix whose $(i,j)$-row is $\phi_i\otimes\psi_j$, and let $D=\operatorname{diag}(\mu_i+\nu_j)_{(i,j)}$. Then:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] $U U^\top = I$ and $U^\top U = I$, and $L_{G\cart H} = U^\top D U$.
+  \item[\textup{(b)}] The characteristic polynomial of $L_{G\cart H}$ factors completely as
+  \[
+    \chi_{L_{G\cart H}}(X)=\prod_{(i,j)\in\operatorname{Fin}n_V\times\operatorname{Fin}n_H}\bigl(X-(\mu_i+\nu_j)\bigr),
+  \]
+  and its root multiset equals the multiset of pairwise sums $\{\!\{\mu_i+\nu_j\}\!\}$, preserving algebraic multiplicities.
+  \item[\textup{(c)}] If $n_V\ge 2$ and $n_H\ge 2$, then the least positive characteristic root of $L_{G\cart H}$ equals $\min(\mu_1,\nu_1)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For any two pairs $(i,j)$ and $(i',j')$, summing over $V\times W$ factors as $\langle\phi_i\otimes\psi_j,\phi_{i'}\otimes\psi_{j'}\rangle=\langle\phi_i,\phi_{i'}\rangle\langle\psi_j,\psi_{j'}\rangle=\delta_{(i,j),(i',j')}$, giving $UU^\top=I$. Since $|\operatorname{Fin}n_V\times\operatorname{Fin}n_H|=n_Vn_H=|V\times W|$, a square left inverse is also a right inverse, so $U^\top U=I$. By Proposition~\ref{prop:matrix} and the fiber action identities from Proposition~\ref{prop:dirichlet},
+\[
+  \bigl(L_{G\cart H}(\phi_i\otimes\psi_j)\bigr)(u,w)
+  =\psi_j(w)(L_G\phi_i)(u)+\phi_i(u)(L_H\psi_j)(w)
+  =(\mu_i+\nu_j)\phi_i(u)\psi_j(w).
+\]
+In matrix form this reads $L_{G\cart H}U^\top = U^\top D$; multiplying on the right by~$U$ and applying $U^\top U=I$ gives $L_{G\cart H}=U^\top D U$. Similarity invariance of the characteristic polynomial then yields $\chi_{L_{G\cart H}}(X)=\chi_{DUU^\top}(X)=\chi_D(X)=\prod_{i,j}(X-(\mu_i+\nu_j))$, and taking polynomial roots preserves multiplicities. For~(c), $\mu_0+\nu_0=0$, both $\mu_1=\mu_1+\nu_0$ and $\nu_1=\mu_0+\nu_1$ appear as positive roots, and for every $(i,j)\neq(0,0)$ monotonicity and positivity give $\mu_i+\nu_j\ge\min(\mu_1,\nu_1)$.
+\end{proof}
+
+\begin{theorem}[Existence from connectivity]\label{thm:exists}
+Every finite, nonempty, connected simple graph $\Gamma=(X,E_\Gamma)$ admits a complete Laplacian eigensystem with $n=|X|$. Consequently, parts~\textup{(a)}--\textup{(c)} of Theorem~\ref{thm:spectrum} hold unconditionally for any two finite nonempty connected graphs $G$ and~$H$ (with $|V|,|W|\ge 2$ for~\textup{(c)}).
+\end{theorem}
+\begin{proof}
+The real Laplacian $L_\Gamma$ is symmetric and positive semidefinite because $\Edir_\Gamma(f)\ge 0$ by Proposition~\ref{prop:dirichlet}. By the real-symmetric spectral theorem, $L_\Gamma$ admits an orthonormal eigenbasis of size $|X|$ with real eigenvalues ordered antitonically; reversing the index order gives $\mu_0\le\mu_1\le\dots\le\mu_{n-1}$. Positive semidefiniteness gives $\mu_i=\langle\phi_i,L_\Gamma\phi_i\rangle\ge 0$ for every~$i$.
+
+Because $L_\Gamma\mathbf{1}=0$ and $L_\Gamma$ is symmetric, $\mu_i\langle\phi_i,\mathbf{1}\rangle=\langle L_\Gamma\phi_i,\mathbf{1}\rangle=\langle\phi_i,L_\Gamma\mathbf{1}\rangle=0$ for all~$i$. Since $\{\phi_i\}$ is a basis and $\mathbf{1}\neq 0$, some mode~$k$ satisfies $\langle\phi_k,\mathbf{1}\rangle\neq 0$, forcing $\mu_k=0$; by monotonicity and nonnegativity, $0\le\mu_0\le\mu_k=0$, so $\mu_0=0$.
+
+For any mode~$i$ with $\mu_i=0$, we have $L_\Gamma\phi_i=0$, so $\Edir_\Gamma(\phi_i)=0$; by Proposition~\ref{prop:dirichlet}, $\phi_i(u)=\phi_i(v)$ for every edge $uv\in E_\Gamma$, and connectedness makes $\phi_i$ constant on~$X$. In particular $\phi_0$ is constant and nonzero (since $\|\phi_0\|=1$). If any mode $i\neq 0$ had $\mu_i=0$, then $\phi_i$ would also be constant, so orthogonality $0=\langle\phi_0,\phi_i\rangle=|X|\phi_0(x_0)\phi_i(x_0)$ would force $\phi_i=0$, contradicting $\|\phi_i\|=1$. Hence $\mu_i>0$ for all $i\neq 0$.
+\end{proof}
+
+\section{Moore--Penrose pseudoinverse and zero-mean Poisson equation}
+Define the scalar reciprocal function $\rho(\lambda)=0$ if $\lambda=0$, and $\rho(\lambda)=1/\lambda$ if $\lambda\neq 0$. Clearly $\lambda\rho(\lambda)\lambda=\lambda$, $\rho(\lambda)\lambda\rho(\lambda)=\rho(\lambda)$, and $\lambda\rho(\lambda)=\rho(\lambda)\lambda=\mathbf{1}[\lambda\neq 0]$. For a complete factor eigensystem $(\mu,\phi)$ of $\Gamma=(X,E_\Gamma)$ with row matrix~$U$, define the spectral pseudoinverse
+\[
+  L_\Gamma^+ = U^\top\operatorname{diag}\bigl(\rho(\mu_i)\bigr)U = \sum_{i}\rho(\mu_i)\,\phi_i\phi_i^\top.
+\]
+On a singleton graph ($|X|=1$), $L_\Gamma$, $L_\Gamma^+$, and the projector $I-\mathbf{1}\mathbf{1}^\top$ vanish identically.
+
+On a product $G\cart H$ with complete factor eigensystems $(\mu,\phi)$ and $(\nu,\psi)$, let $U$ be the tensor basis matrix from Theorem~\ref{thm:spectrum} and define
+\[
+  Q_{G\cart H} = U^\top\operatorname{diag}\bigl(\rho(\mu_i+\nu_j)\bigr)U
+  = \sum_{(i,j)\neq(0,0)}\frac{1}{\mu_i+\nu_j}\,(\phi_i\phi_i^\top)\otimes(\psi_j\psi_j^\top).
+\]
+The second equality uses $(\phi_i\otimes\psi_j)(\phi_i\otimes\psi_j)^\top=(\phi_i\phi_i^\top)\otimes(\psi_j\psi_j^\top)$, the vanishing of $\rho(\mu_0+\nu_0)=\rho(0)=0$, and strict positivity $\mu_i+\nu_j>0$ for all $(i,j)\neq(0,0)$. In particular, entrywise,
+\[
+  Q_{G\cart H}\bigl((u_1,w_1),(u_2,w_2)\bigr)
+  =\sum_{(i,j)\neq(0,0)}\frac{\phi_i(u_1)\phi_i(u_2)\psi_j(w_1)\psi_j(w_2)}{\mu_i+\nu_j}.
+\]
+
+\begin{theorem}[Moore--Penrose equations, projector, and Poisson equation]\label{thm:poisson}
+Let $G=(V,E_G)$ and $H=(W,E_H)$ be finite nonempty graphs equipped with complete factor Laplacian eigensystems $(\mu,\phi)$ and $(\nu,\psi)$. Write $L=L_{G\cart H}$ and $Q=Q_{G\cart H}$. Then:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] $Q$ is symmetric and satisfies all four Moore--Penrose equations for~$L$:
+  \[
+    LQL=L,\qquad QLQ=Q,\qquad (LQ)^\top=LQ,\qquad (QL)^\top=QL.
+  \]
+  \item[\textup{(b)}] Both factor zero modes satisfy $\phi_0(u_1)\phi_0(u_2)=1/|V|$ and $\psi_0(w_1)\psi_0(w_2)=1/|W|$, and every positive factor mode has zero sum: $\sum_{u\in V}\phi_i(u)=0$ for $i\neq 0$ and $\sum_{w\in W}\psi_j(w)=0$ for $j\neq 0$.
+  \item[\textup{(c)}] Writing $J=\mathbf{1}\mathbf{1}^\top$ on $V\times W$, the two-sided projection identities hold:
+  \[
+    LQ = QL = I - \frac{1}{|V\times W|}J, \qquad Q\mathbf{1}=0.
+  \]
+  \item[\textup{(d)}] For every zero-sum current $b\colon V\times W\to\mathbb{R}$ ($\sum_x b(x)=0$), the potential $\Phi=Qb$ is the unique zero-mean solution to $L\Phi=b$: specifically, $L(Qb)=b$, $\sum_x (Qb)(x)=0$, and any $\Psi$ satisfying $L\Psi=b$ and $\sum_x\Psi(x)=0$ equals~$Qb$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(a) follows immediately from Theorem~\ref{thm:spectrum}(a), $UU^\top=I$, symmetry of diagonal matrices, and the scalar identities for~$\rho$. Note that the tensor-sum formula for~$Q$ agrees entrywise with $U^\top\operatorname{diag}(\rho(\mu_i+\nu_j))U$, so all four Moore--Penrose equations hold for the tensor-sum operator as well.
+
+For~(b), let $U_G$ be the factor row matrix for~$G$, so $U_G^\top U_G=I$. Since $L_G\mathbf{1}=0$ and $L_G$ is symmetric, $\mu_i\sum_u\phi_i(u)=\langle\mathbf{1},L_G\phi_i\rangle=0$, whence $\sum_u\phi_i(u)=0$ for every $i\neq 0$. Expanding $\mathbf{1}=U_G^\top(U_G\mathbf{1})$ therefore collapses to the single mode $i=0$: $\phi_0(u)\sum_v\phi_0(v)=1$ for all $u\in V$. Thus $\sum_v\phi_0(v)\neq 0$ and $\phi_0$ is constant; normalization $\|\phi_0\|^2=1$ yields $\phi_0(u_1)\phi_0(u_2)=1/|V|$. Orthogonality to $\phi_0$ then gives $\sum_u\phi_i(u)=0$ for all $i\neq 0$, and the same argument holds for~$H$.
+
+For~(c), $(\mu_i+\nu_j)\rho(\mu_i+\nu_j)=1-\mathbf{1}[(i,j)=(0,0)]$. Conjugating by~$U$ and using $U^\top U=I$ together with (b) yields
+\[
+  U_{(0,0),x}\,U_{(0,0),y}
+  =\bigl(\phi_0(x_1)\phi_0(y_1)\bigr)\bigl(\psi_0(x_2)\psi_0(y_2)\bigr)
+  =\frac{1}{|V|}\cdot\frac{1}{|W|}=\frac{1}{|V\times W|},
+\]
+so $LQ=I-\frac{1}{|V\times W|}J$. Taking transposes (using symmetry of $L$ and~$Q$) gives $QL=LQ$. Moreover, for every $(i,j)\neq(0,0)$, the sum of $\phi_i\otimes\psi_j$ factors as $(\sum_u\phi_i(u))(\sum_w\psi_j(w))=0$ by~(b), while $\rho(\mu_0+\nu_0)=0$; hence $Q\mathbf{1}=0$.
+
+For~(d), if $\sum_x b(x)=0$ then $Jb=0$, so $L(Qb)=(I-\frac{1}{|V\times W|}J)b=b$. Symmetry of~$Q$ and $Q\mathbf{1}=0$ give $\langle\mathbf{1},Qb\rangle=\langle Q^\top\mathbf{1},b\rangle=0$. If $L\Psi=b$ and $\sum_x\Psi(x)=0$, then $J\Psi=0$ and $Qb=Q(L\Psi)=(I-\frac{1}{|V\times W|}J)\Psi=\Psi$.
+\end{proof}
+
+\section{Thomson's principle, subadditivity, and strict fiber contractions}
+An \emph{edge-supported antisymmetric flow} on a finite simple graph $\Gamma=(X,E_\Gamma)$ is a function $j\colon X\times X\to\mathbb{R}$ satisfying $j(u,v)=-j(v,u)$ and $j(u,v)=0$ whenever $uv\notin E_\Gamma$. Its \emph{divergence} and \emph{Thomson flow energy} are
+\[
+  (\divop j)(u)=\sum_{v\in X}j(u,v),\qquad
+  \Edir^*(j)=\frac{1}{2}\sum_{u\in X}\sum_{v\in X}j(u,v)^2.
+\]
+Antisymmetry implies global conservation $\sum_{u\in X}(\divop j)(u)=0$. Given terminals $s,t\in X$, define the dipole vector $\delta_{s,t}(u)=\mathbf{1}[u=s]-\mathbf{1}[u=t]$ (which has zero sum); a flow~$j$ is a \emph{unit $s$--$t$ flow} if $\divop j=\delta_{s,t}$. Every potential $\Phi\colon X\to\mathbb{R}$ induces an edge-supported \emph{gradient flow} $j_\Phi(u,v)=\mathbf{1}[uv\in E_\Gamma](\Phi(u)-\Phi(v))$, which satisfies $\divop j_\Phi=L_\Gamma\Phi$ and $\Edir^*(j_\Phi)=\Edir_\Gamma(\Phi)$.
+
+\begin{lemma}[Thomson energy decomposition and minimization]\label{lem:thomson}
+Let $j$ be any flow on~$\Gamma$ and $\Phi\colon X\to\mathbb{R}$ any potential with $\divop j=\divop j_\Phi$. Writing $w=j-j_\Phi$, we have
+\[
+  \Edir^*(j)=\Edir^*(j_\Phi)+\Edir^*(w).
+\]
+In particular, $\Edir^*(j_\Phi)\le\Edir^*(j)$, with strict inequality whenever $j\neq j_\Phi$.
+\end{lemma}
+\begin{proof}
+For any edge-supported flow~$w$, antisymmetry gives
+\[
+  \sum_{u,v} j_\Phi(u,v)w(u,v)
+  =\sum_{u,v}(\Phi(u)-\Phi(v))w(u,v)
+  =2\sum_u \Phi(u)(\divop w)(u).
+\]
+Since $\divop w=\divop j-\divop j_\Phi=0$, the cross term in $\Edir^*(j_\Phi+w)$ vanishes identically. The inequality follows from $\Edir^*(w)\ge 0$, and if $j\neq j_\Phi$ then some entry $w(x,y)^2>0$, so $\Edir^*(w)>0$.
+\end{proof}
+
+For a graph~$\Gamma$ with complete factor eigensystem $(\mu,\phi)$ and pseudoinverse~$L_\Gamma^+$, define the \emph{effective resistance} $\Reff^\Gamma(s,t)=(L_\Gamma^+)_{ss}-2(L_\Gamma^+)_{st}+(L_\Gamma^+)_{tt}$. Similarly, on a Cartesian product $G\cart H$ with factor eigensystems $(\mu,\phi)$ and $(\nu,\psi)$ and product pseudoinverse $Q=Q_{G\cart H}$ from Section~3, define
+\[
+  \Phi_{s,t} = Q\,\delta_{s,t},\qquad
+  \Reff^{G\cart H}(s,t) = Q_{ss}-2Q_{st}+Q_{tt}
+\]
+for all $s,t\in V\times W$. By Theorem~\ref{thm:poisson}, $L_{G\cart H}\Phi_{s,t}=\delta_{s,t}$, $\sum_x\Phi_{s,t}(x)=0$, and by symmetry of~$Q$, $\Phi_{s,t}(s)-\Phi_{s,t}(t)=\Reff^{G\cart H}(s,t)=\Edir_{G\cart H}(\Phi_{s,t})=\Edir^*(j_{\Phi_{s,t}})$. Thus $\Reff^{G\cart H}(s,t)$ is symmetric, nonnegative, vanishes on the diagonal, satisfies $\Reff^{G\cart H}(s,t)\le\Edir^*(j)$ for every unit $s$--$t$ flow~$j$, and attains this minimum at the explicit gradient flow $j_{\Phi_{s,t}}$. (Note that the single-graph version holds identically for $\Reff^G$ and $\Reff^H$.)
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  x=1.22cm,y=1.08cm,
+  vtx/.style={circle,draw=black!80,fill=white,inner sep=1.7pt,minimum size=5.5pt},
+  src/.style={circle,draw=blue!65!black,fill=blue!18,inner sep=1.7pt,minimum size=6.5pt},
+  snk/.style={circle,draw=teal!65!black,fill=teal!20,inner sep=1.7pt,minimum size=6.5pt},
+  grid/.style={draw=black!22,line width=0.55pt},
+  hflow/.style={draw=blue!70!black,line width=1.35pt,-{Stealth[length=4.8pt,width=3.8pt]}},
+  vflow/.style={draw=teal!70!black,line width=1.35pt,-{Stealth[length=4.8pt,width=3.8pt]}},
+  lbl/.style={font=\footnotesize}
+]
+  % Left panel: two-fiber product flow (subadditivity)
+  \begin{scope}
+    \node[font=\small\bfseries] at (1.5,2.78) {(a) Two-fiber unit flow};
+    \foreach \i in {0,1,2,3} {
+      \draw[grid] (\i,0) -- (\i,2);
+    }
+    \foreach \j in {0,1,2} {
+      \draw[grid] (0,\j) -- (3,\j);
+    }
+    \draw[hflow] (0,0) -- (1,0);
+    \draw[hflow] (1,0) -- (2,0);
+    \draw[hflow] (2,0) -- (3,0);
+    \draw[vflow] (3,0) -- (3,1);
+    \draw[vflow] (3,1) -- (3,2);
+    \foreach \i in {0,1,2,3} {
+      \foreach \j in {0,1,2} {
+        \node[vtx] at (\i,\j) {};
+      }
+    }
+    \node[src] at (0,0) {};
+    \node[snk] at (3,2) {};
+    \node[lbl,below=3pt] at (0,0) {$(s_1,s_2)$};
+    \node[lbl,above=3pt] at (3,2) {$(t_1,t_2)$};
+    \node[lbl,below=3pt] at (3,0) {$(t_1,s_2)$};
+    \node[lbl,blue!70!black] at (1.5,-0.78) {$j_G$ on $G\times\{s_2\}$};
+    \node[lbl,teal!70!black,rotate=90,anchor=north] at (3.28,1.0) {$j_H$ on $\{t_1\}\times H$};
+  \end{scope}
+
+  % Right panel: 4-cycle rectangle obstruction
+  \begin{scope}[xshift=6.0cm]
+    \node[font=\small\bfseries] at (1.5,2.78) {(b) Rectangle obstruction};
+    \foreach \i in {0,1,2,3} {
+      \draw[grid] (\i,0) -- (\i,2);
+    }
+    \foreach \j in {0,1,2} {
+      \draw[grid] (0,\j) -- (3,\j);
+    }
+    \fill[orange!12] (1,0) rectangle (2,1);
+    \draw[orange!75!black,line width=1.1pt,dashed] (1,0) rectangle (2,1);
+    \draw[hflow] (0,0) -- (1,0);
+    \draw[hflow] (1,0) -- (2,0);
+    \draw[hflow] (2,0) -- (3,0);
+    \node[font=\scriptsize,orange!70!black,right=2pt] at (2,0.5) {$0$};
+    \node[font=\scriptsize,orange!70!black,above=1pt] at (1.5,1.0) {$0$};
+    \node[font=\scriptsize,orange!70!black,left=2pt] at (1,0.5) {$0$};
+    \node[font=\scriptsize,blue!70!black,below=4pt] at (1.5,0.0) {$j_G(a,b)\neq 0$};
+    \foreach \i in {0,1,2,3} {
+      \foreach \j in {0,1,2} {
+        \node[vtx] at (\i,\j) {};
+      }
+    }
+    \node[src] at (0,0) {};
+    \node[snk] at (3,0) {};
+    \node[lbl,below=3pt] at (0,0) {$(s,w)$};
+    \node[lbl,below=3pt] at (3,0) {$(t,w)$};
+    \node[lbl,above left=1pt] at (1,1) {$(a,z)$};
+    \node[lbl,above right=1pt] at (2,1) {$(b,z)$};
+    \node[font=\scriptsize,orange!70!black] at (1.5,-0.78) {$\Phi(a,w)=\Phi(a,z)=\Phi(b,z)=\Phi(b,w)$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Geometric flow constructions on $G\cart H$. (a)~The orthogonal two-fiber flow $j_{\mathrm{prod}}=\iota_{s_2}(j_G)+\kappa_{t_1}(j_H)$ routes one unit horizontally across $G\times\{s_2\}$ and then vertically across $\{t_1\}\times H$, yielding energy $\Edir^*(j_G)+\Edir^*(j_H)$. (b)~A horizontal fiber lift with $j_G(a,b)\neq 0$ vanishes on the remaining three sides of any Cartesian rectangle $(a,w)$--$(b,w)$--$(b,z)$--$(a,z)$, forcing $\Phi(a,w)=\Phi(b,w)$ if it were a potential gradient flow---a contradiction.}\label{fig:flows}
+\end{figure}
+
+Given factor flows $j_G$ on~$G$ and $j_H$ on~$H$, define the \emph{horizontal slice lift} $\iota_{w_0}(j_G)$ on $G\cart H$ by placing $j_G$ on $G\times\{w_0\}$ and zero elsewhere, and the \emph{vertical slice lift} $\kappa_{u_0}(j_H)$ by placing $j_H$ on $\{u_0\}\times H$ and zero elsewhere. Each slice lift is an edge-supported antisymmetric flow on $G\cart H$ with the exact same flow energy as its factor flow ($\Edir^*(\iota_{w_0}(j_G))=\Edir^*(j_G)$ and $\Edir^*(\kappa_{u_0}(j_H))=\Edir^*(j_H)$), and its divergence restricts to the factor divergence on its fiber and vanishes off it.
+
+\begin{theorem}[Subadditivity and strict fiber contractions]\label{thm:resistance}
+Let $G=(V,E_G)$ and $H=(W,E_H)$ be finite nonempty graphs equipped with complete factor Laplacian eigensystems $(\mu,\phi)$ and $(\nu,\psi)$. Then:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Attained Thomson minimum.} For all $s,t\in V\times W$, the gradient flow $j_{\Phi_{s,t}}$ is a unit $s$--$t$ flow on $G\cart H$ satisfying $\Edir^*(j_{\Phi_{s,t}})=\Reff^{G\cart H}(s,t)\le\Edir^*(j)$ for every unit $s$--$t$ flow~$j$.
+  \item[\textup{(b)}] \emph{Subadditivity.} For all $s_1,t_1\in V$ and $s_2,t_2\in W$,
+  \[
+    \Reff^{G\cart H}\bigl((s_1,s_2),(t_1,t_2)\bigr)\le \Reff^G(s_1,t_1)+\Reff^H(s_2,t_2).
+  \]
+  \item[\textup{(c)}] \emph{Strict horizontal contraction.} If $H$ is connected with $|W|\ge 2$, then for all $s,t\in V$ with $s\neq t$ and every $w\in W$,
+  \[
+    \Reff^{G\cart H}\bigl((s,w),(t,w)\bigr) < \Reff^G(s,t).
+  \]
+  \item[\textup{(d)}] \emph{Strict vertical contraction.} If $G$ is connected with $|V|\ge 2$, then for all $s,t\in W$ with $s\neq t$ and every $u\in V$,
+  \[
+    \Reff^{G\cart H}\bigl((u,s),(u,t)\bigr) < \Reff^H(s,t).
+  \]
+\end{enumerate}
+By Theorem~\ref{thm:exists}, statements~\textup{(a)}--\textup{(d)} hold unconditionally whenever $G$ and $H$ are finite nonempty connected simple graphs (with $|W|\ge 2$ in~\textup{(c)} and $|V|\ge 2$ in~\textup{(d)}).
+\end{theorem}
+\begin{proof}
+Part~(a) follows from Theorem~\ref{thm:poisson} and Lemma~\ref{lem:thomson}. For~(b), let $j_G$ and $j_H$ be the optimal electrical unit flows on~$G$ (from $s_1$ to~$t_1$) and $H$ (from $s_2$ to~$t_2$), with energies $\Reff^G(s_1,t_1)$ and $\Reff^H(s_2,t_2)$. Form the two-fiber flow
+\[
+  j_{\mathrm{prod}}=\iota_{s_2}(j_G)+\kappa_{t_1}(j_H),
+\]
+illustrated in Figure~\ref{fig:flows}(a). Its divergence at $(u,w)$ equals
+\[
+  \mathbf{1}[w=s_2]\bigl(\mathbf{1}[u=s_1]-\mathbf{1}[u=t_1]\bigr)
+  +\mathbf{1}[u=t_1]\bigl(\mathbf{1}[w=s_2]-\mathbf{1}[w=t_2]\bigr)
+  =\delta_{(s_1,s_2),(t_1,t_2)}(u,w),
+\]
+so $j_{\mathrm{prod}}$ is a unit flow from $(s_1,s_2)$ to $(t_1,t_2)$ (including when $s_1=t_1$ or $s_2=t_2$). The two summands have disjoint edge supports (horizontal vs.\ vertical edges; self-loops carry zero flow), so $\iota_{s_2}(j_G)(x,y)\kappa_{t_1}(j_H)(x,y)=0$ for every pair $(x,y)$. Hence $\Edir^*(j_{\mathrm{prod}})=\Edir^*(j_G)+\Edir^*(j_H)=\Reff^G(s_1,t_1)+\Reff^H(s_2,t_2)$, and~(a) yields~(b).
+
+For~(c), let $j_G$ be the optimal unit $s$--$t$ flow on~$G$. Since $s\neq t$, we have $(\divop j_G)(s)=1$, so there exists a neighbor $b$ of~$s$ in~$G$ with $j_G(s,b)\neq 0$. Because $H$ is connected and $|W|\ge 2$, vertex~$w$ has a neighbor $z\neq w$ in~$H$. The lifted flow $j_{\mathrm{lift}}=\iota_w(j_G)$ is a unit $(s,w)$--$(t,w)$ flow on $G\cart H$ of energy $\Edir^*(j_{\mathrm{lift}})=\Edir^*(j_G)=\Reff^G(s,t)$. We claim $j_{\mathrm{lift}}\neq j_{\Phi}$ where $\Phi=\Phi_{(s,w),(t,w)}$. Otherwise, reading the equality on the four edges of the Cartesian rectangle $(s,w)$--$(b,w)$--$(b,z)$--$(s,z)$ (Figure~\ref{fig:flows}(b)) gives
+\[
+  0=\Phi(b,w)-\Phi(b,z),\quad
+  0=\Phi(b,z)-\Phi(s,z),\quad
+  0=\Phi(s,z)-\Phi(s,w),\quad
+  j_G(s,b)=\Phi(s,w)-\Phi(b,w),
+\]
+forcing $\Phi(s,w)=\Phi(b,w)$ and hence $j_G(s,b)=0$, a contradiction. By Lemma~\ref{lem:thomson} and~(a), $\Reff^{G\cart H}((s,w),(t,w))=\Edir^*(j_\Phi)<\Edir^*(j_{\mathrm{lift}})=\Reff^G(s,t)$. Part~(d) is completely symmetric, lifting the optimal unit flow on~$H$ into the vertical fiber $\{u\}\times H$ and closing the rectangle with an incident edge of~$G$ at~$u$.
+\end{proof}
+
+We also formalize the standard parallel-flow upper bound: if $j_1$ and $j_2$ are two edge-disjoint unit $s$--$t$ flows on a graph~$\Gamma$ each with energy at most~$E_0$, then their average $\frac{1}{2}(j_1+j_2)$ is a unit $s$--$t$ flow of energy $\frac{1}{4}\Edir^*(j_1)+\frac{1}{4}\Edir^*(j_2)\le E_0/2$, certifying $\Reff^\Gamma(s,t)\le E_0/2$.
+
+\section{Exact rational verification on concrete products}
+A standalone Python verifier using exact \texttt{fractions.Fraction} linear algebra (with no floating-point arithmetic and no third-party dependencies) independently checks the Kronecker-sum Laplacian identity, binomial power-trace identities $\operatorname{tr}(L_{G\cart H}^k)=\sum_{r=0}^k\binom{k}{r}\operatorname{tr}(L_G^r)\operatorname{tr}(L_H^{k-r})$ for $k\le 5$, exact characteristic polynomial factorization (for the four rational-spectrum products; $C_5\cart K_2$ is checked via the Kronecker-sum and power-trace identities), all four Moore--Penrose equations, both zero-mean projector identities, zero-mean Poisson solutions and Thomson energies across \emph{all} ordered vertex pairs $(s,t)$, resistance subadditivity, and strict horizontal/vertical fiber contractions on five concrete prisms. Table~\ref{tab:examples} summarizes the exact outputs. For the hypercube $Q_3\cong C_4\cart K_2$, the antipodal resistance evaluates to $5/6$; for $C_4\cong K_2\cart K_2$, adjacent and opposite resistances evaluate to $3/4$ and $1$, matching classic values~\cite{doyle_snell_1984,klein_randic_1993}.
+
+\begin{table}[ht]
+\centering\small
+\caption{Exact rational verification across five Cartesian products (sample pairs lifted horizontally in fiber~$0$; maxima taken over distinct vertices in a common horizontal or vertical fiber, respectively).}\label{tab:examples}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Product $G\cart H$ & $|V|$ & $|E|$ & Sample pair $(s,t)$ & $\Reff^G(s,t)\to\Reff^{G\cart H}$ & $\max\frac{\Reff^{G\cart H}}{\Reff^G}$ & $\max\frac{\Reff^{G\cart H}}{\Reff^H}$ \\
+\midrule
+$K_2\cart K_2$ & $4$ & $4$ & $(0,1)$ & $1 \to 3/4$ & $3/4$ & $3/4$ \\
+$P_3\cart K_2$ & $6$ & $7$ & $(0,2)$ & $2 \to 4/3$ & $11/15$ & $11/15$ \\
+$C_4\cart K_2$ & $8$ & $12$ & $(0,3)$ & $3/4 \to 7/12$ & $7/9$ & $7/12$ \\
+$K_3\cart K_2$ & $6$ & $9$ & $(0,2)$ & $2/3 \to 8/15$ & $4/5$ & $3/5$ \\
+$C_5\cart K_2$ & $10$ & $15$ & $(0,4)$ & $4/5 \to 58/95$ & $29/38$ & $11/19$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+\section{Concluding remarks}
+The formal library intentionally stops at exact spectral, pseudoinverse, Poisson, and effective-resistance properties of finite undirected Cartesian products. Two natural extensions remain outside this package: (i)~weighted edge conductances $c_{uv}>0$ (requiring positive diagonal conductance weights in the Laplacian and flow energy), and (ii)~quantitative bounds on the contraction ratio $\Reff^{G\cart H}((s,w),(t,w))/\Reff^G(s,t)$ in terms of the algebraic connectivity $\lambda_2(H)$ or the maximum degree of~$H$.
+
+\verification{The companion standalone Lean~4.37.1 + Mathlib~v4.37.1 package contains 14 focused library modules under \texttt{PaperB21.Spectral} and \texttt{PaperB21.Electrical} plus \texttt{PaperB21Audit.lean} (75 \texttt{\#print axioms} declarations, zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}). Key exported declarations include \texttt{boxProd\_lapMatrix}, \texttt{dirichlet\_boxProd\_decomp}, \texttt{boxProd\_lapMatrix\_charpoly}, \texttt{boxProd\_lapMatrix\_roots}, \texttt{boxProd\_charpoly\_min\_positive\_root\_eq\_min}, \texttt{completeLaplacianEigensystemOfConnected}, \texttt{boxProd\_tensorPseudoInverse\_moorePenrose\_one}--\texttt{four}, \texttt{boxProd\_zeroMean\_poisson\_solution}, \texttt{boxProd\_zeroMean\_poisson\_unique}, \texttt{thomson\_energy\_decomposition}, \texttt{factorProductResistance\_attained}, \texttt{factorProductResistance\_le\_sum}, \texttt{factorProductResistance\_lt\_horizontal}, \texttt{factorProductResistance\_lt\_vertical}, and their unconditional connected-graph corollaries \texttt{connected\_boxProd\_resistance\_*}. The accompanying Python verifier (\texttt{verify.py}, guarded against \texttt{python3 -O}) checks pinned toolchain/manifest hashes and \texttt{SOURCES.sha256} checksums alongside exact \texttt{Fraction} identities for all five products in Table~\ref{tab:examples} (rational-spectrum characteristic polynomials for the first four products, Kronecker-sum and binomial power-trace identities for all five, Moore--Penrose, Poisson, Thomson, subadditivity, and strict fiber contractions). Note that all mathematical results formalized here are classical theorems of spectral and electrical graph theory~\cite{fiedler_1973,doyle_snell_1984,tetali_1991,klein_randic_1993,chung_1997,bapat_2010}; the contribution is the clean, minimal-dependency, hypothesis-tracked formalization and unconditional connectivity bridge.}
+\begingroup\footnotesize\setlength{\itemsep}{1pt}
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

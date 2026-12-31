@@ -1,0 +1,446 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Firing-Component Packing, Fibre Delivery, and Sufficient Root-Wedge Gluing},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ecc}{\operatorname{ecc}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Firing-Component Packing, Fibre Delivery, and\\Sufficient Root-Wedge Gluing}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study local obstructions to the rooted pebbling number $\pi(X,r)$ and sufficient criteria for gluing Cartesian-product bounds across a shared root fibre $\{a\}\times H$ in $(G_1\vee_a G_2)\cart H$. First, we establish an exact packing formula
+\[
+  \pi(X,r)-|V(X)|=\max_{\mathcal D}\sum_{D\in\mathcal D}\bigl(b_X(D)-|N[D]|\bigr)
+\]
+over families $\mathcal D$ of nonempty connected subsets with $r\notin N[D]$ and pairwise disjoint closed neighborhoods, where $b_X(D)$ is the greatest mass supported on $D$ that cannot deliver two pebbles to any boundary vertex $g\in\Gamma(D)=N[D]\setminus D$ using moves with sources inside $D$. In particular, $(X,r)$ is Class~0 if and only if $b_X(D)\le |N[D]|$ for every individual eligible~$D$. We pair this with factor-slice bounds, local structure of overweight components, and factor charging on Cartesian products.
+
+Second, we develop admissible-price product criteria and root-wedge price identities, yielding unconditional wedge gluing when $q=\pi(H,b)>h=|V(H)|$ and $(p_W-1)(q-h)\ge(P-1)(q-1)$ (where $P=\max_i p_i$), first-gate localization of critical prices, and unconditional product bounds for single-chord pyramid intervals ($\nu(J)\nu(J')\ge 49$, $35$, or $25$). Third, we prove the \emph{Fibre Delivery Alternative} for minimum-degree-at-least-$2$ partners: an off-fibre stock of mass at least $h(p-1)+(j-1)p+2$ either packs $j+1$ full $p$-batches across columns or can deliver $p$ pebbles to every prescribed column. This yields the sparse target-fibre bound $|U|\le h-3$, the indispensable-arm inequality $|U|+n(q-h+3)\le q$ (for an exact-budget losing stock with $e_i\ge t_i+1$ for every arm), and unconditional root-wedge gluing from the individual arm bounds whenever $\delta(H)\ge 2$ and $q\ge 2h-5$---which covers every cycle $C_\ell$ ($\ell\ge 3$) and gives the unconditional bouquet bound $\pi\bigl((\bigvee_i C_{m_i})\cart C_\ell,(a,b)\bigr)\le\bigl(1+\sum_i(\pi(C_{m_i})-1)\bigr)\pi(C_\ell)$. Finally, we record forest and cyclic shared-fibre accounting bounds (preserving the occupied shared-stock term $+|U|$ in empty-row slack comparisons), the exact $P_3$ signed-transfer test together with a scalar-credit counterexample on $P_3\cart P_3$, and the one-far-vertex obstruction profile. \emph{Unrestricted root-wedge gluing remains open.} Selected core theorems are formalized in Lean~4.37.1 with Mathlib~v4.37.1 over \texttt{SimpleGraph}.
+\end{abstract}
+
+\section{Introduction and scope}\label{sec:intro}
+
+Let $X=(V,E)$ be a finite, nonempty, connected, simple undirected graph of order $|V|$. A \emph{stock} (or \emph{configuration}) $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns a nonnegative integer number of pebbles to each vertex, with \emph{mass} $|C|=\sum_{v\in V} C(v)$ and \emph{support} $\supp(C)=\{v\in V : C(v)>0\}$. A legal \emph{pebbling move} along an edge $uv\in E$ requires $C(u)\ge 2$, removes two pebbles from~$u$, and adds one pebble to~$v$. Move sequences are unrestricted. Write $h_v^X(C)$ for the maximum number of pebbles simultaneously deliverable to~$v$ from~$C$ by legal moves. A stock \emph{avoids} $r$ if $h_r^X(C)=0$. For a root $r\in V$, let $\pi(X,r)$ denote the least integer $m\ge 0$ such that every stock of mass at least~$m$ delivers at least one pebble to~$r$. We call $(X,r)$ \emph{Class~0} if $\pi(X,r)=|V|$.
+
+For simple graphs $G$ and $H$, their \emph{Cartesian product} $G\cart H$ has vertex set $V(G)\times V(H)$, with $(u_1,v_1)$ adjacent to $(u_2,v_2)$ iff either $u_1=u_2$ and $v_1v_2\in E(H)$, or $v_1=v_2$ and $u_1u_2\in E(G)$. For rooted graphs $(G_1,a)$ and $(G_2,a)$, their \emph{root wedge} $G_1\vee_a G_2$ identifies their copies of~$a$ and keeps the remaining vertex sets disjoint. Throughout, $g=|V(G)|$, $h=|V(H)|$, $p=\pi(G,a)$, and $q=\pi(H,b)$, with rooted surpluses $\delta_G=p-g$ and $\delta_H=q-h$.
+
+\smallskip
+\noindent\textbf{Relationship to prior work and scope.}
+Graham's conjecture (posed in Chung~\cite{chung1989}; see also~\cite{hurlbert1999,moews1992,psv1995}) asked whether $\pi(G\cart H)\le\pi(G)\pi(H)$, and Paper~A~\cite{paperA} disproved it in general by constructing finite counterexamples. Nevertheless, the rooted product inequality $\pi(G\cart H,(a,b))\le \pi(G,a)\pi(H,b)$ remains valid across wide structured families and plays a central role in cut-vertex assembly reductions. We build on and cite two companion published preprints without re-proving their established results: Paper~D~\cite{paperD} supplies odd-two-pebbling failure structure, connectivity and star/clique lifts, and signed-transfer duality; Paper~E~\cite{paperE} supplies positive-product baselines and cut-vertex clique/square assemblies.
+
+\medskip
+\noindent\textbf{Scope.} \emph{This paper does not prove unconditional general root-wedge gluing.} For arbitrary $(H,b)$ and arbitrary arms satisfying their individual rooted product bounds against $(H,b)$, deriving $\pi((G_1\vee_a G_2)\cart H,(a,b))\le (p_1+p_2-1)q$ remains \textbf{open}. Every gluing theorem below states its exact sufficient hypothesis explicitly: tree piece-incidence graphs (Theorem~\ref{thm:forest}, giving the stated Class~0 result at $q=h$), $(p_W-1)(q-h)\ge(P-1)(q-1)$ when $q>h$ (Corollary~\ref{cor:arm-count}), minimum degree $\delta(H)\ge 2$ with $q\ge 2h-5$ (Theorem~\ref{thm:fibre-gluing}), general $q\ge 2h-3$ (Proposition~\ref{prop:gen-arms}), or universal root (Proposition~\ref{prop:univ-root}). Likewise, for empty-row slack comparisons on Class~0 partners ($q=h$), we preserve the occupied shared-stock term $+|U|$ explicitly (Lemma~\ref{lem:empty-row}). The unconditional pyramid bounds $49/35/25$ in Corollary~\ref{cor:pyramid} are self-contained (the matching lower bound $\delta_X(a)\ge\nu(J)$ is proved directly, and exact equality $\delta_X(a)=\nu(J)$ is cited from Paper~R2~\cite{paperR2}, Theorem~7(1)); any sharper price-$4$ strengthening depending on external layer-capacity results is omitted from the unconditional claims.
+
+\section{Firing-component packing and local product bounds}\label{sec:packing}
+
+For a subset $D\subseteq V(X)$, write $N[D]=D\cup\{v\in V(X):\exists u\in D,\,uv\in E(X)\}$ for its closed neighborhood and $\Gamma(D)=N[D]\setminus D$ for its exterior boundary. A vertex $v\in V(X)$ is \emph{active} for a stock $C$ if $h_v^X(C)\ge 2$ (including initially empty sites that can later hold two pebbles). Call a nonempty connected subset $D\subseteq V(X)$ \emph{eligible} (at $r$) if $r\notin N[D]$. A stock $C$ is \emph{trapped} in $D$ if $\supp(C)\subseteq D$ and no sequence of moves whose sources all lie in $D$ delivers two pebbles to any single boundary vertex $g\in\Gamma(D)$. Define the \emph{local capacity} $b_X(D)$ to be the maximum mass of a stock trapped in $D$. Since a pile of $2^{1+\dist(v,\Gamma(D))}$ at $v\in D$ can send two pebbles to a nearest boundary vertex along a path internal to $D$ until the final step, $b_X(D)$ is finite.
+
+\begin{theorem}[Exact firing-component packing]\label{thm:packing}
+(The rooted formula~\eqref{eq:packing} and its external-padding proof are also recorded in companion Paper~R3 alongside global and refinement extensions.)
+For every finite connected simple graph $X$ and root $r\in V(X)$, let $\delta_X(r)=\pi(X,r)-|V(X)|$. Then
+\begin{equation}\label{eq:packing}
+  \delta_X(r)=\max_{\mathcal D}\sum_{D\in\mathcal D}\bigl(b_X(D)-|N[D]|\bigr),
+\end{equation}
+where $\mathcal D$ ranges over families of eligible connected sets with pairwise disjoint closed neighborhoods (the empty family gives value~$0$). In particular, $(X,r)$ is Class~0 if and only if $b_X(D)\le |N[D]|$ for every individual eligible set~$D$.
+\end{theorem}
+
+\begin{proof}
+Let $C$ be an $r$-avoider, and let $\mathcal D$ be the connected components of the active vertices of $C$. Before any move can originate at an inactive vertex, that vertex would have to hold two pebbles, contradicting inactivity. Hence every play fires only active vertices, and the play delivering two pebbles to any $v\in D$ can be restricted to sources in~$D$. Every inactive neighbor $g\in\Gamma(D)$ must be initially empty, else delivering two pebbles to an adjacent $u\in D$ would make $g$ active. Two distinct components $D_1,D_2\in\mathcal D$ cannot share a boundary vertex $g$, since running their restricted plays independently on their disjoint supports inside $D_1$ and $D_2$ would deliver two pebbles to $g$. Thus the closed neighborhoods $N[D]$ ($D\in\mathcal D$) are pairwise disjoint. Since $C$ avoids $r$, we have $r\notin N[D]$ for every $D\in\mathcal D$ (otherwise delivering two to a neighbor of $r$ would solve $r$). Outside $\bigcup_{D\in\mathcal D} N[D]$, every vertex is inactive and hence holds at most one pebble, while $C(r)=0$. Summing over $D\in\mathcal D$ and the exterior yields
+\[
+  |C|\le |V(X)|-1+\sum_{D\in\mathcal D}\Bigl(\sum_{v\in D}C(v)-|N[D]|\Bigr)\le |V(X)|-1+\sum_{D\in\mathcal D}\bigl(b_X(D)-|N[D]|\bigr),
+\]
+proving the upper bound on $\delta_X(r)$.
+
+Conversely, given any eligible family $\mathcal D$ with pairwise disjoint closed neighborhoods, choose a trapped stock $C_D$ of mass $b_X(D)$ on each $D\in\mathcal D$, put $0$ on every boundary vertex and on $r$, and put $1$ on every remaining vertex outside $\bigcup_{D\in\mathcal D} N[D]$. Call this padded stock $\widehat C$. Set $P=V(X)\setminus \bigcup_{D\in\mathcal D} D$; then $r\in P$. Consider the first legal move originating in $P$. All earlier moves originate in $\bigcup_{D\in\mathcal D} D$, and because the closed neighborhoods $N[D]$ are pairwise disjoint, those moves decompose into independent plays internal to the individual regions $D\in\mathcal D$. No vertex outside $\bigcup_{D\in\mathcal D} N[D]$ receives any arrival (so it holds at most $1$ pebble), $r$ receives none (so it holds $0$), and each boundary vertex $g\in\Gamma(D)$ receives arrivals only from the unique region $D$ containing it in its boundary. Since $C_D$ is trapped in $D$, $g$ holds at most $1$ pebble. Hence no first departure from $P$ can occur, and $\widehat C$ avoids $r$. Its mass is exactly $|V(X)|-1+\sum_{D\in\mathcal D}(b_X(D)-|N[D]|)$, completing the proof. (For $|V(X)|=1$, only $\mathcal D=\varnothing$ exists and $\delta_X(r)=0$.)
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\draw[rounded corners=10pt,fill=softblue,draw=accent,thick,dashed] (-0.25,-0.1) rectangle (4.35,2.55);
+\draw[rounded corners=8pt,fill=white,draw=accent!80,thick] (0.35,0.45) rectangle (3.75,2.0);
+\node[text=accent] at (2.05,1.22) {$D_1$ (trapped $C_{D_1}$)};
+\node[text=accent,font=\scriptsize] at (2.05,2.27) {$\Gamma(D_1)$: all $0$};
+
+\draw[rounded corners=10pt,fill=softblue,draw=accent,thick,dashed] (4.95,-0.1) rectangle (9.55,2.55);
+\draw[rounded corners=8pt,fill=white,draw=accent!80,thick] (5.55,0.45) rectangle (8.95,2.0);
+\node[text=accent] at (7.25,1.22) {$D_2$ (trapped $C_{D_2}$)};
+\node[text=accent,font=\scriptsize] at (7.25,2.27) {$\Gamma(D_2)$: all $0$};
+
+\node[circle,fill=warm,inner sep=3.2pt,label={[label distance=2pt]above:{$r$ ($0$)}}] (root) at (11.1,1.9) {};
+\node[circle,fill=ink,inner sep=2.2pt,label={[label distance=2pt]below:{$1$}}] (e1) at (10.55,0.65) {};
+\node[circle,fill=ink,inner sep=2.2pt,label={[label distance=2pt]below:{$1$}}] (e2) at (11.65,0.65) {};
+\draw[thick,accent!50] (e1)--(e2) (e1)--(root) (e2)--(root);
+\node[font=\scriptsize,text=ink] at (11.1,-0.25) {exterior: all $1$};
+\end{tikzpicture}
+\caption{Structure of the padded avoider $\widehat C$ in Theorem~\ref{thm:packing}. Disjoint closed neighborhoods $N[D_1],N[D_2]$ avoid the empty root $r$ and carry trapped stocks surrounded by empty boundaries; all remaining vertices hold singletons.}\label{fig:packing}
+\end{figure}
+
+\begin{remark}[Live-complex additivity]
+The first-departure mechanism underlying Theorem~\ref{thm:packing} is the same outside-padding principle that gives live-complex additivity for a fixed support: if $C(r)=0$, let $R$ be the connected component of $r$ in $X[\supp(C)\cup\{r\}]$, set $\Gamma=N_X(R)$, $U=\supp(C)\setminus R$, and let $L$ be the union of all connected components of $V(X)\setminus(R\cup\Gamma\cup U)$ adjacent to~$U$. The \emph{live complexes} are the connected components $K$ of $X[U\cup L\cup\Gamma']$ (with gate-to-gate edges deleted), where $\Gamma'=\Gamma\cap N_X(U\cup L)$; writing $U_K=K\cap U$ and $L_K=K\cap L$, $C$ avoids $r$ if and only if $C(v)=1$ on $R\setminus\{r\}$ and no play originating inside $U_K\cup L_K$ delivers two pebbles to any gate of $K$. In particular, distinct live complexes do not interact.
+\end{remark}
+
+\begin{corollary}[Product surplus form]\label{cor:prod-surplus}
+In a Cartesian product $X=G\cart H$ rooted at $r=(a,b)$, the rooted product inequality $\pi(G\cart H,(a,b))\le pq$ holds if and only if every eligible packing family $\mathcal D$ satisfies
+\[
+  \sum_{D\in\mathcal D}\bigl(b_{G\cart H}(D)-|N[D]|\bigr)\le h(p-g)+g(q-h)+(p-g)(q-h)=pq-gh.
+\]
+When both $(G,a)$ and $(H,b)$ are Class~0, failure is equivalent to the existence of a single eligible connected set $D$ with $b_{G\cart H}(D)>|N[D]|$.
+\end{corollary}
+
+\begin{lemma}[Slicing a firing component]\label{lem:slice}
+For an eligible region $D\subseteq V(G\cart H)$ and a fixed row $u\in V(G)$, let $S_u=\{v\in V(H):(u,v)\in D\}$. If $t\in V(H)$ satisfies $t\notin N_H[S_u]$ and $\pi(H,t)\le q$, then any stock $C$ trapped in $D$ obeys
+\[
+  \sum_{v\in S_u} C(u,v)\le |N_H[S_u]|+q-h.
+\]
+In particular, if every row slice misses in its closed neighborhood at least one rooted Class~0 vertex of $H$ (or symmetrically every column slice misses a rooted Class~0 vertex of $G$), then $b_{G\cart H}(D)\le |N[D]|$.
+\end{lemma}
+
+\begin{proof}
+Restrict $C$ to $\{u\}\times S_u$, project to $S_u$ in $H$, put $0$ on $N_H[S_u]\setminus S_u$ and at $t$, and put $1$ on all remaining vertices of $H$. No play originating in $S_u$ can deliver two pebbles to a vertex of $\Gamma_H(S_u)$, since lifting that play horizontally to row $u$ would deliver two pebbles to a boundary vertex of $D$ in $G\cart H$. By the first-departure principle, this padded stock avoids $t$ in $H$, so its mass is at most $q-1$. Counting the $h-1-|N_H[S_u]|$ exterior singletons gives the stated bound. Summing over rows yields the Class~0 corollary because the horizontal closed neighborhoods are disjoint across rows and lie inside $N[D]$.
+\end{proof}
+
+\begin{theorem}[Factor charging]\label{thm:charging}
+Let $\mathcal D$ be an eligible packing family in $G\cart H$. Color a subfamily of regions by row or by column such that: (i)~in each row $u$, the union of $N_H[S_u]$ over row-colored regions misses some vertex $t_u$ with $\pi(H,t_u)\le q$; and (ii)~in each column $v$, the union of $N_G[T_v]$ over column-colored regions misses some vertex $s_v$ with $\pi(G,s_v)\le p$. Then the total excess of all colored regions is at most $g(q-h)+h(p-g)$. Consequently, any family violating the rooted product bound has \emph{uncolored} excess strictly greater than $(p-g)(q-h)$.
+\end{theorem}
+
+\begin{proof}
+In each row $u$, combine the maximizing trapped stocks of all row-colored regions and pad outside their disjoint horizontal closed neighborhoods (keeping $t_u$ empty). Each region remains confined by its own boundary, so the padded row avoids $t_u$ and contributes at most $q-h$ in excess. Summing over all $g$ rows bounds the row-colored excess by $g(q-h)$. By symmetry the column-colored excess is at most $h(p-g)$. Corollary~\ref{cor:prod-surplus} gives the uncolored-excess consequence.
+\end{proof}
+
+\begin{lemma}[Overweight local structure]\label{lem:overweight}
+Any stock $C$ trapped in $D$ with $|C|>|N[D]|$ must contain either a vertex with no external neighbor holding at least~$2$ pebbles, or a vertex with exactly one external neighbor holding at least~$3$ pebbles.
+\end{lemma}
+
+\begin{proof}
+Any vertex $v\in D$ with at least one external neighbor holds at most $3$ pebbles (else it fires a pair into $\Gamma(D)$). Moreover, distinct vertices of $D$ holding at least $2$ pebbles must have pairwise disjoint external neighborhoods (else each delivers $1$ pebble to a shared boundary vertex). If every interior vertex holds at most $1$ and every vertex with exactly one external neighbor holds at most $2$, then each unit of excess above $1$ at a boundary vertex can be charged to a distinct external neighbor, giving $|C|\le |D|+|\Gamma(D)|=|N[D]|$.
+\end{proof}
+
+\section{Admissible prices, root wedges, and unconditional pyramids}\label{sec:surplus}
+
+A positive integer $s$ is an \emph{admissible price} for $(X,r)$ relative to an upper bound $p\ge\pi(X,r)$ if every stock $C$ satisfies
+\[
+  |C|\le p-1+s\,h_r^X(C),
+\]
+equivalently: whenever $C$ cannot deliver $h+1$ pebbles to $r$, we have $|C|\le p-1+sh$. The trivial choice $s=p$ always works by trimming any stock of mass at least $p$ to exact mass~$p$. A sharper choice is the rooted \emph{critical price} $c_X$, the maximum size of an inclusion-minimal $r$-solvable stock (cf.\ Gibbons et al.~\cite{gibbons2015}).
+
+\begin{lemma}[Extraction bound]\label{lem:extraction}
+If $\pi(X,r)\le p$ and every $r$-solvable stock contains an $r$-solvable substock of mass at most $c$, then $c$ is an admissible price relative to~$p$.
+\end{lemma}
+
+\begin{proof}
+Induct on $h$. For $h=0$, any stock failing to deliver $1$ pebble has mass at most $p-1$. For $h=k+1$, if $C$ solves $r$, extract a winning substock $M\le C$ of mass at most $c$. The remainder $C-M$ cannot deliver $k+1$ pebbles (else combining with $M$ delivers $k+2$), so by induction $|C-M|\le p-1+ck$, giving $|C|\le p-1+c(k+1)$.
+\end{proof}
+
+\begin{theorem}[Two directional product bounds]\label{thm:directional}
+Let $s_G,s_H\ge 1$ be admissible prices for $(G,a)$ and $(H,b)$ relative to $p\ge\pi(G,a)$ and $q\ge\pi(H,b)$. The rooted product bound $\pi(G\cart H,(a,b))\le pq$ holds whenever either
+\begin{equation}\label{eq:directional}
+  (p-1)\delta_H\ge (s_G-1)(q-1)
+  \qquad\text{or}\qquad
+  (q-1)\delta_G\ge (s_H-1)(p-1).
+\end{equation}
+In particular, it holds on every initial board whenever $\delta_G\delta_H\ge (s_G-1)(s_H-1)$.
+\end{theorem}
+
+\begin{proof}
+Assume the first inequality in~\eqref{eq:directional}. Given a stock $C$ on $G\cart H$ of mass at least $pq$, let $h_v$ be the maximum delivery from column $v$ to $(a,v)$ using only moves in $G$. Harvest all columns independently into the shared row $\{a\}\times H$. If $\sum_{v\in H} h_v\ge q$, the resulting row solves $(a,b)$ in~$H$. Otherwise $\sum_v h_v\le q-1$, and summing the price bound $|C_v|\le p-1+s_G h_v$ over all $h$ columns gives
+\[
+  |C|\le h(p-1)+s_G(q-1)\le pq-1,
+\]
+where the last inequality is algebraically equivalent to $(p-1)(q-h)\ge (s_G-1)(q-1)$. The second test exchanges $G$ and $H$. (If $p=1$ or $q=1$, the product bound is trivial by monotonicity of the other factor.) For $p,q\ge 2$, if both inequalities fail strictly, multiplying them and cancelling $(p-1)(q-1)>0$ shows $\delta_G\delta_H<(s_G-1)(s_H-1)$.
+\end{proof}
+
+\begin{theorem}[Root-wedge prices and multiplicity convolution]\label{thm:wedge-prices}
+Let $W=\bigvee_i (G_i,a)$ be a wedge of nontrivial rooted arms with prices $p_i=\pi(G_i,a)$, orders $n_i$, surpluses $\delta_i=p_i-n_i$, and admissible prices $s_i\ge 1$. Then
+\[
+  p_W-1=\sum_i (p_i-1),\qquad \delta_W=\sum_i \delta_i,\qquad c_W=\max_i c_i,
+\]
+and $s_W=\max_i s_i$ is admissible for $(W,a)$. Moreover, for $F_X(k)=\max\{|C|:h_r^X(C)\le k\}$,
+\[
+  F_W(k)=\max_{\sum_i k_i=k}\sum_i F_{G_i}(k_i).
+\]
+\end{theorem}
+
+\begin{proof}
+Before a first arrival at the empty root $a$, distinct arms play independently; combining maximal avoiders gives $p_W-1=\sum_i(p_i-1)$, and counting vertices gives $\delta_W=\sum_i\delta_i$. Every inclusion-minimal winning stock is either the root singleton or lies in a single arm, proving $c_W=\max_i c_i$. For a stock with root pile $z$ and arm-interior stocks $A_i$, independence gives $h_a^W(C)=z+\sum_i h_a^{G_i}(A_i)$ (by trimming an acyclic winning play so no move leaves the root). Since $z\le s_W z$, summing the arm price inequalities yields admissibility of $s_W$. For $F_W(k)$, partitioning any root stock $z$ among the arms gives $h_a^W(C)=\sum_i (z_i+h_a^{G_i}(A_i))$ with $\sum_i z_i=z$, whence summing the arm upper bounds at $k_i=z_i+h_a^{G_i}(A_i)$ proves $F_W(k)\le\max_{\sum_i k_i=k}\sum_i F_{G_i}(k_i)$; conversely, combining optimal $k_i$-avoiding boards on each arm (retaining their root piles $z_i$, whose sum is absorbed into $a$) yields a $k$-avoiding board on $W$ of mass $\sum_i F_{G_i}(k_i)$, establishing equality.
+\end{proof}
+
+\begin{corollary}[Sufficient arm-count gluing when \texorpdfstring{$q>h$}{q > h}]\label{cor:arm-count}
+Let $W=\bigvee_i (G_i,a)$ be wedged against any fixed $(H,b)$ with $q>h$, and set $P=\max_i p_i$. Then $\pi(W\cart H,(a,b))\le p_W q$ unconditionally (without assuming any arm product bound) whenever $(p_W-1)(q-h)\ge (P-1)(q-1)$. For $m$ arms of equal rooted pebbling number, it suffices that $m\ge \lceil (q-1)/(q-h)\rceil$.
+\end{corollary}
+
+\begin{proof}
+Apply Theorem~\ref{thm:directional} with $s_W=P$ from Theorem~\ref{thm:wedge-prices}. When all arms have the same price $p\ge 2$, $p_W-1=m(p-1)$ and cancelling $p-1$ leaves $m(q-h)\ge q-1$.
+\end{proof}
+
+\noindent\textbf{Board-specific refinement.} Letting $U$ be the stock on $\{a\}\times H$ and $b_i$ the number of columns containing interior stock of arm $i$, summing the price inequality with $s=\max_i s_i$ only over occupied interiors shows that any failing board of mass $p_W q$ satisfies
+\[
+  \sum_i (p_i-1)(q-b_i)+(s-1)|U| < (s-1)(q-1).
+\]
+Notice that when $q=h$, Corollary~\ref{cor:arm-count} provides no conclusion, highlighting why Class~0 partners require different arguments.
+
+\begin{theorem}[First-gate localization]\label{thm:first-gate}
+Let $L=N_X(r)$ and let $K$ range over connected components of $X-N_X[r]$. For $g\in L$, let $h_{K,g}$ denote the maximum harvest into $g$ in the induced subgraph on $K\cup\{g\}$ starting with $g$ empty. For any stock $C$ with $C(r)=0$,
+\[
+  C\text{ solves }r \iff \exists g\in L:\ C(g)+\sum_K h_{K,g}(C|_K)\ge 2.
+\]
+Consequently, an inclusion-minimal winning stock outside $r$ uses at most two components (both delivering to the same gate), or at most one component if it uses a gate singleton. Setting $D=2^{\ecc(r)}$ and $B_K=\sum_{v\in K}(2^{\dist(v,r)}-1)$ with the two largest values $B_1,B_2$ (padded by zeros),
+\[
+  c_X\le \max\{D,\,2,\,1+B_1,\,B_1+B_2\}.
+\]
+\end{theorem}
+
+\begin{proof}
+Before a first instant when some gate $g\in L$ holds two pebbles, no move can leave $L$ or $r$, so moves are confined to separate components $K$. At the first pair at $g$, at most two pebbles are needed from $C(g)$ and the independent component deliveries, involving at most two components. Conversely, combining disjoint plays into $g$ produces a pair that fires into $r$. Any pile of size $2^{\dist(v,r)}$ wins alone (giving $D$); otherwise every component stock has mass at most $B_K$, yielding the displayed upper bound on $c_X$.
+\end{proof}
+
+\begin{corollary}[Unconditional pyramid products]\label{cor:pyramid}
+Let $J$ be a simple connected graph with at least one edge and matching number $\nu(J)$. For any graph $X$ in the oriented single-chord pyramid interval $P_{\min}(J)\subseteq X\subseteq P_{\mathrm{clq}}(J)$ (with root~$a$ joined to gates $\{g_u:u\in V(J)\}$, where every edge $e=\{u,v\}\in E(J)$ contributes a disjoint interior $3$-vertex path $A_e$--$B_e$--$C_e$ joined via $A_e\sim g_u$ and $C_e\sim g_v$, the center $B_e$ is adjacent to at least one of $g_u,g_v$, and $\delta_X(a)\ge\nu(J)$---proved directly by placing $(3,0,3)$ on each matched interior path, emptying its gates and $a$, and putting $1$ elsewhere, since no matched path sends $2$ to either gate before a gate fires; exact equality $\delta_X(a)=\nu(J)$ is cited from Paper~R2~\cite[Theorem~7(1)]{paperR2}), we have $c_X\le 8$, and $c_X\le 6$ when every center touches both endpoint gates. Hence $\pi(X\cart X',(a,a'))\le \pi(X,a)\pi(X',a')$ holds unconditionally on every initial board whenever:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $\nu(J)\nu(J')\ge 49$ for any two members of the interval;
+  \item $\nu(J)\nu(J')\ge 35$ for one general member and one fully chorded member;
+  \item $\nu(J)\nu(J')\ge 25$ for any two fully chorded members.
+\end{itemize}
+\end{corollary}
+
+\begin{proof}
+Take an inclusion-minimal winning stock $C$. If a substock of mass at most $4$ wins, we are done; otherwise every interior pile has size at most $3$. By Theorem~\ref{thm:first-gate}, some gate $g$ receives two pebbles from two disjoint ancestor stocks (each either a gate singleton or a substock inside a single component). Label an interior path $A$--$B$--$C$ with $A$ adjacent to $g$ and $C$ adjacent to the other gate.
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item If $B$ touches $g$: two pebbles on $A$ or $B$ deliver one to $g$; otherwise, since $C\le 3$, the only first internal move is $C\to B$, delivering at most one pebble, so we need a singleton at $B$ and $C\ge 2$ (cost $\le 3$).
+  \item If $B$ does not touch $g$: the path to $g$ is $C$--$B$--$A$--$g$. With $A\ge 2$ cost is~$2$; with $A=1$, either $B\ge 2$ or $(B,C)=(1,2)$ suffices (cost $\le 4$). With $A=0$, delivering two to $A$ requires $B+\lfloor C/2\rfloor\ge 4$, forcing $B=3$ and $C\ge 2$. Since $B$ must touch the other gate in this orientation, $B$ and $C$ can send two pebbles to the other gate, already winning at the root and contradicting minimality.
+\end{itemize}
+Thus each of the two disjoint ancestor stocks has mass at most $4$ (or at most $3$ when both chords are present), giving $c_X\le 8$ (resp.\ $c_X\le 6$). Applying Theorem~\ref{thm:directional} with $\delta_X(a)\ge\nu(J)$ yields $49=(8-1)^2$, $35=(8-1)(6-1)$, and $25=(6-1)^2$.
+\end{proof}
+
+\begin{table}[ht]
+\centering\small
+\caption{Exact maximum minimal winning sizes on two pyramid components sharing decisive gate $g$ (verified exhaustively in \texttt{verify.py}). Chord type $1$: $B$ touches $g$ only; $2$: $B$ touches the opposite gate only; $3$: $B$ touches both.}\label{tab:pyramid}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Chord types & $(1,1)$ & $(1,2)$ & $(1,3)$ & $(2,2)$ & $(2,3)$ & $(3,3)$ \\
+\midrule
+Max minimal winning size & $6$ & $7$ & $6$ & $8$ & $7$ & $6$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The Fibre Delivery Alternative and cycle-bouquet gluing}\label{sec:fibre}
+
+We now prove the main gluing theorem for minimum-degree-at-least-$2$ partners, which requires \emph{no} assumption that $q>h$ when $q\ge 2h-5$---and in particular settles gluing against every cycle $C_\ell$.
+
+\begin{theorem}[Fibre Delivery Alternative]\label{thm:fibre-alt}
+Let $H$ be a finite connected simple graph of order $h$ with minimum degree $\delta(H)\ge 2$. Let $p\ge 2$, $1\le s\le p-1$, and $j\ge 1$ be integers, and let $A\colon \{1,\dots,s\}\times V(H)\to\mathbb{Z}_{\ge 0}$ be a nonnegative integer matrix. Allow only pebbling moves along edges of $H$ within individual rows. If
+\begin{equation}\label{eq:fibre-thresh}
+  |A|\ge h(p-1)+(j-1)p+2,
+\end{equation}
+then at least one of the following holds:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(1)}] Some reachable matrix with column masses $m'_v$ satisfies $\sum_{v\in V(H)}\lfloor m'_v/p\rfloor\ge j+1$.
+  \item[\textup{(2)}] For every prescribed target column $b\in V(H)$, some reachable matrix has at least $p$ pebbles in column~$b$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Trim $A$ to a substock $A_0$ of exact mass $h(p-1)+(j-1)p+2$ and suppose (1) fails. In each column $v$, write $m_v=pj_v+r_v$ with $0\le r_v<p$. Then $\sum_v j_v=j$: a sum $\le j-1$ would cap the mass at $(j-1)p+h(p-1)$, while a sum $\ge j+1$ satisfies (1). Define deficits $d_v=p-1-r_v$, so $\sum_v d_v=p-2$.
+
+For \emph{any} choice of residual sub-columns $R\le A_0$ having column masses $r_v$, let $P_v=\sum_{x=1}^s\lfloor R(x,v)/2\rfloor$ be the number of pairs in column~$v$ of $R$. We must have
+\begin{equation}\label{eq:deficit-ineq}
+  \sum_{w\in N_H(v)} P_w \le d_v \qquad\text{for every }v\in V(H).
+\end{equation}
+Indeed, shipping pairs from neighbors of $v$ into column $v$ within their own rows leaves the reserved $pj_z$ pebbles untouched in every column $z$; exceeding $d_v=p-1-r_v$ would produce $p$ residual pebbles at $v$ and hence $j+1$ full batches.
+
+Pick a column $u$ with $j_u\ge 1$. Then $m_u\ge p+r_u$. Because $s\le p-1$, pigeonhole gives $2P_u^{\mathrm{tot}}+s\ge m_u\ge p+r_u$, so $A_0$ has at least $\lfloor r_u/2\rfloor+1$ pairs in column~$u$. Choose a residual column $R_0(\cdot,u)\le A_0(\cdot,u)$ of mass $r_u$ containing exactly $\lfloor r_u/2\rfloor$ pairs, and complete $R_0$ arbitrarily to residual masses $r_v$ in all other columns. Applying~\eqref{eq:deficit-ineq} to each $v\in N_H(u)$ gives $d_v\ge \lfloor r_u/2\rfloor$. Meanwhile,
+\[
+  \sum_{v\ne u} d_v = (p-2)-(p-1-r_u) = r_u-1.
+\]
+Hence $r_u\ge 1$, and since $\deg_H(u)\ge 2$, we have $2\lfloor r_u/2\rfloor\le r_u-1$, forcing $r_u$ to be \emph{odd}. Write $r_u=2k+1$. Then equality holds throughout: every neighbor $v\in N_H(u)$ has $d_v=k$ (so $r_v=p-1-k$), and every vertex $w\notin N_H[u]$ has $d_w=0$ (so $r_w=p-1$).
+
+Next, every residual column $w\ne u$ of $R_0$ contains only singletons ($R_0(x,w)\le 1$ for all $x$). Since $\delta(H)\ge 2$, pick a neighbor $z\ne u$ of $w$. If $z\notin N_H(u)$, then $d_z=0$ forces $P_w=0$. If $z\in N_H(u)$, then $P_u=k=d_z$ exhausts~\eqref{eq:deficit-ineq} at $z$, again forcing $P_w=0$. Consequently, every vertex $w\notin N_H[u]$ has $r_w=p-1$ distinct rows holding a singleton in $R_0$ (hence $s=p-1$ and $A_0(x,w)\ge 1$ in \emph{every} row $x$), and every neighbor $w\in N_H(u)$ has at most $s-(p-1-k)\le k$ empty rows in~$A_0$.
+
+Finally, we verify (2) for any target $b\in V(H)$. If $b=u$, column $u$ already has mass $m_u\ge p$. If $b\in N_H(u)$, send $k+1$ pairs from column $u$ (which has at least $k+1$ pairs) directly to $b$; its mass becomes at least $(p-1-k)+(k+1)=p$. If $b\notin N_H[u]$, take a shortest path $u,v_1,v_2,\dots,b$ in $H$. Since $A_0$ has at least $k+1$ pairs in column $u$ and $v_1\in N_H(u)$ has at most $k$ empty rows, some row $x_0$ satisfies either $(A_0(x_0,u)\ge 2,\ A_0(x_0,v_1)\ge 1)$ or $A_0(x_0,u)\ge 4$. One or two moves $u\to v_1$ in row $x_0$ place at least $2$ pebbles at $(x_0,v_1)$. Because the path is shortest, every vertex in $v_2,\dots,b$ lies outside $N_H[u]$ and therefore holds at least $1$ pebble in row $x_0$. Relaying along $v_1\to v_2\to\dots\to b$ delivers one additional pebble to $(x_0,b)$, raising column $b$ from at least $p-1$ to at least~$p$.
+\end{proof}
+
+\begin{theorem}[Minimum-degree-\texorpdfstring{$\ge 2$}{>= 2} wedge gluing and cycle bouquets]\label{thm:fibre-gluing}
+Let $(H,b)$ be a finite connected rooted graph of order $h$ with $\delta(H)\ge 2$ and $q=\pi(H,b)$. Let $W=\bigvee_{i=1}^n (G_i,a)$ be a wedge of nontrivial rooted arms with $p_i=\pi(G_i,a)$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] On any losing exact-budget stock $C$ of mass $p_W q$ with shared-row stock $U=C|_{\{a\}\times H}$ and interior stocks $A_i$ of excess $e_i=|A_i|-(p_i-1)q$ and maximum simultaneous output $t_i$ into $\{a\}\times H$, if no arm can be removed by harvesting $t_i$ (i.e.\ $e_i\ge t_i+1$ for all $i$), then $t_i\ge q-h+2$, $e_i\ge q-h+3$, and
+  \[
+    |U|+n(q-h+3)\le q.
+  \]
+  \item[\textup{(b)}] \emph{Gluing for $q\ge 2h-5$.} If $q\ge 2h-5$, then the individual rooted product bounds $\pi(G_i\cart H,(a,b))\le p_i q$ imply $\pi(W\cart H,(a,b))\le p_W q$.
+  \item[\textup{(c)}] \emph{Unconditional cycle bouquets.} For every collection of cycles $C_{m_1},\dots,C_{m_n}$ ($m_i\ge 3$) wedged at a common vertex $a$, and every cycle $C_\ell$ ($\ell\ge 3$),
+  \[
+    \pi\Bigl(\Bigl(\bigvee_{i=1}^n C_{m_i}\Bigr)\cart C_\ell,(a,b)\Bigr)\le \Bigl(1+\sum_{i=1}^n(\pi(C_{m_i})-1)\Bigr)\pi(C_\ell).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) If $t_i=0$, each column of $A_i$ holds at most $p_i-1$ pebbles, so $|A_i|\le h(p_i-1)\le q(p_i-1)$, contradicting $e_i\ge 1$. For $t_i\ge 1$, applying Theorem~\ref{thm:fibre-alt} with $j=t_i$ shows that $|A_i|\le h(p_i-1)+p_i(t_i-1)+1$ (since $A_i$ cannot reach the root via any fibre target $b$ with $p_i$ pebbles). Combining with $|A_i|=(p_i-1)q+e_i\ge (p_i-1)q+t_i+1$ yields $(p_i-1)(t_i-(q-h))\ge p_i$, hence $t_i\ge q-h+2$ and $e_i\ge q-h+3$. Summing over all $n$ arms with $|U|+\sum_i e_i=q$ gives $|U|+n(q-h+3)\le q$.
+
+(b) When $q\ge 2h-5$, we have $2(q-h+3)=2q-2h+6\ge q+1>q$, so in any minimal failing exact-budget wedge at most one arm can be indispensable (otherwise $e_i\ge t_i+1$ holds for all arms, giving $2(q-h+3)\le |U|+\sum e_i=q$, impossible). Induct on the number of arms: remove a removable arm by replacing its interior with its simultaneous row output, leaving at least the full budget for the smaller wedge.
+
+(c) Every cycle $C_\ell$ ($\ell\ge 3$) has $\delta(C_\ell)=2$ and satisfies $\pi(C_\ell,b)\ge 2\ell-5$: for $\ell\in\{3,4,5\}$ use $\pi\ge \ell$; for $\ell=6$ and $\ell\ge 8$ use $\pi\ge 2^{\lfloor \ell/2\rfloor}$; for $\ell=7$, placing $4$ pebbles at each of the two distance-$3$ vertices avoids the root (verified by the two linear potentials $\Phi_1=2P_1+P_2$ and $\Phi_2=P_1+2P_2$ with $P_1=4C(1)+2C(2)+C(3)$ and $P_2=4C(6)+2C(5)+C(4)$, both starting at $12<16$ and nonincreasing under every legal move while $C(0)=0$), proving $\pi(C_7,0)\ge 9=2\cdot 7-5$. Since Herscovici~\cite{herscovici2003} proved the product bound for all pairs of cycles (and cycles are vertex-transitive), part~(b) yields the bouquet bound unconditionally.
+\end{proof}
+
+\begin{corollary}[Sparse target-fibre bound]\label{cor:sparse-fibre}
+Let $(H,b)$ have $\delta(H)\ge 2$ and order $h\ge 3$, and let $(G,a)$ be nontrivial with $p=\pi(G,a)\ge 2$. On any losing exact-budget stock $C=U+A$ of mass $pq$ on $G\cart H$ (with $U$ on $\{a\}\times H$), we have $|U|\le h-3$.
+\end{corollary}
+
+\begin{proof}
+Let $t$ be the maximum simultaneous output of $A$ on $\{a\}\times H$. Since $C$ loses, $|U|+t\le q-1$. We cannot have $t=0$ (else $pq-|U|\le h(p-1)$, contradicting $|U|\le q-1$). For $t\ge 1$, Theorem~\ref{thm:fibre-alt} gives $pq-|U|\le h(p-1)+p(t-1)+1\le h(p-1)+p(q-|U|-2)+1$. Rearranging gives $(p-1)|U|\le (h-2)(p-1)-1$, forcing $|U|\le h-3$.
+\end{proof}
+
+\begin{proposition}[General indispensable-arm bound and universal-root gluing]\label{prop:gen-arms}\label{prop:univ-root}
+Let $(H,b)$ be any finite connected rooted graph of order $h\ge 2$ and $q=\pi(H,b)$, and let $W=\bigvee_{i=1}^k(G_i,a)$ be a wedge of nontrivial arms.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] Without assuming $\delta(H)\ge 2$, column grouping gives $|A_i|\le p_i t_i+h(p_i-1)$, so an indispensable-arm losing exact-budget stock obeys $|U|+k(q-h+2)\le q$. Hence gluing holds unconditionally from the individual arm bounds whenever $q\ge 2h-3$ (e.g.\ endpoint-rooted $P_3$, where $q=4,h=3$).
+  \item[\textup{(b)}] If $b$ is adjacent to every other vertex of $H$ (so $q=h$), then the individual arm product bounds imply $\pi(W\cart H,(a,b))\le p_W q$ for any number of arms.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Part~(a) follows from $e_i\le p_i t_i-(q-h)(p_i-1)$ and $e_i\ge t_i+1$, giving $(p_i-1)(t_i-(q-h))\ge 1$ and $e_i\ge q-h+2$. For part~(b), let $S_i\subseteq V(H)\setminus\{b\}$ be the ports individually reachable from $A_i$. The sets $S_i$ and $\supp(U)$ are pairwise disjoint (two pebbles at a neighbor of $b$ win). Padding each arm with singletons on $V(H)\setminus(S_i\cup\{b\})$ preserves avoidance, so $|A_i|+q-1-|S_i|\le p_i q-1$. Summing and using $|U|+\sum_i|S_i|\le q-1$ yields $|U|+\sum_i|A_i|\le p_W q-1$.
+\end{proof}
+
+\section{Shared-fibre interfaces, cyclic obstructions, and exact \texorpdfstring{$P_3$}{P3} transfers}\label{sec:interfaces}
+
+When $\delta(H)\ge 2$ fails or $q<2h-5$, the shared fibre $F=\{a\}\times H$ can exhibit cyclic interactions. We record the exact structural bounds available on such interfaces, keeping every assumption explicit.
+
+\begin{theorem}[Forest and cyclic shared-fibre gluing]\label{thm:forest}
+Let $X=(G_1\vee_a G_2)\cart H$, $X_i=G_i\cart H$, and suppose $\pi(X_i,(a,b))\le p_i q$. For a losing stock $C$ on $X$, take its active components $D$ and disjoint closed neighborhoods $K=N[D]$. Form the bipartite/piece-incidence multigraph on each $K$ whose vertices are the connected components (pieces) of $K\cap X_i$ in each arm and whose edges are the shared sites $s\in K\cap F$ joining the two pieces containing~$s$. (For $m\ge 2$ arms, define the bipartite incidence graph on each $K$ whose left vertices are the pieces of $K\cap X_i$ across all $i\in\{1,\dots,m\}$, whose right vertices are the shared sites $s\in K\cap F$, and where each $s$ is adjacent to all $m$ pieces containing~$s$.) Put $U'=V(X)\setminus \bigcup_K K$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] If every piece-incidence graph is a tree, then
+  \[
+    |C|\le (p_1+p_2)q-h-1-\bigl(|U'|-1-|C|_{U'}\bigr)-\sum_K\sum_{s\in F\cap K}\bigl(h_s^K(C|_K)-1\bigr).
+  \]
+  In particular, when $q=h$ (Class~0 partner), $|C|\le (p_1+p_2-1)q-1$. For $m\ge 2$ arms on a tree incidence graph, the last sum acquires the factor $(m-1)$ and the leading term becomes $(\sum_i p_i)q-(m-1)h-1$.
+  \item[\textup{(b)}] For cyclic piece-incidence graphs, choose a spanning tree $T$ in each $K$ and split every non-tree shared site into two copies initialized to~$0$ for branch harvests. Then the displayed numerical inequality in~\textup{(a)} holds with $\sum_{s\in F\cap K}(h_s^K-1)$ replaced by $L_T(K)-|F\cap K|$, where $L_T(K)=\sum_{s\in T} h_s^T+\sum_{s\notin T} C(s)$. (Unlike the tree case, $L_T(K)-|F\cap K|$ can be negative, so the Class~0 consequence does not follow automatically from this substitution: on $P_3\cart C_4$ with central root~$1$ on $P_3$, root~$0$ on $C_4$, and rows $1101/0020/1101$, taking the central edge $(1,2)$ as $T$ leaves two empty non-tree copies with harvest~$2$ and $|F\cap K|=3$, giving $L_T-|F\cap K|=-1$ and upper bound $12$ rather than $11$.)
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+On a tree, deleting an edge $s$ separates $K$ into two branches; harvest the opposite branch into $s$ (starting empty there) and add this to the focal piece's actual stock. Because distinct attached branches are disjoint off their attachment vertices, this yields legal augmented piece stocks. Combining them with singletons on neutral arm vertices (excluding $r$) yields two losing boards on $X_1,X_2$ by the first-departure principle. Summing their bounds counts each neutral shared site other than $r$ once extra and counts $h_s^K$ extra at each $s\in F\cap K$; subtracting $|C|$ gives~(a). For $m\ge 2$ arms on a tree piece-incidence graph, delete the shared-site node $s\in F\cap K$ instead: each of the $m$ resulting branches independently contributes its harvest into $s$ (starting empty at~$s$), obtained by omitting departures at the target; for each focal piece, add the other $m-1$ branch harvests to the initial stock $C(s)$. Summing across all $m$ arms counts $C(s)$ a total of $m$ times and each branch harvest $m-1$ times (and each neutral shared site other than~$r$ a total of $m-1$ times extra), yielding exactly $(m-1)(h_s^K-1)$ extra at each $s\in F\cap K$ and leading term $(\sum_i p_i)q-(m-1)h-1$. For~(b), splitting non-tree sites keeps branch harvests legal on the unsplit board while retaining actual initial stocks at non-tree sites in each focal piece, contributing just $C(s)$ extra there.
+\end{proof}
+
+\begin{lemma}[Empty-row \texorpdfstring{$+|U|$}{+|U|} slack identity vs.\ allocated-row identity]\label{lem:empty-row}
+Let $W=\bigvee_{i=1}^m(G_i,a)$ be wedged against a Class~0 partner $(H,b)$ ($q=h$), and consider an exact-budget losing stock with shared-row stock $U$ and private arm stocks $A_i$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Empty-row sets.} Let $S_i^0\subseteq V(H)\setminus\{b\}$ be the sites individually reachable from $A_i$ with the shared row empty, $\Delta_i=(p_i-1)h+|S_i^0|-|A_i|$, $Z_0$ the count of nonroot sites in no $S_i^0$, and $O_0$ the sum of repeated memberships $\sum_{y\ne b}(|\{i:y\in S_i^0\}|-1)_+$. Then
+  \begin{equation}\label{eq:empty-row-u}
+    Z_0+\sum_{i=1}^m \Delta_i = O_0-1+|U|.
+  \end{equation}
+  \item[\textup{(b)}] \emph{Allocated-row sets.} After allocating the initial shared row across the arms to form $B_i$, let $S_i$ be the sites reachable from $B_i$, $I_i$ the unreachable private vertices of arm~$i$, and $d_i=p_iq-1-(|B_i|+I_i+h-1-|S_i|)$ (which satisfies $d_i\ge 0$ when arm~$i$ obeys the individual product bound $\pi(G_i\cart H,(a,b))\le p_iq$, by padding unreachable private vertices and non-$S_i$ shared vertices with singletons; for general $q\ge h$ without individual arm bounds, $d_i\in\mathbb{Z}$ is signed and the identity holds over~$\mathbb{Z}$). With $Z,O$ defined from $S_i$,
+  \[
+    O=1+Z+\sum_{i=1}^m (I_i+d_i)-(m-1)(q-h).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\noindent\textbf{Caveat on the $+|U|$ term.} Equation~\eqref{eq:empty-row-u} must retain the occupied shared-stock term $+|U|$ whenever one passes from an arbitrary board to empty-row reachability signatures $S_i^0$. Omitting $+|U|$ is valid only after independently proving $U=0$ (for example, on $q=h=6$ with $\delta(H)\ge 2$ and at least two indispensable arms—i.e.\ $e_i\ge t_i+1$ for all $i$ as in Theorem~\ref{thm:fibre-gluing}(a)—where $|U|+3m\le 6$ forces $m=2$ and $U=0$).
+
+\begin{proposition}[Exact \texorpdfstring{$P_3$}{P3} signed transfer and scalar-credit obstruction]\label{prop:p3}
+For endpoint-rooted $P_3=b$--$m$--$f$ ($q=4$), define $\theta(k)=\lfloor k/2\rfloor$ for $k\ge 0$ and $\theta(k)=2k$ for $k<0$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] A signed balance vector $x=(x_b,x_m,x_f)\in\mathbb{Z}^3$ is \emph{feasibly deliverable} to $e_b=(1,0,0)$---meaning there exist nonnegative move counts on the four directed arcs of $P_3$ giving net balance $x+\text{net}\ge (1,0,0)$---if and only if $x_b+\theta(x_m+\theta(x_f))\ge 1$. For $x\in\mathbb{Z}_{\ge 0}^3$, this is equivalent to $4x_b+2x_m+x_f\ge 4$.
+  \item[\textup{(b)}] For each arm $i\in\{1,2\}$ of a two-arm wedge, define its scalar interface credit $E_i$ (distinct from the lowercase arm excess $e_i$ above) as the maximum total nonnegative shared-row mass $|B|$ such that $B+A_i$ still loses on the single-arm product $G_i\cart H$. The naive scalar inequality $E_1+E_2\ge |U|+q-1$ fails on the two-leaf wedge $P_3$ (rooted at its middle vertex~$1$) crossed with endpoint-rooted $P_3$ (root~$0$): the mass-$6$ board $U=(0,0,1)$, $A_1=(0,2,0)$, $A_2=(1,1,1)$ avoids $(1,0)$ yet has $E_1=1$ (losing shared rows $(0,0,0),(0,0,1)$ in $(b,m,f)$ order) and $E_2=2$ (losing shared rows $(0,0,0),(0,0,1),(0,1,0),(0,1,1)$), so $E_1+E_2=3<4=|U|+q-1$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a)~Canceling opposite moves along each edge leaves one directed flow per edge. At the leaf~$f$ with balance $x_f$, if $x_f\ge 0$ the optimal net credit sent to~$m$ is $\lfloor x_f/2\rfloor=\theta(x_f)$ (attainable, and sending less only hurts~$m$); if $x_f<0$ the deficit $-x_f$ requires $-x_f$ arrivals from~$m$, costing $-2x_f=-\theta(x_f)$ pebbles at~$m$. Thus $f$ can be satisfied iff $m$ has effective balance $y_m=x_m+\theta(x_f)$, and repeating the identical elimination at~$m$ yields $x_b+\theta(y_m)\ge 1$. For $x\in\mathbb{Z}_{\ge 0}^3$, both $\theta$ calls use the floor branch, reducing immediately to $4x_b+2x_m+x_f\ge 4$.
+
+(b)~Any shared row $B$ with $4B_b+2B_m+B_f\ge 4$ solves~$b$ alone by~(a), leaving only six nonnegative rows $(B_b,B_m,B_f)$ to inspect: $(0,0,0)$, $(0,0,1)$, $(0,0,2)$, $(0,0,3)$, $(0,1,0)$, and $(0,1,1)$. Checking $B+A_i$ on $K_2\cart P_3$ yields the exact losing sets $(0,0,0),(0,0,1)$ for $A_1$ (hence $E_1=1$) and $(0,0,0),(0,0,1),(0,1,0),(0,1,1)$ for $A_2$ (hence $E_2=2$); in \texttt{verify.py}, all six candidate rows are checked explicitly to verify the full losing sets. On $P_3\cart P_3$ with $U=(0,0,1)$, only $(0,1)$ holds a pair and all three of its neighbors are empty, so the board loses with $E_1+E_2=3<4=|U|+q-1$. (Lean's \texttt{BoundedInterfaces.lean} proves the nonnegative specialization of~(a), the concrete $P_3\cart P_3$ loss, and the arithmetic check with constants $E_1=1,E_2=2$ defined explicitly; the full signed characterization in~(a) is the written elimination proof above, and the maxima $E_1=1,E_2=2$ are checked exhaustively in \texttt{verify.py}.)
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.55cm,y=1.05cm,font=\small]
+\foreach \u in {0,1,2}{
+  \foreach \v in {0,1,2}{
+    \coordinate (v\u\v) at (\v,\u);
+  }
+}
+\draw[thick,accent!45] (0,0)--(2,0) (0,1)--(2,1) (0,2)--(2,2)
+  (0,0)--(0,2) (1,0)--(1,2) (2,0)--(2,2);
+\node[circle,fill=softwarm,draw=warm,very thick,minimum size=7mm] at (0,1) {$0$};
+\node[circle,fill=softblue,draw=accent,thick,minimum size=6.5mm] at (1,1) {$0$};
+\node[circle,fill=softblue,draw=accent,thick,minimum size=6.5mm] at (2,1) {$1$};
+\node[circle,fill=white,draw=ink,thick,minimum size=6.5mm] at (0,0) {$0$};
+\node[circle,fill=softwarm,draw=warm,thick,minimum size=6.5mm] at (1,0) {$\mathbf{2}$};
+\node[circle,fill=white,draw=ink,thick,minimum size=6.5mm] at (2,0) {$0$};
+\node[circle,fill=white,draw=ink,thick,minimum size=6.5mm] at (0,2) {$1$};
+\node[circle,fill=white,draw=ink,thick,minimum size=6.5mm] at (1,2) {$1$};
+\node[circle,fill=white,draw=ink,thick,minimum size=6.5mm] at (2,2) {$1$};
+\node[left,text=ink] at (-0.35,0) {Arm $1$ ($A_1$)};
+\node[left,text=accent] at (-0.35,1) {Shared row ($U$)};
+\node[left,text=ink] at (-0.35,2) {Arm $2$ ($A_2$)};
+\node[above,font=\scriptsize] at (0,2.35) {$b$};
+\node[above,font=\scriptsize] at (1,2.35) {$m$};
+\node[above,font=\scriptsize] at (2,2.35) {$f$};
+\end{tikzpicture}
+\caption{The mass-$6$ losing board on $P_3\cart P_3$ rooted at $(1,0)$ from Proposition~\ref{prop:p3}(b). Only $(0,1)$ can fire, and all three of its neighbors are empty. This gives $E_1=1$, $E_2=2$, and $E_1+E_2=3<4=|U|+q-1$.}\label{fig:p3witness}
+\end{figure}
+
+\begin{remark}[One-far-vertex necessary profile and $C_4$ exclusion]\label{rem:one-far}
+For a Class~0 partner ($q=h$) with a single far vertex $T=V(H)\setminus N_H[b]=\{z\}$, suppose a minimal failing exact-budget wedge has $m$ arms (assuming individual arm product bounds). If at least four arms individually reach~$z$, they deliver~$4$ pebbles to $(a,z)$ and thus win at $(a,b)$ (distance~$2$); if three arms reach~$z$, no arm can reach any gate in $N_H(z)$ (combining with the other two $z$-deliveries wins), so $Z\ge |N_H(z)|\ge 2$ (as a Class~$0$ partner with a single far vertex $z$ cannot have $\deg_H(z)=1$, else placing $3$ at $z$, $0$ at its unique gate and $b$, and $1$ elsewhere gives a mass-$h$ loser) on every arm-set allocation while at most three $z$-reaching arms yield $O\le 2$ (since only $z$ can be multiply reached), contradicting $O\ge 1+Z\ge 3$ in Lemma~\ref{lem:empty-row}(b). When $m=2$, Lemma~\ref{lem:empty-row}(b) yields $O=1+Z+\sum_{i=1}^2(I_i+d_i)$, and since only $z$ can be shared ($O\le 1$), any failing allocation forces $O=1$, $Z=I_1=I_2=d_1=d_2=0$ (and $U(z)=0$: if $U(z)>0$, assigning all $U$ to one arm and then the other forces both bare arms to reach~$z$, so $U(z)=1$, no neighbor of~$z$ can be occupied or reachable by either bare arm, giving $Z_0\ge |U|-1+\deg_H(z)>|U|$ while $O_0\le 1$, contradicting Lemma~\ref{lem:empty-row}(a) and $\Delta_i\ge 0$), with $z$ and $N_H(z)$ initially empty and each arm holding a near gate incompatible with~$z$. (Under the additional degree condition $\deg_H(z)\le c_1+c_2-2$ — where $c_i$ is the minimum interior substock cost delivering~$1$ to~$z$, or the corresponding disjunction $\deg_H(z)\le c_i$ assumed directly in \texttt{BoundedInterfaces.lean} — one obtains the stated necessary profile; \texttt{BoundedInterfaces.lean} proves only the arithmetic implications from the assumed bounds $m\le 3$, $Z\ge 2$, and that degree disjunction.) In particular, for $H=C_4$ (where $q=h=4$ and $\delta(C_4)=2$), Theorem~\ref{thm:fibre-gluing}(a) already excludes any two-indispensable-arm failure because $|U|+2(4-4+3)=|U|+6\le 4$ is impossible; thus the intermediate numerical profile ($U=0$, $t_1=t_2=1$, $e_1=e_2=2$, $|S_i|\ge 2$, with proposed test whether at least one arm wins from $A_i+e_f$, where $f$ is the far vertex $z$) is vacuous for~$C_4$ and serves solely as an arithmetic illustration of the Lemma~\ref{lem:empty-row}(b) conditions prior to applying Theorem~\ref{thm:fibre-gluing}(b).
+\end{remark}
+
+\section{Geodesic pooling and parity lift}\label{sec:pooling}
+
+We conclude with a clean transport bound applicable to sparse high-pile boards in arbitrary rooted graphs.
+
+\begin{lemma}[Geodesic pooling and parity lift]\label{lem:pooling}
+On any rooted graph $(X,r)$, let $s\in V(X)$, $D=2^{\dist(s,r)}$, and let all other occupied sites $z$ lie on shortest paths from $s$ to $r$ with transport factors $a_z=2^{\dist(s,z)}$ dividing $D$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] If $\sum_z D/a_z\le D$ (i.e.\ $\sum_z 2^{-\dist(s,z)}\le 1$) and $C(s)+\sum_z C(z)\ge D$, then either $C(s)\ge D$ or some $z$ satisfies $C(s)+a_z C(z)\ge D$, so $C$ solves~$r$.
+  \item[\textup{(b)}] In any pooling certificate whose off-apex savings are all even (since each $a_z=2^{\dist(s,z)}$ is even for $z\ne s$), saving at least an odd exterior mass $k$ automatically saves at least $k+1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (a), if $C(s)<D$ and $a_z C(z)\le D-C(s)-1$ for every $z$, multiplying by $D/a_z$ and summing gives $D\sum_z C(z)\le (\sum_z D/a_z)(D-C(s)-1)\le D(D-C(s)-1)<D(D-C(s))$, contradicting $\sum_z C(z)\ge D-C(s)$. For (b), an even integer that is at least an odd integer $k$ is at least $k+1$.
+\end{proof}
+
+\begingroup\raggedright\verification{The companion Lean~4.37.1 + Mathlib~v4.37.1 package (no \texttt{sorry}, no custom axioms, no \texttt{native\_decide}, no wholesale \texttt{import Mathlib}) formalizes selected core results over \texttt{SimpleGraph} across six modules (\texttt{PebblingCore}, \texttt{FiringPacking}, \texttt{RootWedgeSurplus}, \texttt{FibreDeliveryAndGluing}, \texttt{BoundedInterfaces}, and \texttt{FibreDeliveryExact}) audited by \texttt{PaperTAudit.lean}. Specifically, Lean formalizes: the first-departure and outside-padding principles, unreachable-site padding, and $|V|\le\pi(X,r)$ (\texttt{PebblingCore}); Theorem~\ref{thm:packing} (\texttt{exact\_packing\_formula}, \texttt{class0\_iff\_firing\_packing}) and the product surplus identity (\texttt{FiringPacking}); Lemma~\ref{lem:extraction}, Theorem~\ref{thm:directional} (\texttt{directional\_product\_bound}, \texttt{boxed\_implies\_directional}), the algebraic identities of Theorem~\ref{thm:wedge-prices}, Corollary~\ref{cor:arm-count}, the board-specific refinement, and the $49/35/25$ arithmetic step of Corollary~\ref{cor:pyramid} (\texttt{RootWedgeSurplus}); the indispensable-arm inequalities and thresholds of Theorem~\ref{thm:fibre-gluing}(a)--(b), Corollary~\ref{cor:sparse-fibre}, the cycle threshold bound for all $\ell\ge 3$ including the explicit mass-$8$ avoider on $C_7$ (\texttt{cycle\_seven\_avoider\_mass8}), Lemma~\ref{lem:empty-row}, Proposition~\ref{prop:gen-arms}(b), and Lemma~\ref{lem:pooling} (\texttt{FibreDeliveryAndGluing}); the full \texttt{SimpleGraph} proof of Theorem~\ref{thm:fibre-alt} (\texttt{FibreDeliveryExact}); and Theorem~\ref{thm:first-gate}'s finite case split, Theorem~\ref{thm:forest}'s accounting identities, Proposition~\ref{prop:p3}'s nonnegative formula, concrete $P_3\cart P_3$ avoiding board (\texttt{witness\_avoids\_root}), and constant arithmetic check ($E_1=1,E_2=2$), Remark~\ref{rem:one-far}'s arithmetic implications, Theorem~\ref{thm:charging}'s corollary, and Lemma~\ref{lem:overweight} (\texttt{BoundedInterfaces}). Written (non-Lean) proofs cover Lemma~\ref{lem:slice}, the full product lifting in Theorem~\ref{thm:charging}, the graph-theoretic path-reduction details of Theorem~\ref{thm:wedge-prices} (exact $c_W$ and $F_W$ convolution), Theorem~\ref{thm:first-gate}, Corollary~\ref{cor:pyramid} (local delivery bound $c_X\le 8,6$), Theorem~\ref{thm:fibre-gluing}(c) (citing~\cite{herscovici2003} for cycle products), the graph-theoretic harvest constructions in Theorem~\ref{thm:forest}, the signed elimination characterization of Proposition~\ref{prop:p3}(a), and the necessary profile derivation of Remark~\ref{rem:one-far}. (note that \texttt{RootWedgeSurplus.lean} proves equal-price arithmetic, and \texttt{FibreDeliveryAndGluing.lean} takes numerical fibre, sum, disjointness, or divisibility bounds as hypotheses; the graph-level derivations, induction gluing, and geodesic moves are written proofs, whereas \texttt{FibreDeliveryExact.lean} proves the full \texttt{SimpleGraph} Theorem~\ref{thm:fibre-alt}). The accompanying standalone read-only script \texttt{verify.py} (enforcing an optimization guard rejecting \texttt{python3 -O}) checks small-graph packing formulas, wedge convolutions, pyramid chord-type maxima (Table~\ref{tab:pyramid}), the Fibre Delivery Alternative on $C_3,C_4,C_5$, and the diamond ($p=2,s=1,j=1,2$), the $C_7$ avoider, the nonnegative formula in Proposition~\ref{prop:p3}(a) on coordinates $0,\dots,4$, the exact losing sets ($E_1=1,E_2=2$) and $P_3\cart P_3$ obstruction in Proposition~\ref{prop:p3}(b), Lean source hygiene, and \texttt{SOURCES.sha256} digests.}\endgroup
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

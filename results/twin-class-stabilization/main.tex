@@ -1,0 +1,582 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\definecolor{softgreen}{HTML}{EAF4EE}
+\definecolor{darkgreen}{HTML}{1F6340}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Twin-Class Stabilization and Finite Verification Principles for Product Pebbling},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\ecc}{\operatorname{ecc}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Twin-Class Stabilization and Finite Verification Principles\\for Product Pebbling}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+Graham's pebbling conjecture asserts that the ordinary pebbling number of a Cartesian product satisfies $\pi(G \cart H) \le \pi(G)\pi(H)$ for all finite connected simple graphs $G, H$. Complementing local safe-cloning and weak-cover methods developed in companion papers~\cite{paperR,paperR2}, we establish global \emph{twin-class stabilization} and \emph{finite verification principles} for product pebbling. First, we show that universal Graham's inequality is equivalent to a single cost-one true-twin deletion descent, prove exact row-capacity and frozen-site obstructions, and establish true-twin edge redundancy $\pi(G-uv,r)=\pi(G,r)$ for every connected graph of order at least $4$ (including exact move-level invariance at nonroot targets $r\notin\{u,v\}$). Second, for any fixed connected template $F$ of order $t\ge 2$ and fixed connected partner $H$ of order $h$, we exhibit an explicit cutoff $L(F,H)$ such that truncating every twin class to $\bar n_i=\min(n_i,L)$ shifts the product pebbling number exactly:
+\[
+  \pi(F[\mathbf n]\cart H) = \pi(F[\bar{\mathbf n}]\cart H) + h\sum_{i=1}^{t}(n_i-\bar n_i),
+\]
+both globally and at matched roots. When both factors vary inside template families $F[\mathbf n]$ and $J[\mathbf m]$ and at least one template consists purely of clique types, we establish simultaneous two-factor stabilization $\pi(G\cart H)-|G||H|=\pi(\bar G\cart\bar H)-|\bar G||\bar H|$, and prove sharpness of the clique hypothesis for the uniform pair bound via $K_{1,k}\cart K_{1,k}$. Third, we apply dominating-set sweeping to prove that for any \emph{fixed} non-Class-0 partner $H$ of order $h$ and $Q=\pi(H)>h$, every connected graph $G$ of diameter at most $2$ satisfying $N/(1+\ln N)\ge(2(4Q-1)/(Q-h))^2$ obeys Graham's inequality against $H$. We derive an order-$48$ threshold for dominating-edge families against a $30$-vertex parity-exception partner, an exact two-stage linear-growth threshold covering every odd cycle against partners with $\pi(H)\ge 4|H|-3$, and effective finite rooted tests at fixed missing-neighbor counts $(k,\ell)$, together with the minimum-parent-set depth-$2$ tree formula $\pi(T,a)=|V(T)|+c_{\min}(G,a)$ and $C_4$-bouquet transfers. Finally, building on the rooted confined-set packing formula shared with Paper~T~\cite{paperT}, we establish the global packing variant and three refinements, rule out sharp tree-product weak covers onto $(D\cart D,(a,a))$, and establish an exponential donor-fibre lower bound on $Q_m\cart Q_m$. Core theorems are formalized in Lean~4.37.1 with Mathlib~v4.37.1.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Let $G=(V,E)$ be a finite connected simple undirected graph of order $n=|V|$. A \emph{stock} $C\colon V\to\mathbb{Z}_{\ge0}$ assigns nonnegative integers of pebbles to vertices, with \emph{mass} $|C|=\sum_{v\in V}C(v)$, \emph{pair count} $v(C)=\sum_{v\in V}\lfloor C(v)/2\rfloor$, \emph{odd count} $o(C)=\sum_{v\in V}(C(v)\bmod 2)$, and \emph{odd score} $u(C)=\sum_{v\in V}\lceil C(v)/2\rceil = v(C)+o(C)$. Write $e_v$ for the unit stock at $v$. A legal \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from $u$ and places one on $v$. Let $h_a^G(C)$ denote the maximum number of pebbles deliverable to $a$ from $C$, say $C$ \emph{avoids} $a$ if $h_a^G(C)=0$, and let $\pi_m(G,a)$ be the least integer $M$ such that $h_a^G(C)\ge m$ whenever $|C|\ge M$. We write
+\[
+  p_G(a) = \pi(G,a) = \pi_1(G,a), \qquad P_G = \pi(G) = \max_{a\in V} p_G(a).
+\]
+Placing one pebble on every vertex except $a$ gives $p_G(a)\ge n$; call $G$ \emph{Class~0} if $P_G=n$, and a root $a$ \emph{Class~0} if $p_G(a)=n$. Say $(H,b)$ has \emph{rooted odd-two-pebbling} at budget $q\ge p_H(b)$ if $u(C)>q$ implies $h_b^H(C)\ge 2$. The Cartesian product $G\cart H$ has vertex set $V(G)\times V(H)$ with $(u,y)\sim(u',y')$ whenever $uu'\in E(G)$ and $y=y'$, or $u=u'$ and $yy'\in E(H)$. A \emph{weak cover} (surjective weak graph homomorphism) $f\colon(F,s)\to(G,a)$ is a surjection sending $s$ to $a$ and each edge $xy\in E(F)$ to either an equality $f(x)=f(y)$ or an edge $f(x)f(y)\in E(G)$. Pushing legal moves forward along $f$ gives $\pi_m(G,a)\le \pi_m(F,s)$ for all $m\ge 1$~\cite{paperR}.
+
+Companion papers~\cite{paperR,paperR2} developed local cloning and weak-cover geometry: exact tree weak covers, the strict fixed-eccentricity total-price ratio bound, exact two-connected cover cost, local true- versus false-twin safe-clone equivalences, chorded-pyramid obstructions, and unbounded weak-cover excess ratios. The present paper investigates a complementary \emph{global} phenomenon: what happens when entire twin classes grow arbitrarily large, and which infinite product families collapse to explicit finite verification problems?
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.9cm and 1.15cm,
+  box/.style={draw=accent,rounded corners=4pt,fill=softblue,align=center,font=\footnotesize,inner sep=6pt,minimum width=3.2cm},
+  warmbox/.style={draw=warm,rounded corners=4pt,fill=softwarm,align=center,font=\footnotesize,inner sep=6pt,minimum width=3.2cm},
+  greenbox/.style={draw=darkgreen,rounded corners=4pt,fill=softgreen,align=center,font=\footnotesize,inner sep=6pt,minimum width=3.2cm},
+  arr/.style={-{Stealth[length=5pt]},thick,accent},
+  warr/.style={-{Stealth[length=5pt]},thick,warm}]
+  \node[box] (del) {True-twin deletion\\(\S\ref{sec:twin-del}, Thm.~\ref{thm:twin-descent})};
+  \node[box,right=of del] (single) {Single-factor cutoff $L(F,H)$\\(\S\ref{sec:single-cutoff}, Thm.~\ref{thm:single-cutoff})};
+  \node[box,right=of single] (simul) {Simultaneous cutoff $L(F,J)$\\(\S\ref{sec:simul-cutoff}, Thm.~\ref{thm:simul-cutoff})};
+  \node[greenbox,below=of del] (edge) {Edge redundancy\\$\pi(G-uv,r)=\pi(G,r)$\\(Thm.~\ref{thm:edge-redundancy})};
+  \node[greenbox,below=of single] (dom) {Dominating sets \&\\eventual $\diam\le 2$ bound\\(\S\ref{sec:dom}, Cor.~\ref{cor:diam2-eventual})};
+  \node[warmbox,below=of simul] (miss) {Fixed $(k,\ell)$ finite tests\\\& depth-2 trees\\(\S\ref{sec:finite-tests}, Thm.~\ref{thm:fixed-kl})};
+  \node[box,below=of dom] (pack) {Confined-set packing\\\& obstructions\\(\S\ref{sec:packing}, Thms.~\ref{thm:packing}--\ref{thm:donor-lines})};
+  \draw[arr] (del) -- (single);
+  \draw[arr] (single) -- (simul);
+  \draw[arr] (del) -- (edge);
+  \draw[arr] (single) -- (dom);
+  \draw[arr] (simul) -- (miss);
+  \draw[warr] (dom) -- (pack);
+  \draw[warr] (miss) -- (pack);
+\end{tikzpicture}
+\caption{Organization of the twin-class stabilization results, finite verification reductions, and structural obstructions established in this paper.}\label{fig:arch}
+\end{figure}
+
+Our main contributions (summarized in Figure~\ref{fig:arch}) are:
+\begin{enumerate}
+  \item \textbf{True-twin deletion, exact row capacity, and edge redundancy (Section~\ref{sec:twin-del}).} Using the high-connectivity endpoint theorem of Czygrinow, Hurlbert, Kierstead, and Trotter~\cite{chkt2006}, universal Graham's inequality is equivalent to a single cost-one true-twin deletion step (Theorem~\ref{thm:twin-descent}). We give a frozen-site obstruction and exact finite integer formula for the added-row capacity (Lemma~\ref{lem:frozen-cap}), and prove true-twin edge redundancy $\pi(G-uv,r)=\pi(G,r)$ for all connected graphs of order at least $4$ (Theorem~\ref{thm:edge-redundancy}), sharp at $K_3$.
+  \item \textbf{Single-factor and simultaneous twin-class stabilization (Sections~\ref{sec:single-cutoff}--\ref{sec:simul-cutoff}).} For any fixed connected template $F$ ($t\ge 2$) and fixed connected partner $H$ ($h=|V(H)|$), we prove a uniform cutoff $L(F,H)=E+2m(S,\ell)+1$ yielding the exact shift $\pi(F[\mathbf n]\cart H)=\pi(F[\bar{\mathbf n}]\cart H)+h\sum_i(n_i-\bar n_i)$ (Theorem~\ref{thm:single-cutoff}). When both factors grow inside templates $F[\mathbf n]$ and $J[\mathbf m]$ and at least one template consists solely of clique types, a residual shortest-path orbit recurrence yields simultaneous stabilization $\pi(G\cart H)-|G||H|=\pi(\bar G\cart\bar H)-|\bar G||\bar H|$ (Theorem~\ref{thm:simul-cutoff}), plus a smaller finite box for Graham's inequality alone (Corollary~\ref{cor:finite-box}). We show via $K_{1,k}\cart K_{1,k}$ that the clique hypothesis is sharp for the uniform pair bound on near-order avoiders in Lemma~\ref{lem:concentration} (Proposition~\ref{prop:indep-obs}).
+  \item \textbf{Dominating sets, eventual diameter-$\le 2$ products, and fixed-order thresholds (Section~\ref{sec:dom}).} We prove a general dominating-set product bound (Theorem~\ref{thm:dom-bound}). Fixing a non-Class-0 partner $H$ of order $h$ and $Q=P_H>h$ \emph{first}, every connected graph $G$ of diameter at most $2$ and order $N$ satisfying $N/(1+\ln N)\ge(2(4Q-1)/(Q-h))^2$ obeys Graham's inequality against $H$ (Corollary~\ref{cor:diam2-eventual}). For dominating-edge graphs we prove an explicit order-$48$ threshold against a $30$-vertex parity-exception partner (Corollary~\ref{cor:order48}), extending Pleanmani's complete bipartite threshold~\cite{pleanmani2019} to graphs with connected complements. We also prove an exact fixed-order two-stage threshold covering every odd cycle against every connected partner with $P_H\ge 4|H|-3$ (Corollary~\ref{cor:odd-cycle}).
+  \item \textbf{Finite rooted tests at fixed missing-neighbor counts (Section~\ref{sec:finite-tests}).} For fixed $(k,\ell)=(|V(G)\setminus N_G[a]|,|V(H)\setminus N_H[b]|)$, we establish effective order bounds deciding the rooted Graham inequality (Theorem~\ref{thm:fixed-kl}). We prove rooted odd-two-pebbling for $k\le 2$, the minimum-parent-set depth-$2$ BFS tree formula $p(T,a)=|V(T)|+c_{\min}(G,a)$ (Proposition~\ref{prop:depth2-tree}), a short self-contained three-stage proof for $K_{2,m}\cart H$ and $D_m\cart H$ against rooted odd-2PP partners (Theorem~\ref{thm:dm-h}), and the $C_4$-bouquet corollary for every two-nonneighbor root (Corollary~\ref{cor:c4-bouquet}).
+  \item \textbf{Confined-set packing and structural obstructions (Section~\ref{sec:packing}).} Building on Paper~T's rooted packing identity~\cite{paperT}, we record the global variant for $P_X-|X|$ and three structural refinements (Theorem~\ref{thm:packing}). Finally, we prove that no sharp product of rooted trees admits a rooted surjective weak map onto $(D\cart D,(a,a))$ (Theorem~\ref{thm:tree-product-obs}), and that winning plays from the balanced mass-$4^m$ stock on the product of weight-$k$ Hamming layers (for $k$ maximizing $4^k\binom{m}{k}$; e.g., $k=13$ at $m=16$, $k\in\{19,20\}$ at $m=24$) on $Q_m\cart Q_m$ require at least $(5/4)^m/(2(m+1))$ donor lines (Theorem~\ref{thm:donor-lines}).
+\end{enumerate}
+
+General graph-pebbling background can be found in~\cite{graham,Moews1992,psv1995,clarke1997,hurlbert1999,ahkm2019}. Throughout, we use the standard acyclic integer-flow characterization~\cite{paperR,paperR2}: a stock $C$ delivers $D$ on $G$ if and only if there exists an acyclic directed integer vector $y\colon\vec{E}(G)\to\mathbb{Z}_{\ge0}$ satisfying $C(v)+\mathrm{in}_y(v)-2\,\mathrm{out}_y(v)\ge D(v)$ for all $v\in V(G)$ (proved by directed-cycle cancellation and topological replay).
+
+\section{True-twin deletion, row capacity, and edge redundancy}\label{sec:twin-del}
+
+Write $G^+$ for the graph obtained from $G$ by adding a true twin $v'$ of a vertex $v\in V(G)$, adjacent to $v$ and to every neighbor of $v$ in $G$.
+
+In general, the descent implication~\eqref{eq:descent} fails (there exist connected graphs $G,H$ and a vertex $v\in V(G)$ refuting it): by published companion Paper~B~\cite{paperB}, there exists a graph $H$ of order $h=583{,}573{,}301{,}090{,}804$, diameter~$199$, and price $Q=2^{199}>h$ satisfying $P_{H\cart H}\ge Q^2+2$. Starting from $G=H$ and taking a largest-order clique blowup $G$ of $H$ violating Graham against fixed~$H$ (which exists because every violation has $|G|(Q-h)<2h^2(2^{398}-1)$ by the uniform pair bound below), no true-twin addition to~$G$ preserves the violation—disproving assertion~\textup{(2a)} of Corollary~\ref{cor:single-cor}—and every such step has cost~$1$ (since projection excludes a zero-cost transition to success), refuting~\eqref{eq:descent}. (Assertion~\textup{(2b)} of Corollary~\ref{cor:single-cor} is likewise \textbf{false}, by combining Paper~H~\cite{paperH} with true-twin enlargement; see the remark after Corollary~\ref{cor:single-cor}.)
+
+\begin{theorem}[True-twin deletion reduction]\label{thm:twin-descent}
+For all connected graphs $G,H$ and any $v\in V(G)$, one has $P_G\le P_{G^+}\le P_G+1$ and $P_{G\cart H}\le P_{G^+\cart H}$. Moreover, Graham's inequality holds for all connected graph pairs if and only if for all connected $G,H$ and $v\in V(G)$ with $P_{G^+}=P_G+1$,
+\begin{equation}\label{eq:descent}
+  P_{G^+\cart H}\le (P_G+1)P_H \quad\Longrightarrow\quad P_{G\cart H}\le P_GP_H.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Collapsing $v'$ onto $v$ defines a surjective weak homomorphism $G^+\to G$ (and $G^+\cart H\to G\cart H$ fixing the $H$-coordinate). Skipping collapsed moves retains a dominating stock downstairs, proving $P_G\le P_{G^+}$ and $P_{G\cart H}\le P_{G^+\cart H}$.
+
+For $P_{G^+}\le P_G+1$, take a stock $T$ on $G^+$ of mass $P_G+1$ and target $r$. If $r\notin\{v,v'\}$, discard one pebble from $v'$ if both twin piles are odd. The resulting stock merges onto $G$ with mass at least $P_G$, and its winning play lifts to $G^+$ while maintaining the invariant that at most one twin pile is odd: take departures from a single twin holding at least $2$, and direct arrivals onto an odd twin if present. If $r=v$ (symmetrically $r=v'$), two pebbles on $v'$ win in one move; otherwise discard at most one pebble on $v'$ and replay a winning play on the original copy of $G$. In particular, any zero-cost addition ($P_{G^+}=P_G$) automatically satisfies descent because $P_{G\cart H}\le P_{G^+\cart H}\le P_GP_H$.
+
+For the base case, if $|V(G)|=1$ then Graham's inequality holds trivially. Otherwise, for an integer $m\ge 1$, form the clique blowup $G[m]$ by replacing every vertex of $G$ with an $m$-clique and completely joining cliques across edges of $G$. Put $D=\diam(G)+\diam(H)$. Then $\diam(G[m]\cart H)\le D$ and the vertex connectivity satisfies $\kappa(G[m]\cart H)\ge m$: deleting fewer than $m$ vertices leaves an intact copy of $H$ over each vertex of $G$, forming a connected copy of $G\cart H$, and every remaining surviving vertex is adjacent in its own column to an intact representative over a neighboring vertex of $G$. By the connectivity--diameter theorem of Czygrinow, Hurlbert, Kierstead, and Trotter~\cite{chkt2006}, for $m\ge 2^{2D+3}$ we have
+\[
+  P_{G[m]\cart H} = m|G||H| = |G[m]||H| \le P_{G[m]}P_H.
+\]
+Construct $G[m]$ from $G$ by a finite sequence of single true-twin additions and descend backwards along this sequence. Each step uses either the zero-cost observation or~\eqref{eq:descent}. The converse is immediate since universal Graham implies the conclusion of~\eqref{eq:descent}.
+\end{proof}
+
+\begin{lemma}[Frozen-site obstruction and exact row capacity]\label{lem:frozen-cap}
+Fix connected $G,H$, a vertex $v\in V(G)$, a target $r\in V(G\cart H)$, and an $r$-avoiding stock $C$ on $G\cart H$.
+\begin{enumerate}
+  \item Call a cell $z$ \emph{frozen} in $C$ if $C(z)\le 1$ and $h_z^{G\cart H}(C)=C(z)$, and let $f_v(C)$ count the frozen cells in row $\{v\}\times V(H)$. Lifting $C$ to the original rows and placing one pebble on the copy of each frozen cell in row $v'$ yields an $r$-avoider on $G^+\cart H$ of mass $|C|+f_v(C)$. Consequently, if $(G,H)$ violates Graham with excess $e=P_{G\cart H}-P_GP_H\ge 1$ while $(G^+,H)$ satisfies it, then every maximum-mass avoiding stock $C$ satisfies $1\le e\le P_H-f_v(C)$.
+  \item Let $\mathcal R_{v,r}(C)$ be the set of componentwise-minimal restrictions to the new row $\{v'\}\times V(H)$ of minimal winning demands on $G^+\cart H$ for $r$ whose restriction to $G\cart H$ is at most $C$. Define $b_{v,r}(C)$ to be the maximum mass of a nonnegative integer vector on the new row containing no member of $\mathcal R_{v,r}(C)$. Then
+  \begin{equation}\label{eq:row-cap-exact}
+    P_{G^+\cart H} = 1 + \max_{r\text{ old}}\max_{C\text{ avoiding }r}\bigl(|C|+b_{v,r}(C)\bigr).
+  \end{equation}
+  Moreover, $b_{v,r}(C)$ equals the maximum over all choice functions $i\colon\mathcal R_{v,r}(C)\to V(H)$ with $d_{i(d)}>0$ of $\sum_{j\in V(H)}\min_{i(d)=j}(d_j-1)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(1), no legal prefix from $C$ can make a first arrival at a frozen cell $z$, since before that arrival $z$ holds at most $1$ and cannot fire, and an arrival would raise its attainable occupancy. Upstairs, every site over a frozen cell starts with at most $1$. Play confined to those sites cannot start, and a first arrival from outside projects (skipping collapsed moves) to a feasible first arrival downstairs. Thus the target (which is frozen and starts empty on the old copy) remains empty. If $(G,H)$ fails Graham and $(G^+,H)$ satisfies it, then $P_{G^+}=P_G+1$ and $|C|+f_v(C)\le (P_G+1)P_H-1$, giving $e\le P_H-f_v(C)$.
+
+For~(2), every winning stock contains a minimal winning substock by deleting surplus pebbles. Hence a row vector $u$ extends $C$ to a winner precisely when some $d\in\mathcal R_{v,r}(C)$ satisfies $d\le u$. Each coordinate $j\in V(H)$ admits a pure winning stack of size $2^{\dist((v',j),r)}$, so every coordinate is assigned in the hitting-set formula and $b_{v,r}(C)$ is finite. Every losing stock upstairs restricts to a losing stock downstairs, and by the automorphism swapping $v$ and $v'$ we may restrict to old targets $r$, giving~\eqref{eq:row-cap-exact}. For the integer formula, any vector $u$ avoiding every $d\in\mathcal R_{v,r}(C)$ chooses one coordinate $i(d)$ with $u_{i(d)}\le d_{i(d)}-1$ for each $d$; conversely, the cap vector $c_j=\min_{i(d)=j}(d_j-1)$ avoids every demand at its assigned coordinate and attains mass $\sum_j c_j$.
+\end{proof}
+
+Note that a cost-one addition need not raise $P_{G\cart H}$ by $P_H$: for any $H$ with $P_H>|H|$ and sufficiently large $j$, both $K_j\cart H$ and $K_{j+1}\cart H$ are Class~0 by the connectivity--diameter bound~\cite{chkt2006}, so adding a true twin raises $P_G$ by $1$ while raising $P_{G\cart H}$ by only $|H|$.
+
+We next record true-twin edge redundancy, which applies to all connected graphs of order at least $4$ (including exact move-level preservation at nonroot targets).
+
+\begin{theorem}[True-twin edge redundancy]\label{thm:edge-redundancy}
+Let $G$ be a finite connected simple graph of order $|V(G)|\ge 4$ with true twins $u,v$ ($u\ne v$, $uv\in E(G)$, and $S:=N_G(u)\setminus\{v\}=N_G(v)\setminus\{u\}\ne\emptyset$). Then $G-uv$ is connected, and:
+\begin{enumerate}
+  \item For every nonroot target $r\notin\{u,v\}$ and every stock $C$ on $V(G)$, $C$ reaches $r$ in $G$ if and only if $C$ reaches $r$ in $G-uv$. In particular, $p_{G-uv}(r)=p_G(r)$.
+  \item For $r\in\{u,v\}$, $p_{G-uv}(r)=p_G(r)$ as well. Hence $P_{G-uv}=P_G$.
+\end{enumerate}
+The order hypothesis $|V(G)|\ge 4$ is sharp: $K_3$ has $\pi(K_3)=3<4=\pi(K_3-e)$.
+\end{theorem}
+\begin{proof}
+Connectivity follows from the path $u$--$s$--$v$ ($s\in S$), and subgraph monotonicity gives $p_{G-uv}(r)\ge p_G(r)$ for all $r$.
+
+For~(1), suppose $C$ reaches $r\notin\{u,v\}$ in $G$, and take an acyclic valid integer flow $y$ from $C$ to $e_r$. By acyclicity, assume without loss of generality that $y(v\to u)=0$ and write $a=y(u\to v)$. If $a\ge 1$, put $c=C(v)+\sum_{s\in S}y(s\to v)$ and $m_v=\sum_{s\in S}y(v\to s)$. Since $2m_v\le c+a$ (the balance at $v$), we have $m_v\le\lfloor c/2\rfloor+a$. Set $m_2=\min(m_v,a)$ and $m_1=m_v-m_2$, so $2m_1\le c$. Choose $0\le\Delta_s\le y(v\to s)$ for $s\in S$ with $\sum_{s\in S}\Delta_s=m_2$. Reroute $\Delta_s$ from $v\to s$ to $u\to s$ (using the true-twin adjacency $us\in E(G)$) and set $y'(u\to v)=0$. Every $s\in S$ and the target $r$ keep unchanged balance; at $v$, $2m_1\le c$; at $u$, net balance increases by $2(a-m_2)\ge 0$. Hence $y'$ is a valid flow in $G-uv$, and cycle cancellation plus topological replay yield a legal play in $G-uv$.
+
+For~(2), by symmetry take $r=v$ and suppose $C$ of mass $M=p_G(v)$ avoids $v$ in $G-uv$ (so $C(v)=0$).
+\begin{itemize}
+  \item \emph{Case $C(u)\le 1$:} In any winning $G$-play from $C$, the first move entering $v$ or departing $u$ follows moves inside $G-uv$. Entering $v$ from $S$ wins in $G-uv$; departing $u$ requires an earlier move $s\to u$ ($s\in S$), replaceable by $s\to v$. Thus $C$ avoids $v$ in $G$, contradiction.
+  \item \emph{Case $C(u)\ge 4$:} Pick $s\in S$; firing $u\to s$ twice and then $s\to v$ wins in $G-uv$.
+  \item \emph{Case $C(u)\in\{2,3\}$ and $|S|\ge 2$:} Then $C|_S=0$ (else $u\to s\to v$ wins). Pick distinct $s_1,s_2\in S$ and put $C'=C-2e_u+e_{s_1}+e_{s_2}$ (mass $M$) and $B=C-C(u)e_u$. In any winning $G$-play from $C'$, the first move entering $v$ or departing $\{u,s_1,s_2\}$ follows moves legal from $B$ in $G-uv$: target $v$ wins from $B\le C$; departing $s_i$ gives $B\leadsto s_i$, so $C$ wins via $B\leadsto s_i$ and $u\to s_i\to v$; departing $u$ requires an earlier $s\to u$, replaceable by $s\to v$. Thus $C'$ avoids $v$ in $G$, contradiction.
+  \item \emph{Case $C(u)\in\{2,3\}$ and $|S|=1$:} Let $S=\{s\}$ and $G_W=G-\{u,v\}$ ($|V(G_W)|\ge 2$ since $|V(G)|\ge 4$). Then $C(s)=0$ and $C|_{G_W}$ avoids $s$ in $G_W$, giving $p_G(v)=C(u)+|C|_{G_W}|\le p_{G_W}(s)+2$. Conversely, take a stock $C_W$ on $G_W$ of mass $\pi_2(G_W,s)-1$ with $h_s^{G_W}(C_W)\le 1$ and put $D=C_W+e_u$. Any $G$-play from $D$ reaching $v$ must send $s$ into $\{u,v\}$ before $u$ fires, forcing $h_s^{G_W}(C_W)\ge 2$, contradiction. Since $\pi_2(G_W,s)\ge p_{G_W}(s)+2$ (if $A$ avoids $s$ at mass $p_{G_W}(s)-1$ and $x\in N_{G_W}(s)$, then $A+2e_x$ cannot deliver $2$ to $s$: two leaf-disjoint binary ancestry trees can each use at most one new pebble at $x$, forcing $A$ to send $2$ to $x$ and hence $1$ to $s$), we obtain $p_G(v)\ge\pi_2(G_W,s)+1\ge p_{G_W}(s)+3$, contradicting $p_G(v)\le p_{G_W}(s)+2$. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Single-factor twin-class stabilization}\label{sec:single-cutoff}
+
+Fix a connected template $F$ on $t\ge 2$ vertices and a connected partner $H$ of order $h=|V(H)|$. For each $i\in\{1,\dots,t\}$, choose a type (clique or independent set). Given positive integers $\mathbf n=(n_1,\dots,n_t)$, let $F[\mathbf n]$ be obtained by replacing vertex $i$ with $n_i$ copies of its chosen type and completely joining copies across edges of $F$, with no edges between nonadjacent types. A \emph{row} in $F[\mathbf n]\cart H$ is $\{x\}\times V(H)$ for a single vertex $x\in V(F[\mathbf n])$.
+
+\begin{lemma}[Short plays from few pairs]\label{lem:short-play}
+In any graph whose longest induced path has at most $\ell$ edges, a winning stock with $s=v(C)$ pairs can reach its target in at most
+\[
+  m(s,\ell) = s + \frac{\ell\,s(s+1)}{2}
+\]
+moves, independently of the number of singletons.
+\end{lemma}
+\begin{proof}
+A move landing on an even pile destroys one pair. A move landing on an odd pile transports a pair and consumes the odd singleton at the destination. In a maximal segment containing only moves onto odd piles, label the initial pair tokens and trace their trajectories. Each vertex is entered at most once in the segment (departures preserve parity). Replace each token's trajectory by a shortest path on its visited vertices from start to end; stationary tokens need no moves. Every shortened path is induced and uses only original destinations, so the required odd singletons are present and pairwise disjoint across tokens. Executing these shortened paths independently yields the same final pair counts as the original segment while leaving any unused singletons untouched. Reserving extras and repeating on subsequent segments bounds the segment lengths by $\ell s, \ell(s-1), \dots, \ell$ (there are at most $s$ pair-destroying moves). Summing gives $m(s,\ell)$.
+\end{proof}
+
+\begin{lemma}[Uniform pair, exceptional-row, and induced-path bounds]\label{lem:uniform-bounds}
+In $F[\mathbf n]\cart H$, set $D=\max(2,\diam F)+\diam H$, $K=2^D$, $S=th(K-1)$, $E=3S+1$, and $\ell=h(1+h(2|E(F)|+c))-1$, where $c$ is the number of clique types in $F$.
+\begin{enumerate}
+  \item Every stock $C$ avoiding a target has $v(C)\le S$. If in addition $|C|\ge h\sum_i n_i-1$, then at most $E$ rows of $C$ differ from the all-ones row.
+  \item Every induced path in $F[\mathbf n]\cart H$ has at most $\ell$ edges.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(1), fix a type $i$ and partner vertex $y\in V(H)$. Since $t\ge 2$ and $F$ is connected, pick a representative vertex $x'$ of a neighboring type of $i$. Every pair in type $i$ at coordinate $y$ can send one pebble to $(x',y)$, and a stack of $K=2^D$ there reaches the target because $\diam(F[\mathbf n]\cart H)\le D$. Thus at most $K-1$ pairs lie in those cells; summing over $i$ and $y$ yields $v(C)\le S$. If $|C|\ge h\sum_i n_i-1$, then $C$ has at most $S$ pile sites ($\ge 2$ pebbles) and at most $2S+1$ empty sites (since $o(C)+\mathrm{emp}(C)\le |V|$ and $|C|=2v(C)+o(C)$), giving at most $3S+1=E$ exceptional vertices and hence at most $E$ exceptional rows.
+
+For~(2), an induced path cannot contain $K_{2,2}$. At any fixed $H$-coordinate, between two distinct adjacent types it uses at most $2$ edges (one side has at most one visited vertex, which has path degree at most $2$), and within a clique type it uses at most $1$ edge. Thus across all $H$-coordinates it changes rows at most $h(2|E(F)|+c)$ times, visiting at most $h$ vertices between consecutive row changes. This yields the bound $\ell$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.95cm,y=0.80cm,font=\scriptsize]
+  % Left: large product F[n] x H
+  \draw[rounded corners=5pt,fill=softblue,draw=accent,thick] (-6.5,0) rectangle (-1.5,4.2);
+  \node[accent,font=\footnotesize\bfseries] at (-4.0,4.62) {$F[\mathbf n]\cart H$ (large $n_i > L$)};
+  \draw[fill=softwarm,draw=warm,rounded corners=2pt] (-6.2,3.15) rectangle (-1.8,3.90);
+  \node[warm] at (-4.0,3.525) {exceptional rows ($\le E$)};
+  \draw[fill=white,draw=accent!60,rounded corners=2pt] (-6.2,2.10) rectangle (-1.8,2.90);
+  \node[ink,align=center] at (-4.0,2.50) {mentioned $\mathbf{1}$-rows\\($\le 2m(S,\ell)+1$)};
+  \draw[fill=softgreen,draw=darkgreen,dashed,rounded corners=2pt] (-6.2,0.35) rectangle (-1.8,1.85);
+  \node[darkgreen,align=center] at (-4.0,1.10) {unmentioned $\mathbf{1}$-rows\\(deleted in upper bound)};
+
+  % Right: truncated product F[n_bar] x H
+  \draw[rounded corners=5pt,fill=softblue,draw=accent,thick] (1.5,0.95) rectangle (6.5,4.2);
+  \node[accent,font=\footnotesize\bfseries] at (4.0,4.62) {$F[\bar{\mathbf n}]\cart H$ ($\bar n_i = \min(n_i,L)$)};
+  \draw[fill=softwarm,draw=warm,rounded corners=2pt] (1.8,3.15) rectangle (6.2,3.90);
+  \node[warm] at (4.0,3.525) {same exceptional rows ($\le E$)};
+  \draw[fill=softgreen,draw=darkgreen,rounded corners=2pt] (1.8,1.25) rectangle (6.2,2.90);
+  \node[darkgreen,align=center] at (4.0,2.075) {available $\mathbf{1}$-rows\\($\ge L-E = 2m(S,\ell)+1$)};
+
+  % Injection arrows (strictly in the gap between -1.8 and 1.8)
+  \draw[-{Stealth[length=5pt]},thick,warm] (-1.75,3.525) -- node[above,font=\tiny]{identity} (1.75,3.525);
+  \draw[-{Stealth[length=5pt]},thick,darkgreen] (-1.75,2.50) -- node[above,font=\tiny,sloped]{injective} (1.75,2.075);
+  \node[align=center,font=\scriptsize,ink] at (0,-0.45) {Exact shift: $\;h\sum_{i=1}^t(n_i-\bar n_i)$};
+\end{tikzpicture}
+\caption{Row-deletion and row-injection proof of Theorem~\ref{thm:single-cutoff}. Choosing $L=E+2m(S,\ell)+1$ guarantees enough all-ones rows in every truncated type to inject all rows mentioned by a short winning play upstairs.}\label{fig:cutoff}
+\end{figure}
+
+\begin{theorem}[Exact finite twin-class cutoff]\label{thm:single-cutoff}
+Put $L=L(F,H)=E+2m(S,\ell)+1$ with parameters from Lemma~\ref{lem:uniform-bounds}, and define $\bar n_i=\min(n_i,L)$ for each $i$. Then, for every choice of target template type and $H$-coordinate,
+\begin{equation}\label{eq:single-shift}
+  p_{F[\mathbf n]\cart H}(r) = p_{F[\bar{\mathbf n}]\cart H}(\bar r) + h\sum_{i=1}^{t}(n_i-\bar n_i),
+\end{equation}
+and taking the maximum over targets gives $P_{F[\mathbf n]\cart H}=P_{F[\bar{\mathbf n}]\cart H}+h\sum_{i=1}^{t}(n_i-\bar n_i)$.
+\end{theorem}
+\begin{proof}
+See Figure~\ref{fig:cutoff}. For the upper bound, take an extremal avoider $C$ on $F[\mathbf n]\cart H$ of mass $p_{F[\mathbf n]\cart H}(r)-1\ge h\sum_i n_i-1$. By Lemma~\ref{lem:uniform-bounds}(1), at most $E<L$ rows differ from all-ones (including the row containing the empty target cell). Delete only all-ones rows until each class size equals $\bar n_i$. The removed mass is exactly $h\sum_i(n_i-\bar n_i)$, the target stays, and avoidance persists by induced-subgraph inclusion.
+
+For the lower bound, take a small extremal avoider $\bar C$ on $F[\bar{\mathbf n}]\cart H$ and extend it to $C$ on $F[\mathbf n]\cart H$ by placing all-ones on every added row. Suppose for contradiction that $C$ wins. By Lemma~\ref{lem:uniform-bounds}, $v(C)=v(\bar C)\le S$ and the longest induced path has at most $\ell$ edges, so Lemma~\ref{lem:short-play} yields a winning play of at most $m(S,\ell)$ moves. This play mentions at most $2m(S,\ell)+1$ distinct rows (counting the target). In every type $i$ that grew ($n_i>\bar n_i=L$), $\bar C$ contains at least $L-E=2m(S,\ell)+1$ all-ones rows. Map the mentioned all-ones rows of each grown type injectively into those available all-ones rows of $\bar C$, fixing all exceptional rows and all rows in unchanged types. Because the map fixes types, preserves distinctness within clique types, and fixes the target, it preserves every used edge, every initial stock at a used cell, and the target. Replaying the moves on $F[\bar{\mathbf n}]\cart H$ contradicts avoidance of $\bar C$. Maximizing over root types and $H$-coordinates yields the global identity.
+\end{proof}
+
+\begin{corollary}[Finite tests for ordinary Graham and local descent targets]\label{cor:single-cor}
+Enlarge $L$ to $\max(L(F,H), L(F,K_1))$ and put $Q=P_H$.
+\begin{enumerate}
+  \item The ordinary Graham excess satisfies
+  \[
+    P_{F[\mathbf n]\cart H} - Q P_{F[\mathbf n]}
+    = \bigl(P_{F[\bar{\mathbf n}]\cart H} - Q P_{F[\bar{\mathbf n}]}\bigr) - (Q-h)\sum_{i=1}^t(n_i-\bar n_i).
+  \]
+  In particular, checking $1\le n_i\le L$ decides ordinary Graham for the entire family $\{F[\mathbf n]\cart H\}$.
+  \item Universal Graham is equivalent to the conjunction of two assertions: (a)~if $(G,H)$ violates Graham with $P_H>|V(H)|$, then \emph{some} vertex of $G$ admits a true-twin addition preserving the violation against the same $H$; (b)~if $G,H$ are Class~0 and $G^+\cart H$ is Class~0 for a true-twin addition in $G$, then $G\cart H$ is Class~0. (Note: both assertions~(a) and~(b) are already \textbf{false}: assertion~(a) fails by Paper~B~\cite{paperB} as discussed before Theorem~\ref{thm:twin-descent}, and assertion~(b) fails by combining Paper~H~\cite{paperH} with the endpoint of Theorem~\ref{thm:twin-descent}, as shown immediately below.)
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+Part~(1) follows immediately from Theorem~\ref{thm:single-cutoff} applied to $(F,H)$ and $(F,K_1)$ (since $Q\ge h$). For~(2), given a hypothetical violation $(G,H)$ with $P_H>h$, fix $F=G$ with all clique types. Every true-twin addition stays inside $F[\mathbf n]$ and increases $N=|F[\mathbf n]|$ by $1$. By Lemma~\ref{lem:uniform-bounds}(1), every avoider has at most $S$ pairs and at most $Nh-1$ odd cells, so $P_{F[\mathbf n]\cart H}\le Nh+2S$. A violation requires $N(P_H-h)<2S$, which fails once $N\ge 2S/(P_H-h)$, contradicting~(a). If both factors are Class~0, every true-twin addition preserves Class~0 in the factor by $P_G\le P_{G^+}\le P_G+1$, so descending from the high-connectivity endpoint of Theorem~\ref{thm:twin-descent} using~(b) gives a contradiction. The converse is immediate.
+\end{proof}
+
+\noindent\emph{Refutation of Corollary~\ref{cor:single-cor}\textup{(2b)} (written deduction from Paper~H and Theorem~\ref{thm:twin-descent}).} Take a connected Class~$0$ graph $H$ whose Cartesian square $H\cart H$ fails to be Class~$0$, supplied by the Class-$0$ clique-tower squares theorem of Paper~H~\cite{paperH} at surplus parameter $R=0$. Starting from $G_0=H$, perform single true-twin additions until reaching the uniform clique blowup $H[m]$; every intermediate graph $G_i$ remains Class~$0$ by $P_{G_i}\le P_{G_{i+1}}\le P_{G_i}+1$ and the order lower bound. For $m\ge 2^{4\diam(H)+3}$, the endpoint of Theorem~\ref{thm:twin-descent} gives that $H[m]\cart H$ is Class~$0$, whereas $G_0\cart H=H\cart H$ is not. At the first index $i$ for which $G_{i+1}\cart H$ is Class~$0$, both factors $G_i$ and $H$ are Class~$0$ and $G_{i+1}=G_i^+$ yields a Class-$0$ product while $G_i\cart H$ fails to be Class~$0$, refuting~(2b).
+
+\section{Simultaneous two-factor stabilization}\label{sec:simul-cutoff}
+
+In Section~\ref{sec:single-cutoff}, the cutoff $L(F,H)$ depends on $H$. Now let $F$ and $J$ be connected templates on $t,u\ge 2$ vertices, with independent multiplicity vectors $\mathbf n,\mathbf m$, giving $G=F[\mathbf n]$ ($N=|G|$) and $H=J[\mathbf m]$ ($h=|H|$). Put
+\[
+  D=\max(2,\diam F)+\max(2,\diam J), \qquad A=2^D-1, \qquad U=tu, \qquad S_*=6U^2A^2.
+\]
+
+\begin{lemma}[Concentration of pairs forces holes]\label{lem:concentration}
+Let $C$ avoid a target on $G\cart H$, with $|C|\ge Nh-1$, $s=v(C)$ pairs, and $e$ empty cells. Fix a type block $i\times j$ containing $b$ pairs, and let $T_i$ be the set of all rows in neighboring types of $i$ (plus $i$ itself if $i$ is a clique). Then
+\begin{equation}\label{eq:conc-holes}
+  e \;\ge\; |T_i|\max\!\bigl(0,\, b/A - A\bigr),
+\end{equation}
+and the transpose holds for $T_j$. Consequently, if every type of at least one template is a clique, then every near-order avoider satisfies $s\le S_*$ and $P_{G\cart H}\le Nh+2S_*$.
+\end{lemma}
+\begin{proof}
+In block $i\times j$, each single row and column holds at most $A$ pairs (all pairs can send one pebble each to a chosen neighboring type, and $A+1=2^D$ reaches the target). Hence at least $b/A$ columns of type $j$ carry a pair in the block. For any row $x\in T_i$, at each such column $y$ where $(x,y)$ is occupied we can form a pair at $(x,y)$ (using disjoint stocks across columns: either keep an existing pair or send one pebble from a pair in type $i$). By the column bound, at most $A$ of those cells are occupied, so row $x$ contributes at least $\max(0,b/A-A)$ empty cells. Summing over $x\in T_i$ yields~\eqref{eq:conc-holes}.
+
+Now pick a block with $b\ge s/U$. If at least one template has all clique types, then for that side $|T_i|\ge n_i\ge b/A$ (or the transpose $|T_j|\ge m_j\ge b/A$). If $s\ge 2UA^2$, then $b/A-A\ge b/(2A)$ and~\eqref{eq:conc-holes} yields $e\ge (s/(UA))^2/2$, while $e\le 2s+1\le 3s$ (Lemma~\ref{lem:uniform-bounds}(1)). Thus $s^2\le 6U^2A^2s$, giving $s\le S_*$. For $s<2UA^2$, $s\le S_*$ is immediate.
+\end{proof}
+
+\begin{lemma}[Bounded relay support]\label{lem:relay-support}
+For arbitrary templates $F,J$ (allowing independent types on both sides), suppose a winning stock on $G\cart H$ has $s$ pairs and at most $d$ cells different from $1$. Set $w=d+2s+1$, $K_0=w$, and $K_{j+1}=K_j+2(K_j+t)(K_j+u)+2$. Then there exists a winning play using at most $B=K_{2s+w}$ distinct product cells, including the target.
+\end{lemma}
+\begin{proof}
+Stop a winning play at first arrival. Mark the target, all cells initially $\ne 1$, and both endpoints of every move landing on a currently even pile (at most $s$ moves). Call this marked set $W$ ($|W|\le w$). Every unmarked site starts with $1$ and can experience at most one arrival and one departure, in that order. Thus moves decompose into paths between marked sites with pairwise disjoint unmarked interiors, plus dead-end paths terminating at unmarked sites (which may be discarded). Because odd arrivals at any site exceed even arrivals by at most $1$, total arrivals at $W$ and initial stock on $W$ are each at most $2s+|W|$, so the number $p$ of retained paths is at most $2s+w$.
+
+Build a split flow network: split each marked site into source and sink copies with the retained outgoing/incoming counts; split each unmarked site into input and output joined by a capacity-$1$ arc; add board-adjacency arcs of capacity $p$ from outputs to inputs. The retained paths give an integral flow of value $p$. Augment $p$ times from zero along shortest residual source--sink paths. Before the $(j+1)$-st augmentation, fix pointwise the row and column labels of $W$ and all earlier augmenting paths (say $k_j\le K_j$ distinguished cells). Independent permutations of unfixed labels within each template type preserve the entire residual network and yield at most $k_j+t$ row orbits and $k_j+u$ column orbits, hence at most $2(k_j+t)(k_j+u)+2$ split-network orbits. A shortest residual path visits each orbit at most once (else an automorphism shortens it), so $k_{j+1}\le K_{j+1}$. Decomposing the resulting integral flow of value $p$ yields paths with the same terminal counts and disjoint unmarked interiors; cancelling directed cycles and replaying topologically gives a legal win supported on at most $K_p\le B$ cells.
+\end{proof}
+
+\begin{theorem}[Simultaneous two-factor stabilization]\label{thm:simul-cutoff}
+Assume every type of at least one of $F,J$ is a clique. Put $E=3S_*+1$ and $L=L(F,J)=E+B+1$ (with $B$ from Lemma~\ref{lem:relay-support} at $s=S_*,d=E$). Let $\bar G=F[\bar{\mathbf n}]$ and $\bar H=J[\bar{\mathbf m}]$ be obtained by clipping every multiplicity to $L$. Then
+\begin{equation}\label{eq:simul-shift}
+  P_{G\cart H} - |G||H| \;=\; P_{\bar G\cart\bar H} - |\bar G||\bar H|,
+\end{equation}
+and the same equality holds separately at matched root types.
+\end{theorem}
+\begin{proof}
+For the upper bound, take an extremal avoider on $G\cart H$. By Lemma~\ref{lem:concentration}, at most $E$ rows and at most $E$ columns contain any exceptional cell. Remove all-ones rows down to $\bar{\mathbf n}$, then all-ones columns down to $\bar{\mathbf m}$; the removed mass is exactly $|G||H|-|\bar G||\bar H|$, and avoidance persists. For the lower bound, extend a clipped extremal avoider by placing $1$ on every new cell (preserving $s\le S_*$ and $d\le E$). A win upstairs would use at most $B$ cells by Lemma~\ref{lem:relay-support}. In each enlarged row type, there are at least $L-E=B+1$ original rows with no exceptional cell; inject used unexceptional row labels into these rows while fixing all exceptional rows, and do the same independently for columns. Exceptional cells have two exceptional coordinates and are fixed, while injectivity prevents any other cell from mapping to them. Thus used stocks, edges, and the target are preserved, contradicting avoidance downstairs.
+\end{proof}
+
+\begin{corollary}[Smaller finite box for ordinary Graham]\label{cor:finite-box}
+Let $L_F,L_J$ be the single-factor cutoffs from Theorem~\ref{thm:single-cutoff} with partner $K_1$, and set $L_0=\max(L_F,L_J,3S_*+1)$. Under the clique hypothesis of Theorem~\ref{thm:simul-cutoff}, checking $1\le n_i,m_j\le L_0$ decides ordinary Graham for the entire family $\{F[\mathbf n]\cart J[\mathbf m]\}$.
+\end{corollary}
+\begin{proof}
+In an oversized class of a hypothetical losing stock at mass $P_GP_H\ge Nh$, Lemma~\ref{lem:concentration} guarantees an all-ones row (or column). Deleting an all-ones row drops $P_G$ by exactly $1$ (by the cutoff $L_F$) and removes mass $h\le P_H$, leaving a losing stock of mass at least $(P_G-1)P_H$. Repeating terminates inside the box $[1,L_0]^{t+u}$.
+\end{proof}
+
+\begin{proposition}[Sharpness of the clique hypothesis for the uniform pair bound]\label{prop:indep-obs}
+Without the clique hypothesis, a near-order avoider with $s>S_*$ forces a block of two independent types, each of size at least $s/(UA)$, with all vertex degrees at most $6UA$. In particular, on $K_{1,k}\cart K_{1,k}$ targeting the two centers, placing $3$ on each diagonal leaf--leaf cell, $1$ on off-diagonal leaf--leaf cells, and $0$ on both axes yields a mass-$((k+1)^2-1)$ extremal avoider with $k$ pairs.
+\end{proposition}
+\begin{proof}
+From~\eqref{eq:conc-holes} with $b\ge s/U$ and $e\le 2s+1$, we obtain $|T_i|,|T_j|\le (2s+1)2A/b\le 6UA$. Since each source side has size at least $b/A$, a clique type would exceed $|T_i|$ when $s>S_*$, so both types are independent and $T_i,T_j$ are their common neighborhoods. On $K_{1,k}\cart K_{1,k}$, each diagonal triple can fire at most once before an axis cell fires, and each axis cell borders only one diagonal triple, so the target stays empty. For the matching upper bound $(k+1)^2-1$ (extremality), observe that on any losing stock every axis cell carries at most~$1$, and each leaf row and each leaf column holds at most one pair (else two arrivals at its axis win); thus the $s$ pairs form a matching and force $2s$ distinct empty axis cells, so leaf cells have mass at most $k^2+2s$ and axis cells at most $2k-2s$, giving total mass at most $(k+1)^2-1$.
+\end{proof}
+
+\section{Dominating sets, eventual diameter-two products, and fixed-order thresholds}\label{sec:dom}
+
+\begin{theorem}[Dominating-set product bound]\label{thm:dom-bound}
+Let $Z\subseteq V(G)$ dominate $G$ ($N_G[Z]=V(G)$). For any roots $a\in V(G)$, $b\in V(H)$ with $N=|V(G)|$ and $h=|V(H)|$,
+\begin{equation}\label{eq:dom-bound}
+  p_{G\cart H}(a,b) \;\le\; Nh + 2\sum_{z\in Z}\bigl(\pi_{2^{\dist_G(z,a)}}(H,b)-1\bigr).
+\end{equation}
+\end{theorem}
+\begin{proof}
+Assign every $u\in V(G)$ to a center $z\in Z$ with $u\in N_G[z]$. Every pair in row $u$ at partner coordinate $y$ can supply one pebble to $(z,y)$ (by one move or keeping one pebble if $u=z$). If the pairs assigned to $z$ reached $\pi_{2^{\dist_G(z,a)}}(H,b)$, those pebbles could reach $(z,b)$ and then $(a,b)$ along a shortest $G$-path. Hence an $(a,b)$-avoider $C$ has $v(C)\le\sum_{z\in Z}(\pi_{2^{\dist_G(z,a)}}(H,b)-1)$. Since $C(a,b)=0$, $o(C)\le Nh-1$. Using $|C|=2v(C)+o(C)$ and adding $1$ proves~\eqref{eq:dom-bound}.
+\end{proof}
+
+\begin{corollary}[Eventual diameter-$\le 2$ product theorem]\label{cor:diam2-eventual}
+\textbf{Fix first} a connected non-Class-0 partner $H$ of order $h=|V(H)|$ and pebbling number $Q=P_H>h$. Then \emph{every} connected graph $G$ of diameter at most $2$ and order $N=|V(G)|$ satisfying
+\begin{equation}\label{eq:diam2-thresh}
+  \frac{N}{1+\ln N} \;\ge\; \left(\frac{2(4Q-1)}{Q-h}\right)^2
+\end{equation}
+obeys Graham's inequality $P_{G\cart H}\le P_GP_H$. Uniformly over partners with relative excess $(Q-h)/Q\ge\eta>0$, the right-hand side of~\eqref{eq:diam2-thresh} may be replaced by $(8/\eta)^2$.
+\end{corollary}
+\begin{proof}
+Splitting into $j$ disjoint groups gives $\pi_j(H,b)\le jQ$. Since $\diam(G)\le 2$, every center satisfies $2^{\dist_G(z,a)}\le 4$, so Theorem~\ref{thm:dom-bound} yields $P_{G\cart H}\le Nh+2(4Q-1)\gamma(G)$, where $\gamma(G)$ is the minimum domination number. Let $\delta$ be the minimum degree of $G$ and $x=\delta+1$. The closed neighborhood of a minimum-degree vertex dominates $G$, so $\gamma(G)\le x$. Independently choosing each vertex with probability $(\ln x)/x$ and adding every undominated vertex yields expected dominating-set size at most $N(\ln x)/x + N(1-(\ln x)/x)^x \le N(1+\ln x)/x$ (using $1-t\le e^{-t}$). Hence
+\[
+  \gamma(G) \;\le\; \min\!\left(x,\;\frac{N(1+\ln x)}{x}\right) \;\le\; \sqrt{N(1+\ln x)} \;\le\; \sqrt{N(1+\ln N)}.
+\]
+Condition~\eqref{eq:diam2-thresh} implies $2(4Q-1)\sqrt{N(1+\ln N)}\le N(Q-h)$, so $P_{G\cart H}\le Nh+N(Q-h)=NQ\le P_GP_H$. If $(Q-h)/Q\ge\eta>0$, then $2(4Q-1)/(Q-h)\le 8Q/(\eta Q)=8/\eta$.
+\end{proof}
+
+Note the essential quantifier order in Corollary~\ref{cor:diam2-eventual}: the non-Class-0 partner $H$ is fixed \emph{before} choosing the order threshold on $G$.
+
+\begin{lemma}[Sweeping onto a connected dominating set]\label{lem:dom-sweep}
+If $Z$ dominates $G$, $a\in Z$, and $J=G[Z]$ is connected with $k=|Z|$, then
+\begin{equation}\label{eq:dom-sweep}
+  p_{G\cart H}(a,b) \;\le\; (N-k)h + 2p_{J\cart H}(a,b) - 1.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Assign each exterior vertex $u\notin Z$ to an adjacent center in $Z$ and sweep one pebble per pair from $u$'s row to that center's row in the same $H$-column. Let $I$ be the initial mass on $J\cart H$, $M$ the resulting mass on $J\cart H$, and $o$ the number of odd exterior cells. The original mass equals $2M-I+o$. For an $(a,b)$-avoider, $M\le p_{J\cart H}(a,b)-1$, $I\ge 0$, and $o\le(N-k)h$. Adding $1$ gives~\eqref{eq:dom-sweep}.
+\end{proof}
+
+\begin{corollary}[Dominating-edge bound and order-$48$ parity-exception family]\label{cor:order48}
+Suppose every vertex $a\in V(G)$ lies on a dominating edge $az$, and put $q=p_H(b)$. Then
+\begin{equation}\label{eq:dom-edge}
+  p_{G\cart H}(a,b) \;\le\; (N-2)h + 4q + 2\lfloor(h-1)/2\rfloor - 1.
+\end{equation}
+In particular, for any connected partner $H$ of order $h=30$ with rooted price $p_H(v_0)=32$ and $Q=P_H\ge 32$ (such as the $3$-connected nested parity-exception graph $\mathcal{N}_5^{\mathrm{clq},3}$ of companion Paper~P~\cite{paperP}, whose $B_2$ donor $39e_x+\mathbf{1}_L$ has mass~$54$, $16$ odd sites, and score $70>64$ yet cannot deliver two pebbles to~$v_0$ because its first four marginal increments $4+4+6+6=20$ require $40$ apex pebbles for two hits), every dominating-edge graph $G$ of order $N\ge 48$ satisfies $P_{G\cart H}\le P_GP_H$ (and $p_{G\cart H}(a,v_0)\le 32p_G(a)$ at $b=v_0$).
+\end{corollary}
+\begin{proof}
+On $K_2\cart H$ with rows $A,B$ and target in $A$, an avoiding stock satisfies $|A|+v(B)\le q-1$ (sweep pairs of $B$ to $A$) and $|B|\le\pi_2(H,b)-1\le 2q-1$. Using $2v(B)=|B|-o(B)\ge |B|-h$, we get $2|A|+|B|\le 2q-2+h$. Adding $|B|\le 2q-1$ gives $2(|A|+|B|)\le 4q+h-3$, hence $p_{K_2\cart H}(a,b)\le 2q+\lfloor(h-1)/2\rfloor$. Substituting into Lemma~\ref{lem:dom-sweep} with $k=2$ yields~\eqref{eq:dom-edge}.
+
+At $h=30$ and $Q=P_H\ge 32$, \eqref{eq:dom-edge} gives $P_{G\cart H}\le 30N+4Q-33$. For $N\ge 48$ and $Q\ge 32$, we have $N(Q-30)\ge 48(Q-30)\ge 4Q-33$ (at $N=48,Q=32$: $96\ge 95$, and the margin grows in both variables). Thus $P_{G\cart H}\le NQ\le P_GP_H$. Examples of dominating-edge graphs include all positive clique or independent twin enlargements of $C_4$ and of the triangular prism $C_3\cart K_2$; the latter has connected complement after every enlargement and hence no spanning complete bipartite subgraph (going beyond~\cite{pleanmani2019}).
+\end{proof}
+
+We also record the unconditional fixed-order linear-growth bounds and their application to odd cycles.
+
+\begin{theorem}[Fixed-order two-stage thresholds]\label{thm:fixed-order}
+Fix $a\in V(G)$ and set $d_a=2^{\ecc_G(a)}$ and $K_a=\sum_{x\in V(G)}(2^{\dist_G(x,a)}-1)$.
+\begin{enumerate}
+  \item For every connected $H$ and $b\in V(H)$, $p_{G\cart H}(a,b)\le d_a(p_H(b)-1)+|V(H)|K_a+1$ (achievable in two stages, $G$ then $H$). Consequently, if $P_G>d=2^{\diam G}$ and $(P_G-d)P_H\ge |V(H)|\max_a K_a-d+1$, then $P_{G\cart H}\le P_GP_H$.
+  \item If $\pi_m(G,a)=p+(m-1)d$ for all $m\ge 1$, then for every $H,b$ the exact least mass guaranteeing a win in the fixed two-stage order $G,H$ is
+  \[
+    |V(H)|(p-1) + d(p_H(b)-1) + 1.
+  \]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), in each $G$-fibre $y$, reserving disjoint groups of size $2^{\dist_G(x,a)}$ delivers $h_y=\sum_x\lfloor C(x,y)/2^{\dist_G(x,a)}\rfloor$ pebbles to $(a,y)$, with $|C_y|\le d_a h_y+K_a$. Avoidance forces $\sum_y h_y\le p_H(b)-1$; summing and adding $1$ yields the bound. For~(2), let $k_y=h_a^G(C_y)$. The $H$-stage wins precisely when $k$ reaches $b$ in $H$, so failure forces $\sum_y k_y\le p_H(b)-1$ and $|C_y|\le\pi_{k_y+1}(G,a)-1=p-1+dk_y$. Sharpness picks a $b$-avoider $k$ of mass $p_H(b)-1$ and in each fibre $y$ a stock of mass $p-1+dk_y$ unable to deliver $k_y+1$.
+\end{proof}
+
+\begin{corollary}[Odd cycles against partners with $P_H\ge 4|H|-3$]\label{cor:odd-cycle}
+For every $\ell\ge 1$ and every connected graph $H$ with $P_H\ge 4|V(H)|-3$, Graham's inequality $P_{C_{2\ell+1}\cart H}\le P_{C_{2\ell+1}}P_H$ holds in two stages, cycle first.
+\end{corollary}
+\begin{proof}
+For $C_{2\ell+1}$, we have $d=2^\ell$, $p=(4d-(-1)^\ell)/3$, and $\pi_m=p+(m-1)d$ at every vertex~\cite{hhh2006,hershigg,herscovici2003}. Setting $n=|V(H)|$, Theorem~\ref{thm:fixed-order}(2) fits within $pP_H$ whenever $(p-d)P_H\ge n(p-1)-d+1$. Since $p>d$, substituting $P_H=4n-3$ gives $(p-d)(4n-3)-(n(p-1)-d+1)=(1-(-1)^\ell)(n-1)\ge 0$.
+\end{proof}
+
+Note that on $C_5\cart K_2$, the cycle-first threshold is $13$ even though the Graham budget is $10$ (so the fixed cycle-first order fails at the Graham budget on $C_5\cart K_2$, where $P_H=2<5$, and alone does not establish sharpness; exact necessity of $P_H\ge 4n-3$ for the fixed cycle-first order follows from equality at even~$\ell$ in the proof of Corollary~\ref{cor:odd-cycle}).
+
+\section{Finite rooted tests at fixed missing-neighbor counts}\label{sec:finite-tests}
+
+Fix roots $a\in V(G)$ and $b\in V(H)$, and let $F_a=V(G)\setminus N_G[a]$ ($k=|F_a|$) and $F_b=V(H)\setminus N_H[b]$ ($\ell=|F_b|$). Adjacencies among nonroot vertices are completely arbitrary.
+
+\begin{theorem}[Finite rooted tests at fixed $(k,\ell)$]\label{thm:fixed-kl}
+For every pair of nonnegative integers $(k,\ell)$, there exist effectively computable order bounds $N(k,\ell),H(k,\ell)$ such that the rooted Graham inequality $p_{G\cart H}(a,b)\le p_G(a)p_H(b)$ holds for all connected pairs with $|F_a|=k$ and $|F_b|=\ell$ if and only if it holds for all such pairs with $|V(G)|\le N(k,\ell)$ and $|V(H)|\le H(k,\ell)$. Explicitly, putting
+\[
+  S(k,\ell) = k(2^{k+1}-1) + \ell(2^{\ell+1}-1) + k\ell(2^{k+\ell+1}-1), \qquad E = 4S(k,\ell),
+\]
+$K_k=\max(1,2^{k+2}-4-2k)$, and $K=\max(K_k,K_\ell)$, one may take
+\begin{equation}\label{eq:kl-bounds}
+  N(k,\ell) = 1+k+(2^k+2^\ell)K+2E, \qquad H(k,\ell) = 1+\ell+(2^k+2^\ell)K+2E.
+\end{equation}
+\end{theorem}
+\begin{proof}
+First, delete all edges within $N_G(a)$ to obtain $G_0$, and similarly form $H_0$. Single-target reachability to $a$ is unchanged (stop any winning play the first time a root neighbor holds $2$ pebbles and fire directly to $a$), so $p_{G_0}(a)=p_G(a)$ and $p_{H_0}(b)=p_H(b)$, while avoidance persists in $G_0\cart H_0$. Group neighbors of $a$ in $G_0$ by their far neighborhood $T\subseteq F_a$ (at most $2^k$ independent types, with multiplicities $n_T$). For a far stock $z$, let $d_T(z)$ be the maximum deliverable to one empty sink adjacent to $T$ using only $F_a$. Sorting the $k$ far vertices by nondecreasing distance from~$a$, the $i$-th vertex ($1\le i\le k$) has distance at most $i+1$ (since every earlier distance layer from~$2$ along a geodesic supplies a predecessor), so a losing far stock satisfies $|z|\le M_k:=\sum_{i=1}^k(2^{i+1}-1)=2^{k+2}-4-k$, and
+\begin{equation}\label{eq:one-fac-kl}
+  p_G(a)-|V(G)| = \max_{z:\;d_T(z)\le 1\text{ for present }T}\Bigl(|z|-k-\sum_{T:\,d_T(z)=1}n_T\Bigr).
+\end{equation}
+The all-singletons far stock gives value $0$, so any term paying for a type of size at least $K_k=M_k-k$ (or $1$ if smaller) is nonpositive both before and after clipping to $K_k$; hence clipping large neighbor types at $K$ preserves $p_G(a)-|V(G)|$.
+
+Second, let $C$ avoid $(a,b)$ on $G_0\cart H_0$ with $|C|\ge nh-1$. In $N_G(a)\times N_H(b)$, the cells holding a pair form a matching $M$, each with at most $3$ pebbles and both axis cells empty (else two pairs reach one axis cell and win). Define $B_M$ by placing $1$ everywhere off $(a,b)$, $3$ at each matched pair $(x,y)$, and $0$ at $(x,b),(a,y)$ ($|B_M|=nh-1$). Inside $N_G[a]\times N_H[b]$, $C\le B_M$. Outside it, if $s_{\mathrm{out}}$ counts the pairs, then positive deviation above $1$ is at most $2s_{\mathrm{out}}$, and since $|C|\ge|B_M|$ the negative deviation is no larger, giving $\|C-B_M\|_1\le 4s_{\mathrm{out}}$. For each $x\in F_a$, at most $2^{\dist(x,a)}-1\le 2^{k+1}-1$ pairs lie in row $x$ over $N_H[b]$; symmetrically for $F_b$; and at most $2^{k+\ell+1}-1$ pairs lie in each cell of $F_a\times F_b$. Summing yields $s_{\mathrm{out}}\le S(k,\ell)$.
+
+Now let $(G_0,H_0)$ be a rooted violation minimizing $|V(G_0)|+|V(H_0)|$, with avoiding stock $C$ of mass $p_G(a)p_H(b)$. Call a row or column \emph{marked} if it holds any discrepancy from $B_M$ (at most $E$ marked rows and $E$ marked columns), and a neighbor type \emph{small} if its size is at most $K$. An unmarked, unmatched row in a large type holds all ones; deleting it removes mass $h\le p_H(b)$ and lowers $p_G(a)$ by $1$, contradicting minimality. A matched pair whose endpoints are both unmarked and in large types can be deleted together: their union has mass $n+h-1$, while the budget drops by $p+q-1$. Hence every unmarked row in a large type matches a distinct small or marked column, giving at most $2^kK+E+2^\ell K+E$ near rows. Adding $1+k$ proves~\eqref{eq:kl-bounds}; the bound on $H_0$ is symmetric.
+\end{proof}
+
+In particular, when $k=\ell=0$, the exact extremal avoiders of mass $nh-1$ are precisely the matching stocks $B_M$ whose matched vertices are all leaves in their respective factors.
+
+We next record the exact minimum-parent-set depth-$2$ tree formula and the sharp rooted $(2,2)$ closure via $C_4$-bouquets.
+
+\begin{proposition}[Minimum-parent-set depth-$2$ tree formula]\label{prop:depth2-tree}
+Let $G$ be a connected graph with root $a$ of eccentricity $\ecc_G(a)=2$, let $S_2(a)$ be the set of vertices at distance $2$ from $a$, and let $c_{\min}(G,a)=\min\{|U|:U\subseteq N_G(a),\;S_2(a)\subseteq N_G(U)\}$. Then $G$ admits a spanning depth-$2$ BFS tree $T$ rooted at $a$ with exact rooted pebbling number
+\begin{equation}\label{eq:depth2-tree}
+  p_T(a) = |V(T)| + c_{\min}(G,a).
+\end{equation}
+Consequently, whenever $p_G(a)\ge |V(G)|+c_{\min}(G,a)$, the pair $(G,a)\cart(H,b)$ satisfies rooted Graham for every rooted odd-two-pebbling partner $(H,b)$.
+\end{proposition}
+\begin{proof}
+Choose a minimum-size cover $U\subseteq N_G(a)$ of $S_2(a)$, and attach each $v\in S_2(a)$ to a single parent in $U$ (leaving all other vertices of $N_G(a)$ as root leaves) to form a spanning depth-$2$ BFS tree $T$. For the lower bound, place $0$ at $a$, $0$ at each $g\in U$, $1$ at each $g\in N_G(a)\setminus U$, $3$ at one chosen child of each $g\in U$, and $1$ at all remaining leaves. Its mass is $|V(T)|+|U|-1$, and the invariant $E(g)+\sum_{l\in\mathrm{ch}(g)}\lfloor E(l)/2\rfloor\le 1$ persists for every $g\in U$ under all legal moves (a leaf-to-gate move drops the pair sum by $1$ and raises $E(g)$ by $1$), preventing any gate from reaching $2$. For the upper bound, any $a$-avoider satisfies $C(a)=0$, $C(g)\le 1$ for $g\notin U$, and $C(g)+\sum_{l\in\mathrm{ch}(g)}\lfloor C(l)/2\rfloor\le 1$ for $g\in U$. Summing over all fibers gives $|C|\le |N_G(a)|+|S_2(a)|+|U|=|V(T)|+|U|-1$. The product consequence follows by playing inside the spanning tree $T$ against any rooted odd-two-pebbling partner~\cite{Moews1992}.
+\end{proof}
+
+\begin{theorem}[Rooted $K_{2,m}$ and $D_m$ against rooted odd-2PP partners]\label{thm:dm-h}
+Let $K_{2,m}$ ($m\ge 2$) have poles $a,u$ and gates $g_1,\dots,g_m$, and let $D_m$ be obtained by attaching a pendant vertex $v$ to $u$. Both are rooted at $a$. If $(H,b)$ has rooted odd-two-pebbling at $q=p_H(b)\ge |V(H)|$, then in the three-stage order $G,H,G$:
+\begin{enumerate}
+  \item every mass-$(m+2)q$ stock on $K_{2,m}\cart H$ reaches $(a,b)$;
+  \item every mass-$\max(8,m+4)q$ stock on $D_m\cart H$ reaches $(a,b)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Throughout, note that $o(\cdot)\le |V(H)|\le q$ and $u+v=|\cdot|$. Also, by peeling $q$ pairs inductively, $u(X)>kq$ implies $h_b^H(X)\ge 2k$ for every $k\ge 1$.
+
+For~(1), suppose $C$ avoids $(a,b)$ and order gates $|C_{g_1}|\ge\dots\ge|C_{g_m}|$. Sliding $v(C_u)$ pairs from $u$ to $g_1$ (forming $X_1$) and then $v(X_1)$ plus all $v(C_{g_j})$ ($j\ge 2$) into row $a$ forces $u(X_1)\le q$ and $|C_a|+v(X_1)+\sum_{j\ge 2}v(C_{g_j})\le q-1$, summing to
+\begin{equation}\label{eq:k2m-I}
+  |C_a| + |C_{g_1}| + v(C_u) + \sum_{j\ge 2}v(C_{g_j}) \;\le\; 2q-1.
+\end{equation}
+If $|C_{g_1}|\ge q$, row $g_1$ delivers $1$ to $(g_1,b)$, so $u(C_u)\le q$ and $u(C_{g_j})\le q$ ($j\ge 2$); adding to~\eqref{eq:k2m-I} yields $|C|\le (m+2)q-1$. Otherwise every gate has mass $\le q-1$. Pushing $q-|C_{g_1}|$ pairs from $u$ into $g_1$ leaves a residual row $u$ unable to deliver $2$, forcing $u(C_u)+|C_{g_1}|\le 2q$ (which holds trivially if $u$ lacks enough pairs since $o(C_u)\le q$). Adding to~\eqref{eq:k2m-I} gives $|C_a|+2|C_{g_1}|+|C_u|+\sum_{j\ge 2}v(C_{g_j})\le 4q-1$, so $|C|\le 4q-1+(m-2)(q-1)<(m+2)q$.
+
+For~(2), for $m\in\{1,2,3\}$ keep all $m$ original gates fixed and collapse only the $4-m$ extra gates of $D_4$ onto~$g_1$ (preserving stage orders), reducing to $m=4$ (note the case $m=1$ also follows from $D_1$ being a weak image of $Q_3$ at rooted cost~$8$); thus assume $m\ge 4$ with budget $(m+4)q$. If $u(C_v)\le 2q$, sweep $v\to u$ (losing at most $2q$) and apply~(1). Otherwise $u(C_v)\ge 2q+1$ delivers $4$ at $(v,b)$, then $2$ at $(u,b)$, then $1$ at any $(g_j,b)$, forcing $|C_{g_j}|\le q-1$ for all $j$. Put $C_u'=C_u+\lfloor C_v/2\rfloor$ and order $|C_{g_1}|\ge\dots\ge|C_{g_m}|$. We have:
+\begin{align*}
+  \text{(I)}\quad & |C_a|+|C_{g_1}|+v(C_u')+\sum_{j\ge 2}v(C_{g_j}) \le 2q-1 && \text{(slide-and-relay)},\\
+  \text{(II)}\quad & u(C_u')+|C_{g_1}| \le 2q && \text{(partial push }u\to g_1\text{)},\\
+  \text{(III)}\quad & 2|C_{g_1}|+|C_u|+u(C_v) \le 4q.
+\end{align*}
+For~(III), execute the first stage ($G$) completely before any $H$-moves: push $r_1=u(C_v)-q-1$ pairs from $v$ to $u$ (feasible since $o(C_v)\le q$), forming an intermediate row $U_1$ of mass $|U_1|=|C_u|+r_1$ and leaving $u=q+1$ on row~$v$. Put $d=q-|C_{g_1}|\ge 1$. If $v(U_1)<d$, then $v(U_1)\le q-|C_{g_1}|-1$ and $o(U_1)\le q$ yield $|U_1|=2v(U_1)+o(U_1)\le 3q-2|C_{g_1}|-2$, which gives $2|C_{g_1}|+|C_u|+u(C_v)-q-1\le 3q-2$ and hence~(III) immediately. Otherwise $v(U_1)\ge d$; still in Stage~$1$, push $d$ pairs from $U_1$ into $g_1$, bringing $g_1$ to mass~$q$ and leaving residual mass $|U_1|-2d$ on row~$u$. In Stage~$2$ ($H$), row~$v$ delivers~$2$ pebbles to $(v,b)$ and row~$g_1$ delivers~$1$ to $(g_1,b)$. If $|U_1|-2d\ge q$, row~$u$ also delivers~$1$ to $(u,b)$, and Stage~$3$ ($G$) sends $2@(v,b)\to 1@(u,b)$ (making~$2$ at $(u,b)$), then $(u,b)\to(g_1,b)$ (making~$2$ at $(g_1,b)$), then $(g_1,b)\to(a,b)$, winning. Thus $|U_1|-2d\le q-1$, i.e.\ $|C_u|+u(C_v)-q-1-2(q-|C_{g_1}|)\le q-1$, proving~(III). Summing (I)+(II)+(III) yields $|C_a|+4|C_{g_1}|+2|C_u|+|C_v|+\sum_{j\ge 2}v(C_{g_j})\le 8q-1$. Replacing $3|C_{g_1}|$ by $|C_{g_2}|+|C_{g_3}|+|C_{g_4}|$ and adding $\sum_{j=5}^m|C_{g_j}|\le(m-4)(q-1)$ gives $|C|\le (m+4)q-1$.
+\end{proof}
+
+\begin{corollary}[Two-nonneighbor roots against $C_4$-bouquets]\label{cor:c4-bouquet}
+Let $W_s$ be the bouquet of $s\ge 1$ four-cycles sharing a single root $o$ ($p_{W_s}(o)=3s+1$).
+\begin{enumerate}
+  \item For every $m\ge 1$ and $s\ge 1$, $p_{D_m\cart W_s}(a,o)\le\max(8,m+4)(3s+1)$ (and $p_{D_4\cart D_4}(a,a)=64$, $p_{D_4\cart W_2}(a,o)\le 56$).
+  \item If a root $a$ of a connected graph $G$ misses at most two neighbors ($|V(G)\setminus N_G[a]|\le 2$), then $(G,a)$ satisfies rooted odd-two-pebbling and $p_{G\cart W_s}(a,o)\le p_G(a)(3s+1)$ for every $s\ge 1$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+Because $\ecc_{W_s}(o)=2$, $(W_s,o)$ has rooted odd-two-pebbling at $q=3s+1=|V(W_s)|$. Part~(1) follows immediately from Theorem~\ref{thm:dm-h}(2) (for $m=1$, $D_1$ is a weak image of $Q_3$ at rooted cost~$8$, or collapse $g_2,g_3,g_4\mapsto g_1$), and $p_{D_4\cart D_4}(a,a)=64$ follows from $p_{D_4}(a)=8$ (distance-$6$ lower bound $63e_{(v,v)}$).
+
+For~(2), we give a direct written proof valid for every wedge $W=\bigvee_o K_{2,m_j}$ ($m_j\ge 2$) against any rooted odd-2PP partner $(G,a)$ of price $q=p_G(a)$ (avoiding any finite core enumeration). First note that by companion Paper~M~\cite{paperM}, every connected root $(G,a)$ with $|V(G)\setminus N_G[a]|\le 2$ (including $D_4$) satisfies rooted odd-2PP at $q=p_G(a)$ (note that $p_{D_4}(a)=8$ alone does not imply odd-2PP without that theorem). In three stages ($W$, then $G$, then $W$), do not allocate the common root row (mass~$c$) to individual arms. In each arm $K_{2,m_j}$ with far pole row~$U$ and gate rows $A_1,\dots,A_{m_j}$ ordered by decreasing mass, put $X=A_1+\lfloor U/2\rfloor$ coordinatewise and $f=v(X)+\sum_{i>1}v(A_i)$. Pushing $U$ into gate~$1$ and all gate pairs into the common row delivers $f$ simultaneously from each arm in Stage~$1$. If there is no win in three stages, then $u(X)\le q$ (else Stage~$2$ gives~$2$ at gate~$1$ and Stage~$3$ wins).
+\begin{itemize}
+  \item If $|A_1|\ge q$, then $u(U)\le q$ (two from $U$ at~$a$ supplement one from $A_1$) and $u(A_i)\le q$ for all $i>1$, so the arm's private mass equals $u(X)+f+u(U)+\sum_{i>1}u(A_i)\le (m_j+1)q+f$.
+  \item If $|A_1|<q$, put $d=q-|A_1|$. If $v(U)\ge d$, sending $d$ pairs from $U$ to $A_1$ forces $u(U)-d\le q$; otherwise $u(U)\le q+v(U)<q+d$. In either case $u(U)+|A_1|\le 2q$. Adding $|A_1|+v(U)+\sum_{i>1}v(A_i)\le q+f$ yields $2|A_1|+|U|+\sum_{i>1}v(A_i)\le 3q+f$. Using $|A_2|\le |A_1|$ and $|A_i|\le q$ for $i\ge 3$ again yields private mass at most $(m_j+1)q+f$.
+\end{itemize}
+Summing over all arms and using $c+\sum_j f_j\le q-1$ gives losing mass at most $(1+\sum_j(m_j+1))q-1$. Setting every $m_j=2$ proves $p_{G\cart W_s}(a,o)\le (3s+1)p_G(a)$ directly for all $s\ge 1$. (This direct bouquet argument is a written proof and is not formalized in Lean.)
+\end{proof}
+
+\section{Confined-set packing and structural obstructions}\label{sec:packing}
+
+For a finite connected graph $X$ and a nonempty connected set $S\subseteq V(X)$ with $N_X[S]\ne V(X)$, write $\partial S=N_X[S]\setminus S$. A stock $c$ supported on $S$ (with $\partial S$ initially unoccupied) is \emph{confined to $S$} if no sequence of moves inside $S$ plus exports to $\partial S$ can place two pebbles on any single vertex of $\partial S$. Set
+\[
+  b_X(S) = \max_{c\text{ confined to }S}|c|, \qquad w_X(S) = b_X(S) - |N_X[S]|.
+\]
+
+\begin{theorem}[Exact confined-set packing formula; rooted part shared with~\cite{paperT}]\label{thm:packing}
+For every connected graph $X$ and every target $r\in V(X)$,
+\begin{equation}\label{eq:packing}
+  p_X(r)-|X| = \max\left\{\sum_{S\in\mathcal A} w_X(S) \;:\;
+  \begin{array}{@{}l@{}}
+    \text{each }S\in\mathcal A\text{ nonempty connected,}\\
+    N_X[S]\text{ pairwise disjoint},\; r\notin\bigcup_{S\in\mathcal A}N_X[S]
+  \end{array}\right\}.
+\end{equation}
+For the ordinary excess $P_X-|X|$, replace $r\notin\bigcup N_X[S]$ with the condition that $\bigcup N_X[S]\ne V(X)$. Moreover:
+\begin{enumerate}
+  \item A stock $c$ on $S$ is confined if and only if for every $y\in\partial S$ and every (possibly repeated) pair $x,x'\in N_X(y)\cap S$, moves solely in $X[S]$ cannot reach $2e_x+2e_{x'}$.
+  \item If every vertex of $S$ has at least two neighbors outside $S$, then $w_X(S)\le 0$.
+  \item If $Y$ is a connected induced subgraph of $X$ containing all $S\in\mathcal I\subseteq\mathcal A$ plus at least one vertex outside $\bigcup_{S\in\mathcal I}N_X[S]$, then
+  \[
+    \sum_{S\in\mathcal I}w_X(S) + \left|\Bigl(\bigcup_{S\in\mathcal I}N_X[S]\Bigr)\setminus V(Y)\right| \;\le\; P_Y - |Y|.
+  \]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+To go from a packing $\mathcal A$ to an $r$-avoider, put an optimal confined stock on each $S\in\mathcal A$, $0$ on each $\partial S$ and at $r$, and $1$ on all remaining vertices. Its mass is $|X|-1+\sum_{S\in\mathcal A}w_X(S)$. Before any move originates outside $\bigcup S$, all moves run inside single sets $S$ and each boundary vertex receives from at most one set (disjoint closed neighborhoods); confinement prevents any boundary vertex from reaching $2$, so $r$ remains empty.
+
+Conversely, given an $r$-avoider $C$, let $L$ be the set of vertices that can receive $2$ pebbles in some play from $C$, and let $S_1,\dots,S_t$ be the connected components of $X[L]$. Neither $r$ nor any neighbor of $r$ lies in $L$. Every move in every play originates in $L$, and pebbles exported outside $L$ never fire, so $C|_{S_i}$ is confined to $S_i$. No boundary vertex $y\in\partial S_i$ can be occupied (else a pair in $S_i$ fires onto it, placing $y\in L$) or border two components (else two independent pairs fire onto $y$). Thus the closed neighborhoods are pairwise disjoint and avoid $r$, and every remaining nonroot vertex holds at most $1$, giving $|C|\le |X|-1+\sum_i w_X(S_i)$. Taking maxima over $C$ and $r$ proves~\eqref{eq:packing}.
+
+For~(1), two exports to $y$ can be omitted while reserving their source pebbles, leaving $2e_x+2e_{x'}$ inside $X[S]$; conversely, spending them wins $2$ at $y$. For~(2), every pile in $S$ has size at most $3$ (else $4$ fires twice to one boundary neighbor), and distinct piles cannot share a boundary neighbor; thus the at most $2$ excess pebbles per pile assign to distinct vertices of $\partial S$, giving $|c|\le |S|+|\partial S|$. For~(3), inside $Y$ each $S\in\mathcal I$ keeps its internal graph and faces fewer boundary tests, so $b_Y(S)\ge b_X(S)$, while closed neighborhoods shrink by the displayed outside count and the spare vertex supplies a target for~\eqref{eq:packing} in $Y$.
+\end{proof}
+\noindent\emph{Attribution note.} The rooted identity~\eqref{eq:packing} and its external-padding proof are shared with companion Paper~T~\cite{paperT}; the global excess variant for $P_X-|X|$ and properties~\textup{(1)}--\textup{(3)} are extensions recorded here.
+
+We close with two sharp structural obstructions delineating the limits of weak-map covers and bounded-line donor arguments.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.95cm,y=0.85cm,
+  v/.style={circle,fill=accent,inner sep=2.2pt},
+  rt/.style={circle,fill=warm,inner sep=2.6pt},
+  font=\small]
+  % Graph D on the left
+  \begin{scope}[shift={(-3.4,0)}]
+    \node[rt,label=below:$a$] (a) at (0,0) {};
+    \node[v] (g1) at (-1.8,1.2) {};
+    \node[v] (g2) at (-0.6,1.2) {};
+    \node[v] (g3) at (0.6,1.2) {};
+    \node[v] (g4) at (1.8,1.2) {};
+    \node[v,label=right:$u$] (u) at (0,2.4) {};
+    \node[v,label=above:$v$] (v) at (0,3.35) {};
+    \foreach \g in {g1,g2,g3,g4} {
+      \draw[thick,accent] (a) -- (\g) -- (u);
+    }
+    \draw[thick,accent] (u) -- (v);
+    \node[left=3pt of g1,font=\small] {$g_1$};
+    \node[left=2pt of g2,font=\small,fill=white,inner sep=1pt] {$g_2$};
+    \node[right=2pt of g3,font=\small,fill=white,inner sep=1pt] {$g_3$};
+    \node[right=3pt of g4,font=\small] {$g_4$};
+    \node[font=\footnotesize\bfseries,accent] at (0,-0.85) {$D = D_4$: $|V|=7$, $\deg(a)=4$};
+  \end{scope}
+  % Rank-1 obstruction on the right
+  \begin{scope}[shift={(3.0,1.4)}]
+    \draw[rounded corners=5pt,fill=softblue,draw=accent,thick] (-2.2,-0.7) rectangle (2.2,0.7);
+    \node[accent,font=\footnotesize\bfseries,align=center] at (0,0.2) {Box of paths ($\sum h_i=6$)};
+    \node[ink,font=\scriptsize] at (0,-0.32) {at most $6$ vertices at rank $1$};
+
+    \draw[rounded corners=5pt,fill=softwarm,draw=warm,thick] (-2.2,-2.6) rectangle (2.2,-1.2);
+    \node[warm,font=\footnotesize\bfseries,align=center] at (0,-1.7) {$(D\cart D,\,(a,a))$};
+    \node[ink,font=\scriptsize] at (0,-2.22) {exactly $8$ vertices at rank $1$};
+
+    \draw[-{Stealth[length=5pt]},thick,warm] (0,-0.75) -- node[right,font=\scriptsize]{$6 < 8$: no surjection!} (0,-1.15);
+  \end{scope}
+\end{tikzpicture}
+\caption{The $7$-vertex graph $D$ and the rank-$1$ surjectivity obstruction of Theorem~\ref{thm:tree-product-obs}: any sharp product of rooted trees mapping onto $(D\cart D,(a,a))$ collapses to a length-$6$ box of paths with at most $6$ neighbors of the root, which cannot surject onto the $8$ neighbors of $(a,a)$.}\label{fig:d-obstruction}
+\end{figure}
+
+\begin{theorem}[No sharp tree-product weak cover onto $(D\cart D,(a,a))$]\label{thm:tree-product-obs}
+Let $D=D_4$ be the $7$-vertex graph of Theorem~\ref{thm:dm-h} rooted at $a$. There is no rooted surjective weak graph map $f\colon\prod_{i=1}^k(T_i,r_i)\to(D\cart D,(a,a))$ from a Cartesian product of rooted trees whose product of rooted pebbling numbers satisfies $\prod_{i=1}^k p_{T_i}(r_i)\le 64$. Coordinate mixing in $f$ is permitted.
+\end{theorem}
+\begin{proof}
+See Figure~\ref{fig:d-obstruction}. Let $h_i$ be the height of tree $(T_i,r_i)$, ignoring singleton factors. Because a preimage of the antipode $(v,v)$ lies at distance at least $6$ from the source root (weak maps do not increase distance), we have $\sum_{i=1}^k h_i\ge 6$. Every rooted tree satisfies $p_{T_i}(r_i)\ge 2^{h_i}$~\cite{Moews1992}, so $64\ge\prod_i p_{T_i}(r_i)\ge 2^{\sum h_i}\ge 64$. Equality holds throughout: $\sum h_i=6$ and $p_{T_i}(r_i)=2^{h_i}$ for each $i$. By the rooted tree path-partition formula~\cite{Moews1992}, a tree with $p_{T_i}(r_i)=2^{h_i}$ is a single path rooted at an endpoint (any extra edge adds a positive path-partition term). Thus the source is a box of paths with total length $6$ and $k\le 6$ directions. Every vertex at rank $j$ lies on a length-$6$ geodesic from the source root to its unique antipode, which maps to $(v,v)$; since distances cannot increase, $f$ preserves ranks exactly. Surjectivity on rank $1$ is impossible because $D\cart D$ has $4+4=8$ vertices at distance $1$ from $(a,a)$, whereas the box has only $k\le 6$.
+\end{proof}
+
+\begin{theorem}[Donor-fibre lower bound on $Q_m\cart Q_m$]\label{thm:donor-lines}
+For every integer $m\ge 1$, there exists a winning stock at the exact Graham budget $4^m$ on $Q_m\cart Q_m$ such that the initial resources of \emph{any} winning play cannot be covered by fewer than
+\[
+  \frac{(5/4)^m}{2(m+1)}
+\]
+rows and columns in total (allowing arbitrary interleaving and arbitrary line choice after the play).
+\end{theorem}
+\begin{proof}
+Root both cubes at $0$. Choose $k\in\{0,\dots,m\}$ maximizing $4^k\binom{m}{k}$, and set $B=\binom{m}{k}$ and $A=\lceil 4^m/B^2\rceil$. Spread $4^m$ pebbles as evenly as possible across the product of the two Hamming layers of weight $k$ (at most $A$ pebbles per site). Chung's hypercube theorem~\cite{graham} guarantees a win at mass $4^m$. Every initial pebble sits at distance $2k$ from $(0,0)$, so by nonincreasing distance weight any winning play requires at least $4^k$ initial ancestors. Each row or column contains at most $B$ occupied sites and therefore supplies at most $AB$ ancestors, forcing at least $L\ge\lceil 4^k/(AB)\rceil$ covering lines. Since $A\le 2\cdot 4^m/B^2$ and $\sum_{k=0}^m 4^k\binom{m}{k}=5^m$ gives $(m+1)4^kB\ge 5^m$, we obtain
+\[
+  5^m \le (m+1)4^kB \le (m+1)LAB^2 \le 2(m+1)4^m L.
+\]
+Dividing yields $L\ge (5/4)^m/(2(m+1))$. In particular, the exact integer formula $\lceil 4^k/(AB)\rceil$ requires at least $42$ lines at $m=24$ and at least $195{,}755$ lines at $m=64$.
+\end{proof}
+
+\verification{Core definitions and structural theorems were formalized in Lean~4.37.1 with Mathlib~v4.37.1 over \texttt{SimpleGraph} (zero \texttt{sorry}, zero custom \texttt{axiom}, zero \texttt{native\_decide}, and axioms strictly within \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}), with kernel verification via \texttt{leanchecker}. Specifically, Lean modules cover: weak-homomorphism pushforward and monotonicity (\texttt{PebblingBase.lean}); true-twin collapse, one-addition bounds, product monotonicity, non-root true-twin edge redundancy at the flow level, and the exact row-capacity hitting-set formula (\texttt{TwinReduction.lean}); template substitution graphs, short-play bounds, empty/exceptional-row counts, graph-level row-deletion avoidance and exact mass shifts, ordinary-excess shifts, hole concentration, uniform pair bound $S_*$, relay-support monotonicity, simultaneous cutoff identity, and finite-box deletion (\texttt{TwinStabilization.lean}); dominating-set product bounds, the probabilistic $\sqrt{N(1+\ln N)}$ domination bound, the eventual diameter-$\le 2$ product theorem against a fixed non-Class-0 partner, uniform relative-excess thresholds, dominating-set sweeping, dominating-edge bounds, the order-$48$ parity-exception inequality, fixed-order two-stage bounds, and odd-cycle thresholds for $P_H\ge 4|H|-3$ (\texttt{DominatingProducts.lean}); near-order $L^1$ discrepancy, minimal-violation matching bounds, both lower and upper bounds of the minimum-parent-set depth-$2$ tree formula $p(T,a)=|V(T)|+c_{\min}$, boundary-degree nonpositivity, the confined-set packing mass identity, the rank-$1$ surjectivity obstruction for tree products onto $D\cart D$, and the hypercube binomial/pigeonhole donor-fibre lower bound (\texttt{FiniteTestsAndObstructions.lean}). Remaining end-to-end steps—the high-connectivity endpoint citation, the $r\in\{u,v\}$ cases of edge redundancy, the shortest-path trajectory compression and flow-network orbit argument, the direct bouquet proof of Corollary~\ref{cor:c4-bouquet}(2), and the full graph-level packing equivalence—have complete written proofs in the text. An independent read-only Python verifier (\texttt{package/verify.py}) checks concrete small-graph identities, template shifts, row-capacity examples, the order-$48$ and odd-cycle thresholds, depth-$2$ tree prices, the rank-$1$ gap on $D\cart D$, and exact integer donor-fibre bounds at $m=24$ and $m=64$.}
+
+\begingroup\footnotesize
+\let\oldthebibliography\thebibliography
+\renewcommand\thebibliography[1]{\oldthebibliography{#1}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

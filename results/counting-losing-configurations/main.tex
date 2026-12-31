@@ -1,0 +1,662 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\definecolor{softgray}{HTML}{F4F5F7}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Counting Losing and Maximal Losing Pebbling Configurations},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Counting Losing and Maximal Losing Pebbling Configurations}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $G=(V,E)$ be a finite connected simple graph on $n\ge 1$ vertices with a distinguished target vertex $t\in V$ and integer edge firing costs $a_e\ge 2$ (specializing to ordinary pebbling when $a_e=2$). Write $q_i$ for the least pure-pile path product from $i$ to $t$ (with $q_t=1$), $Q=\prod_{i\in V} q_i$, and $h(C)$ for the maximum number of pebbles deliverable to $t$ from a configuration $C\colon V\to\Z_{\ge 0}$. For each request $N\ge 1$, let $L_N$ count all $N$-losers ($h(C)<N$), let $A_N$ count all componentwise maximal $N$-losers, and let $M_N$ count all maximum-mass $N$-losers.
+
+We develop a complete structural, enumerative, and asymptotic theory for these sets. First, via ancestral token conservation, minimal-demand splitting, and a self-contained pigeonhole argument modulo~$q_i$, we prove that the explicit uniform cutoff $T_i=(Q-1)(q_i-1)$ ($T_t=0$) satisfies $C_i\ge T_i \implies h(C+q_i e_i)=h(C)+1$ simultaneously across all other coordinates. Second, decomposing configurations over the finite base box $0\le b_i<T_i+q_i$ yields exact stars-and-bars formulas for $L_N$ and $A_N$, closed bivariate rational generating functions in stock mass and request level, and exact eventual polynomiality for $N>\max_b h(b)$ with degrees $n$ and $n-1$ and leading coefficients $Q/n!$ and $c/(n-1)!$, where $c$ counts fully active critical bases. Third, we prove the sharp universal bounds $1\le c\le Q/\max_i q_i$ (covering $n=1$) and determine $c$ exactly for rooted stars $K_{1,m}$ ($c=1$), complete bipartite graphs $K_{2,m}$ rooted in the $2$-vertex part ($c=2^m=Q/4$), and all rooted trees in ordinary pebbling ($c=Q/2^{n-1}$) via inward odd-stock parity. Fourth, for a fixed helper profile $H$ off distinct source and target vertices $u,t$ with $\kappa=q_u$ and helper mass $B=|H|$, we establish the exact threshold recurrence $\beta_K(H)$, the envelope $h(H+pe_u)=\max_{\alpha_j\le p}\lfloor(p+g_j)/\kappa\rfloor$, the sufficient onset $p\ge(\kappa-1)B$, the exact earliest permanent translation onset, and an explicit $C_4$ counterexample refuting onset~$0$. Fifth, we prove completeness and the exact prefilter count $\binom{N+n-2}{n-1}\prod_{v\neq u,t}q_v$ for quotient-simplex enumeration of componentwise maximal $N$-losers, and prove eventual polynomiality of maximum-mass loser multiplicity $M_N$. Every headline theorem is formalized end-to-end in a standalone Lean~4.37.1 and Mathlib~v4.37.1 package (\texttt{PaperX3Audit}, 56 audited declarations, zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}) and cross-checked by an independent Python verifier.
+\end{abstract}
+
+\section{Introduction and relation to companion work}\label{sec:intro}
+
+In edge-weighted graph pebbling on a finite connected simple graph $G=(V,E)$ with $|V|=n\ge 1$, a target $t\in V$, and integer firing costs $a_e\ge 2$ on each undirected edge $e=uv\in E$, a \emph{configuration} is a function $C\colon V\to\Z_{\ge 0}$ with total \emph{mass} $|C|=\sum_{v\in V} C(v)$. Write $e_v$ for the unit configuration placing one pebble at~$v$ and~$0$ elsewhere, and write $A\le B$ for coordinatewise order. A legal move across $uv\in E$ requires $C(u)\ge a_{uv}$; it removes $a_{uv}$ pebbles from~$u$ and adds $1$ pebble to~$v$, leaving all other coordinates unchanged. Setting $a_e=2$ for all $e\in E$ recovers ordinary graph pebbling~\cite{chung1989,hurlbert1999,hmoz2011}.
+
+Write $C\to^* E$ if some finite sequence of legal moves transforms $C$ into~$E$, and write $C\to_t k$ if $C\to^* E$ for some $E$ with $E(t)\ge k$. Because each legal move decreases mass by $a_e-1\ge 1$, the maximum target harvest
+\[
+  h(C) = \max\{k\in\Z_{\ge 0} : C\to_t k\}
+\]
+is well defined and satisfies $h(C)\le |C|$. For a walk $P$ from $i$ to $t$, let $\operatorname{wt}(P)=\prod_{e\in P} a_e$ be the product of edge costs along~$P$ (with $\operatorname{wt}(P)=1$ for the empty walk). Because $G$ is finite and connected, the \emph{pure-pile price}
+\[
+  q_i = \min\{\operatorname{wt}(P) : P\text{ is a walk from }i\text{ to }t\}
+\]
+is a positive integer with $q_t=1$ (and $q_i=2^{\operatorname{dist}_G(i,t)}$ in ordinary pebbling). Set $Q=\prod_{i\in V} q_i$.
+
+For an integer demand level $N\ge 1$, define three finite sets of configurations:
+\begin{align*}
+  \mathcal{L}_N &= \{C\colon V\to\Z_{\ge 0} : h(C) < N\} && \text{(the \emph{$N$-losers})},\\
+  \mathcal{A}_N &= \{C\in\mathcal{L}_N : h(C+e_v)\ge N\text{ for all }v\in V\} && \text{(the \emph{componentwise maximal $N$-losers})},\\
+  \mathcal{M}_N &= \{C\in\mathcal{L}_N : |D|\le |C|\text{ for all }D\in\mathcal{L}_N\} && \text{(the \emph{maximum-mass $N$-losers})}.
+\end{align*}
+Write $L_N=|\mathcal{L}_N|$, $A_N=|\mathcal{A}_N|$, and $M_N=|\mathcal{M}_N|$. Every configuration in $\mathcal{M}_N$ belongs to $\mathcal{A}_N$ (adding any pebble strictly increases mass), so $\mathcal{M}_N\subseteq\mathcal{A}_N\subseteq\mathcal{L}_N$. However, $\mathcal{A}_N$ and $\mathcal{M}_N$ behave quite differently: $|\mathcal{A}_N|$ grows as a polynomial of degree $n-1$ with leading coefficient $c/(n-1)!$, whereas $|\mathcal{M}_N|$ is eventually a polynomial governed solely by the critical bases attaining the largest active pure-pile price and tie-breaking intercept.
+
+\paragraph{Relation to prior and companion work.}
+Classical graph pebbling~\cite{chung1989,hurlbert1999,bccmw2005,hhh2011,hmoz2011} focuses primarily on the worst-case $N$-pebbling number $\pi_N(G,t)=1+\max_{C\in\mathcal{L}_N}|C|$. Within the present series:
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item \textbf{Paper~D2~\cite{paperD2}} proves the multi-target minimal-demand packing characterization for ordinary pebbling over arbitrary finite simple graphs. Here we adapt token ancestry and minimal-demand splitting to edge-weighted graphs $a_e\ge 2$ to isolate the pure-versus-mixed demand dichotomy behind uniform simultaneous reduction.
+  \item \textbf{Paper~X~\cite{paperX} and Paper~X2~\cite{paperX2}} establish explicit eventual linearity of the \emph{worst-case pebbling number} $\pi_N(G,t)$: Paper~X handles ordinary pebbling, and Paper~X2 treats edge-weighted pebbling with an alternative individual translation threshold $T_i^{\mathrm{X2}}=n^2 q_i$. The present paper pursues the \emph{enumerative} and \emph{structural} theory of the entire losing region $\mathcal{L}_N$, its componentwise maximal antichain $\mathcal{A}_N$, its fixed-source slices $\beta_K(H)$, quotient-simplex enumeration, and maximum-mass multiplicity $M_N$. Rather than importing Paper~X2's bound, we give a completely self-contained proof of the uniform threshold $T_i=(Q-1)(q_i-1)$ ($T_t=0$), noting $n^2 q_i$ as an alternative for comparison (Remark~\ref{rem:compare}).
+\end{itemize}
+
+\begin{table}[!ht]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.88}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}@{}}
+\toprule
+Result & Main statement & Lean module and key declarations \\
+\midrule
+Elementary bounds (Lem.~\ref{lem:elem}) & Lipschitz, $h(C+e_t)=h(C)+1$, $\sum\lfloor C_i/q_i\rfloor\le h(C)$ & \texttt{Basic}: \texttt{harvest\_add\_unit\_le}, \texttt{harvest\_add\_target}, \texttt{harvest\_ge\_sum\_div}, \texttt{harvest\_potential\_le} \\
+Uniform reduction (Thm.~\ref{thm:uniform}) & $T_i=(Q-1)(q_i-1)$ gives $h(C+q_ie_i)=h(C)+1$ & \texttt{Reduction}: \texttt{mixed\_pigeonhole\_reduce}, \texttt{elemCutoff\_valid}, \texttt{validCutoffs\_add\_sum} \\
+Counting formulas (Thm.~\ref{thm:counting}) & Exact $L_N,A_N$ via stars-and-bars on base box & \texttt{Counting}: \texttt{isMaximalLoser\_rebuild\_iff}, \texttt{totalLosers\_eq}, \texttt{maximalLosers\_eq} \\
+Eventual poly.\ (Thm.~\ref{thm:poly}) & $\deg L=n$ ($\frac{Q}{n!}$), $\deg A=n-1$ ($\frac{c}{(n-1)!}$) & \texttt{EventualPoly}: \texttt{totalLosersEventualPoly\_degree\_and\_leading}, \texttt{maximalLosersEventualPoly\_degree\_and\_leading} \\
+Rational GFs (Thm.~\ref{thm:gf}) & Exact bivariate rational GFs in $(y,z)$ & \texttt{GenFunc}: \texttt{totalLosersGF\_eq}, \texttt{maximalLosersGF\_eq} \\
+Sharp bounds (Thm.~\ref{thm:bounds}) & $1\le c\le Q/\max_i q_i$ (incl.\ $n=1$) & \texttt{SharpBounds}: \texttt{critActiveCount\_pos}, \texttt{critActiveCount\_le\_div}, \texttt{critActiveCount\_bounds} \\
+$K_{1,m}$ and $K_{2,m}$ (Thm.~\ref{thm:stars-k2m}) & $c(K_{1,m})=1$; $c(K_{2,m})=2^m=Q/4$ & \texttt{SharpBounds}: \texttt{starGraph\_critActiveCount}, \texttt{k2mGraph\_critActiveCount} \\
+All rooted trees (Thm.~\ref{thm:trees}) & Odd-stock parity; $c=Q/2^{n-1}$ & \texttt{RootedTrees}: \texttt{tree\_isCritical\_iff\_odd}; \texttt{RootedTreeCount}: \texttt{tree\_critActiveCount} \\
+Fixed-source slice (Thm.~\ref{thm:fixed-source}) & $\beta_K(H)$, envelope, sufficient \& exact onset & \texttt{FixedSource}: \texttt{beta\_succ\_isLeast}, \texttt{exactOnset\_isLeast}, \texttt{c4\_onset\_zero\_counterexample} \\
+Quotient simplex (Thm.~\ref{thm:quotient}) & Completeness \& $\binom{N+n-2}{n-1}\prod_{v\neq u,t}q_v$ & \texttt{EnumerationAndMaxMass}: \texttt{card\_quotientCandidates}, \texttt{quotient\_enumeration\_iff} \\
+Max-mass mult.\ (Thm.~\ref{thm:maxmass}) & Eventual polynomiality of $M_N$ & \texttt{EnumerationAndMaxMass}: \texttt{maxMassLosers\_eq}, \texttt{maxMassLosers\_eventually\_poly} \\
+\bottomrule
+\end{tabular}
+\caption{Overview of results in Paper~X3. All 56 headline declarations are verified in Lean~4.37.1 with Mathlib~v4.37.1 (\texttt{PaperX3Audit}) using only the standard axioms \texttt{\{propext, Classical.choice, Quot.sound\}}, with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}.}
+\label{tab:overview}
+\end{table}
+
+\paragraph{Organization.}
+Section~\ref{sec:reduction} establishes elementary harvest inequalities, edge-weighted ancestral token conservation, and the self-contained proof of uniform simultaneous reduction $T_i=(Q-1)(q_i-1)$. Section~\ref{sec:counting} proves the critical-base decomposition, exact stars-and-bars formulas for $L_N$ and $A_N$, both bivariate rational generating functions, and eventual polynomiality with leading coefficients $Q/n!$ and $c/(n-1)!$. Section~\ref{sec:bounds} proves the sharp bounds $1\le c\le Q/\max_i q_i$ and exact formulas for $K_{1,m}$, $K_{2,m}$, and all rooted trees. Section~\ref{sec:fixed} analyzes fixed-source slices $\beta_K(H)$, envelopes, sufficient and exact earliest permanent translation onsets, and the $C_4$ counterexample to onset~$0$. Section~\ref{sec:enum} proves completeness and prefilter counting for quotient-simplex enumeration together with eventual polynomiality of maximum-mass loser multiplicity $M_N$. Section~\ref{sec:verify} documents independent Python verification.
+
+\section{Elementary harvest bounds and uniform simultaneous reduction}\label{sec:reduction}
+
+Throughout Sections~\ref{sec:reduction}--\ref{sec:bounds}, $G=(V,E)$ is a finite connected simple graph on $n\ge 1$ vertices with target $t\in V$, edge costs $a_e\ge 2$, pure-pile prices $q_i\ge 1$ ($q_t=1$), and $Q=\prod_{i\in V} q_i$.
+
+\begin{lemma}[Elementary harvest inequalities]\label{lem:elem}
+For every configuration $C\colon V\to\Z_{\ge 0}$ and every vertex $v\in V$:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Single-token Lipschitz:} $h(C)\le h(C+e_v)\le h(C)+1$.
+  \item \emph{Exact target increment:} $h(C+e_t)=h(C)+1$.
+  \item \emph{Pure-pile lower bound:} $\sum_{i\in V}\lfloor C_i/q_i\rfloor \le h(C)$ and $h(C+q_v e_v)\ge h(C)+1$.
+  \item \emph{Path-potential upper bound:} Define $\Phi(C)=\sum_{i\in V} (Q/q_i) C_i$. Every legal move is nonincreasing in $\Phi$, so $Q\,h(C)\le \Phi(C)$.
+  \item \emph{Loser coordinate bound:} If $h(C)<N$, then $C_v < N q_v$ for all $v\in V$. In particular, $\mathcal{L}_N$ is finite.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Monotonicity gives $h(C)\le h(C+e_v)$. For the upper bound, any legal move sequence from $C+e_v$ can be tagged with one extra token (or tracked by dropping one pebble at the first move consuming it, reducing the delivered total by at most~$1$); formally, by induction on the step sequence length, if $A+e_v\to^m B$ then $A\to^* B'$ with $|B-B'|\le 1$ coordinatewise, so $B(t)\le B'(t)+1\le h(A)+1$.
+
+(2) Immediate from (1) and the fact that adding $e_t$ directly delivers one additional pebble at~$t$ without interfering with any witness for $h(C)$.
+
+(3) Fix a minimum-weight walk $P_i$ from $i$ to $t$ of weight $q_i$. Running $P_i$ sequentially consumes $q_i$ pebbles at~$i$ and delivers $1$ pebble at~$t$. Carrying unused pebbles as reserve yields $\sum_i\lfloor C_i/q_i\rfloor\le h(C)$ and $h(C+q_v e_v)\ge h(C)+1$.
+
+(4) For any edge $uv\in E$, extending a cheapest walk from $v$ to $t$ by $uv$ gives $q_u\le a_{uv}q_v$. Dividing $Q$ by both sides yields $Q/q_v \le a_{uv}(Q/q_u)$, so firing $uv$ changes $\Phi$ by $Q/q_v - a_{uv}(Q/q_u)\le 0$. Since $h(C)e_t$ is reachable from $C$, $Q\,h(C)=\Phi(h(C)e_t)\le \Phi(C)$.
+
+(5) By (3), $\lfloor C_v/q_v\rfloor \le h(C)\le N-1$, so $C_v\le (N-1)q_v + (q_v-1) = Nq_v - 1 < Nq_v$.
+\end{proof}
+
+To prove uniform simultaneous reduction without invoking Paper~X2~\cite{paperX2}, we lift the token-ancestry mechanism of Paper~D2~\cite{paperD2} to edge-weighted graphs $a_e\ge 2$. Each physical pebble carries a nonnegative integer ancestral source vector in $\Z_{\ge 0}^V$; firing an edge $uv$ of cost $a_{uv}$ merges the source vectors of the $a_{uv}$ consumed pebbles at~$u$ onto the single pebble created at~$v$, conserving total ancestral stock coordinatewise.
+
+\begin{lemma}[Disjoint minimal-demand packing and dichotomy]\label{lem:packing}
+For every $k\ge 0$ and configuration $C$:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $C\to_t k$ if and only if $C$ dominates a sum $w^{(1)}+\cdots+w^{(k)}$ of $k$ componentwise-minimal single-pebble winning configurations for~$t$.
+  \item Every minimal single-pebble winning configuration $w$ for~$t$ is either \emph{pure} ($w=q_i e_i$ for some $i\in V$) or \emph{mixed} ($|\supp(w)|\ge 2$, and $w_i<q_i$ for every $i\in V$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Necessity extracts the ancestral source vectors of $k$ output pebbles at~$t$ from a valid trace $C\to^* E$ with $E(t)\ge k$; their coordinatewise sum is at most~$C$, and each vector wins one pebble at~$t$ by replaying the moves on its lineage, so by finite-mass descent it dominates a minimal winner. Sufficiency runs the $k$ minimal schedules sequentially while carrying unused reserve pebbles forward.
+
+(2) If $w$ wins one pebble at~$t$ and satisfies $w_i\ge q_i$ for some $i\in V$, then $q_i e_i\le w$ and $q_i e_i$ already wins one pebble at~$t$. By minimality, $w=q_i e_i$. Otherwise $w_i<q_i$ for every $i\in V$, which also precludes $|\supp(w)|\le 1$.
+\end{proof}
+
+\begin{theorem}[Uniform simultaneous reduction]\label{thm:uniform}
+Define $T_i=(Q-1)(q_i-1)$ for every $i\in V$ (so $T_t=0$). Whenever a configuration $C\colon V\to\Z_{\ge 0}$ satisfies $C_i\ge T_i$,
+\[
+  h(C + q_i e_i) = h(C) + 1.
+\]
+This holds simultaneously for all other coordinates of~$C$.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:elem}(3), $h(C+q_i e_i)\ge h(C)+1$. For the reverse inequality, let $k=h(C+q_i e_i)$ and choose a minimal-demand packing $C+q_i e_i \ge w^{(1)}+\cdots+w^{(k)}$ by Lemma~\ref{lem:packing}(1). Split the demands into pure demands and mixed demands $u^{(1)},\dots,u^{(m)}$. We replace mixed demands by pure demands whenever possible until $m\le Q-1$ as follows.
+
+Suppose $m\ge Q$. Consider the tuple of prefix-sum vectors $S_0=0$, $S_\ell=\sum_{r=1}^\ell u^{(r)}\in\Z_{\ge 0}^V$ reduced modulo $q_j$ in every coordinate $j\in V$. There are $\prod_{j\in V} q_j = Q$ possible residue tuples in $\prod_{j\in V}\Z/q_j\Z$. Since $m\ge Q$, among the $m+1\ge Q+1$ prefix-sum vectors $S_0,S_1,\dots,S_m\in\Z_{\ge 0}^V$, two distinct indices $0\le a<b\le m$ satisfy
+\[
+  S_b(j) \equiv S_a(j) \pmod{q_j} \qquad \text{for every } j\in V.
+\]
+Let $U = \sum_{r=a+1}^b u^{(r)}$. Then $U$ wins $b-a$ pebbles at~$t$, and every coordinate $U(j)$ is an exact integer multiple of $q_j$, so $U = \sum_{j\in V} (U(j)/q_j)\cdot (q_j e_j)$. By the path potential (Lemma~\ref{lem:elem}(4)),
+\[
+  Q(b-a) \le \Phi(U) = Q \sum_{j\in V} \frac{U(j)}{q_j},
+\]
+so $\sum_{j\in V} U(j)/q_j \ge b-a$. Replacing the block $u^{(a+1)},\dots,u^{(b)}$ by $b-a$ pure demands chosen from the multiset $\{(q_j e_j)^{\times U(j)/q_j}\}$ strictly decreases the number $m$ of mixed demands while preserving both $k$ and coordinatewise domination by $C+q_i e_i$.
+
+Iterating this reduction produces a packing of $k$ demands for $C+q_i e_i$ with at most $m\le Q-1$ mixed demands. Since every mixed demand has $u^{(r)}_i\le q_i-1$ (Lemma~\ref{lem:packing}(2)), the total $i$-coordinate consumed by all mixed demands is at most
+\[
+  (Q-1)(q_i-1) = T_i \le C_i.
+\]
+If the packing uses at least one pure demand $q_i e_i$, dropping it yields a packing of $k-1$ demands below~$C$, so $h(C)\ge k-1$. Otherwise, all pure demands in the packing have support disjoint from~$i$, so the total $i$-coordinate used by the entire packing is at most $T_i\le C_i$, meaning all $k$ demands already fit below~$C$ and hence $h(C)\ge k$, contradicting $k\ge h(C)+1$. In either case $h(C+q_i e_i)\le h(C)+1$.
+\end{proof}
+
+\begin{remark}[Comparison with Paper~X2]\label{rem:compare}
+For fixed graphs with bounded path prices, Paper~X2~\cite{paperX2} proves the individual cutoff $T_i^{\mathrm{X2}}=n^2 q_i$ (whose prefactor $n^2$ is polynomial in~$n$, whereas $Q-1$ grows with the product of all prices $q_j$; on an ordinary $n$-vertex path ($a_e=2$), $q_i=2^{n-1}$ at the opposite endpoint (for general edge costs $a_e\ge 2$, $q_i=\prod a_e\ge 2^{n-1}$), and on every connected graph of order $n\ge 2$ we have $q_j\ge 2$ for all $j\neq t$, so $Q\ge 2^{n-1}$ unconditionally). Everything in Sections~\ref{sec:counting}--\ref{sec:enum} applies to \emph{any} valid cutoff vector $T\colon V\to\Z_{\ge 0}$ with $T_t=0$ satisfying $C_i\ge T_i\implies h(C+q_ie_i)=h(C)+1$ (at $i=t$, $T_t=0$ holds directly by the root identity $h(C+e_t)=h(C)+1$); Theorem~\ref{thm:uniform} ensures the theory is completely self-contained.
+\end{remark}
+
+\section{Critical-base decomposition, exact counts, and generating functions}\label{sec:counting}
+
+Fix any valid cutoff vector $T\colon V\to\Z_{\ge 0}$ with $T_t=0$ and $C_i\ge T_i\implies h(C+q_ie_i)=h(C)+1$. Define the finite \emph{base box}
+\[
+  \mathcal{B} = \bigl\{b\colon V\to\Z_{\ge 0} : 0\le b_i < T_i + q_i \text{ for all } i\in V\bigr\}.
+\]
+For each $b\in\mathcal{B}$, let its \emph{active set} be $S(b)=\{i\in V : b_i\ge T_i\}$, let $s(b)=|S(b)|$, and let $a(b)=h(b)$. Because $T_t=0$, we always have $t\in S(b)$, so $s(b)\ge 1$. Call $b$ \emph{fully active} when $S(b)=V$ (i.e., $s(b)=n$), and call a configuration $b$ \emph{critical} when
+\[
+  h(b+e_j) = h(b) + 1 \qquad \text{for every } j\in V.
+\]
+(By Lemma~\ref{lem:elem}(1), criticality is equivalent to $h(b+e_j)\ge h(b)+1$ for all $j\in V$.)
+
+\begin{lemma}[Unique decomposition and shift invariance]\label{lem:decomp}
+Every configuration $C\colon V\to\Z_{\ge 0}$ decomposes uniquely as
+\[
+  C = b + \sum_{i\in S(b)} k_i q_i e_i, \qquad b\in\mathcal{B},\quad k_i\in\Z_{\ge 0}.
+\]
+Under this representation:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $h(C) = h(b) + \sum_{i\in S(b)} k_i$.
+  \item For every $j\in V$, $h(C+e_j) = h(b+e_j) + \sum_{i\in S(b)} k_i$ (even when $b+e_j\notin\mathcal{B}$).
+  \item For every $N\ge 1$, $C\in\mathcal{A}_N$ if and only if $b$ is critical, $a(b)<N$, and $\sum_{i\in S(b)} k_i = N-1-a(b)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For uniqueness, if $C_i < T_i$ then $b_i=C_i$ and $i\notin S(b)$; if $C_i\ge T_i$, divide $C_i-T_i$ by $q_i$ to write $C_i = T_i + r_i + k_i q_i$ with $0\le r_i < q_i$, setting $b_i = T_i + r_i$ and $k_i = \lfloor(C_i-T_i)/q_i\rfloor$.
+
+(1) Induct on $\sum_{i\in S(b)} k_i$. Each step adds $q_i e_i$ to a configuration whose $i$-coordinate is at least $b_i\ge T_i$, so the validity of~$T$ increases $h$ by exactly~$1$.
+
+(2) The configuration $b+e_j$ still satisfies $(b+e_j)_i\ge b_i\ge T_i$ for every $i\in S(b)$. Applying the validity of~$T$ inductively to add each $k_i q_i e_i$ yields $h(C+e_j)=h(b+e_j)+\sum_{i\in S(b)} k_i$ without requiring $b+e_j\in\mathcal{B}$.
+
+(3) If $C\in\mathcal{A}_N$, then $h(C)\le N-1$ and $h(C+e_j)\ge N$ for all $j\in V$. By Lemma~\ref{lem:elem}(1), $h(C+e_j)\le h(C)+1\le N$, forcing $h(C)=N-1$ and $h(C+e_j)=h(C)+1$. By (1) and (2), this is equivalent to $a(b)+\sum_{i\in S(b)} k_i = N-1$ and $h(b+e_j)=h(b)+1$ for all $j\in V$. The converse is immediate.
+\end{proof}
+
+\begin{figure}[tp]
+\centering
+\begin{tikzpicture}[scale=0.88, every node/.style={font=\small}]
+  % Base box [0, T_i + q_i)
+  \fill[softgray] (0,0) rectangle (4.5,3.6);
+  \fill[softblue] (2.5,0) rectangle (4.5,3.6);
+  \fill[softblue!60] (0,1.8) rectangle (2.5,3.6);
+  \fill[softwarm] (2.5,1.8) rectangle (4.5,3.6);
+  \draw[thick, ink] (0,0) rectangle (4.5,3.6);
+  \draw[thick, dashed, accent] (2.5,0) -- (2.5,3.6);
+  \draw[thick, dashed, warm] (0,1.8) -- (4.5,1.8);
+  % Tiled copies
+  \foreach \x in {4.5,6.5} {
+    \draw[gray!60, thin] (\x,0) -- (\x,3.6);
+  }
+  \foreach \y in {3.6,5.4} {
+    \draw[gray!60, thin] (0,\y) -- (8.5,\y);
+  }
+  \draw[->, thick, ink] (0,0) -- (9.1,0) node[right] {$C_1$};
+  \draw[->, thick, ink] (0,0) -- (0,5.9) node[above] {$C_2$};
+  % Active blocks grid beyond box
+  \draw[accent, thick] (4.5,0) rectangle (8.5,1.8);
+  \draw[warm, thick] (4.5,1.8) rectangle (8.5,5.4);
+  \draw[gray!60, thin] (2.5,3.6) -- (2.5,5.4);
+  \draw[gray!60, thin] (4.5,3.6) -- (4.5,5.4);
+  \draw[gray!60, thin] (6.5,3.6) -- (6.5,5.4);
+  % Labels
+  \node[below] at (2.5,0) {$T_1$};
+  \node[below] at (4.5,0) {$T_1{+}q_1$};
+  \node[below] at (6.5,0) {$T_1{+}2q_1$};
+  \node[left] at (0,1.8) {$T_2$};
+  \node[left] at (0,3.6) {$T_2{+}q_2$};
+  \node[left] at (0,5.4) {$T_2{+}2q_2$};
+  \node[align=center, ink] at (1.25,0.9) {inactive\\($s'=0$)};
+  \node[align=center, accent] at (1.25,2.7) {$S'=\{2\}$\\$s'=1$};
+  \node[align=center, accent] at (3.5,0.95) {$S'=\{1\}$\\$s'=1$};
+  \node[align=center, warm, fill=white, fill opacity=0.92, text opacity=1, inner sep=1.2pt, rounded corners=2pt] at (3.5,3.15) {fully active\\$S'=\{1,2\}$};
+  \draw[->, thick, accent] (3.7,0.45) -- (5.5,0.45);
+  \node[above=1pt, fill=white, inner sep=1pt, font=\scriptsize, text=accent] at (5.5,0.5) {$+k_1 q_1 e_1$};
+  \draw[->, thick, warm] (3.55,2.28) -- (7.3,4.5);
+  \node[below right=1pt, fill=white, inner sep=1pt, font=\scriptsize, text=warm] at (5.45,3.45) {$+k_1 q_1 e_1 + k_2 q_2 e_2$};
+  % Highlight a diagonal slice a + k1 + k2 = N-1
+  \fill[warm] (3.0,2.2) circle (2.2pt);
+  \fill[warm] (5.0,2.2) circle (2.2pt);
+  \fill[warm] (3.0,4.0) circle (2.2pt);
+  \node[font=\scriptsize, right, fill=softwarm, inner sep=1pt, text=warm] at (3.1,2.2) {$b$};
+  \node[font=\scriptsize, above right, fill=white, inner sep=1pt, text=warm] at (5.0,2.25) {$b{+}q_1e_1$};
+  \node[font=\scriptsize, above right, fill=white, inner sep=1pt, text=warm] at (3.05,4.05) {$b{+}q_2e_2$};
+\end{tikzpicture}
+\caption{Geometric picture of the base-box decomposition (Lemma~\ref{lem:decomp}) in two non-target coordinates, writing $S'=S(b)\cap\{1,2\}$ and $s'=|S'|$. Configurations with $b_i\ge T_i$ translate freely in steps of $q_i e_i$ while increasing $h$ by exactly~$1$ per step. (Because $T_t=0$, the target coordinate is always active, so $S(b)=S'(b)\cup\{t\}$ and $s(b)=s'+1\ge 1$ for every $b\in\mathcal{B}$.)}
+\label{fig:base-box}
+\end{figure}
+
+Figure~\ref{fig:base-box} illustrates the base-box tiling. Stars-and-bars immediately yields exact finite sums for $L_N$ and $A_N$.
+
+\begin{theorem}[Exact counting formulas]\label{thm:counting}
+For every valid cutoff vector $T$ with $T_t=0$ and every $N\ge 1$,
+\[
+  L_N = \sum_{\substack{b\in\mathcal{B}\\ a(b)<N}} \binom{N - 1 - a(b) + s(b)}{s(b)},
+  \qquad
+  A_N = \sum_{\substack{b\in\mathcal{B}\text{ critical}\\ a(b)<N}} \binom{N - 1 - a(b) + s(b) - 1}{s(b) - 1}.
+\]
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:decomp}(1), a configuration with base $b\in\mathcal{B}$ satisfies $h(C)<N$ if and only if $\sum_{i\in S(b)} k_i \le N-1-a(b)$ (requiring $a(b)<N$). The number of tuples $(k_i)_{i\in S(b)}\in\Z_{\ge 0}^{S(b)}$ summing to at most $M$ equals $\binom{M+s(b)}{s(b)}$. By Lemma~\ref{lem:decomp}(3), a configuration with base $b$ belongs to $\mathcal{A}_N$ if and only if $b$ is critical, $a(b)<N$, and $\sum_{i\in S(b)} k_i = N-1-a(b)$. Since $s(b)\ge 1$, the number of tuples summing to exactly $M$ is $\binom{M+s(b)-1}{s(b)-1}$.
+\end{proof}
+
+\begin{remark}[The $s=0$ boundary case]
+If one ever omitted the target coordinate from the active set (or analyzed a fixed-target slice where no coordinate is forced active), a base with $s(b)=0$ contributes $\binom{N-1-a(b)+0}{0}=1$ to $L_N$ when $a(b)<N$, and contributes $1$ to $A_N$ precisely when $b$ is critical and $a(b)=N-1$ (i.e., $0$ for all $N>1+\max_b h(b)$). Including $t$ with $T_t=0$ ensures $s(b)\ge 1$ automatically and keeps $s(b)-1\ge 0$ in Theorem~\ref{thm:counting}.
+\end{remark}
+
+\begin{theorem}[Bivariate rational generating functions]\label{thm:gf}
+In the formal power series ring $\Z[[y,z]]$, where $y$ tracks total pebble mass $|C|$ and $z$ tracks the request level $N\ge 1$, the generating functions of losing and componentwise maximal losing configurations are the exact rational functions
+\begin{align*}
+  \sum_{N\ge 1} \sum_{C\in\mathcal{L}_N} y^{|C|} z^N
+  &= \frac{1}{1-z} \sum_{b\in\mathcal{B}} y^{|b|} z^{a(b)+1} \prod_{i\in S(b)} \frac{1}{1 - y^{q_i} z},\\
+  \sum_{N\ge 1} \sum_{C\in\mathcal{A}_N} y^{|C|} z^N
+  &= \sum_{b\in\mathcal{B}\text{ critical}} y^{|b|} z^{a(b)+1} \prod_{i\in S(b)} \frac{1}{1 - y^{q_i} z}.
+\end{align*}
+\end{theorem}
+
+\begin{proof}
+Fix a base $b\in\mathcal{B}$ and tuple $k\in\Z_{\ge 0}^{S(b)}$. By Lemma~\ref{lem:decomp}, $C=b+\sum_{i\in S(b)} k_i q_i e_i$ has mass $|C|=|b|+\sum_{i\in S(b)} k_i q_i$ and harvest $h(C)=a(b)+\sum_{i\in S(b)} k_i$. It belongs to $\mathcal{L}_N$ precisely for all $N\ge h(C)+1$, contributing $\frac{z^{h(C)+1}}{1-z} y^{|C|}$. If $b$ is critical, it belongs to $\mathcal{A}_N$ for the single value $N=h(C)+1$, contributing $z^{h(C)+1} y^{|C|}$. Summing over $k\in\Z_{\ge 0}^{S(b)}$ factors into the geometric product $\prod_{i\in S(b)} (1-y^{q_i}z)^{-1}$.
+\end{proof}
+
+\newpage
+\begin{theorem}[Eventual polynomiality and leading coefficients]\label{thm:poly}
+Let $a_{\max}=\max_{b\in\mathcal{B}} h(b)$, and let
+\[
+  c = \bigl|\{b\in\mathcal{B} : b\text{ is fully active and critical}\}\bigr|.
+\]
+Then $c$ is independent of the choice of valid cutoff vector $T$ with $T_t=0$. Moreover, there exist polynomials $P_L,P_A\in\Q[X]$ such that for every $N > a_{\max}$,
+\[
+  L_N = P_L(N) \qquad\text{and}\qquad A_N = P_A(N),
+\]
+with $\deg P_L = n$, leading coefficient $[X^n]P_L = Q/n!$, $\deg P_A = n-1$, and leading coefficient $[X^{n-1}]P_A = c/(n-1)!$ (provided $c>0$, which always holds by Theorem~\ref{thm:bounds}).
+\end{theorem}
+
+\begin{proof}
+For $N>a_{\max}$, the condition $a(b)<N$ holds for every $b\in\mathcal{B}$. Each binomial coefficient $\binom{N-1-a+s}{s}$ is a polynomial in $N$ of degree $s$ with leading coefficient $1/s!$. The fully active bases have $s(b)=n$, and there are exactly $\prod_{i\in V} q_i = Q$ of them (each coordinate $b_i$ ranges over $\{T_i,\dots,T_i+q_i-1\}$), giving $\deg P_L = n$ and leading coefficient $Q/n!$.
+
+Similarly, for $A_N$, each critical base contributes a polynomial in $N$ of degree $s(b)-1$ with leading coefficient $1/(s(b)-1)!$. The fully active critical bases achieve the unique maximum degree $n-1$ and contribute $c/(n-1)!$ to the leading coefficient. Finally, if $T$ and $T'$ are two valid cutoff vectors with $T_t=T'_t=0$, their corresponding polynomials $P_A,P'_A\in\Q[X]$ agree on all integers $N>\max(a_{\max}(T),a_{\max}(T'))$, hence $P_A=P'_A$ in $\Q[X]$, so their leading coefficients match and $c$ is independent of~$T$.
+\end{proof}
+
+\section{Sharp bounds on the leading coefficient and exact families}\label{sec:bounds}
+
+\begin{theorem}[Sharp universal bounds]\label{thm:bounds}
+For every finite connected edge-weighted graph $G$ on $n\ge 1$ vertices with $a_e\ge 2$, target $t$, pure-pile prices $q_i$, and $Q=\prod_{i\in V} q_i$, the leading coefficient count $c$ satisfies
+\[
+  1 \le c \le \frac{Q}{\max_{i\in V} q_i}.
+\]
+In particular, when $n=1$ we have $Q=1$, $\max_i q_i=1$, and $c=1$.
+\end{theorem}
+
+\begin{proof}
+\emph{Lower bound ($c\ge 1$).} Fix any valid cutoff vector $T$ with $T_t=0$. Consider the finite nonempty set of fully active bases $\mathcal{F}=\{b\in\mathcal{B}: b_i\ge T_i\text{ for all }i\in V\}$ (its size is $Q\ge 1$). Let $h^* = h(b_0)$ where $b_0=(T_i)_{i\in V}$ is the minimum corner, and pick any $b^*\in\mathcal{F}$ of \emph{maximum mass} $|b^*|$ subject to $h(b^*)=h^*$. (Such $b^*$ exists because $b_0\in\mathcal{F}$ attains $h^*$.)
+
+We claim $b^*$ is critical. For any $j\in V$: if $b^*_j + 1 < T_j + q_j$, then $b^*+e_j\in\mathcal{F}$ has strictly larger mass, so by maximality $h(b^*+e_j)\neq h^*$, hence $h(b^*+e_j)=h^*+1$ by Lemma~\ref{lem:elem}(1). If $b^*_j + 1 = T_j + q_j$, then $b^*+e_j = b' + q_j e_j$ where $b'\in\mathcal{F}$ agrees with $b^*$ off~$j$ and has $b'_j=T_j$. Since $b'_j=T_j$, validity of~$T$ gives $h(b^*+e_j) = h(b')+1$. Moreover, since $b'\le b^*$ and $b_0\le b'$, we have $h^* = h(b_0)\le h(b')\le h(b^*)=h^*$, so $h(b')=h^*$ and therefore $h(b^*+e_j)=h^*+1$. Thus $b^*\in\mathcal{F}$ is critical, proving $c\ge 1$.
+
+\emph{Upper bound ($c\le Q/\max_i q_i$).} Choose $m\in V$ attaining $q_m=\max_{i\in V} q_i$. Partition $\mathcal{F}$ into the $Q/q_m$ lines obtained by fixing all coordinates $b_i$ ($i\neq m$) and varying $b_m\in\{T_m,\dots,T_m+q_m-1\}$. We claim each line contains \emph{at most one} critical base. Suppose $x,y\in\mathcal{F}$ lie on the same line with $x_m < y_m$. Then $y\ge x+e_m$ coordinatewise, and $x+q_m e_m\ge y+e_m$ coordinatewise (since $y_m+1\le T_m+q_m \le x_m+q_m$). If both $x$ and $y$ were critical, then
+\[
+  h(x) + 1 = h(x+e_m) \le h(y) < h(y) + 1 = h(y+e_m) \le h(x+q_m e_m) = h(x) + 1,
+\]
+a contradiction (the last equality uses $x_m\ge T_m$). Hence $c\le Q/q_m$.
+\end{proof}
+
+We now show that both endpoints of Theorem~\ref{thm:bounds} are achieved for arbitrarily large graphs, and determine $c$ explicitly for every rooted tree in ordinary pebbling.
+
+\begin{theorem}[Sharpness for $K_{1,m}$ and $K_{2,m}$]\label{thm:stars-k2m}
+In ordinary pebbling ($a_e=2$):
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item For the rooted star $K_{1,m}$ ($m\ge 0$) with root $t$ at the center, $h(C)=C_t+\sum_{i=1}^m\lfloor C_i/2\rfloor$, $T=0$ is valid, and $c=1$, attaining the lower bound of Theorem~\ref{thm:bounds}.
+  \item For the complete bipartite graph $K_{2,m}$ ($m\ge 1$) with root $t$ in the $2$-vertex part $\{t,x\}$ and opposite part $\{y_1,\dots,y_m\}$, we have $q_t=1$, $q_{y_i}=2$, $q_x=4$, $Q=4\cdot 2^m$, and $c=2^m=Q/4$, attaining the upper bound of Theorem~\ref{thm:bounds}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) The function $f(C)=C_t+\sum_{i=1}^m \lfloor C_i/2\rfloor$ is nonincreasing under every legal move: firing a leaf to the center subtracts~$1$ from $\lfloor C_i/2\rfloor$ and adds~$1$ to $C_t$, while firing the center to a leaf subtracts~$2$ from $C_t$ and increases $\lfloor C_i/2\rfloor$ by at most~$1$. Combined with Lemma~\ref{lem:elem}(3), $h(C)=f(C)$. Thus $T=0$ is valid, and a base $b\in\{0\}\times\{0,1\}^m$ is critical if and only if $b_i=1$ for every leaf~$i$. There is exactly one such base, so $c=1$.
+
+(2) First we show that whenever $C_x\ge 2m$,
+\begin{equation}\label{eq:k2m-harvest}
+  h(C) = C_t + \left\lfloor \frac{\sum_{i=1}^m C_{y_i} + \lfloor C_x/2\rfloor}{2}\right\rfloor.
+\end{equation}
+For the upper bound, the path potential (Lemma~\ref{lem:elem}(4)) gives $4h(C)\le 4C_t + 2\sum_i C_{y_i} + C_x$, which implies the floor bound. For the lower bound, since $C_x\ge 2m$, send $1$ arrival from $x$ to each intermediary $y_i$ with odd $C_{y_i}$ (consuming $2\cdot\mathrm{odd}\le 2m$ pebbles at~$x$), making all $y$-coordinates even. Then send all remaining $\lfloor (C_x-2\cdot\mathrm{odd})/2\rfloor = \lfloor C_x/2\rfloor - \mathrm{odd}$ pairs from $x$ to $y_1$. Finally, send all pairs from every $y_i$ directly to~$t$, achieving exactly the right-hand side of~\eqref{eq:k2m-harvest}.
+
+Now choose valid cutoffs $T'$ with $T'_x\ge 2m$ (by enlarging $T_x$ to $\max(T_x,2m)$). By~\eqref{eq:k2m-harvest}, a fully active base $b$ is critical if and only if $b_x$ is odd and $\sum_{i=1}^m b_{y_i}+\lfloor b_x/2\rfloor$ is odd. (Checking criticality at $t$ is automatic; at $x$, $\lfloor(b_x+1)/2\rfloor=\lfloor b_x/2\rfloor+1$ iff $b_x$ is odd, and then the outer floor increments iff $\sum_i b_{y_i}+\lfloor b_x/2\rfloor$ is odd; at $y_i$, incrementing $\sum_i b_{y_i}$ by~$1$ increments the outer floor under the exact same parity condition.) For each of the $2^m$ choices of $b_{y_i}\in\{T'_{y_i},T'_{y_i}+1\}$, the residue $r=b_x-T'_x\in\{0,1,2,3\}$ is uniquely determined modulo~$4$ by the two parity conditions (the two odd values of $b_x\bmod 4$ yield opposite parities of $\lfloor b_x/2\rfloor$). Hence $c=2^m=Q/4$.
+\end{proof}
+
+\begin{figure}[tp]
+\centering
+\begin{tikzpicture}[scale=0.95, every node/.style={font=\small}]
+  % Panel (a): K_{2,3}
+  \begin{scope}[xshift=0cm]
+    \node[circle, draw=warm, fill=softwarm, thick, minimum size=20pt] (t) at (1.5,2.4) {$t$};
+    \node[circle, draw=accent, fill=softblue, thick, minimum size=20pt] (x) at (1.5,0) {$x$};
+    \foreach \i/\xp in {1/0,2/1.5,3/3} {
+      \node[circle, draw=ink, fill=softgray, thick, minimum size=18pt] (y\i) at (\xp,1.2) {$y_\i$};
+      \draw[ink, thick] (t) -- (y\i) -- (x);
+    }
+    \node[right, font=\scriptsize, warm] at (1.9,2.4) {$q_t=1$};
+    \node[right, font=\scriptsize, accent] at (1.9,0) {$q_x=4$ (unique mod 4)};
+    \node[below, font=\scriptsize, ink] at (0,0.83) {$2$ choices};
+    \node[below, font=\scriptsize, ink] at (3,0.83) {$2$ choices};
+    \node[font=\footnotesize\bfseries, below] at (1.5,-0.55) {(a) $K_{2,3}$: $c = 2^3 = Q/4$};
+  \end{scope}
+
+  % Panel (b): Rooted tree odd-stock parity
+  \begin{scope}[xshift=6.4cm]
+    \node[circle, draw=warm, fill=softwarm, thick, minimum size=20pt] (rt) at (2.0,2.4) {$t$};
+    \node[circle, draw=accent, fill=softblue, thick, minimum size=18pt] (a) at (1.0,1.2) {$u$};
+    \node[circle, draw=accent, fill=softblue, thick, minimum size=18pt] (b) at (3.0,1.2) {$v$};
+    \node[circle, draw=ink, fill=softgray, thick, minimum size=16pt] (l1) at (0.3,0) {$w_1$};
+    \node[circle, draw=ink, fill=softgray, thick, minimum size=16pt] (l2) at (1.7,0) {$w_2$};
+    \draw[->, >=Stealth, thick, accent] (l1) -- (a) node[midway, left=2pt, fill=white, inner sep=1pt, font=\scriptsize] {$\lfloor\mathrm{col}/2\rfloor$};
+    \draw[->, >=Stealth, thick, accent] (l2) -- (a);
+    \draw[->, >=Stealth, thick, warm] (a) -- (rt);
+    \draw[->, >=Stealth, thick, warm] (b) -- (rt);
+    \node[above right, font=\scriptsize, warm] at (2.35,2.2) {$q_t=1$};
+    \node[left, font=\scriptsize, accent] at (0.65,1.2) {odd};
+    \node[right, font=\scriptsize, accent] at (3.35,1.2) {odd};
+    \node[below, font=\scriptsize, ink] at (0.3,-0.32) {odd};
+    \node[below, font=\scriptsize, ink] at (1.7,-0.32) {odd};
+    \node[font=\footnotesize\bfseries, below] at (2.0,-0.55) {(b) Rooted tree: $c = Q/2^{n-1}$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Two sharpness mechanisms in Section~\ref{sec:bounds}. (a)~On $K_{2,m}$, all $2^m$ parity choices for $(y_1,\dots,y_m)$ extend uniquely to a critical base via $x\bmod 4$. (b)~On any rooted tree, every nonroot vertex must have odd inward-collected stock $\mathrm{col}(b,v)$, leaving exactly $q_v/2$ valid residues per nonroot vertex.}
+\label{fig:k2m-tree}
+\end{figure}
+
+\newpage
+\begin{theorem}[All rooted trees]\label{thm:trees}
+Let $G$ be any finite tree on $n\ge 1$ vertices rooted at $t\in V$, with ordinary pebbling costs $a_e=2$. For any configuration $b$, define the inward-collected stock $\operatorname{col}(b,v)$ recursively from the leaves upward by
+\[
+  \operatorname{col}(b,v) = b_v + \sum_{u\in\operatorname{child}(v)} \left\lfloor \frac{\operatorname{col}(b,u)}{2} \right\rfloor.
+\]
+Then:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $h(b) = \operatorname{col}(b,t)$.
+  \item $b$ is critical if and only if $\operatorname{col}(b,v)$ is odd for every $v\in V\setminus\{t\}$.
+  \item The leading coefficient count is exactly $c = Q / 2^{n-1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) In a tree, every edge connects a parent $v$ and a child $u$ (distances to~$t$ differ by $\pm 1$, as an equal-distance edge would create two distinct simple paths to~$t$). An inward move from $u$ to $v$ reduces $\operatorname{col}(b,u)$ by~$2$ and increases $b_v$ by~$1$, leaving $\operatorname{col}(b,v)$ and all higher values nonincreasing; an outward move from $v$ to $u$ reduces $b_v$ by~$2$ and increases $\operatorname{col}(b,u)$ by at most~$1$, increasing $\lfloor\operatorname{col}(b,u)/2\rfloor$ by at most~$1$, so $\operatorname{col}(b,v)$ again cannot increase. Thus $h(b)\le \operatorname{col}(b,t)$. Conversely, an upward induction on the disjoint child subtrees delivers $\operatorname{col}(b,v)$ pebbles to~$v$ using only stock inside the subtree rooted at~$v$.
+
+(2) Adding~$1$ to $v$ increases $\operatorname{col}(b,w)$ at an ancestor $w$ on the unique path from $v$ to $t$ by exactly~$1$ if and only if every strict descendant $x\neq w$ on the path from $v$ to $w$ has odd $\operatorname{col}(b,x)$, because $\lfloor(m+1)/2\rfloor = \lfloor m/2\rfloor + 1 \iff m\equiv 1\pmod 2$. Applying this at $w=t$ shows that $h(b+e_v)=h(b)+1$ for all $v\neq t$ if and only if $\operatorname{col}(b,v)$ is odd for all $v\neq t$ (and $h(b+e_t)=h(b)+1$ always holds).
+
+(3) Process $V\setminus\{t\}$ in decreasing order of distance to~$t$ (choosing a maximum-distance vertex $v_0$ from the remaining set at each step, so all children of~$v_0$ have already been fixed). For fixed residues of all descendants of~$v_0$, the child sum $s_0 = \sum_{u\in\operatorname{child}(v_0)} \lfloor\operatorname{col}(b,u)/2\rfloor$ is fixed. Since $q_{v_0}=2^{\operatorname{dist}(v_0,t)}$ is even for every $v_0\neq t$, among the $q_{v_0}$ consecutive residues $b_{v_0}\in\{T_{v_0},\dots,T_{v_0}+q_{v_0}-1\}$, exactly $q_{v_0}/2$ make $b_{v_0}+s_0$ odd. The root coordinate has $q_t=1$ (a unique choice). Multiplying over all $n-1$ nonroot vertices yields
+\[
+  c = \prod_{v\in V\setminus\{t\}} \frac{q_v}{2} = \frac{Q}{2^{n-1}}. \qedhere
+\]
+\end{proof}
+
+Note that for the star $K_{1,m}$ ($n=m+1$, $Q=2^m$), Theorem~\ref{thm:trees} recovers $c=2^m/2^m=1$, matching Theorem~\ref{thm:stars-k2m}(1). Figure~\ref{fig:k2m-tree} compares the mechanisms on $K_{2,m}$ and rooted trees.
+
+\section{Fixed-source slices, envelopes, and earliest permanent onset}\label{sec:fixed}
+
+Fix two distinct vertices $u,t\in V$ (source~$u$ and target~$t$), write $\kappa=q_u$, and consider a \emph{helper configuration} $H\colon V\to\Z_{\ge 0}$ with $H_u=0$ and total helper mass $B=|H|$. For $K\ge 0$, define the \emph{fixed-source threshold}
+\[
+  \beta_K(H) = \min\bigl\{p\in\Z_{\ge 0} : h(H + pe_u) \ge K\bigr\}.
+\]
+Clearly $\beta_K(H)$ is well defined because $h(H+pe_u)\ge\lfloor p/\kappa\rfloor$ by Lemma~\ref{lem:elem}(3). Let $\mathcal{W}_{\mathrm{np}}$ denote the set of minimal single-pebble winning configurations for~$t$ other than the pure pile $\kappa e_u$.
+
+\begin{theorem}[Fixed-source recurrence, envelope, and exact earliest onset]\label{thm:fixed-source}
+Let $u\neq t$, $\kappa=q_u$, and $H$ be a helper configuration with $H_u=0$ and mass $B=|H|$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Boundary and target removal:} $\beta_0(H)=0$. If $H_t=z$, write $H=H_0+ze_t$ with $(H_0)_t=0$; then $\beta_K(H)=0$ for $K\le z$ and $\beta_K(H)=\beta_{K-z}(H_0)$ for $K>z$. When $B=0$, $\beta_K(0)=\kappa K$.
+  \item \emph{Threshold recurrence:} For every $K\ge 0$,
+  \[
+    \beta_{K+1}(H) = \min\Bigl(\bigl\{\beta_K(H)+\kappa\bigr\} \cup \bigl\{\beta_K(H - w_{\setminus u}) + w_u : w\in\mathcal{W}_{\mathrm{np}},\ w_{\setminus u}\le H\bigr\}\Bigr),
+  \]
+  where $w_{\setminus u}$ zeroes out the $u$-coordinate of~$w$.
+  \item \emph{Helper gain profile and envelope:} For each $j\ge 0$ attainable by packing $j$ demands $w^{(1)},\dots,w^{(j)}\in\mathcal{W}_{\mathrm{np}}$ whose non-source projections fit inside~$H$ (i.e., $\sum_{i=1}^j w^{(i)}_{\setminus u}\le H$), let $\alpha_j(H)$ be the minimum total $u$-cost $\sum_{i=1}^j w^{(i)}_u$ of such a packing (with $\alpha_0(H)=0$), and define the gain $g_j = \kappa j - \alpha_j(H)$. Then for every $p\ge 0$,
+  \[
+    h(H + pe_u) = \max\Bigl\{\Bigl\lfloor \frac{p + g_j}{\kappa} \Bigr\rfloor : \alpha_j(H)\le p\Bigr\}.
+  \]
+  \item \emph{Sufficient onset:} For every $p\ge (\kappa-1)B$, we have $h(H+(p+\kappa)e_u)=h(H+pe_u)+1$.
+  \item \emph{Exact earliest permanent translation onset:} Let $G^*=\max_j g_j$, and for each residue $r\in\{0,\dots,\kappa-1\}$, let
+  \[
+    u_r = \min\Bigl\{\alpha_j(H) : \Bigl\lfloor \frac{r+g_j}{\kappa}\Bigr\rfloor = \Bigl\lfloor \frac{r+G^*}{\kappa}\Bigr\rfloor\Bigr\}.
+  \]
+  Then the least $p_0\ge 0$ such that $h(H+(p+\kappa)e_u)=h(H+p e_u)+1$ for all $p\ge p_0$ is
+  \[
+    p_0(H) = 1 + \max\bigl(\{-1\}\cup\{p\ge 0 : p < u_{p\bmod\kappa}\}\bigr).
+  \]
+  Moreover, $p_0(H)\le (\kappa-1)B$, and $\beta_K(H)=\min\bigl\{\alpha_j(H)+\kappa(K-j) : 0\le j\le K,\ \alpha_j(H)\text{ defined}\bigr\}$. (Equivalently, $\min_j\bigl(\alpha_j(H)+\kappa\max(0,K-j)\bigr)$ over all defined~$j$, since for $j>K$ discarding $j-K$ nonpure demands shows $\alpha_K(H)\le \alpha_j(H)$.)
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) $\beta_0(H)=0$ since $h(H)\ge 0$. Target removal follows directly from Lemma~\ref{lem:elem}(2): $h(H_0+ze_t+pe_u)=z+h(H_0+pe_u)$. For $B=0$, the path potential (Lemma~\ref{lem:elem}(4)) and Lemma~\ref{lem:elem}(3) give $h(pe_u)=\lfloor p/\kappa\rfloor$, so $\beta_K(0)=\kappa K$.
+
+(2) By Lemma~\ref{lem:packing}(1), $H+pe_u\to_t K+1$ iff there exists a minimal winner $w$ for~$t$ with $w_{\setminus u}\le H$ and $w_u\le p$ such that $(H-w_{\setminus u})+(p-w_u)e_u\to_t K$, i.e., $p-w_u\ge \beta_K(H-w_{\setminus u})$. Taking the minimum over $w=\kappa e_u$ and all $w\in\mathcal{W}_{\mathrm{np}}$ with $w_{\setminus u}\le H$ gives the recurrence.
+
+(3) Packing $K$ demands below $H+pe_u$ separates into $j$ nonpure demands (for some $0\le j\le K$, with non-source projections summing to at most~$H$ and total $u$-cost at least $\alpha_j(H)$) and $K-j$ pure piles $\kappa e_u$ (costing $\kappa(K-j)$ at~$u$). Feasibility holds iff $\alpha_j(H)\le p$ and $\alpha_j(H)+\kappa(K-j)\le p$, equivalently $\kappa K\le p+g_j$ and $\alpha_j(H)\le p$, i.e., $K\le\lfloor(p+g_j)/\kappa\rfloor$. Taking the maximum over all attainable $j$ (noting that any $j>K$ with $\alpha_j(H)\le p$ already dominates a feasible $j=K$ packing) gives the envelope.
+
+(4) Every nonpure minimal demand uses at least~$1$ helper pebble (since $w_{\setminus u}\neq 0$) and has $w_u\le \kappa-1$ (Lemma~\ref{lem:packing}(2)). Therefore any packing of $j$ nonpure demands inside~$H$ satisfies $j\le B$ and hence $\alpha_j(H)\le (\kappa-1)B$. For $p\ge (\kappa-1)B$, the constraint $\alpha_j(H)\le p$ is inactive for every~$j$, so the envelope equals $\max_j\lfloor(p+g_j)/\kappa\rfloor = \lfloor(p+G^*)/\kappa\rfloor$, which translates by~$+1$ whenever $p$ increases by~$\kappa$.
+
+(5) For any $p\ge 0$ with $r=p\bmod\kappa$, writing $p=q\kappa+r$ shows that the maximum of $\lfloor(p+g_j)/\kappa\rfloor = q + \lfloor(r+g_j)/\kappa\rfloor$ over affordable indices $\alpha_j(H)\le p$ achieves the asymptotic maximum $q+\lfloor(r+G^*)/\kappa\rfloor = \lfloor(p+G^*)/\kappa\rfloor$ if and only if some $j$ realizing the maximum at residue~$r$ has $\alpha_j(H)\le p$, i.e., $p\ge u_r$. Because the envelope agrees with $\lfloor(p+G^*)/\kappa\rfloor$ for all $p\ge (\kappa-1)B$ and is nondecreasing in~$p$, it satisfies $h(H+(p+\kappa)e_u)=h(H+pe_u)+1$ for all $p\ge p_0$ if and only if $h(H+pe_u)=\lfloor(p+G^*)/\kappa\rfloor$ for all $p\ge p_0$, i.e., no $p\ge p_0$ satisfies $p<u_{p\bmod\kappa}$. The profile inversion formula for $\beta_K(H)$ follows directly from the equivalence in~(3).
+\end{proof}
+
+\begin{proposition}[Counterexample to onset~$0$]\label{prop:c4-ce}
+On the $4$-cycle $C_4$ with vertices $\{0,1,2,3\}$ in cyclic order, ordinary pebbling costs $a_e=2$, target $t=0$, and source $u=2$ ($\kappa=q_2=4$), consider the helper profile $H=(0,1,0,1)$ ($B=2$). Then
+\[
+  h(H) = 0 \qquad\text{and}\qquad h(H+4e_2) = 2 \neq h(H)+1.
+\]
+Hence the earliest permanent translation onset satisfies $p_0(H) > 0$.
+\end{proposition}
+
+\begin{proof}
+No vertex of $H=(0,1,0,1)$ has at least~$2$ pebbles, so no legal move is possible and $h(H)=0$. From $H+4e_2=(0,1,4,1)$, firing $2\to 1$ and $2\to 3$ yields $(0,2,0,2)$, and firing $1\to 0$ and $3\to 0$ yields $(2,0,0,0)$, proving $h(H+4e_2)\ge 2$ (and equality holds by the path potential $4C_0+2C_1+C_2+2C_3=8$). Figure~\ref{fig:c4-onset} depicts this execution.
+\end{proof}
+
+\begin{figure}[tp]
+\centering
+\begin{tikzpicture}[scale=0.92, every node/.style={font=\small}]
+  % State 1: H = (0,1,0,1)
+  \begin{scope}[xshift=0cm]
+    \node[circle, draw=warm, fill=softwarm, thick, minimum size=20pt] (t1) at (1,2) {$0$};
+    \node[circle, draw=ink, fill=softgray, thick, minimum size=20pt] (a1) at (0,1) {$1$};
+    \node[circle, draw=accent, fill=softblue, thick, minimum size=20pt] (u1) at (1,0) {$0$};
+    \node[circle, draw=ink, fill=softgray, thick, minimum size=20pt] (b1) at (2,1) {$1$};
+    \draw[thick, ink] (t1)--(a1)--(u1)--(b1)--(t1);
+    \node[above, font=\scriptsize, warm] at (1,2.32) {$t$};
+    \node[below, font=\scriptsize, accent] at (1,-0.32) {$u\ (\kappa=4)$};
+    \node[font=\footnotesize\bfseries, below] at (1,-0.78) {$H=(0,1,0,1)$: $h=0$};
+  \end{scope}
+
+  \draw[->, very thick, accent] (2.55,1) -- (3.85,1) node[midway, above=3pt, fill=white, inner sep=1pt, font=\scriptsize] {$+4e_2$};
+
+  % State 2: H+4e2 = (0,1,4,1)
+  \begin{scope}[xshift=4.4cm]
+    \node[circle, draw=warm, fill=softwarm, thick, minimum size=20pt] (t2) at (1,2) {$0$};
+    \node[circle, draw=ink, fill=softgray, thick, minimum size=20pt] (a2) at (0,1) {$1$};
+    \node[circle, draw=accent, fill=softblue, thick, minimum size=20pt] (u2) at (1,0) {$4$};
+    \node[circle, draw=ink, fill=softgray, thick, minimum size=20pt] (b2) at (2,1) {$1$};
+    \draw[thick, ink] (t2)--(a2); \draw[thick, ink] (b2)--(t2);
+    \draw[->, >=Stealth, thick, accent] (u2)--(a2) node[midway, below left, font=\scriptsize] {$-2$};
+    \draw[->, >=Stealth, thick, accent] (u2)--(b2) node[midway, below right, font=\scriptsize] {$-2$};
+    \node[font=\footnotesize\bfseries, below] at (1,-0.78) {$H+4e_2$: fire $2{\to}1,3$};
+  \end{scope}
+
+  \draw[->, very thick, warm] (6.95,1) -- (8.35,1) node[midway, above=3pt, fill=white, inner sep=1pt, font=\scriptsize] {$1,3{\to}0$};
+
+  % State 3: (2,0,0,0)
+  \begin{scope}[xshift=8.9cm]
+    \node[circle, draw=warm, fill=softwarm, thick, minimum size=20pt] (t3) at (1,2) {$2$};
+    \node[circle, draw=ink, fill=softgray, thick, minimum size=20pt] (a3) at (0,1) {$0$};
+    \node[circle, draw=accent, fill=softblue, thick, minimum size=20pt] (u3) at (1,0) {$0$};
+    \node[circle, draw=ink, fill=softgray, thick, minimum size=20pt] (b3) at (2,1) {$0$};
+    \draw[thick, ink] (t3)--(a3)--(u3)--(b3)--(t3);
+    \node[font=\footnotesize\bfseries, below] at (1,-0.78) {$(2,0,0,0)$: $h=2$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Explicit counterexample to onset~$0$ on $C_4$ (Proposition~\ref{prop:c4-ce}). Adding $\kappa=4$ pebbles at the antipodal source $u=2$ unlocks both helper pebbles simultaneously, jumping $h$ from $0$ to $2$ instead of $1$.}
+\label{fig:c4-onset}
+\end{figure}
+
+\section{Quotient-simplex enumeration and maximum-mass multiplicity}\label{sec:enum}
+
+We next enumerate $\mathcal{A}_N$ directly via fixed-source slices without constructing the full base box $\mathcal{B}$, and analyze the multiplicity $M_N=|\mathcal{M}_N|$ of maximum-mass $N$-losers.
+
+\begin{theorem}[Quotient-simplex enumeration]\label{thm:quotient}
+Let $u,t\in V$ be distinct vertices ($n\ge 2$), let $W_{\mathrm{help}}=V\setminus\{u,t\}$, and let $N\ge 1$. Define the candidate set $\mathcal{Q}_N$ to consist of all triples $(z, (a_v)_{v\in W_{\mathrm{help}}}, (r_v)_{v\in W_{\mathrm{help}}})$ such that
+\[
+  0\le z < N,\qquad a_v\in\Z_{\ge 0},\qquad \sum_{v\in W_{\mathrm{help}}} a_v \le N - z - 1,\qquad 0\le r_v < q_v.
+\]
+To each candidate associate the helper configuration $H$ with $H_t=z$, $H_u=0$, and $H_v = a_v q_v + r_v$ for $v\in W_{\mathrm{help}}$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Exact prefilter size:}
+  \[
+    |\mathcal{Q}_N| = \binom{N + n - 2}{n - 1} \prod_{v\in W_{\mathrm{help}}} q_v.
+  \]
+  \item \emph{Soundness and completeness:} A configuration $C$ lies in $\mathcal{A}_N$ if and only if $C = H + (\beta_N(H)-1)e_u$ for some candidate in $\mathcal{Q}_N$ satisfying $\beta_N(H)>0$ and $h(C+e_v)\ge N$ for all $v\in V\setminus\{u\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) For each $z\in\{0,\dots,N-1\}$, let $j=N-z-1\in\{0,\dots,N-1\}$. The number of tuples $(a_v)$ of length $|W_{\mathrm{help}}|=n-2$ summing to at most~$j$ is $\binom{j+n-2}{n-2}$. By the hockey-stick identity,
+\[
+  \sum_{j=0}^{N-1} \binom{j+n-2}{n-2} = \binom{N+n-2}{n-1}.
+\]
+Multiplying by the $\prod_{v\in W_{\mathrm{help}}} q_v$ independent remainder choices gives $|\mathcal{Q}_N|$.
+
+(2) If $C\in\mathcal{A}_N$, then $h(C)=N-1$, so Lemma~\ref{lem:elem}(3) gives
+\[
+  C_t + \lfloor C_u/q_u\rfloor + \sum_{v\in W_{\mathrm{help}}} \lfloor C_v/q_v\rfloor \le h(C) = N - 1,
+\]
+whence $C_t<N$ and $\sum_{v\in W_{\mathrm{help}}}\lfloor C_v/q_v\rfloor \le N-C_t-1$. Writing $C_v=a_v q_v+r_v$ ($0\le r_v<q_v$) places the helper profile $H$ (with $H_u=0$) in $\mathcal{Q}_N$. Because $h(H+C_u e_u)=N-1<N$ and $h(H+(C_u+1)e_u)=N$, we have $\beta_N(H)=C_u+1>0$, so $C=H+(\beta_N(H)-1)e_u$, and the non-source maximality tests hold by definition of $\mathcal{A}_N$. Conversely, any retained candidate satisfies $h(C)=h(H+(\beta_N(H)-1)e_u)<N$, $h(C+e_u)=h(H+\beta_N(H)e_u)\ge N$, and $h(C+e_v)\ge N$ for all $v\neq u$, so $C\in\mathcal{A}_N$.
+\end{proof}
+
+\begin{remark}[The pure-pile quotient prefilter alone does not decide maximality]
+The quotient condition $\sum_{v\in W_{\mathrm{help}}} a_v\le N-z-1$ is only a \emph{necessary} pure-pile prefilter: it captures no mixed demands between helper vertices and cannot replace the exact endpoint test $h(C+e_v)\ge N$ ($v\neq u$) for deciding membership in $\mathcal{A}_N$.
+\end{remark}
+
+Finally, we determine the exact count $M_N=|\mathcal{M}_N|$ of maximum-mass $N$-losers and prove its eventual polynomiality. Given a valid cutoff vector $T$ ($T_t=0$) and base $b\in\mathcal{B}$, define:
+\begin{align*}
+  R(b) &= \max_{i\in S(b)} q_i, &
+  m(b) &= \bigl|\{i\in S(b) : q_i = R(b)\}\bigr| \ge 1,\\
+  \mu_N(b) &= |b| + (N - 1 - a(b)) R(b), &
+  \mu^*_N &= \max_{C\in\mathcal{L}_N} |C|.
+\end{align*}
+Call a critical base $b\in\mathcal{B}$ \emph{$N$-leading} when $a(b)<N$ and $\mu_N(b)=\mu^*_N$.
+
+\begin{theorem}[Maximum-mass loser multiplicity]\label{thm:maxmass}
+Let $T$ be any valid cutoff vector with $T_t=0$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item For every $N\ge 1$,
+  \[
+    M_N = \sum_{\substack{b\in\mathcal{B}\text{ critical}\\ a(b)<N,\ \mu_N(b)=\mu^*_N}} \binom{N - 1 - a(b) + m(b) - 1}{m(b) - 1}.
+  \]
+  \item There exist a threshold $N_0$ and a polynomial $P_M\in\Q[X]$ such that $M_N = P_M(N)$ for all $N\ge N_0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Every $C\in\mathcal{M}_N$ belongs to $\mathcal{A}_N$, so by Lemma~\ref{lem:decomp}(3) it decomposes uniquely as $C=b+\sum_{i\in S(b)} k_i q_i e_i$ with $b$ critical, $a(b)<N$, and $\sum_{i\in S(b)} k_i = N-1-a(b)$. Its mass is
+\[
+  |C| = |b| + \sum_{i\in S(b)} k_i q_i \le |b| + (N-1-a(b)) R(b) = \mu_N(b),
+\]
+with equality if and only if $k_i=0$ for every $i\in S(b)$ with $q_i<R(b)$. For each critical base $b$ with $a(b)<N$, choosing $v_0\in S(b)$ with $q_{v_0}=R(b)$ and placing all $N-1-a(b)$ blocks on $v_0$ produces a valid $N$-loser of mass $\mu_N(b)$, so $\mu_N(b)\le \mu^*_N$. Therefore $C\in\mathcal{M}_N$ iff $b$ is $N$-leading and $k$ is supported on the $m(b)$ maximum-price coordinates of $S(b)$, contributing $\binom{N-1-a(b)+m(b)-1}{m(b)-1}$ configurations.
+
+(2) For $N>a_{\max}=\max_{b\in\mathcal{B}} a(b)$, every critical base $b$ has affine mass function
+\[
+  \mu_N(b) = R(b)\cdot N + \bigl(|b| - (a(b)+1)R(b)\bigr).
+\]
+Let $R^*=\max\{R(b): b\in\mathcal{B}\text{ critical}\}$, and among critical bases with $R(b)=R^*$, let $\iota^*$ be the maximum intercept $|b|-(a(b)+1)R^*$. Take $N_0 = (a_{\max}+1) + (a_{\max}+1)R^* + \max_{b\in\mathcal{B}}|b| + 1$. For any $N\ge N_0$: (i) every critical base with $R(b)<R^*$ satisfies $\mu_N(b)<\mu_N(y)$ for every base $y$ with $R(y)=R^*$, because the slope gap is at least~$1$ and $N > (a_{\max}+1)R^* + \max_b |b|$; and (ii) among bases with $R(b)=R^*$, $\mu_N(b)$ is maximized precisely by those attaining intercept~$\iota^*$. Thus the set $\mathcal{B}_{\mathrm{lead}}$ of $N$-leading critical bases is independent of $N$ for all $N\ge N_0$, and
+\[
+  M_N = \sum_{b\in\mathcal{B}_{\mathrm{lead}}} \binom{N - 1 - a(b) + m(b) - 1}{m(b) - 1}
+\]
+is an exact polynomial in $\Q[X]$.
+\end{proof}
+
+Note that in contrast to $A_N$ (whose degree is always $n-1$), the degree of $M_N$ is $\max_{b\in\mathcal{B}_{\mathrm{lead}}} (m(b)-1)$, which can be as small as~$0$ (constant multiplicity). For example, Table~\ref{tab:verify-counts} shows $M_N=1$ identically on $K_2$, $P_3$, and $C_4$ (for $N\ge 2$), whereas $M_N=N$ on $K_3$ because both non-target vertices achieve the maximum price $q_1=q_2=2$ simultaneously.
+
+\section{Independent computational verification}\label{sec:verify}
+
+A standalone, single-threaded, standard-library Python~3.9+ verifier (\texttt{package/verify.py}) independently cross-checks selected finite instances (using exact brute-force legal-move reachability on the small-graph benchmarks, parity/recurrence formulas on larger $K_{2,m}$ and tree cases, and quotient checks through $N=3$ on $P_4$) and verifies the SHA-256 hashes of all 15 pinned package files in \texttt{SOURCES.sha256}. It enforces an \texttt{if not \_\_debug\_\_} guard so optimized execution (\texttt{python3 -O}) exits with nonzero status.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lcccllll@{}}
+\toprule
+Graph & $q$ & $Q$ & $c$ & $L_1,\dots,L_5$ & $A_1,\dots,A_5$ & $\mu^*_1,\dots,\mu^*_5$ & $M_1,\dots,M_5$ \\
+\midrule
+$K_2$ & $(1,2)$ & $2$ & $1$ & $2,6,12,20,30$ & $1,2,3,4,5$ & $1,3,5,7,9$ & $1,1,1,1,1$ \\
+$P_3$ & $(1,2,4)$ & $8$ & $2$ & $6,26,68,140,250$ & $2,6,12,20,30$ & $3,7,11,15,19$ & $1,1,1,1,1$ \\
+$K_3$ & $(1,2,2)$ & $4$ & $1$ & $4,16,40,80,140$ & $1,3,6,10,15$ & $2,4,6,8,10$ & $1,2,3,4,5$ \\
+$C_4$ & $(1,2,4,2)$ & $16$ & $4$ & $10,54,172,420,870$ & $2,10,28,60,110$ & $3,7,11,15,19$ & $2,1,1,1,1$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact counts verified by \texttt{package/verify.py} against brute-force reachability, Theorem~\ref{thm:counting}, and Theorem~\ref{thm:maxmass}. On $C_4$, the sequence $A_1,\dots,A_5=2,10,28,60,110$ has first differences $8,18,32,50$, second differences $10,14,18$, and constant third difference $4=c$, matching the leading term $\frac{c}{3!}N^3=\frac{2}{3}N^3$. On $K_3$, $h(C)=C_0+\lfloor C_1/2\rfloor+\lfloor C_2/2\rfloor$ gives $c=1$ while $M_N=N$.}
+\label{tab:verify-counts}
+\end{table}
+
+In addition to Table~\ref{tab:verify-counts}, \texttt{package/verify.py} verifies:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Sharpness families:} rooted stars $K_{1,m}$ ($m=1,\dots,4$) all give $c=1$; complete bipartite graphs $K_{2,m}$ ($m=1,\dots,4$) all give $c=2^m=Q/4$ (checked by the legal-move harvest oracle for $m\le 2$ and by the closed-form parity formula for $m=3,4$); and 10 rooted trees on $n=1,\dots,6$ vertices all give $c=Q/2^{n-1}$ (checked against the legal-move harvest oracle for $n\le 4$ and by the collected-parity recurrence for $n=5,6$).
+  \item \emph{Fixed-source slices and quotient simplex:} across 129 helper profiles on $K_2,P_3,K_3,C_4,P_4$ (including 10 profiles with strictly positive earliest permanent translation onset, plus an independent full-BFS check of Proposition~\ref{prop:c4-ce}), the verifier checks the exact $\beta_K(H)$ recurrence, the envelope formula, sufficient onset $(\kappa-1)B$, exact earliest onset $p_0(H)$, and quotient-simplex prefilter count and exact antichain completeness against brute force.
+\end{itemize}
+
+\vspace{-6pt}
+\section{Concluding remarks}\label{sec:conclusion}
+
+The critical-base framework separates the losing region of any edge-weighted pebbling instance into a finite combinatorial core and free periodic translations of step $q_i e_i$. This yields exact finite counts, bivariate rational generating functions, universal sharp bounds on the leading coefficient of componentwise maximal losers, exact fixed-source envelopes and earliest onsets, an exact quotient-simplex enumeration scheme, and eventual polynomiality of maximum-mass loser multiplicity.
+
+Two natural directions remain open. First, for general graphs outside trees, stars, and $K_{2,m}$, characterizing when $c$ achieves the lower bound $c=1$ or upper bound $c=Q/\max_i q_i$ (and studying the distribution of $c/(Q/\max_i q_i)$ across graph families) merits further investigation. Second, determining the sharpest possible uniform upper bound on the earliest permanent onset $p_0(H)$ in terms of $|H|$, $\kappa$, and local graph parameters—improving on $(\kappa-1)|H|$—would further tighten fixed-source enumeration.
+
+\vspace{-6pt}
+\verification{Every headline theorem listed in Table~\ref{tab:overview} is formalized end-to-end in a standalone Lean~4.37.1 package with Mathlib~v4.37.1 (entry point \texttt{PaperX3Audit}, with ten library modules: \texttt{Basic}, \texttt{Reduction}, \texttt{Counting}, \texttt{EventualPoly}, \texttt{GenFunc}, \texttt{SharpBounds}, \texttt{RootedTrees}, \texttt{RootedTreeCount}, \texttt{FixedSource}, and \mbox{\texttt{EnumerationAndMaxMass}}). All 56 audited declarations depend strictly on the standard axioms \texttt{\{propext, Classical.choice, Quot.sound\}}, with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}. The explicit Lean-vs-prose boundary is documented in the accompanying proof map; in particular, Theorem~\ref{thm:uniform} proves the self-contained cutoff $(Q-1)(q_i-1)$, while the alternative $n^2q_i$ comparison is cited from companion Paper~X2~\cite{paperX2}, and the $s=0$ and pure-pile quotient-prefilter remarks are expository observations. Kernel replay with \texttt{leanchecker --fresh PaperX3Audit} and the standalone checks in \texttt{package/verify.py} (including rejection under \texttt{python3 -O}) reproduce directly from the packaged sources.}
+
+\vspace{-6pt}
+\begingroup\scriptsize
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

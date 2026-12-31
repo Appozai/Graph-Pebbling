@@ -1,0 +1,458 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Two-Source Delivery, Flux Interchange, Adaptive Weights, and Sharp Target Separations},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Two-Source Delivery, Flux Interchange,\\Adaptive Weights, and Sharp Target Separations}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study graph pebbling deliveries from a small number of occupied sources to single and multiple targets, separating fixed-stock reachability, restricted two-source prices, and global worst-case prices. First, for every integer $m\ge 2$, we construct a connected simple graph on $4m+2$ vertices with two targets and a single stock of mass $4m$ that delivers $m$ pebbles to either target individually yet fails every nontrivial split $(p,m-p)$ with $0<p<m$. This fixed-stock obstruction occurs at least $2m$ pebbles below the global $m$-pebbling number, complementing the worst-case price separations of Paper~V. Second, via an exact two-coordinate Pareto frontier certificate, we analyze a $15$-vertex connected graph with equidistant sources at distance $5$ ($Q=32$) whose exact two-source $t$-pebbling price is $32t+13$ for all $t\ge 1$, refuting pointwise removal of a full $Q$-block from a prescribed source: $(24,46)$ delivers $2$ pebbles to the target, whereas $(24,14)$ fails even once.
+
+Third, we develop geodesic flux balance, cone separation, first-meeting divisibility, and sharp near-exact interchangeability ($\delta=2$) for two equidistant sources, proved tight by a $12$-vertex graph where $(4,6)$ of mass $2^3+2$ solves one target while failing the other. Fourth, we introduce an adaptive two-weight charging scheme yielding a dyadic exchange theorem, a support-discounted forcing rule, a no-diameter opposite-set lower bound $\pi_t(G)+2\ge t2^m+|{\supp(C)}|+|{\supp(D)}|$, paired and single half-block peeling tests, and power-of-two residue elimination. Finally, we exhibit sharp budget separations: a $19$-vertex diameter-$5$ graph with restricted prices $R_1=39$ and $R_t=32t+5$ ($t\ge 2$), global lower bound $\pi_t(G_{19})\ge 32t+8$, double-sided replay, and an unconditional positive Strong Target theorem on its two distinguished sources; and abstract payment menu pairs at $Q=8,16,32$ showing that divisibility and numerical flux-cone constraints alone do not force mixed-vs-pure equality (with graph realizability of the specific $Q=32$ pair excluded because its pure minima force distance~$5$, where dyadic exchange rules out both menus, while existence of \emph{other} analogous menus remains open). We also record an external Python-verified $436$-vertex diameter-$12$ fixed-stock obstruction. All main theorems are formalized in Lean~4.37.1 with Mathlib~v4.37.1 over \texttt{SimpleGraph}.
+\end{abstract}
+
+\section{Introduction and overview}\label{sec:intro}
+Let $G=(V,E)$ be a finite, nonempty, connected simple undirected graph of order $n=|V|$. A \emph{configuration} (or \emph{board}) on~$G$ is a function $C\colon V\to\mathbb{Z}_{\ge 0}$, with \emph{mass} $|C|=\sum_{v\in V}C(v)$ and \emph{support} $\supp(C)=\{v\in V:C(v)>0\}$ of size $s(C)=|\supp(C)|$. A \emph{pebbling move} along an edge $uv\in E$ requires $C(u)\ge 2$; it subtracts~$2$ from~$C(u)$ and adds~$1$ to~$C(v)$. No direction, shortest-path, or acyclicity restriction is imposed. A board~$C$ \emph{covers} (or \emph{solves}) a \emph{demand} $D\colon V\to\mathbb{Z}_{\ge 0}$ if some finite legal move sequence reaches $E\ge D$ pointwise. Write $e_v$ for the unit demand at~$v$, $d_G(u,v)$ for graph distance, $\pi_t(G,r)$ for the least mass guaranteeing $t$ pebbles at~$r$ from every initial board, and $\pi_t(G)=\max_{r\in V}\pi_t(G,r)$.
+
+For a demand~$D$ of mass $t=|D|>0$ and support size $s=s(D)$, the \emph{Target Pebbling Conjecture}~\cite{hs2021} asked whether $\pi(G,D)\le \pi_t(G)$ holds universally, and the \emph{Strong Target Pebbling Conjecture} asked whether $\pi(G,D)+s\le \pi_t(G)+1$ holds universally (equivalently, every board~$C$ with $|C|+s\ge \pi_t(G)+1$ covers~$D$). Paper~V~\cite{paperV} disproved both conjectures in general by comparing worst-case prices; an independent construction by Lundberg~\cite{lundberg2026} also disproves both via a different graph family. Paper~L~\cite{paperL} established universal large-demand Strong Target bounds, common-remainder obstructions for arbitrary supports, and positive families including shared-neighbor, gate-covered, and high-support regimes. Background on $t$-pebbling and weighted tariffs appears in~\cite{chung1989,hhh2011,hmoz2011} and Paper~F~\cite{paperF}.
+
+The present paper focuses on \emph{few-source} configurations—especially two-source boards $a e_x+b e_y$—and isolates precisely which proposed proof shortcuts fail and which survive. Our contributions fall into five groups:
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \emph{Fixed-stock non-additivity (Section~\ref{sec:crossing}).} For every $m\ge 2$, a connected $(4m+2)$-vertex graph $G_{\times}(m)$ and a single stock of mass $4m$ deliver $m$ pebbles to either target separately while failing every nontrivial split $(p,m-p)$ with $0<p<m$ (Theorem~\ref{thm:crossing}). This obstruction sits at least $2m$ pebbles below $\pi_m(G_{\times}(m))$, separating fixed-stock reachability from worst-case price comparisons.
+  \item \emph{Exact Pareto frontiers and prescribed-source removal (Section~\ref{sec:twopiles}).} After briefly recalling the common-remainder framework proved in Paper~L~\cite{paperL}, we give a two-coordinate Pareto frontier certificate verifying that a connected $15$-vertex graph $G_{15}$ with equidistant sources at distance~$5$ ($Q=32$) has exact two-source $t$-pebbling price $32t+13$ for every $t\ge 1$, and that $(24,46)$ pays twice to root~$0$ while removing $32=2^5$ from the second source leaves $(24,14)$, which fails even once (Theorem~\ref{thm:g15}).
+  \item \emph{Geodesic flux balance and sharp interchange (Section~\ref{sec:flux}).} We establish directed flux-balance bounds across disjoint geodesic cones, characterize exact-baseline delivery by divisibility $2^k\mid a$ at the first common meeting level~$k$ (Theorem~\ref{thm:flux-meet}), and prove sharp near-exact interchangeability for mass $<2^m+2$ (Theorem~\ref{thm:interchange}). A $12$-vertex graph $G_{12}$ shows that $\delta=2$ is tight (Theorem~\ref{thm:g12}).
+  \item \emph{Adaptive weights, dyadic exchange, and half-block peeling (Section~\ref{sec:adaptive}).} Using a safe-weight shielding lemma, we prove the dyadic exchange theorem (Theorem~\ref{thm:exchange}), its support-discounted forcing corollary (Corollary~\ref{cor:force}), a single-source Strong Target theorem, a no-diameter opposite-set lower bound $\pi_t(G)+2\ge t2^m+s(C)+s(D)$ (Theorem~\ref{thm:separated}), and single-half, paired-half, and power-of-two residue allocation criteria (Theorem~\ref{thm:halves}).
+  \item \emph{Budget separations and abstract menus (Section~\ref{sec:separations}).} On a $19$-vertex diameter-$5$ graph $G_{19}$ with equidistant sources $\{17,18\}$, the exact two-source prices are $R_1=39$ and $R_t=32t+5$ ($t\ge 2$), strictly violating $R_1+32(t-1)\le R_t$, while a free-singleton lower bound gives $\pi_t(G_{19})\ge 32t+8$ for all $t\ge 1$; moreover every $t$-stack from $\{17,18\}$ to~$0$ distributes to any demand of mass~$t$, and $\{17,18\}$ satisfies Strong Target unconditionally at the global budget (Theorem~\ref{thm:g19}). We then separate abstract payment menus at $Q=8,16,32$ (Theorem~\ref{thm:menus}), proving that the $Q=16$ pair cannot occur at distance~$4$ and that dyadic exchange excludes the $Q=32$ pair ($79/79$ vs.\ $81$) at distance~$5$ (which is forced by its pure minima in any unweighted simple graph), while leaving existence of other analogous mixed-above-pure menus open. We also summarize an external Python-checked $436$-vertex diameter-$12$ fixed-stock witness.
+\end{enumerate}
+
+\section{Fixed-stock non-additivity: the crossing family}\label{sec:crossing}
+Write $B\le C$ for pointwise order on boards. Say that a board $C$ is \emph{remote} for a target $r\in V$ if $C(r)=0$, $C(u)=0$ for every neighbor $u$ of~$r$, and $C(v)\le 2$ for every $v\in V$. Define two vertices $x,y\in V$ to be \emph{linked} for $(r,C)$ if every gate $g$ adjacent to~$r$ and every pair of distinct neighbors $a,b$ of~$g$ with $C(a)\ge 2$ and $C(b)\ge 2$ satisfy
+\[
+  (2e_a+2e_b)(x)=(2e_a+2e_b)(y).
+\]
+
+\begin{lemma}[Tight remote deliveries]\label{lem:tight-pairs}
+Let $G$ be a finite simple graph, $r\in V$, and $C$ a board remote for~$r$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] If $C$ delivers $1$ pebble to~$r$, then $|C|\ge 4$, and equality $|C|=4$ forces $C=2e_a+2e_b$ for some gate $g$ adjacent to~$r$ and distinct neighbors $a,b$ of~$g$.
+  \item[\textup{(b)}] For every $k\ge 0$ and every $A\le C$ delivering $k$ pebbles to~$r$, one has $|A|\ge 4k$, and equality $|A|=4k$ forces $A(x)=A(y)$ whenever $x,y$ are linked for $(r,C)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Since $C(r)=0$, the last move into~$r$ arrives from some neighbor $g$ of~$r$ holding at least~$2$ pebbles. Splitting the $2$-delivery to~$g$ into disjoint single deliveries $X+Y\le C$ and noting $X(g)=Y(g)=0$, each subboard must itself reach a neighbor of~$g$ with at least~$2$ pebbles, forcing $|X|\ge 2$ and $|Y|\ge 2$, hence $|C|\ge 4$. When $|C|=4$, we have $|X|=|Y|=2$ and $X+Y=C$; a board of mass~$2$ delivering $2$ pebbles to a vertex must be concentrated as $2e_a$ at that vertex (any move strictly drops mass). Hence $X=2e_a$ and $Y=2e_b$ for neighbors $a,b$ of~$g$, and $a\ne b$ because $C(a)\le 2$.
+
+(b) Induct on~$k$ (trivial for $k=0$). For $k+1$, split $A$ into disjoint subboards $B+D\le A$ delivering $k$ and $1$ pebbles to~$r$, respectively. By induction and~(a), $|B|\ge 4k$ and $|D|\ge 4$, so $|A|\ge 4(k+1)$. At equality, $A=B+D$ with $|B|=4k$ and $|D|=4$. By~(a), $D=2e_a+2e_b$ for a gate~$g$ and distinct $a,b\in N(g)$ with $C(a),C(b)\ge D(a),D(b)\ge 2$. Thus $B(x)=B(y)$ by induction and $D(x)=D(y)$ by linkage, so $A(x)=A(y)$.
+\end{proof}
+
+For each integer $m\ge 2$, construct the \emph{crossing graph} $G_{\times}(m)$ on $4m+2$ vertices as follows: take two targets $t_0,t_1$, two families of gates $\{g_{0,i}\}_{i\in\mathbb{Z}_m}$ and $\{g_{1,i}\}_{i\in\mathbb{Z}_m}$, and two source classes $\{u_i\}_{i\in\mathbb{Z}_m}$ and $\{v_i\}_{i\in\mathbb{Z}_m}$. Connect $g_{d,i}$ to $t_d$, to $u_i$, and to $v_{i+d}$ (indices modulo~$m$). Let $S_{\times}$ place $2$ pebbles on every $u_i$ and every $v_i$, and $0$ elsewhere, so $|S_{\times}|=4m$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  x=1.85cm,y=1.05cm,
+  target/.style={circle,draw=black,thick,minimum size=7mm,inner sep=0pt,font=\small},
+  gate0/.style={rectangle,draw=red!70!black,fill=red!8,thick,minimum width=7mm,minimum height=5.5mm,inner sep=1pt,font=\scriptsize},
+  gate1/.style={rectangle,draw=blue!70!black,fill=blue!8,thick,minimum width=7mm,minimum height=5.5mm,inner sep=1pt,font=\scriptsize},
+  src/.style={circle,draw=black!80,fill=black!8,thick,minimum size=6.2mm,inner sep=0pt,font=\scriptsize},
+  e0/.style={red!70!black,thick},
+  e1/.style={blue!70!black,thick,densely dashed}
+]
+  \node[target,draw=red!70!black,fill=red!12] (t0) at (-1.2,1.4) {$t_0$};
+  \node[target,draw=blue!70!black,fill=blue!12] (t1) at (3.2,1.4) {$t_1$};
+
+  \foreach \i in {0,1,2} {
+    \node[gate0] (g0\i) at (\i-0.24,0.22) {$g_{0,\i}$};
+    \node[gate1] (g1\i) at (\i+0.24,0.22) {$g_{1,\i}$};
+    \node[src] (u\i) at (\i,-1.05) {$u_\i$};
+    \node[src] (v\i) at (\i,-2.35) {$v_\i$};
+  }
+  \foreach \i/\j in {0/0,1/1,2/2} {
+    \draw[e0] (t0) -- (g0\i);
+    \draw[e0] (g0\i) -- (u\i);
+    \draw[e0] (g0\i) to[bend right=20] (v\j);
+  }
+  \foreach \i/\j in {0/1,1/2} {
+    \draw[e1] (t1) -- (g1\i);
+    \draw[e1] (g1\i) -- (u\i);
+    \draw[e1] (g1\i) to[bend left=18] (v\j);
+  }
+  \draw[e1] (t1) -- (g12);
+  \draw[e1] (g12) -- (u2);
+  \draw[e1] (g12) to[out=-115,in=22] (v0);
+  \node[font=\scriptsize,black!70] at (1,-2.88) {Stock $S_\times$: $2$ pebbles on every $u_i$ and $v_i$ (total mass $4m=12$).};
+\end{tikzpicture}
+\caption{The crossing graph $G_{\times}(3)$ on $4\cdot 3+2=14$ vertices. Solid red edges form the matching delivering $3$ pebbles to~$t_0$; dashed blue edges form the cyclic-shift matching delivering $3$ pebbles to~$t_1$. No nontrivial split $(p,3-p)$ is feasible from~$S_\times$.}\label{fig:crossing}
+\end{figure}
+
+\begin{theorem}[Fixed-stock simultaneous delivery failure]\label{thm:crossing}
+For every integer $m\ge 2$, the graph $G_{\times}(m)$ is connected of order $4m+2$, and the stock $S_{\times}$ of mass $4m$ satisfies:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] $S_{\times}$ delivers $m$ pebbles to~$t_0$, and separately delivers $m$ pebbles to~$t_1$;
+  \item[\textup{(b)}] for every pair of integers $p,q>0$ with $p+q=m$, $S_{\times}$ fails to cover $p e_{t_0}+q e_{t_1}$;
+  \item[\textup{(c)}] $|S_{\times}|+2m\le \pi_m(G_{\times}(m))$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Connectivity follows since every $u_i$ and $v_i$ reaches~$t_0$ in two steps via~$g_{0,i}$, and $t_1$ reaches~$t_0$ in four steps via $g_{1,0},u_0,g_{0,0}$. For~(a), the packets $2e_{u_i}+2e_{v_{i+d}}$ ($i\in\mathbb{Z}_m$) are pairwise disjoint, sum to~$S_{\times}$, and each delivers $1$ pebble to~$t_d$ through~$g_{d,i}$.
+
+For~(b), suppose $S_{\times}$ covers $p e_{t_0}+q e_{t_1}$ with $p,q>0$ and $p+q=m$. Split $S_{\times}$ into disjoint subboards $A+B\le S_{\times}$ delivering $p$ to~$t_0$ and $q$ to~$t_1$. Since $S_{\times}$ is remote for both targets, Lemma~\ref{lem:tight-pairs}(b) gives $|A|\ge 4p$ and $|B|\ge 4q$. As $|S_{\times}|=4m=4(p+q)$, equality holds throughout and $A+B=S_{\times}$. The unique two-source pair reaching~$g_{d,j}$ is $\{u_j,v_{j+d}\}$, so $u_i$ and $v_{i+d}$ are linked for $(t_d,S_{\times})$. Hence Lemma~\ref{lem:tight-pairs}(b) gives
+\[
+  A(u_i)=A(v_i)\qquad\text{and}\qquad B(u_i)=B(v_{i+1})\qquad\text{for all }i\in\mathbb{Z}_m.
+\]
+Using $A+B=S_{\times}=2$ on every source, we obtain
+\[
+  A(u_i)=2-B(u_i)=2-B(v_{i+1})=A(v_{i+1})=A(u_{i+1})
+\]
+for all $i\in\mathbb{Z}_m$, so $A(u_i)$ is constant across the cycle. Because $p>0$, some source holds at least~$2$ pebbles in~$A$, forcing $A(u_i)=A(v_i)=2$ everywhere and hence $B=0$, contradicting $q>0$. Finally, (c) follows from the universal lower bound $\pi_m(G,r)\ge |V(G)|+2m-2=(4m+2)+2m-2=6m=|S_{\times}|+2m$.
+\end{proof}
+
+\noindent\textbf{Scope.} Theorem~\ref{thm:crossing} refutes simultaneous delivery for a \emph{fixed} stock of mass $4m$, well below the global price $\pi_m(G_{\times}(m))\ge 6m$. It does not by itself refute Target or Strong Target on $G_{\times}(m)$.
+
+\section{Exact Pareto frontiers and two-source removal}\label{sec:twopiles}
+For a connected graph $G$ of diameter~$d$ with $Q=2^d$, writing $C=Q\cdot\lfloor C/Q\rfloor+(C\bmod Q)$ decomposes any board into full $Q$-blocks $F=\lfloor C/Q\rfloor$ and remainder $R=C\bmod Q$. Paper~L~\cite{paperL} already proves the common-remainder obstruction for arbitrary supports; in our Lean~4.37.1 package we also include the self-contained two-source specializations: if $C$ is supported on two distinct vertices $\{x,y\}$ with $|C|\ge tQ$ and fails to cover~$D$ ($|D|=t$), then $|F|=t-1$, $|R|\ge Q$, no request in $\supp(D)$ is solved by~$R$, and at least one of $x,y$ lies at distance~$d$ from \emph{every} vertex of $\supp(D)$ simultaneously.
+
+To test exact reachability from two fixed sources $\{x,y\}$ across \emph{unbounded} pile sizes $(a,b)\in\mathbb{Z}_{\ge 0}^2$, write $\mathrm{supply}(x,y;a,b)=ae_x+be_y$ and $(a,b)\preceq(a',b')$ when $a\le a'$ and $b\le b'$. A family of finite lists $M\colon V\to\mathrm{List}(\mathbb{Z}_{\ge 0}^2)$ is an \emph{exact frontier certificate} for $(G,x,y)$ if:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $(1,0)\in M(x)$ and $(0,1)\in M(y)$;
+  \item \emph{Closure:} for every edge $vw\in E$ and all $a,b\in M(v)$, there exists $c\in M(w)$ with $c\preceq a+b$;
+  \item \emph{Derivation:} every $(v,c)$ with $c\in M(v)$ is either $(x,(1,0))$, $(y,(0,1))$, or $c=a+b$ for some neighbor $w$ of~$v$ and $a,b\in M(w)$ with $|a|>0$ and $|b|>0$.
+\end{enumerate}
+
+\begin{lemma}[Two-source Pareto frontier equivalence]\label{lem:frontier}
+Let $M$ be an exact frontier certificate for $(G,x,y)$ with $x\ne y$. Then for every $(a,b)\in\mathbb{Z}_{\ge 0}^2$ and all vertices $z,r,s\in V$:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] $\mathrm{supply}(x,y;a,b)$ solves~$z$ iff there exists $c\in M(z)$ with $c\preceq(a,b)$;
+  \item[\textup{(b)}] $\mathrm{supply}(x,y;a,b)$ delivers $2$ pebbles to~$z$ iff there exist $b',c'\in M(z)$ with $b'+c'\preceq(a,b)$;
+  \item[\textup{(c)}] $\mathrm{supply}(x,y;a,b)$ covers $e_r+e_s$ iff there exist $b'\in M(r)$, $c'\in M(s)$ with $b'+c'\preceq(a,b)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For necessity in~(a), induct on $|A|$ for any board $A$ supported on $\{x,y\}$ solving~$v$: if $A(v)>0$ then $v\in\{x,y\}$ and condition~(1) applies; otherwise the last move arrives from a neighbor~$u$ with $2$ pebbles, splitting into two nonempty subboards solving~$u$, to which induction and closure~(2) apply. For sufficiency, induct on $c_1+c_2$ using condition~(3) to assemble $a$ and $b$ at a neighbor~$w$ of~$z$ and push $1$ pebble across $wz$. Parts~(b) and~(c) follow immediately from the general splitting theorem applied to $e_z+e_z$ and $e_r+e_s$.
+\end{proof}
+
+\begin{theorem}[15-vertex two-source removal counterexample]\label{thm:g15}
+There exists a connected $15$-vertex simple graph $G_{15}$ with target~$0$ and distinct sources $13,14$ at exact distances $d(13,0)=d(14,0)=5$ ($Q=32$) such that:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] The exact Pareto frontier for solving~$0$ from $\{13,14\}$ is
+  \[
+    M_{15}(0)=\bigl\{(0,32),\,(8,30),\,(14,24),\,(16,16),\,(30,8),\,(32,0)\bigr\}.
+  \]
+  \item[\textup{(b)}] The board $(24,46)$ delivers $2$ pebbles to~$0$ (via $(8,30)+(16,16)$), yet removing $2^5=32$ pebbles from source~$14$ leaves $(24,14)$, which fails to deliver even $1$ pebble to~$0$.
+  \item[\textup{(c)}] For every integer $t\ge 1$, the least stock size guaranteeing $t$ deliveries to~$0$ under all divisions between sources $13$ and $14$ is exactly $32t+13$ (sharp at $(32t-3,15)$).
+  \item[\textup{(d)}] Consequently $\pi_t(G_{15},0)\ge 32t+13$ for all $t\ge 1$, and $|(24,46)|=70<77\le \pi_2(G_{15})$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+The graph $G_{15}$ is defined by the adjacency lists
+$0:[1,2]$, $1:[0,3]$, $2:[0,4,5]$, $3:[1,6]$, $4:[2,7]$, $5:[2,8]$, $6:[3,11]$, $7:[4,10]$, $8:[5,9]$, $9:[8,14]$, $10:[7,12,13]$, $11:[6,12,14]$, $12:[10,11]$, $13:[10]$, $14:[9,11]$,
+and its full exact frontier certificate $M_{15}$ across all $15$ vertices is verified by finite decision in Lean~4.37.1. Lemma~\ref{lem:frontier} immediately gives~(a) and~(b). Since $(31,0)$ and $(0,31)$ both fail~$0$, while paths $13{-}10{-}7{-}4{-}2{-}0$ and $14{-}9{-}8{-}5{-}2{-}0$ have length~$5$, both distances equal~$5$.
+
+For~(c), any $(a,b)$ with $a+b\ge 32t+13$ wins for $t=1$ by inspecting $M_{15}(0)$; for $t\ge 2$, either $a\ge 32$ or $b\ge 32$, so we spend one pure $32$-block and induct on~$t$. For sharpness, induct on~$t$ to verify that any winning $(a,b)$ with $b\le 15$ satisfies $32t\le a+2$ and (if $b<8$) $32t\le a$: each single payment with second coordinate $<8$ costs $32$ from the first source, while at most one payment can use second coordinate in $\{8,\dots,15\}$ (saving at most~$2$ from the first source). Thus $(32t-3,15)$ of mass $32t+12$ fails~$t$. Part~(d) follows from $|(24,46)|=70<77=32\cdot 2+13\le \pi_2(G_{15},0)\le \pi_2(G_{15})$.
+\end{proof}
+
+\section{Geodesic flux balance and sharp interchangeability}\label{sec:flux}
+We now introduce a directed flow-balance framework for two equidistant sources at distance~$m$ from a target~$r$. Given a crossing threshold $H\in\mathbb{Z}_{\ge 0}$, a \emph{cut} on~$G$ consists of a weight function $w\colon V\to\mathbb{Z}_{\ge 0}$ and subsets $X,Y\subseteq V$ such that:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $w(v)<H$ for all $v\in X\cup Y$, and $X\cap Y=\varnothing$;
+  \item every edge $uv\in E$ satisfies $w(v)\le w(u)$ or $w(v)=2w(u)$;
+  \item if $uv\in E$ has $w(v)=2w(u)$ and $u\in X$ (resp.\ $u\in Y$), then either $v\in X$ (resp.\ $v\in Y$) or $w(v)=H$.
+\end{itemize}
+Write $\langle w,B\rangle=\sum_v w(v)B(v)$. Define the \emph{inside} weight $w_X(v)=w(v)\mathbf{1}_{v\in X}$ and the \emph{room} weight $w_R(v)=w(v)\mathbf{1}_{v\notin Y,\,w(v)<H}$.
+
+\begin{lemma}[Flux sandwich]\label{lem:flux-sandwich}
+For every cut $(w,X,Y)$ of threshold~$H$, every board~$C$, and every $r\in V$ with $w(r)\ge H$, if $C$ delivers $t$ pebbles to~$r$, then there exists $n\in\mathbb{Z}_{\ge 0}$ such that
+\[
+  w(r)t\le \langle w,C\rangle,\qquad
+  \langle w_X,C\rangle + 2w(r)t \le Hn + 2\langle w,C\rangle,\qquad
+  Hn + w(r)t \le \langle w_R,C\rangle + \langle w,C\rangle.
+\]
+\end{lemma}
+\begin{proof}
+Check on a single edge $uv\in E$ that there exists $a\in\{0,1\}$ (taking $a=1$ precisely when $u\in X$ and $w(v)=2w(u)=H$) with $w(v)\le 2w(u)$, $2w_X(u)+2w(v)\le Ha+w_X(v)+4w(u)$, and $Ha+w_R(v)+w(v)\le 2w_R(u)+2w(u)$. Each legal move $u\to v$ satisfies $\langle f,D\rangle+2f(u)=\langle f,C\rangle+f(v)$ for every weight~$f$, so induction on the move sequence gives the invariant for $\langle w_X,\cdot\rangle$, $\langle w_R,\cdot\rangle$, and $\langle w,\cdot\rangle$, accumulating $n=\sum a$. At the final board $E\ge te_r$, note $r\notin X$ (as $w(r)\ge H$), so $\langle w_X,E\rangle+w(r)t\le\langle w,E\rangle$.
+\end{proof}
+
+For $r\in V$ and $m\ge 0$, set $\ell(v)=\max(0,m-d_G(r,v))$ and $w_{r,m}(v)=2^{\ell(v)}$. Define the geodesic cone $\mathrm{Near}_{r,m,k}(x)=\{v\in V:\ell(v)<k\text{ and }d_G(x,v)\le\ell(v)\}$. Say that $x,y$ are \emph{separated} below level~$k$, written $\mathrm{Sep}_{r,m,k}(x,y)$, if $\mathrm{Near}_{r,m,k}(x)\cap\mathrm{Near}_{r,m,k}(y)=\varnothing$, and \emph{meet} at level~$k$, written $\mathrm{Meet}_{r,m,k}(x,y)$, if some $v\in V$ satisfies $d_G(r,v)+k=m$, $d_G(x,v)\le k$, and $d_G(y,v)\le k$.
+
+\begin{theorem}[Flux cone bounds and exact first-meeting criterion]\label{thm:flux-meet}
+Let $G$ be a finite connected graph and $x,y,r\in V$ with $d_G(r,x)=d_G(r,y)=m$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] If $0<k\le m$ and $\mathrm{Sep}_{r,m,k}(x,y)$ holds, then every $t$-delivery to~$r$ from $ae_x+be_y$ admits an integer $n\ge 0$ with
+  \[
+    t2^m\le a+b,\qquad
+    a+2t2^m\le n2^k+2(a+b),\qquad
+    n2^k+t2^m\le a+(a+b).
+  \]
+  \item[\textup{(b)}] There exists a least level $k\le m$ such that $\mathrm{Meet}_{r,m,k}(x,y)$ and $\mathrm{Sep}_{r,m,k}(x,y)$ both hold.
+  \item[\textup{(c)}] At exact baseline mass $a+b=t2^m$, the board $ae_x+be_y$ delivers $t$ pebbles to~$r$ if and only if $2^k\mid a$.
+  \item[\textup{(d)}] If $ae_x+be_y$ fails to deliver $t$ pebbles to~$r$ and $\mathrm{Meet}_{r,m,k}(x,y)$ holds, then $a+b<t2^m+(a\bmod 2^k)$ and $a+b<t2^m+(b\bmod 2^k)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) Apply Lemma~\ref{lem:flux-sandwich} to the cut $(w_{r,m},\mathrm{Near}_{r,m,k}(x),\mathrm{Near}_{r,m,k}(y))$ with $H=2^k$. Along any edge with $w_{r,m}(v)=2w_{r,m}(u)$, the level increases by~$1$, so the triangle inequality preserves membership in the cone until reaching level~$k$ ($w=2^k$). Since $x\in X$, $y\in Y$, $w(x)=w(y)=1$, and $w(r)=2^m$, the sandwich yields the three inequalities.
+
+(b) The root~$r$ witnesses $\mathrm{Meet}_{r,m,m}(x,y)$. Taking the least $k\le m$ with $\mathrm{Meet}_{r,m,k}(x,y)$ automatically forces $\mathrm{Sep}_{r,m,k}(x,y)$: any common vertex $v$ in both cones below~$k$ would witness a meeting at level $\ell(v)<k$.
+
+(c) For necessity, when $k>0$ and $a+b=t2^m$, the second and third inequalities of~(a) squeeze $a=n2^k$. For sufficiency, send $\lfloor a/2^k\rfloor$ and $\lfloor b/2^k\rfloor$ pebbles to the meeting vertex~$v$ at distance $m-k$ from~$r$; since $2^k\mid a$ and $a+b=t2^m$, we have $\lfloor a/2^k\rfloor+\lfloor b/2^k\rfloor=t2^{m-k}$, which delivers $t$ pebbles to~$r$.
+
+(d) The same pooling play fails, so $\lfloor a/2^k\rfloor+\lfloor b/2^k\rfloor+1\le t2^{m-k}$; multiplying by~$2^k$ yields both residue bounds.
+\end{proof}
+
+Now suppose every requested vertex in $\supp(D)$ lies on the common opposite sphere $\mathrm{Far}_{x,y,m}=\{z\in V:d_G(z,x)=d_G(z,y)=m\}$ ($x\ne y$). Let $r\in\supp(D)$ maximize the first-meeting level~$k$ among all $z\in\supp(D)$.
+
+\begin{theorem}[Sharp near-exact interchange and Strong Target window]\label{thm:interchange}
+Let $x\ne y$ and $\supp(D)\subseteq\mathrm{Far}_{x,y,m}$. Let $r\in\supp(D)$ and $k\le m$ satisfy $\mathrm{Meet}_{r,m,k}(x,y)$, $\mathrm{Sep}_{r,m,k}(x,y)$, and $\forall z\in\supp(D),\;\exists j\le k$ with $\mathrm{Meet}_{z,m,j}(x,y)$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Sharp interchange ($\delta=2$).} Any board~$C$ supported on $\{x,y\}$ with $|C|<2^m+2$ that solves~$r$ also solves every $z\in\supp(D)$.
+  \item[\textup{(b)}] \emph{Rooted and global Strong Target window.} If $C$ is supported on $\{x,y\}$, $|C|+s(D)\ge \pi_{|D|}(G,r)+1$, and $\pi_{|D|}(G,r)\le |D|2^m+s(D)+2D(r)$, then $C$ covers~$D$. In particular, $\pi_{|D|}(G)\le |D|2^m+s(D)+2$ suffices globally.
+  \item[\textup{(c)}] \emph{Failure dichotomy.} If $C$ is supported on $\{x,y\}$, $|C|+s(D)\ge \pi_{|D|}(G)+1$, and $C$ fails to cover~$D$, then there exist $r\in\supp(D)$ and $k\le m$ as above such that $\pi_{|D|}(G,r)>|D|2^m+s(D)+2D(r)$, $|C|\ge |D|2^m+2D(r)+2$, the remainder $C\bmod 2^m$ fails every $z\in\supp(D)$, and every meeting level $j$ of every $z\in\supp(D)$ satisfies $2^j>2D(r)+3$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) By Theorem~\ref{thm:flux-meet}(a), $|C|\ge 2^m$. If $|C|=2^m$, then $2^k\mid C(x)$ by~(c), so $2^j\mid C(x)$ for every $j\le k$ and $C$ solves every $z\in\supp(D)$. If $|C|=2^m+1$, consider a play from $C$ to $E\ge e_r$ under the weight $w_{r,m}$ (which satisfies $\langle w_{r,m},C\rangle=2^m+1$ and $\langle w_{r,m},E\rangle\ge 2^m$). If the weight drop is~$0$, then parity preservation leaves an unused pebble at the odd source among $\{x,y\}$; dropping it yields a winning board of mass~$2^m$, and the exact case applies. If the weight drop is~$1$, the play has a unique step $u\to v$ between weight-$1$ vertices (note no lossless move can land at weight~$1$, since that would double the incoming weight cost without a drop, so the departing pair at~$u$ was already present in~$C$). Moreover, the destination~$v$ must lie in $\{x,y\}$: any vertex outside $\{x,y\}$ starts empty, receives one pebble, and cannot dispose of it in the lossless suffix, which would force final potential $\ge 2^m+1$ after the unit drop, contradicting $\langle w_{r,m},C\rangle=2^m+1$. Reserving the departing pair at~$u$ through the prefix commutes the move $u\to v$ to the beginning, yielding a winning board $C_1$ on $\{x,y\}$ of mass~$2^m$, and again the exact case applies.
+
+(b) Trim $C$ to a subboard $C_0$ of mass $\pi_t(G,r)+1-s(D)$, and place $s(D)-1$ temporary marks $A$ on $\supp(D)\setminus\{r\}$. By definition of $\pi_t(G,r)$, $C_0+A$ delivers $t$ pebbles to~$r$. Decompose the $t$-fold delivery into $t$ disjoint ancestry trees: for each tree using a mark, truncate immediately before its first use of a marked pebble (since marks are distinct, a real pebble must already have reached that marked site, supplying distinct real demands avoiding~$r$). Every tree costs at least $Q=2^m$ in real weight, so fewer than $D(r)+1$ unmarked deliveries can cost at least $Q+2$. Keeping those at~$r$ and redirecting the remaining cheap unmarked trees (each costing $<2^m+2$) to the still-unmet demands in $\supp(D)$ succeeds by~(a), since $|C_0|<t2^m+2(D(r)+1)$.
+
+(c) Contrapositive of~(b) gives the price and mass lower bounds. Since $\supp(D)\subseteq\mathrm{Far}_{x,y,m}$, full $2^m$-blocks on $\{x,y\}$ cover any subdemand of equal mass, forcing $\lfloor C/2^m\rfloor$ to have mass $t-1$ and $C\bmod 2^m$ to fail every $z\in\supp(D)$. Applying the pooling threshold of Theorem~\ref{thm:flux-meet} to the remainder yields $2^j>2D(r)+3$.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  x=1.25cm,y=0.95cm,
+  src/.style={circle,draw=black,fill=blue!12,thick,minimum size=6.2mm,inner sep=0pt,font=\scriptsize},
+  tgt/.style={circle,draw=black,fill=red!12,thick,minimum size=6.2mm,inner sep=0pt,font=\scriptsize},
+  mid/.style={circle,draw=black!75,fill=black!5,minimum size=5.5mm,inner sep=0pt,font=\scriptsize},
+  every edge/.style={draw=black!75,thick}
+]
+  \node[src] (v0) at (0,0) {$0$};
+  \node[src] (v1) at (4,0) {$1$};
+  \node[mid] (v4) at (1.3,1.2) {$4$};
+  \node[mid] (v5) at (2.7,1.2) {$5$};
+  \node[mid] (v6) at (1.3,0.0) {$6$};
+  \node[mid] (v7) at (2.7,0.0) {$7$};
+  \node[mid] (v8) at (4.0,1.2) {$8$};
+  \node[tgt] (v2) at (4.0,2.2) {$2$};
+  \node[mid] (v9) at (1.3,-1.2) {$9$};
+  \node[mid] (v10) at (2.7,-1.2) {$10$};
+  \node[mid] (v11) at (1.3,-2.2) {$11$};
+  \node[tgt] (v3) at (0.0,-2.2) {$3$};
+
+  \draw (v0) -- (v4) -- (v5) -- (v2);
+  \draw (v0) -- (v6) -- (v7) -- (v8) -- (v2);
+  \draw (v1) -- (v7);
+  \draw (v4) to[out=-132,in=132] (v9);
+  \draw (v9) -- (v3);
+  \draw (v1) -- (v10) -- (v11) -- (v3);
+\end{tikzpicture}
+\caption{The $12$-vertex graph $G_{12}$ (edges $04,45,52,06,67,78,82,17,49,93,1(10),(10)(11),(11)3$; note edge $4\text{--}9$ bypasses vertex~$6$), certifying sharpness of $\delta=2$ in Theorem~\ref{thm:interchange}(a). Both sources $\{0,1\}$ lie at distance~$3$ from both targets $\{2,3\}$ with first-meeting level $k=3$, yet the board $4e_0+6e_1$ of mass $10=2^3+2$ solves~$2$ and fails~$3$.}\label{fig:g12}
+\end{figure}
+
+\begin{theorem}[Sharpness of $\delta=2$ on $G_{12}$]\label{thm:g12}
+On the connected $12$-vertex graph $G_{12}$ in Figure~\ref{fig:g12}, sources $0,1$ satisfy $d(0,2)=d(1,2)=d(0,3)=d(1,3)=3$, $\mathrm{Sep}_{2,3,3}(0,1)$, and $\mathrm{Sep}_{3,3,3}(0,1)$, yet the stock $4e_0+6e_1$ of mass $10=2^3+2$ solves~$2$ and fails~$3$.
+\end{theorem}
+\begin{proof}
+All distances and cone-disjointness conditions are checked directly from the $12$-vertex distance table, and the exact frontier certificate $L_{12}$ (with $L_{12}(2)=\{(0,8),(4,6),(8,0)\}$ and $L_{12}(3)=\{(0,8),(8,0)\}$) is verified in Lean~4.37.1.
+\end{proof}
+
+\section{Adaptive weights, dyadic exchange, and half-block peeling}\label{sec:adaptive}
+A nonnegative weight $f\colon V\to\mathbb{Z}_{\ge 0}$ is \emph{safe} if $f(v)\le 2f(u)$ for every edge $uv\in E$. Pointwise minima $\min(mf,ng)$ of scaled safe weights remain safe, and any $t$-delivery to~$u$ from~$C$ satisfies $f(u)t\le\langle f,C\rangle$. Given safe weights $f,g$ and an initial price vector $w\ge\min(f,g)$, define the \emph{discounted weight} $f_{<g,w}(v)=f(v)\mathbf{1}_{w(v)<g(v)}$. A vertex subset $P\subseteq V$ is \emph{shielded} with capacity~$a\ge 1$ if every $v\in P$ satisfies either $g(v)\le f(v)$, or both $f(v)\ge 2a$ and every neighbor $u$ of~$v$ with $g(u)<g(v)$ belongs to~$P$.
+
+\begin{lemma}[Adaptive weight shielding]\label{lem:shield}
+Let $f,g$ be safe, $a\ge 1$, $w\ge\min(f,g)$, and $P\subseteq V$ be shielded with capacity~$a$. If $\langle f_{<g,w},C\rangle\le a$ and $C$ covers a demand~$D$ supported in~$P$, then $\langle g,D\rangle\le\langle w,C\rangle$.
+\end{lemma}
+\begin{proof}
+By splitting, it suffices to prove $g(v)\le\langle w,C\rangle$ whenever $v\in P$ and $C$ solves~$v$. Induct on $|C|$. If $g(v)\le f(v)$, the safe weight $\min(f,g)$ gives the bound immediately. Otherwise $f(v)\ge 2a$. If $C(v)\ge 1$, then $w(v)\ge g(v)$ (else $f_{<g,w}(v)=f(v)\ge 2a>a$, contradicting the cap). Otherwise the last move enters~$v$ from a neighbor~$u$ receiving $2$ disjoint deliveries. If $g(u)<g(v)$, then $u\in P$ and induction on each subboard yields $2g(u)\le\langle w,C\rangle$, so $g(v)\le 2g(u)\le\langle w,C\rangle$. If $g(u)\ge g(v)=q$, then $f(u)\ge a$ (as $f$ is safe); applying the safe weight $z=\min(qf,ag)$ to the $2$-delivery at~$u$ gives
+\[
+  2aq \le 2z(u) \le \langle z,C\rangle \le q\langle f_{<g,w},C\rangle + a\langle w,C\rangle \le aq + a\langle w,C\rangle,
+\]
+and dividing by $a>0$ gives $q\le\langle w,C\rangle$.
+\end{proof}
+
+\begin{theorem}[Dyadic exchange and support-discounted forcing]\label{thm:exchange}
+Let $G$ be a finite connected graph, $x\ne y\in V$, and $r\in V$ with $d_G(y,r)=m$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Escape.} If $a>0$, $ae_x+be_y$ delivers $t$ pebbles to~$r$, and $a+Lb<Lt2^m$, then there exists $v$ on a shortest $y$--$r$ path ($d(y,v)+d(v,r)=m$) with $2^{d(x,v)}<2a$ and $2^{d(x,v)}<L2^{d(y,v)}$.
+  \item[\textup{(b)}] \emph{Dyadic exchange.} If $s\le k$, $s\le m$, $0<a\le 2^k$, $ae_x+be_y$ delivers $t$ pebbles to~$r$, and $a+2^{k-s+1}b<2^{k-s+1}2^m t$, then $2^k e_x+(2^m-2^s)e_y$ solves~$r$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(a), apply Lemma~\ref{lem:shield} with $f(i)=2^{d(x,i)}$, $g(i)=L2^{d(y,i)}$, $w(x)=1$ and $w(i)=g(i)$ for $i\ne x$, and $P=\{i:d(y,i)+d(i,r)=m\}$. For~(b), take $L=2^{k-s+1}$ in~(a): since all compared quantities are powers of two, $d(x,v)\le k$ and $d(x,v)+s\le k+d(y,v)$. Setting $q=2^{\max(0,s-d(y,v))}$ (natural subtraction, so $q=1$ when $d(y,v)\ge s$), pooling $q$ arrivals from~$x$ and $2^{d(v,r)}-q$ arrivals from~$y$ at~$v$ (costing at most $q\cdot 2^{d(x,v)}\le 2^k$ from~$x$ and $(2^{d(v,r)}-q)2^{d(y,v)}\le 2^m-2^s$ from~$y$) delivers $2^{d(v,r)}$ pebbles to~$v$ and hence $1$ pebble to~$r$.
+\end{proof}
+
+\begin{corollary}[Support-discounted forcing]\label{cor:force}
+Let $x\ne y\in V$, $d_G(y,z)=m$ for all $z\in\supp(D)$, $t=|D|>0$, and $s\le k\le m$. If
+\[
+  2(\pi_t(G)+1)+2^s < 2\bigl(t2^m+s(D)+2^k\bigr),
+\]
+then there exists $r\in\supp(D)$ such that $2^k e_x+(2^m-2^s)e_y$ solves~$r$.
+\end{corollary}
+\begin{proof}
+Apply the weighted marked first-hit inequality (decomposing into $t$ disjoint ancestry trees, truncating marked trees before their first mark to satisfy distinct demands avoiding~$r$, and averaging the real costs over the $t$ trees) with weight $w(x)=1$, $w(i)=2^{k-s+1}$ ($i\ne x$) to the trial board $2^k e_x+b e_y$ where $b=\max\bigl(0,\pi_t(G)+1-s(D)-2^k\bigr)$ (plus $s(D)-1$ marks on $\supp(D)$), extracting a single real hit beating the threshold of Theorem~\ref{thm:exchange}(b).
+\end{proof}
+
+We now record the general opposite-set price bound and the half-block allocation theorems (proved in \texttt{Adaptive.lean}).
+
+\begin{theorem}[Opposite-set lower bound]\label{thm:separated}
+Let $G$ be a finite connected graph, $m>0$, $t>0$, and $C,D$ be nonzero boards such that $d_G(i,j)\ge m$ for every $i\in\supp(C)$ and $j\in\supp(D)$. Then
+\[
+  t2^m + s(C) + s(D) \le \pi_t(G) + 2.
+\]
+\end{theorem}
+\begin{proof}
+Pick $x\in\supp(C)$ and $r\in\supp(D)$. Set $L(v)=\max_{z\in\supp(D)}\max(0,m-d_G(z,v))$ and $N(v)=\max(L(v),\mathbf{1}_{v\ne x})$, and place one free initial singleton at every vertex of $(\supp(C)\setminus\{x\})\cup(\supp(D)\setminus\{r\})$. Under weight $w(v)=2^{N(v)}$, every edge satisfies $w(v)\le 2w(u)$, and every edge leaving a free singleton satisfies $w(v)\le w(u)$ (since $L=0$ on $\supp(C)$ and $N=m$ is maximal on $\supp(D)$). Applying the free-singleton potential $\sum_v (E(v)-A(v))_+ w(v)$ yields $t2^m+(s(C)-1)+(s(D)-1)\le \pi_t(G,r)\le\pi_t(G)$.
+\end{proof}
+
+\begin{theorem}[Single- and paired-half-block allocation]\label{thm:halves}
+Let $G$ be a finite connected graph of diameter $k+1$, let $t>0$, and let $D$ be a demand.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Single halves.} If $|D|\le |F|+u$, $u\le |W|$, and $\pi_t(G)+2u<t2^{k+1}+s(W)+s(D)$, then $2^{k+1}F+2^k W$ covers~$D$.
+  \item[\textup{(b)}] \emph{Paired halves.} If $3L+1<2^{k+1}$, $u=\max\bigl(0,|D|-|\lfloor C/2^{k+1}\rfloor|\bigr)$, $|\lfloor(C\bmod 2^{k+1})/2^k\rfloor|\ge 2u$, and either $\pi_t(G)\le t2^{k+1}+L$ or $\pi_t(G)+u\le t2^{k+1}+s(D)+L$, then $C$ covers~$D$.
+  \item[\textup{(c)}] \emph{Power-of-two residue.} If $\mathrm{diam}(G)=m$, $|C|\ge |D|2^m$, $|C|+s(D)\ge\pi_{|D|}(G)+1$, $C\bmod 2^m$ is supported on two distinct vertices $\{x,y\}$, and $(C\bmod 2^m)(x)=2^j$ for some $j$, then $C$ covers~$D$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(a), induct on~$u$: when $|D|>|F|$, the contrapositive of Theorem~\ref{thm:separated} produces $x\in\supp(W)$ and $z\in\supp(D)$ at distance at most~$k$; spend $2^k$ from~$x$ to satisfy $e_z$, dropping $u$, $|W|$, and $|D|$ by~$1$ and each support by at most~$1$. For~(b), by a marked version of the meeting bound, any two half-blocks $2^k e_x+2^k e_y$ reach some $z\in\supp(D)$ whenever $3L+1<2^{k+1}$ (else $x,y$ are far from $\supp(D)$ with earliest meeting $2^j\le 3L+1<2^{k+1}$, so $j\le k$ and $2^j\mid 2^k$ gives a delivery); peel $u$ pairs and finish with the full blocks. For~(c), failure forces $|D|-1$ full blocks and two unpayable residues summing to at least~$2^m$, so the other residue is at least $2^{m-1}$; applying Corollary~\ref{cor:force} with the ceiling power of two $2^s\ge 2^m-(C\bmod 2^m)(y)$ yields a winning delivery from the remainder, a contradiction.
+\end{proof}
+
+We also formalize in \texttt{Adaptive.lean} the \emph{single-source Strong Target theorem} (if $C$ is supported on one vertex and $|C|+s(D)\ge\pi_{|D|}(G)+1$, then $C$ covers~$D$), the \emph{shortest-relay lemma}, and the \emph{interval forcing corollary} (when $\pi_t(G)+1\le t2^m+s(D)$ and $y$ is at distance~$m$ from $\supp(D)$, any $x\ne y$ lies on a shortest $y$--$r$ path for some $r\in\supp(D)$).
+
+\section{Sharp budget separations and abstract payment menus}\label{sec:separations}
+We next show that restricted two-source prices, global prices, and abstract payment menus can separate sharply.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  x=1.08cm,y=0.92cm,
+  tgt/.style={circle,draw=red!70!black,fill=red!12,thick,minimum size=6.2mm,inner sep=0pt,font=\scriptsize},
+  src/.style={circle,draw=blue!70!black,fill=blue!12,thick,minimum size=6.2mm,inner sep=0pt,font=\scriptsize},
+  nd/.style={circle,draw=black!75,fill=black!4,minimum size=5.2mm,inner sep=0pt,font=\scriptsize},
+  every edge/.style={draw=black!75,thick}
+]
+  \node[tgt] (v0) at (0,0) {$0$};
+  % Top branch: 0-1-2-3-4-17 and 2-5-6-18
+  \node[nd] (v1) at (1.2,1.6) {$1$};
+  \node[nd] (v2) at (2.5,1.6) {$2$};
+  \node[nd] (v3) at (4.0,2.25) {$3$};
+  \node[nd] (v4) at (5.5,2.25) {$4$};
+  \node[nd] (v5) at (4.0,1.05) {$5$};
+  \node[nd] (v6) at (5.5,1.05) {$6$};
+  % Middle branch: 0-7-8-9-10-17 and 10-11-18
+  \node[nd] (v7) at (1.4,0.0) {$7$};
+  \node[nd] (v8) at (2.7,0.0) {$8$};
+  \node[nd] (v9) at (4.0,0.0) {$9$};
+  \node[nd] (v10) at (5.3,0.0) {$10$};
+  \node[nd] (v11) at (6.55,-0.55) {$11$};
+  % Bottom branch: 0-12-13-14-15-18 and 15-16-17
+  \node[nd] (v12) at (1.2,-1.6) {$12$};
+  \node[nd] (v13) at (2.5,-1.6) {$13$};
+  \node[nd] (v14) at (3.8,-1.6) {$14$};
+  \node[nd] (v15) at (5.1,-1.6) {$15$};
+  \node[nd] (v16) at (6.4,-1.85) {$16$};
+  % Sources
+  \node[src] (v17) at (7.8,1.15) {$17$};
+  \node[src] (v18) at (7.8,-1.35) {$18$};
+
+  \draw (v0) -- (v1) -- (v2) -- (v3) -- (v4) -- (v17);
+  \draw (v2) -- (v5) -- (v6) -- (v18);
+  \draw (v0) -- (v7) -- (v8) -- (v9) -- (v10) -- (v17);
+  \draw (v10) -- (v11) -- (v18);
+  \draw (v0) -- (v12) -- (v13) -- (v14) -- (v15) -- (v18);
+  \draw (v15) -- (v16) -- (v17);
+\end{tikzpicture}
+\caption{The $19$-vertex diameter-$5$ graph $G_{19}$ with root~$0$ and equidistant sources $17,18$. The restricted two-source prices are $R_1=39$ and $R_t=32t+5$ ($t\ge 2$), while $\pi_t(G_{19})\ge 32t+8$ for all $t\ge 1$.}\label{fig:g19}
+\end{figure}
+
+\begin{theorem}[$G_{19}$: restricted vs.\ global separation and positive Strong Target]\label{thm:g19}
+On the connected $19$-vertex graph $G_{19}$ (Figure~\ref{fig:g19}), $\mathrm{diam}(G_{19})=5$ ($Q=32$) and $d(0,17)=d(0,18)=5$. Write $R_t$ for the least mass guaranteeing $t$ deliveries to~$0$ from $\{17,18\}$ only.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Restricted price drop:} $R_1=39$ (sharp at $(23,15)$), whereas $R_t=32t+5$ for every $t\ge 2$ (sharp at $(32t-3,7)$). In particular, for every $t\ge 2$, $R_t+2=R_1+32(t-1)$.
+  \item[\textup{(b)}] \emph{Double-sided replay:} $(22,15)$ fails to solve~$0$, yet adding $32=2^5$ to \emph{either} source—yielding $(54,15)$ or $(22,47)$—delivers $2$ pebbles to~$0$.
+  \item[\textup{(c)}] \emph{Global lower bound:} $\pi_t(G_{19})\ge \pi_t(G_{19},5)\ge 32t+8$ for every $t\ge 1$.
+  \item[\textup{(d)}] \emph{Universal distribution and Strong Target on $\{17,18\}$:} every $t$-delivery from $\{17,18\}$ to~$0$ covers every demand~$D$ of mass~$t$, and every board~$C$ supported on $\{17,18\}$ with $|C|+s(D)\ge \pi_{|D|}(G_{19})+1$ covers every nonzero demand~$D$ (with arbitrary repetitions and support).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+The exact frontier certificate $M_{19}$ (with
+\[
+  M_{19}(0)=\bigl\{(0,32),\,(4,30),\,(8,24),\,(16,16),\,(24,8),\,(30,4),\,(32,0)\bigr\})
+\]
+and the $19\times 19$ BFS distance matrix are verified in Lean~4.37.1. Parts~(a) and~(b) follow from Lemma~\ref{lem:frontier}, case analysis on $a\in[0,64]$ for $R_2\le 69$, induction adding pure $32$-blocks for $t\ge 2$, and the invariant that any winning $(a,b)$ with $b\le 7$ satisfies $32t\le a+2$. For~(c), apply the free-singleton potential with $x=13$, $r=5$, weights $(4,8,16,8,8,32,16,8,8,8,8,8,2,1,2,4,8,8,8)$, and the $8$ free singletons $\{4,7,8,9,10,11,16,17\}$. For~(d), every entry of $M_{19}(0)$ dominates an entry of $M_{19}(z)$ for all $z\in V(G_{19})$, giving immediate distribution. For Strong Target at $t\ge 2$, when $s(D)\le 4$ we have $|C|\ge (32t+9)-4=32t+5$ and distribute; when $s(D)\ge 5$, each source has only $2$ vertices at distance~$5$ ($0,12$ for~$17$; $0,7$ for~$18$), so a source holding $\ge 16$ pebbles peels a near vertex at cost~$16$, decreasing $t$ by~$1$ and $s(D)$ by at most~$1$ while preserving the margin.
+\end{proof}
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Summary of abstract payment menu pairs ($p(A+B)$ denotes the least mass covering all splits for $A+B$).}\label{tab:menus}
+\begin{tabular}{@{}clccc@{}}
+\toprule
+$Q$ & Menu definitions & Pure / mixed & Failing & Graph status \\
+\midrule
+$8$ & $U=\{(0,8),(1,7),(2,6),(5,5),(6,2),(8,0)\}$ & $17,17$ / $18$ & $(12,5)$ & Abstract only \\
+    & $V=\{(0,8),(1,7),(2,6),(5,4),(7,1),(8,0)\}$ & & & \\
+\midrule
+$16$ & $A_{16}=\{(0,16),(4,14),(10,10),(12,6),(16,0)\}$ & $37,37$ / $39$ & $(25,13)$ & Impossible at $d=4$ \\
+     & $B_{16}=\{(0,16),(4,14),(10,8),(14,4),(16,0)\}$ & & & (flux cone violation) \\
+\midrule
+$32$ & $A_{32}=\{(0,32),(6,30),(12,26),(18,24),(28,8),(32,0)\}$ & $79,79$ / $81$ & $(57,23)$ & Impossible ($d=5$ forced; \\
+     & $B_{32}=\{(0,32),(6,30),(16,24),(26,18),(30,4),(32,0)\}$ & & & dyadic exchange rules out \\
+     & & & & both); other menus open \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Abstract menu separations and graph exclusions]\label{thm:menus}
+Let the menus $U,V$ ($Q=8$), $A_{16},B_{16}$ ($Q=16$), and $A_{32},B_{32}$ ($Q=32$) be as in Table~\ref{tab:menus}.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] At $Q=8$, $U+U$ and $V+V$ cover every split of~$17$, whereas $(12,5)$ fails $U+V$.
+  \item[\textup{(b)}] At $Q=16$, for every mixed list $R$ of $t$ menus from $\{A_{16},B_{16}\}$ and every split with $x+y\le 16t+1$, feasibility holds iff $\lfloor x/16\rfloor+\lfloor y/16\rfloor\ge t$. Pure prices are $37$ and mixed price is $39$ (failing $(25,13)$). Yet neither $A_{16}$ nor $B_{16}$ can be the frontier of any connected graph at common distance $d(r,x)=d(r,y)=4$.
+  \item[\textup{(c)}] At $Q=32$, every mixed list $R$ of $t$ menus from $\{A_{32},B_{32}\}$ satisfies both the quotient test up to $32t+1$ and the numerical conclusion of Theorem~\ref{thm:flux-meet}(a) at $m=k=5$ for every feasible $(x,y)$ (there exists $n\le t$ with $x+64t\le 32n+2(x+y)$ and $32n+32t\le 2x+y$). Pure prices are $79$ and mixed price is $81$ (failing $(57,23)$). Nevertheless, for distinct sources $x\ne y$, Theorem~\ref{thm:exchange}(b) excludes both $A_{32}$ and $B_{32}$ at distance $d(y,r)=5$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Lean~4.37.1 (\texttt{Separations.lean}) verifies the exact prices in~(b)--(c) (\texttt{prices16}, \texttt{prices32}), Theorem~\ref{thm:menus}(a) (the two upper bounds of~$17$ and the mixed failure $(12,5)$ at mass~$17$), all parity rules, and the numerical flux inequalities; the exactness of the three printed $Q=8$ menu prices ($17,17,18$) is checked in \texttt{package/verify.py}. For the exclusion in~(b), failure of $(8,8)$ forces the first meeting level to be $k=4$ by Theorem~\ref{thm:flux-meet}(c); then $(12,6)\in A_{16}$ and $(10,8)\in B_{16}$ each violate Theorem~\ref{thm:flux-meet}(a) with $2^4=16$. For~(c), both $A_{32}$ and $B_{32}$ accept $(6,30)$, so Theorem~\ref{thm:exchange}(b) with $k=3$, $s=2$ forces $(8,28)$ to succeed, contradicting both menus.
+\end{proof}
+
+\noindent\textbf{Supplementary Python-verified fixed-stock witness (not Lean-formalized).}
+We also include a reproducible Python-checked construction (\texttt{package/supplement/}) showing that on a connected $436$-vertex, $512$-edge graph of exact diameter~$12$ ($Q=4096$) with two sources $x,y$ and two targets $A,B$ all at cross distance $12$, a \emph{single} fixed stock $(3632,6014)$ (mass $9646$) covers $2e_A$ (via a $9644$-move legal replay) and $2e_B$ (via a $9501$-move legal replay), yet fails the mixed demand $e_A+e_B$ (which requires at least $6016$ at~$y$ when $x=3632$). This graph is obtained from a $75$-vertex junction construction (four junctions with private path lengths $(4,1,11)$, $(5,7,7)$ to~$A$ and $(9,8,4)$, $(10,11,2)$ to~$B$) by attaching a hub to the \emph{73 old vertices other than the two sources $x,y$} via private length-$6$ paths (shortened to~$5$ where a source distance in the original $75$-vertex graph exceeded~$12$). Unclipped closure checking across all $9{,}414{,}658$ ordered payment pairs on all oriented edges yields exact two-source split prices $10{,}339$ for $2e_A$, $10{,}146$ for $2e_B$, and $9{,}901$ for $e_A+e_B$. Because $\pi_2(G)\ge 10{,}339$, the fixed stock sits at least $693$ pebbles below ordinary Target (and $692$ below Strong Target). This $436$-vertex witness is verified by \texttt{package/supplement/validate.py} against the bundled data files (\texttt{price-frontier.json}, \texttt{win2.json}, \texttt{win3.json}); it is not formalized inside Lean~4.37.1.
+
+\section{Open questions and scope notes}\label{sec:open}
+Two points remain open or outside our scope:
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \emph{Graph realizability at $Q=32$.} Theorem~\ref{thm:menus}(c) shows that divisibility and numerical flux-cone bounds do not exclude mixed-vs-pure excess $(79,79)$ vs.\ $81$. Because the pure minima of $A_{32}$ and $B_{32}$ are both $32=2^5$, any unweighted simple graph realizing either menu must have $d(r,x)=d(r,y)=5$, where dyadic exchange (Theorem~\ref{thm:exchange}(b)) rules out both menus. Whether \emph{some} connected graph realizes a \emph{different} analogous mixed-above-pure pair passing all flux and exchange constraints remains open.
+  \item \emph{Two-source Strong Target at diameter $\ge 4$.} Sections~\ref{sec:adaptive} and~\ref{sec:separations} close several regimes (power-of-two residues, opposite-set gaps, paired half-blocks, and the $G_{19}$ pair of Theorem~\ref{thm:g19} in Section~\ref{sec:separations}), while leaving arbitrary non-power-of-two two-source remainders at diameter $\ge 4$ open.
+\end{enumerate}
+
+\verification{The companion Lean~4.37.1 + Mathlib~v4.37.1 package contains six library modules (\texttt{Core}, \texttt{Crossing}, \texttt{TwoPiles}, \texttt{Flux}, \texttt{Adaptive}, and \texttt{Separations}) plus the audit entry point \texttt{PaperL2Audit.lean} over \texttt{SimpleGraph}, with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}. The $89$ declarations listed in \texttt{PaperL2Audit.lean} were compiled and audited via \texttt{\#print axioms} (strictly within \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}; kernel replay via \texttt{leanchecker} is performed externally on the archived Lean sources; see \texttt{PROOF.md} for exact replay commands). The standalone read-only verifier \texttt{package/verify.py} (with \texttt{\_\_debug\_\_} assertion guard) rechecks \texttt{SOURCES.sha256}, import closure, the crossing family ($m=2\dots 6$), exact unclipped frontier certificates for $G_{15}$, $G_{12}$, and $G_{19}$, free-singleton weights for $G_{19}$, and all abstract menu computations at $Q=8,16,32$. The $436$-vertex diameter-$12$ fixed-stock witness described at the end of Section~\ref{sec:separations} is verified independently via \texttt{package/supplement/validate.py} and is not formalized in Lean.}
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

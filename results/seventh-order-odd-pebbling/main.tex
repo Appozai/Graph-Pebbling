@@ -1,0 +1,255 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Three-Layer Donor Bounds and Seventh-Order Odd Pebbling},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+
+\newtheorem{remark}[theorem]{Remark}
+\title{\bfseries Three-Layer Donor Bounds and Seventh-Order Odd Pebbling}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give a five-inequality certificate for a simultaneous donor assignment in three successive clique layers. It removes the finite routing hypothesis in the previously conditional seventh-order example. For every $D\ge10$ we obtain a three-connected graph without true twins, of order $792\cdot 2^{D-10}+1$, with root price $2^D$. A configuration with mass plus odd support $7\cdot 2^D+2^{D-9}$ delivers exactly six pebbles to the root. The finite check works with 255 marginal values at the largest branching height. A bounded rounding loss in one inequality allows entire donor subtrees to be released without dividing an integer move.
+\end{abstract}
+
+\section{The question}
+In ordinary pebbling~\cite{chung} a move spends two pebbles at one vertex and places one at an adjacent vertex. Write $\pi(G,r)$ for the least mass guaranteeing an arrival at $r$, $h_r(C)$ for the largest attainable stock there, and $o(C)$ for the number of odd entries. The rooted odd-$7$ property asks for seven pebbles when $|C|+o(C)>7\pi(G,r)$. We revisit Proposition~13 of~\cite{prior}. Its remaining hypothesis concerns the cost of one or two simultaneous deliveries in the base graph. We establish that bound using a different allocation rule.
+
+\begin{theorem}\label{thm:main}
+For $Q=2^{D-10}$ and $D\ge10$, the tower defined below has diameter $D$, vertex connectivity three, no true twins, and $\pi(G,r)=1024Q$. On its terminal configuration $B=(6404Q-1)e_x+\mathbf1_{L_{D-1}}$,
+\[
+ h_r(B)=6,\qquad h_r(B+e_x)=7,\qquad
+ |B|+o(B)=7\pi(G,r)+2Q .
+\]
+\end{theorem}
+
+\subsection{Construction}
+An integer $s$ in a branch description means a vertex with $s$ private leaf children. Brackets add a new parent. Put
+\[
+ M_3=[ [3,3,1],[3,1] ],\qquad T_3=[[1]],\qquad
+ M_{i+1}=[M_i,M_i,T_i],\qquad T_{i+1}=[T_i].
+\]
+A block consists of $T_7,M_7,M_7$ in parallel. Its eight successive layer sizes are $3,7,15,31,63,95,191,383$, totaling 788. In the full graph use a root $r$ in $L_0$, then $l=D-9$ independent layers of sizes $3,2^2,2^3,\ldots,2^l$ (only 3 if $l=1$), followed by $Q$ copies of the block side by side, then an apex $x$. Consecutive joins through $L_l$ and from $L_l$ to the block tops are complete. Within the blocks retain the parent edges and make each level through $L_{D-2}$ a single clique across copies. In $L_{D-1}$ join precisely the leaves having different parents. Join every leaf to $x$. There are no further edges.
+
+The independent layers have total size $4Q-1$, giving the asserted order. All vertices lie on $r$--$x$ geodesics, so the two routes via the endpoints give diameter $D$. After two deletions each intermediate layer remains joined to the next. For private joins the nonempty child sets are disjoint and there are at least three parents. At least two leaf parts survive. Independent layers connect through complete joins. Thus the remaining graph is connected, and the root has degree three. Two true twins would have identical distances to $r$ except possibly a pair including $r$, excluded by their outer neighbors. Distinct clique vertices have different child sets. Leaves have different parents or are nonadjacent, and independent layers have no internal edges.
+
+\section{A packing lemma for a fixed routing}
+Use one \emph{unit} for a pair paid at $x$. Temporarily suppose that the block has binary stock. Fix a tree routing, labeling the two inputs to each move separately. A full slot of size one is an arrival at $L_{D-2}$ paid through an empty leaf, costing two units. Two such arrivals at one site can pay for a full slot of size two in $L_{D-3}$. Pair these again at each site to obtain size four in $L_{D-4}$. If the same site also uses free stock, assign it to the unpaired requests first. Full slots form disjoint or nested sets of labelled arrivals, as in Figure~\ref{fig:slots}. Write $c,b,a$ for the counts of sizes $1,2,4$ respectively, so $c\ge2b\ge4a$. Their raw prices are $2,4,8$ units. Let $R$ denote total raw cost.
+
+A donor owns unused initial tokens and a private route to a horizontal move at the chosen level. Owners have disjoint free inputs. Each may supply at most one slot. Its menu records the best guaranteed saving $G_i,F_i,A_i$ using sizes at most $1,2,4$, respectively, allowing abstention. The required conditions are
+\[
+ 0\le G_i\le1,\quad G_i\le F_i\le A_i,\quad
+ A_i>F_i\ \Longrightarrow\ A_i\ge G_i+2 .
+\]
+All values are integers. An improvement over the preceding menu must be realized at the newly allowed size. Write $G,F,A$ for the sums.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.79cm,
+  cell/.style={draw=blue!55!black,fill=blue!5,minimum height=0.51cm,rounded corners=1pt,font=\small},
+  arr/.style={->,thick,teal!65!black}]
+  \foreach \i in {0,1,2,3}{
+    \node[cell,minimum width=1.29cm] (a\i) at (1.5*\i,0) {$2$};
+  }
+  \node[cell,minimum width=2.79cm] (b0) at (.75,1.32) {$4$};
+  \node[cell,minimum width=2.79cm] (b1) at (3.75,1.32) {$4$};
+  \node[cell,minimum width=5.79cm] (c0) at (2.25,2.64) {$8$};
+  \foreach \i/\j in {0/0,1/0,2/1,3/1}
+      \draw[arr] (a\i.north) -- (b\j.south);
+  \foreach \i in {0,1} \draw[arr] (b\i.north) -- (c0.south);
+  \foreach \y/\j in {0/2,1.32/3,2.64/4}
+      \node[anchor=east,font=\small] at (-1,\y) {$L_{D-\j}$};
+  \node[anchor=west,align=left,font=\small] at (5.8,0) {four single slots};
+  \node[anchor=west,align=left,font=\small] at (5.8,1.32) {two medium slots};
+  \node[anchor=west,align=left,font=\small] at (5.8,2.64) {one large slot};
+\end{tikzpicture}
+\caption{The numbers are costs in apex pairs. Replacing the top arrival releases the whole diagram. Replacing the left medium arrival still leaves the two right single slots available.}\label{fig:slots}
+\end{figure}
+
+\begin{lemma}[Integral packing]\label{lem:pack}
+The following maximum, measured in individual apex pebbles, suffices for this routing:
+\[
+ \max\{2(R-A),\,2(R-a-F),\,2(R-b-G),\,2(R-c),\,2R-c-G+3\}.
+\]
+\end{lemma}
+\begin{proof}
+First install size-four improvements until all such owners have upgraded or all $a$ slots are used. Among the remaining owners install size-two improvements until they or the remaining size-two slots run out. Each large installation removes exactly two available medium slots. Let every other owner choose its single-slot fallback provisionally, even if singles are oversubscribed.
+
+The provisional saving is at least $\min(A,a+F,b+G)$. Indeed if medium capacity is exhausted, the large and medium installations contribute at least two and one, respectively, in addition to their own single fallbacks. These extra contributions sum to at least $b$. Otherwise all remaining medium improvements fit. The saving is $A$ if all large improvements fit, and at least $a+F$ if large capacity ran out. When the total occupied singleton count is at most $c$, these are actual disjoint replacements. The unconsumed slots of size one are interchangeable because the corresponding layer is a clique.
+
+If $G\ge c$, simply use $c$ single donors. Otherwise start again with just the single fallbacks. For every provisional upgrade of width $w=2$ or 4, the additional load is $w-G_i\le4$ and the additional saving is at least $(w-G_i)/2$. Take a prefix of those upgrades stopping just before exceeding $c-G$. If the provisional assignment overflowed, the selected additional load is at least $c-G-3$. A subset of the installed large and medium slots remains disjoint, and we can assign the remaining singles afresh. The saving is at least $(c+G-3)/2$ units. This proves the fifth bound and the lemma.
+\end{proof}
+
+\begin{remark}
+The last term allows a lost remainder of three individual apex pebbles. In particular, one never has to take half of a horizontal move. Simultaneously optimizing each layer without a common routing would give no such guarantee.
+\end{remark}
+
+\section{Local menus and enumeration}
+Let a base vertex in $L_{D-2}$ have bit $p$, with $s$ occupied leaves, and require $y$ outgoing moves. The number of arrivals it needs and its number of full singleton slots are
+\[
+ m=(2y-p)_+,\qquad c_v=(m-s)_+.
+\]
+The apex pays $m+c_v$ units, using occupied leaves first. Thus with $p=s=0$ the raw cost is $8y$ individual pebbles. Pairing yields $\lfloor c_v/2\rfloor$ medium slots at the parent. At each parent, half the sum of these counts, rounded down, gives the number of large slots. These assignments use exactly the prescribed outgoing counts. We only pair inputs actually spent.
+
+\subsection{Owners}
+A base vertex with $y=0,p=1,s\ge1$ gives a singleton donor saving one unit. If its parent is idle with bit one, one such child may instead provide a vertical arrival. The parent can then send horizontally. Use just one child for this option, retaining the others as distinct single donors. For this owner we credit only $(G_i,F_i,A_i)=(1,2,2)$, since the medium replacement costs one unit and displaces four.
+
+For an unused chain $T_k$ write its bits as $z_0,\ldots,z_k$ starting at the leaf. To donate horizontally from vertex $j=1,2,3$ above the leaf, start with request one at that site for the outgoing move. For indices $h=j,j-1,\ldots,2$ replace the request $y$ by $2y-z_h$. Now apply the base formula with $p=z_1,s=z_0$. Subtract the cost in units from $2^j$. Take cumulative maxima with zero, ignoring size-four gains below two. The chain owns only one menu. The following table is also a direct check of the hypotheses of Lemma~\ref{lem:pack}.
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+$z_0z_1$ & $z_2z_3=00$ & $01$ & $10$ & $11$\\
+\midrule
+00 & 000 & 000 & 000 & 004\\
+01 & 000 & 002 & 022 & 026\\
+10 & 000 & 000 & 011 & 015\\
+11 & 111 & 113 & 133 & 137\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each triple lists $G_i,F_i,A_i$. The designated receiver always has an active full slot, whereas the horizontal sender is idle in the original tree routing. The graph therefore supplies a genuine edge. Stock outside the selected lower part of an unused chain is ignored. On a used chain the raw request propagates down from $k$ and there are no offers.
+
+\subsection{Computing a single policy}
+For each request add the binary stock mass of the subtree to each of the five expressions in Lemma~\ref{lem:pack}, omitting the final constant three until the end. The five resulting scores are additive once full slots have been grouped inside their parents. Use the first score as the primary objective. We specify ties so that the finite calculation is reproducible.
+
+At each of the two children of $M_3$ test every split of $(2j-z)_+$ among its base children for outgoing counts $j=0,1,2$ and local bit $z$. Minimize first raw cost less single credits, then raw cost less the singleton count, then raw cost less the medium count and single credits. Use increasing lexicographic split order for a remaining tie. Apply the idle-parent upgrade if available. At $M_3$ itself split the requested $2-z$ child arrivals for one outgoing unit. Minimize scores in order $1,4,3,2,5$, then take the earliest split. For zero outputs both children are idle. Each leaf group of size $s$ has $s+1$ possible occupancy counts. Together the two children and the top bit give $65{,}536$ aggregated states.
+
+Above this height restrict each child to zero or one output. At a parent with bit zero, use the two smallest first-score differences to supply one output. With bit one use the smallest difference. At the top of a block use one or two children directly for the respective request. For zero outputs leave every child idle.
+
+
+\begin{lemma}[Block certificate]\label{lem:block}
+For every binary stock of mass $m_0$ in a block there are routings for one and two top arrivals whose total apex costs, plus $m_0$, are bounded by $815$ and $1024$, respectively.
+\end{lemma}
+\begin{proof}
+For each subtree record the difference $\delta$ between its active and idle first scores divided by two, along with the two five-entry score vectors. At fixed $\delta$ keep the maximum of each entry, over all stocks in that class. These maxima are bounds for the scores of the particular policy above. The maximizing stocks may differ across entries.
+
+To verify closure of this compression, suppose the parent activates a subset of one or two of its three children. A subset is allowed precisely when the smallest idle difference is at least the largest active one. The new difference is the sum of the selected differences, because the parent's own bit contributes equally to both vectors. With selected differences fixed, idle children contribute only idle vectors to both evaluations. Taking coordinatewise suffix maxima over their admissible differences therefore bounds both vectors. This handles ties by allowing every minimizing split. Combining the two identical child types in sorted order eliminates only a transposition. No cost is ever minimized separately for a secondary score.
+
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+Height & 3 & 4 & 5 & 6 & 7\\
+\midrule
+Distinct differences on $M_i$ &15&31&63&127&255\\
+Distinct differences on $T_i$ &6&12&24&48&96\\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{tabular}{crrrrr}
+\toprule
+Arrivals & $2(R-A)$ & $2(R-a-F)$ & $2(R-b-G)$ & $2(R-c)$ & $2R-c-G+3$\\
+\midrule
+1 &694&696&727&815&714\\
+2 &1024&1001&1015&982&986\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last table includes $m_0$ in every column. The accompanying finite verification enumerates all chains with $2^{i+1}$ bit assignments and the aggregated $M_3$ assignments, and evaluates the stated recurrence by integer arithmetic. Taking a row maximum proves the assertion. A direct witness for the fourth comparison in the first row has $m_0=643$, $R=86$ and $c=0$. The verifier reconstructs its stock and its uncompressed routing. The empty block attains the two-output cost by distance. No claim about the minimum possible one-output envelope is needed.
+\end{proof}
+
+\section{Returning to arbitrary stocks}
+\begin{lemma}[Substitution of pairs]\label{lem:pair}
+Suppose a program on binary block stock buys its additional inputs in pairs at $x$ and uses upward moves and horizontal moves within clique levels to produce specified top arrivals. If the full stock includes $P$ extra pairs in block levels, the program can be realized with at most $(K-P)_+$ purchased pairs, where $K$ is its original number of purchased pairs.
+\end{lemma}
+\begin{proof}
+Label the two input tokens of every move and delete moves outside the ancestry of the requested arrivals. For an extra pair at any clique level, follow a still-used purchased pair toward its output. At that level replace one token on its ancestry path by a horizontal arrival from the extra pair, or by a token already there if the sites coincide. Delete its entire previous ancestry. This removes at least one purchase. Distinct output ancestries have disjoint initial tokens.
+
+Process extra leaf pairs first. If the first arrival from $x$ is in another leaf part, a horizontal transfer replaces it. Within the same part, its next move in the original program sends to the common parent. Replace that move by a direct send from the extra pair, deleting both original inputs. This argument uses the fact that our programs have no horizontal moves at the leaf level. After leaf processing the other substitutions remain valid, since every surviving paid path visits each intervening clique level. When no purchase remains, ignore unused pairs. Remaining subtrees can always be executed from their leaves upward.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}, root price]
+The distance lower bound follows by placing $2^D-1$ pebbles at $x$ and weighting each vertex by $2^{-d(r,v)}$. Consider a losing stock. Let $U$ be the mass in the independent layers. There is a sufficient request of $N\ge1$ freely positioned arrivals into $L_l$ with either
+\[
+ N\le 2Q,\quad U+2N\le4Q,\qquad\text{or}\qquad
+ N\le Q,\quad U+2N\le4Q+1.
+\]
+For the first layer ask for two arrivals if empty and one otherwise. A losing first layer has at most three pebbles. When appending a layer of size $4Q$, let it contain $p$ pairs and $o$ odd sites. We have $p<N$, else these pairs already win. Put $k=N-p$ and request $\max(k,2k-o)$ arrivals, using odd sites first. Replacing $U,Q$ by $U+2p+o,2Q$ gives the same alternatives, by splitting at $o=k$.
+
+Distribute the request among the $Q$ blocks with quotas at most two in the first case and at most one in the second. For a block quota $j$ the binary mass plus apex cost is at most $1020+2j$ by Lemma~\ref{lem:block}, using $788$ for quota zero. The bound improves to $1019+2j$ for $j\le1$. Sum the programs. If the total purchased cost is $2K$ and the binary mass is $m$, avoidance implies $C(x)+2P<2K$ by Lemma~\ref{lem:pair}. Thus the full mass plus one is bounded by
+\[
+ U+m+2K\le
+ \begin{cases}
+ 4Q+1020Q &\text{in the first case},\\
+ 4Q+1+1019Q &\text{in the second case}.
+ \end{cases}
+\]
+Both are at most $1024Q$. This proves the root price.
+\end{proof}
+
+\section{The seventh delivery}
+We give the flow argument to make explicit why changing the direction of play cannot defeat the example. Following the layer lifting argument of~\cite{prior}, price a leaf group's upward outputs by $\phi_s(t)=\max(t,2t-s)$ in apex pairs. At the parent use $g(u)=\phi_s(2u)$. At every successive vertex merge the nondecreasing marginal lists of its children, then sum consecutive pairs. This computes the minimum cost for a given number of outputs because taking the cheapest prefix of a sorted merge respects every child prefix, with ties broken in list order.
+
+\begin{lemma}\label{lem:flow}
+If all leaves are occupied once, the remaining stock is confined to $x$, and $k$ root pebbles are attainable, then at least twice the sum of the first $2Qk$ top marginals is required at $x$.
+\end{lemma}
+\begin{proof}
+For a leaf with incoming and outgoing counts $I,O$, integrality gives $I\ge O$ and $I\ge2O-1$. Sum over its sibling group. Each horizontal or apex-directed departure beyond the upward quota costs at least one unit of input. Sum over groups and cancel horizontal flows. An arrival back at $x$ refunds at most half a unit. Consequently $C(x)/2$ bounds from above the sum of $\phi_s(t)$ over groups minus the number of downward inputs from the parents.
+
+At a clique vertex let $A$ be arrivals from children, $u$ upward outputs, $i,o$ horizontal inputs and outputs, $d$ inputs from above, and $e$ downward outputs. The balance gives $A-2u\ge2o+2e-i-d$. The cost $f$ of $A$ inputs has increments in $[M,2M]$, initially $[1,2]$. Considering the two signs of $A-2u$ gives
+\[
+ f(A)-f(2u)\ge 2M(o-i)+2M(e-d).
+\]
+The horizontal terms cancel and $2Me$ covers the previous downward allowance $Me$. The new allowance is $2Md$, and the paired list has increments in $[2M,4M]$. Iteration yields at the block tops the sum of the output costs less $M'$ per downward input, where $M'$ is their minimum slope bound. Multiplying the upper layer balances at distance $j$ by $2^{l-j}$ shows that the total top outputs are at least $2^lk+2d'$ for $d'$ downward inputs there. The extra outputs cover the allowance. Since $2^l=2Q$, the claim follows.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}, harvest and score]
+The sorted top increments below the constant tail $256$ in one copy are
+\[
+ 144,144,208,208,240,240,248,248,252,252,254,254,255,255,255.
+\]
+The first fourteen sum to 3202. Each repeats $Q$ times. Lemma~\ref{lem:flow} therefore excludes seven deliveries with $6404Q-1$ apex pebbles and eight with $6404Q$. The sorted prefix is achievable by upward moves. With one apex pebble missing, use fourteen arrivals from $Q-1$ copies and twelve from the last. This gives $14Q-2\ge12Q$ arrivals for six deliveries. Finally $|B|+o(B)=(6404Q-1+383Q)+(383Q+1)=7170Q$.
+\end{proof}
+
+\section{Sharpness of the rounding allowance}
+The verification used a remainder of three so that a prefix alone certifies the bound. The general packing statement permits a tighter constant, which also explains why a fifth comparison is useful.
+
+\begin{proposition}\label{prop:rounding}
+Under the menu hypotheses of Lemma~\ref{lem:pack}, the constant three can be replaced by two. No smaller constant works for every such menu.
+\end{proposition}
+\begin{proof}
+Only the overflow case with $G<c$ needs attention. Let $L$ be the additional load of the chosen prefix, let $r=c-G-L$, and let the next upgrade have additional load $w>r$. Thus $w\le4$. In individual apex pebbles the prefix saves at least
+\[
+ 2G+L=c+G-r.
+\]
+Alternatively include the next upgrade. This overfills the single slots by $w-r$. The installed large and medium replacements still form a subset of the original disjoint installations, so their total width alone is at most $c$. Therefore at least $w-r$ single fallbacks are available to drop, and each dropped fallback loses two individual apex pebbles of savings. This alternative saves at least
+\[
+ 2G+L+w-2(w-r)=c+G-(w-r).
+\]
+Take the better bound. Since $\min(r,w-r)\le2$, the claimed improvement follows.
+
+For sharpness take a single full size-four slot and its descendants. Then $a=1,b=2,c=4$ and $R=8$. Give one owner the menu $(G_i,F_i,A_i)=(0,0,2)$ and give each of two others $(1,1,1)$. Either the large slot is replaced or both singles can be used. In either case the best saving is two units and the remaining cost is twelve individual pebbles. The first four terms of the lemma are $8,10,8,8$ and the last term before adding the constant is ten. Thus the allowance must be at least two.
+\end{proof}
+
+The sharpness example concerns the general nested packing problem with the specified menus. It makes no assertion that every optimal play on a tower has this form. The tower proof needs only an executable upper bound for the chosen policy.
+
+\verification{The supplied Python verifier constructs the 793-vertex base graph, checks its 99,202 edges and structural properties, reconstructs the increments, and replays 5,758 and 6,779 legal moves. It verifies the finite routing bounds in Lemma~\ref{lem:block}. The accompanying Lean 4.37.1 and Mathlib proof checks the integer packing and rounding implications, upper-layer arithmetic and scaling. The physical routing construction, the finite enumeration's correspondence with the graph, and the arbitrary-flow argument are written proofs.}
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,399 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{teal}{HTML}{1E4E79}
+\definecolor{softbg}{HTML}{F5F6F8}
+\definecolor{softteal}{HTML}{EBF1F6}
+\definecolor{softwarn}{HTML}{F8ECEE}
+\definecolor{warnink}{HTML}{8B2635}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Class 0 Kneser Graphs Beyond Diameter Three},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\diam}{diam}
+
+\title{\bfseries Class~0 Kneser Graphs Beyond Diameter Three}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We introduce a multilevel shell-routing method for graph pebbling on Kneser graphs $K(2k+s,k)$ ($k,s\ge 1$) that routes disjoint pairs of pebbles sequentially across alternating ``low'' and ``high'' outside-size shells while charging parity loss once per initially even loose vertex via a discrete rounding inequality. Using this method, we prove that $K(2k+s,k)$ is Class~0 at every root throughout the range $s\ge 3$ and $2s+2\le k\le 2s(s+1)+1$ (formalized end-to-end in Lean~4.37.1 with Mathlib~v4.37.1 over \texttt{SimpleGraph}). Combining this with the radius-$\le 3$ theorem and $\pi(K(9,4))=126$ from our companion papers~\cite{appozaiG,appozaiJ} and a two-schedule refinement for $s=2$, $6\le k\le 9$, we conclude that \emph{every connected Kneser graph of diameter at most four is Class~0}, and we obtain a Class~0 family whose diameter grows linearly with~$s$ and roughly doubles the quadratic range $k\le s^2+s-1$ of~\cite{appozaiJ}. Pointwise numerical comparisons show that the uniform range $2s(s+1)+1$ strictly exceeds the exact binomial criterion of~\cite{appozaiJ} for every $3\le s\le 12$, while the underlying row condition~(1) extends further still (e.g.\ to $k=31$ at $s=3$, $k=65$ at $s=4$, and $k=611$ at $s=10$). Finally, we separate and state two conditional quantitative lower bounds for losing distributions on large odd graphs $K(2k+1,k)$ ($k\ge 128$): any losing distribution of mass at least the order must contain strictly more than $k/8$ pair-bearing vertices and strictly more than $k^2/48$ empty vertices, with the binomial, orbit, thinness, degree, and incidence deductions formalized in Lean~4.37.1 while the \texttt{hbound}/\texttt{Orbit} and \texttt{Spread} path-family premises remain conditional hypotheses (not constructed end-to-end). Universal Class~0 for Kneser graphs and the exact value of $\pi(K(11,5))$ remain open.
+\end{abstract}
+
+\section{Introduction and main results}
+On a finite connected simple graph $G=(V,E)$, a \emph{pebble configuration} $C\colon V\to\mathbb{Z}_{\ge 0}$ has mass $|C|=\sum_{v\in V}C(v)$. A \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and adds one pebble to~$v$. A configuration~$C$ \emph{solves} a target root $r\in V$ if some finite sequence of legal moves places at least one pebble on~$r$; otherwise $C$ \emph{loses} at~$r$. The \emph{pebbling number} $\pi(G)$ is the least integer~$m$ such that every configuration of mass~$m$ solves every root $r\in V$. Because placing one pebble on every vertex other than~$r$ loses at~$r$, we always have $\pi(G)\ge |V(G)|$. A graph is \emph{Class~0} if $\pi(G)=|V(G)|$.
+
+For integers $n\ge k\ge 1$, the \emph{Kneser graph} $K(n,k)$ has vertex set $\binom{[n]}{k}$, with two vertices adjacent precisely when they are disjoint. Write $n=2k+s$ with $k,s\ge 1$. Then $K(2k+s,k)$ is connected and vertex-transitive of order $\binom{2k+s}{k}$, degree $\binom{k+s}{s}$, and exact diameter $\lceil(k-1)/s\rceil+1$~\cite{valenciapabonvera2005}. In particular, the odd graphs $O_{k+1}=K(2k+1,k)$ correspond to $s=1$. Earlier work established $35\le\pi(K(7,3))\le 36$~\cite{adauto2024} and the exact value $\pi(K(7,3))=35$~\cite{appozaiG,akdoganyerger2026}, $\pi(K(9,4))=126$, Class~0 for all Kneser graphs of radius at most~$3$ (i.e.\ $k\le 2s+1$ when $n\ge 2k$), and Class~0 for $s\ge 3$ under the binomial criterion $4\binom{M}{s}\le\binom{M+s}{s}$ with $M=\lfloor\max(0,k-s+1)/2\rfloor$, which covers $1\le k\le s^2+s-1$~\cite{appozaiJ}.
+
+Here we bypass single-gate weak weight certificates---which fail exponentially on sparse Kneser graphs~\cite{appozaiJ}---by routing pairs directly across multiple distance shells for each ordered comparison $(Q,R)$ of disjoint omitted gate sets, charging parity loss once per initially even loose vertex via a discrete rounding lemma.
+
+\begin{theorem}[Multilevel shell routing for $s\ge 3$]\label{thm:s3}
+Let $s\ge 3$ and $2s+2\le k\le 2s(s+1)+1$. Then the Kneser graph $K(2k+s,k)$ is Class~0 at every root. More generally, for any $s\ge 2$ and $k\ge 2s+2$, $K(2k+s,k)$ is Class~0 at every root whenever condition~\eqref{eq:cond1} holds for every integer $s<j<k$.
+\end{theorem}
+
+\begin{theorem}[Two-schedule extension at $s=2$]\label{thm:s2}
+For $s=2$ and every $k\in\{6,7,8,9\}$, the Kneser graph $K(2k+2,k)$ is Class~0 at every root.
+\end{theorem}
+
+\begin{corollary}[All diameter-$\le 4$ Kneser graphs and unbounded diameter]\label{cor:diam4}
+Every connected Kneser graph $K(n,k)$ with $\diam(K(n,k))\le 4$ is Class~0. Moreover, the family $K(2k+s,k)$ with $s\ge 3$ and $k=2s(s+1)+1$ consists of Class~0 Kneser graphs whose diameter is $2s+3$, growing linearly with~$s$.
+\end{corollary}
+
+\begin{proof}
+For $n\le 2k$, connectedness leaves only trivial singletons and $K(2,1)$, which are Class~0. For $n=2k+s$ with $s\ge 1$, the outside-size walk inequality (Lemma~\ref{lem:step}) shows that if $k\ge 3s+2$, then a vertex with $2s+1$ elements outside~$r$ cannot be reached in at most four steps, so $\diam(K(2k+s,k))\ge 5$. Hence $\diam\le 4$ forces $k\le 3s+1$. All cases $k\le 2s+1$ have radius at most~$3$ and are Class~0 by~\cite{appozaiJ}. The remaining cases with $2s+2\le k\le 3s+1$ are:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item $s=1$, $k=4$: $K(9,4)$ is Class~0 by~\cite{appozaiJ} ($\pi(K(9,4))=126$).
+\item $s=2$, $k\in\{6,7\}$: covered by Theorem~\ref{thm:s2}.
+\item $s\ge 3$, $2s+2\le k\le 3s+1$: since $3s+1\le 2s(s+1)+1$, covered by Theorem~\ref{thm:s3}.
+\end{itemize}
+For $k=2s(s+1)+1$, a vertex with $s(s+1)$ elements outside~$r$ cannot be reached in fewer than $2s+1$ steps (Lemma~\ref{lem:step}), and by~\cite{valenciapabonvera2005} the exact diameter is $\lceil 2s(s+1)/s\rceil+1=2s+3$.
+\end{proof}
+
+\begin{center}
+\begin{minipage}{\textwidth}\centering
+\begin{tikzpicture}[x=1.08cm,y=0.060cm,font=\small,>=Latex]
+  % Axes
+  \draw[->,ink] (0.5,0) -- (7.6,0) node[right] {$s=n-2k$};
+  \draw[->,ink] (0.5,0) -- (0.5,118) node[above] {$k$};
+  % Region 1: Radius <= 3 (k <= 2s+1)
+  \fill[softbg] (1,1) -- (1,3) -- (7,15) -- (7,1) -- cycle;
+  % Region 2: J quadratic (s>=3, k<=s^2+s-1)
+  \fill[softteal] (3,1) -- (3,11) -- plot[domain=3:7,samples=25] (\x,{\x*\x+\x-1}) -- (7,1) -- cycle;
+  % Region 3: J2 uniform (s>=3, k<=2s(s+1)+1)
+  \fill[teal!22] (3,11) -- plot[domain=3:7,samples=25] (\x,{\x*\x+\x-1}) -- (7,113) -- plot[domain=7:3,samples=25] (\x,{2*\x*(\x+1)+1}) -- cycle;
+  % Curves
+  \draw[teal!80!black,thick] (3,11) -- plot[domain=3:7,samples=25] (\x,{2*\x*(\x+1)+1});
+  \draw[teal,thick,dashed] (3,11) -- plot[domain=3:7,samples=25] (\x,{\x*\x+\x-1});
+  \draw[ink!70,thin] (1,3) -- (7,15);
+  \draw[ink!70,thin,dotted] (1,4) -- (7,22);
+  % s=2 extension
+  \draw[teal!80!black,very thick] (2,6) -- (2,9);
+  \fill[teal!80!black] (2,9) circle (2.0pt);
+  \fill[teal!80!black] (2,6) circle (1.7pt);
+  % K(9,4) and K(11,5) (exact integer coordinates k=4 and k=5)
+  \fill[teal] (1,4) circle (1.15pt);
+  \fill[warnink] (1,5) circle (1.15pt);
+  % Odd graph line
+  \draw[warnink,thick,dashed] (1,5) -- (1,112);
+  % Ticks
+  \foreach \x in {1,2,3,4,5,6,7}{\draw[ink] (\x,1.8)--(\x,-1.8) node[below] {$\x$};}
+  \foreach \y in {20,40,60,80,100}{\draw[ink] (0.43,\y)--(0.57,\y) node[left=2pt] {$\y$};}
+  % Labels
+  \node[ink,font=\scriptsize,right=3pt,fill=white,fill opacity=0.92,text opacity=1,inner sep=0.8pt] at (1.10,1.8) {$K(9,4)$};
+  \draw[ink!55,thin] (1.03,3.8) -- (1.10,2.2);
+  \node[warnink,font=\scriptsize,right=1pt,fill=white,fill opacity=0.9,text opacity=1,inner sep=0.8pt] at (1.28,15.5) {$K(11,5)$ open};
+  \draw[warnink!70,thin] (1.03,5.3) -- (1.30,13.5);
+  \node[teal!80!black,font=\scriptsize,align=center] at (4.55,90) {Thm.~\ref{thm:s3} uniform\\$k\le 2s(s+1)+1$};
+  \node[teal,font=\scriptsize,align=center,fill=softteal,inner sep=1.2pt] at (5.95,30) {Paper~J~\cite{appozaiJ}\\$k\le s^2+s-1$};
+  \node[ink!80,font=\scriptsize] at (4.5,5.0) {rad.\ $\le 3$};
+  \node[ink!80,font=\scriptsize,sloped,above=1pt,fill=white,fill opacity=0.92,text opacity=1,inner sep=0.9pt] at (5.85,20.0) {$\diam\le 4$};
+  \node[warnink,font=\scriptsize,rotate=90,anchor=south,fill=white,fill opacity=0.92,text opacity=1,inner sep=1pt] at (0.86,68) {odd graphs ($s=1$)};
+  \node[teal!80!black,font=\scriptsize,rotate=90,anchor=south] at (1.92,30) {Thm.~\ref{thm:s2}};
+\end{tikzpicture}\par\smallskip
+\raggedright\footnotesize\textbf{Figure 1.} Class~0 regions for $K(2k+s,k)$ in $(s,k)$ coordinates. Every point on or below the dotted line $k=3s+1$ has diameter at most~$4$ and is now Class~0. The solid curve $k=2s(s+1)+1$ (Theorem~\ref{thm:s3}) lies strictly above Paper~J's quadratic bound $k=s^2+s-1$ and its exact binomial criterion (Table~\ref{tab:compare}). The vertical segment at $s=2$ marks Theorem~\ref{thm:s2} ($k=6,\dots,9$).
+\end{minipage}
+\end{center}
+
+\medskip
+In Section~\ref{sec:rounding} we recall the one-step discrete rounding lemma and level-telescoping framework (now formalized over \texttt{SimpleGraph} in Lean~4.37.1). Section~\ref{sec:shells} constructs the gate-group comparison, the alternating low/high routing table, and the destination and multiplicity counts, proving Theorem~\ref{thm:s3}. Section~\ref{sec:s2} presents the two-schedule extension for $s=2$, $k=6,\dots,9$ (Theorem~\ref{thm:s2}). Section~\ref{sec:compare} compares Theorem~\ref{thm:s3} pointwise against Paper~J~\cite{appozaiJ} and records the exact scope of condition~\eqref{eq:cond1}. Section~\ref{sec:odd} separately documents two conditional quantitative lower bounds for losing configurations on large odd graphs $K(2k+1,k)$ ($k\ge 128$).
+
+\section{Outside-size bounds, discrete rounding, and telescoping}\label{sec:rounding}
+Fix a root $r\in V(K(2k+s,k))$ with ground set $A=r$ ($|A|=k$) and complement $I=[n]\setminus A$ ($|I|=k+s$). For any vertex $x$, write $j(x)=|x\cap I|$ and $b(x)=k-j(x)=|x\cap A|$.
+
+\begin{lemma}[Outside-size walk recurrence]\label{lem:step}
+Along any edge $xy$ of $K(2k+s,k)$, we have $k\le j(x)+j(y)\le k+s$. Consequently, along any walk of length~$m$ from~$r$ to~$x$:
+\[
+  j(x)\le (m/2)s \quad (m\text{ even}),
+  \qquad\text{and}\qquad
+  k\le j(x)+\lfloor m/2\rfloor s \quad (m\text{ odd}).
+\]
+\end{lemma}
+\begin{proof}
+Since $x\cap y=\emptyset$, their intersections with~$A$ are disjoint inside~$A$ (so $b(x)+b(y)\le k$, hence $j(x)+j(y)\ge k$) and their intersections with~$I$ are disjoint inside~$I$ (so $j(x)+j(y)\le k+s$). Induction on walk length gives the parity bounds.
+\end{proof}
+
+To move pairs across layers without fractional pebbles, we use the following discrete rounding inequality (formalized as \texttt{PaperJ2.\allowbreak Batching.\allowbreak legal\_rounding}).
+
+\begin{lemma}[One-step legal rounding]\label{lem:round}
+Let $G=(V,E)$ be a finite simple graph, $W\subseteq E$ a directed set of allowed moves, $B,C\colon V\to\mathbb{Z}_{\ge 0}$ configurations, and $m\ge 1$ an integer such that every vertex $x$ with $B(x)>0$ has out-degree at least~$m$ in~$W$. Write $p(X)=\sum_{v\in V}\lfloor X(v)/2\rfloor$ for the pair count and $\mathrm{budget}_W(B,C)$ for the number of even vertices of~$C$ (including zeros) reachable in one $W$-step from $\operatorname{supp}(B)$. Then there exists an arrival board~$D$ supported in the $W$-out-neighborhood of $\operatorname{supp}(B)$ such that $C+2B$ legally reaches $C+D$ along~$W$ and
+\[
+  m\bigl(|B|+2p(C)\bigr) \le 2m\,p(C+D) + \mathrm{budget}_W(B,C).
+\]
+\end{lemma}
+\begin{proof}
+Induct on $|B|$. If $|B|=0$, take $D=0$. Otherwise remove one request from some $x$ with $B(x)>0$, leaving~$A$. If some $W$-neighbor $z$ of~$x$ is also reachable in one $W$-step from some $y$ with $A(y)>0$, remove one request from~$y$, recurse to get~$F$, and send both requests to~$z$: this increases $p$ by~$1$ with zero budget cost. Otherwise recurse on~$A$ to get~$F$. If some $W$-neighbor $z$ of~$x$ has $C(z)$ odd, send the request to~$z$ (here $F(z)=0$, so $p$ increases by~$1$ with no budget loss). Otherwise every $W$-neighbor of~$x$ has $C(z)$ even and none lies in the $W$-out-neighborhood of $\operatorname{supp}(A)$; since $x$ has at least~$m$ such neighbors, $\mathrm{budget}_W$ grows by at least~$m$, paying for the deficit~$m$.
+\end{proof}
+
+\begin{lemma}[Level telescoping and global mass bound]\label{lem:telescope}
+Fix a finite index set $J$, an integer $d\ge 1$, and depth $N\ge 0$. Let $t_0,\dots,t_N\colon J\to\mathbb{Z}_{\ge 0}$ (with $T_i=\sum_{\ell\in J}t_i(\ell)$), and for each $0\le i<N$ let $p_i,e_i\colon J\to\mathbb{Z}_{\ge 0}$, $a_i,z_i\in\mathbb{Z}_{\ge 0}$, and $m_i\ge 1$ satisfy:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item $m_i\bigl(t_{i+1}(\ell)+2p_i(\ell)\bigr)\le 2m_i t_i(\ell)+e_i(\ell)$ for all $\ell\in J$;
+\item $(4d\cdot 2^i)a_i\le \sum_{\ell\in J}p_i(\ell)$;
+\item $\sum_{\ell\in J}e_i(\ell)\le m_i(2d\,z_i)$.
+\end{enumerate}
+Then $4d\sum_{i=0}^{N-1}a_i\le \sum_{\ell\in J}t_0(\ell)+d\sum_{i=0}^{N-1}z_i$. In particular, if $P=\sum_i a_i$, $E\ge\sum_i z_i$, $T=\sum_\ell t_0(\ell)$, and $2dB+T\le 2dQ_0+dE$, then $B+2P+F\le Q_0+F+E$.
+\end{lemma}
+\begin{proof}
+Summing~(1) over $\ell\in J$, substituting~(2) and~(3), multiplying by $2^{-i-1}$, and canceling $m_i>0$ yields $4d a_i + 2^{-i-1}T_{i+1}\le 2^{-i}T_i + 2^{-i}d\,z_i$. Telescoping over $i=0,\dots,N-1$ and dropping $2^{-N}T_N\ge 0$ gives $4d\sum_i a_i\le T_0+d\sum_i z_i$ (covering $N=0$ as well). Adding $2dB+T_0\le 2dQ_0+dE$ gives $2d(B+2P)\le 2d(Q_0+E)$; dividing by $2d>0$ and adding~$F$ yields the conclusion.
+\end{proof}
+
+\section{Multilevel shell routing for \texorpdfstring{$s\ge 3$}{s>=3}}\label{sec:shells}
+Assume $s\ge 2$ and $k\ge 2s+2$, and fix a root~$r$ with $A=r$ and $I=[n]\setminus A$.
+
+\subsection{Gate groups, ordered comparisons, and intermediates}
+Each gate is determined by the $s$-subset $Q\subseteq I$ it omits: $g_Q=I\setminus Q$ (so $j(g_Q)=k$). A vertex~$x$ is \emph{private} for~$Q$ if $x\cap I=Q$ (so $j(x)=s$). The \emph{group} of~$Q$ consists of $g_Q$ and its private vertices, and its \emph{quota} $q_Q$ is its cardinality. Since $s<k$, distinct gate groups are disjoint. Every vertex outside $\{r\}$ and all gate groups is called \emph{loose}; equivalently, $1\le j(x)<s$ or $s<j(x)<k$.
+
+Let $\mathcal{L}$ be the set of all \emph{ordered} pairs $(Q,R)$ of disjoint $s$-subsets of~$I$. Each gate appears in $d=\binom{k}{s}$ links as first coordinate (and $d$ as second). An \emph{intermediate} for $(Q,R)$ is a vertex~$z$ with $z\cap I=I\setminus(Q\cup R)$, so $j(z)=k-s$ (hence $z$ is loose since $k\ge 2s+2$). Each vertex~$z$ is an intermediate for at most $D=\binom{2s}{s}$ ordered links (since $Q\cup R=I\setminus z$ has size $2s$ when valid), and for $k\ge 2s+2$ we have
+\[
+  2D = 2\binom{2s}{s} \le \binom{2s+2}{s} \le \binom{k}{s} = d,
+\]
+because $\binom{2s+2}{s}/\binom{2s}{s}=\frac{(2s+2)(2s+1)}{(s+2)(s+1)}\ge 2$ for all $s\ge 1$.
+
+\begin{lemma}[Two-group comparison bound]\label{lem:compare}
+On any losing configuration~$C$ at~$r$, let $\mathrm{stock}(Q)=\sum_{v\in\mathrm{group}(Q)}C(v)$. For every link $(Q,R)\in\mathcal{L}$,
+\[
+  \mathrm{stock}(Q)+\mathrm{stock}(R) \le q_Q + q_R + 2E_{Q,R},
+\]
+where $E_{Q,R}$ counts initially even intermediates of $(Q,R)$.
+\end{lemma}
+\begin{proof}
+First, each group satisfies $\mathrm{stock}(Q)\le q_Q+1$ on any losing board: $g_Q$ holds at most~$1$ pebble (else push to~$r$); no private vertex holds $\ge 4$ (else push two pebbles to $g_Q$); if $C(g_Q)=1$ no private vertex holds $\ge 2$; and no two distinct private vertices hold $\ge 2$. Moreover, $\mathrm{stock}(Q)=q_Q+1$ forces $C(g_Q)=0$, one private vertex~$x$ with $C(x)=3$, and all other private vertices with~$1$.
+
+If $E_{Q,R}\ge 1$, the bound follows immediately from $\mathrm{stock}(Q)\le q_Q+1$ and $\mathrm{stock}(R)\le q_R+1$. Suppose $E_{Q,R}=0$, so every intermediate~$z$ of $(Q,R)$ satisfies $C(z)\ge 1$. For any private vertex~$x$ of~$Q$, setting $z=(A\setminus x)\cup(I\setminus(Q\cup R))$ and $y=(x\cap A)\cup R$ gives a two-step path $x\sim z\sim y$ through an intermediate~$z$ to a private vertex~$y$ of~$R$, and symmetrically from~$R$ to~$Q$. Suppose $\mathrm{stock}(Q)=q_Q+1$. Then no private vertex~$y$ of~$R$ can hold $\ge 2$ pebbles (else pushing $y\to z\to x'$ raises $\mathrm{stock}(Q)$ to $q_Q+2$, contradicting the local bound). Since $C(g_R)\le 1$ as well, if $\mathrm{stock}(R)\ge q_R$ then every vertex of $\mathrm{group}(R)$ holds exactly~$1$ pebble. Then the triple at $x\in\mathrm{group}(Q)$ can push $x\to z\to y\to g_R\to r$ and win, a contradiction. Hence $\mathrm{stock}(R)\le q_R-1$, giving $\mathrm{stock}(Q)+\mathrm{stock}(R)\le q_Q+q_R$.
+\end{proof}
+
+\subsection{The alternating layer table and destination counts}
+Every loose vertex $x$ with $s<j(x)<k$ is assigned uniquely to a row of the following table by comparing $\ell(j)=\lfloor(j-1)/s\rfloor$ with $h'(b)=\lceil b/s\rceil=\lfloor(b+s-1)/s\rfloor$: if $\ell(j)<h'(b)$, place $x$ in row $\mathrm{Low}(a)$ with $a=\ell(j)$; otherwise place $x$ in row $\mathrm{High}(a)$ with $a=h'(b)$. Direct loose vertices ($1\le j<s$) are placed at level $i=0$ ($h=3$).
+
+\begin{center}\small
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Row & Condition & $h$ ($i=h-3$) & $P_x\subseteq I$ & Target row \\
+\midrule
+Direct & $1\le j<s$ & $3$ ($0$) & $x\cap I$ & Gate $g_Q$ \\
+High~$a$ & $(a-1)s<b\le as,\; j>as$ & $2a+1$ ($2a-2$) & $I\setminus x$ & Low~$(a-1)$, or group ($a=1$) \\
+Low~$a$ & $as<j\le (a+1)s,\; b>as$ & $2a+2$ ($2a-1$) & $x\cap I$ & High~$a$ ($b'=as$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\textwidth}\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=Latex]
+  \node[draw,teal,fill=softteal,rounded corners=2pt,minimum width=1.9cm,minimum height=0.72cm] (G) at (0,0) {Groups ($Q,R$)};
+  \node[draw,ink,fill=softbg,rounded corners=2pt,minimum width=1.9cm,minimum height=0.72cm] (H1) at (3.25,0) {High~1 ($i=0$)};
+  \node[draw,ink,fill=softbg,rounded corners=2pt,minimum width=1.9cm,minimum height=0.72cm] (L1) at (6.50,0) {Low~1 ($i=1$)};
+  \node[draw,ink,fill=softbg,rounded corners=2pt,minimum width=1.9cm,minimum height=0.72cm] (H2) at (9.75,0) {High~2 ($i=2$)};
+  \node[draw,ink,fill=softbg,rounded corners=2pt,minimum width=1.9cm,minimum height=0.72cm] (L2) at (13.00,0) {Low~2 ($i=3$)};
+  \node[font=\small,ink] (dots) at (14.65,0) {$\cdots$};
+  \node[draw,ink,fill=softbg,rounded corners=2pt,minimum width=2.2cm,minimum height=0.60cm] (D) at (3.25,-1.35) {Direct ($1\le j<s$)};
+  \draw[->,thick,teal] (H1) -- (G);
+  \draw[->,thick,teal] (D) -| (G);
+  \draw[->,thick,teal] (L1) -- node[above=3pt,font=\scriptsize,teal]{$\binom{2s}{s}$} (H1);
+  \draw[->,thick,teal] (H2) -- node[above=3pt,font=\scriptsize,teal]{$\binom{2s}{s}$} (L1);
+  \draw[->,thick,teal] (L2) -- node[above=3pt,font=\scriptsize,teal]{$\binom{3s}{s}$} (H2);
+  \draw[->,thick,teal] (dots) -- (L2);
+  \node[font=\scriptsize,ink!75] at (3.25,0.62) {$0<b\le s$};
+  \node[font=\scriptsize,ink!75] at (6.50,-0.62) {$s<j\le 2s$};
+  \node[font=\scriptsize,ink!75] at (9.75,-0.62) {$s<b\le 2s$};
+  \node[font=\scriptsize,ink!75] at (13.00,-0.62) {$2s<j\le 3s$};
+\end{tikzpicture}\par\smallskip
+\raggedright{\footnotesize\textbf{Figure 2.} Alternating shell-routing cascade for a fixed ordered comparison $(Q,R)$. Pairs descend strictly by one level per step using Lemma~\ref{lem:round}, with common choice bound $M_i=\binom{(\lfloor i/2\rfloor+2)s}{s}$ shown above each arrow. Direct vertices ($1\le j<s$) feed gates directly and never receive moves.}
+\end{minipage}
+\end{center}
+
+\medskip
+For a link $(Q,R)\in\mathcal{L}$, a loose vertex~$x$ with $s<j(x)<k$ is \emph{eligible toward~$Q$} if $Q\subseteq P_x$ and $R\not\subseteq P_x$, and eligible toward~$R$ symmetrically. Direct vertices ($1\le j<s$) are eligible toward~$Q$ if $x\cap I\subseteq Q$. Because $Q\cap R=\emptyset$, the two sides are always disjoint. Moreover, every intermediate~$z$ of $(Q,R)$ has $b(z)=s$ (so it lies in High~1) and $P_z=Q\cup R$, so $z$ is ineligible toward both sides and is never entered or spent during the routing sweep.
+
+For any transition from level $i+1$ to level~$i$, we have the uniform choice bound $M_i=\binom{(\lfloor i/2\rfloor+2)s}{s}$:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item \emph{Low~$a\to$ High~$a$ ($u=as$):} Fixing $e\in R\setminus P_x$, we pick $u$ inside elements from $A\setminus x$ (size~$j$) and $u+s-j$ outside elements from $I\setminus(P_x\cup\{e\})$ (size $k+s-j-1$) to adjoin to $P_x$ to form $P_y$. This yields at least
+\[
+  \binom{j}{u}\binom{k+s-j-1}{u+s-j}
+  \ge \binom{j}{u}\binom{u+s}{j}
+  = \binom{u+s}{s}\binom{s}{j-u}
+  \ge \binom{u+s}{s} = M_{2a-2}.
+\]
+\item \emph{High~$a\to$ Low~$(a-1)$ ($a\ge 2$, $u=as$):} We pick $k-u$ inside elements from $A\setminus x$ (size~$j$) and $u-s$ outside elements from $P_x\setminus Q$ (size~$b$) to adjoin to~$Q$ to form $y\cap I$. This yields at least
+\[
+  \binom{b}{u-s}\binom{j}{k-u}
+  \ge \binom{b}{u-s}\binom{u}{b}
+  = \binom{u}{s}\binom{s}{b-u+s}
+  \ge \binom{u}{s} = M_{2a-3}.
+\]
+\end{itemize}
+Crucially, every target vertex~$y$ in row $i$ with $s<j(y)<k$ satisfies $|P_y|\le (\lfloor i/2\rfloor+2)s$, so the number of links in which~$y$ is eligible (on either side) is at most
+\[
+  2\binom{|P_y|}{s}\!\left(d-\binom{|P_y|-s}{s}\right) \le 2d\,\binom{|P_y|}{s} \le 2d\,M_i.
+\]
+Direct sites ($1\le j<s$) are excluded from the target relation \texttt{moveRel}, so they never incur rounding charges. (This slight refinement cleanly matches the exact formalization in \texttt{LayerRouting.lean}.)
+
+\subsection{Eligibility count and proof of Theorem~\ref{thm:s3}}
+For any loose vertex~$x$ with $s<j(x)<k$ and $p=|P_x|$, the number of ordered links $(Q,R)\in\mathcal{L}$ in which~$x$ is eligible on either side is exactly
+\[
+  2\binom{p}{s}\!\left(d-\binom{p-s}{s}\right)
+\]
+(using the standard convention $\binom{v}{s}=0$ for $v<s$). Therefore the copy condition $(4d\cdot 2^i)\le$ (link count) holds for every row if and only if
+\begin{equation}\label{eq:cond1}
+  \binom{p}{s}\!\left(d-\binom{p-s}{s}\right) \ge 2^{h-2} d.
+\end{equation}
+For direct loose vertices ($1\le j<s$, $i=0$), at least $\binom{k+s-j}{s-j}\ge 2$ gates omit sets containing $x\cap I$, giving at least $4d$ ordered links directly.
+
+\begin{proof}[Proof of Theorem~\ref{thm:s3}]
+Assume~\eqref{eq:cond1} holds for all $s<j<k$, and suppose $C$ loses at~$r$. Let $F$ be the total number of loose vertices, let $E$ be the number of loose vertices with even initial stock (including zero), and let $P=\sum_{x\,\mathrm{loose}}\lfloor C(x)/2\rfloor=\sum_{i=0}^{N-1} a_i$ be the sum of the initial pair counts over all loose vertices; for each level $0\le i<N$ and link $\ell\in\mathcal{L}$, let $p_i(\ell)$ be the sum of initial eligible pairs at level~$i$, $t_i(\ell)$ the eligible pairs after receiving from level $i+1$, $e_i(\ell)$ the rounding budget, $a_i$ the total initial pairs at level~$i$, and $z_i$ the count of initially even sites at level~$i$ (matching Lemma~\ref{lem:telescope}). For each link $(Q,R)\in\mathcal{L}$, run Lemma~\ref{lem:round} downward from level $N=2k+4$ to level~$0$, leaving all lower levels, both gate groups, and all intermediates untouched, and finally push all surviving level-$0$ pairs directly into their adjacent group vertices without touching any intermediate. Applying Lemma~\ref{lem:compare} to the resulting losing board gives $2dB+T_0\le 2dQ_0+2DE\le 2dQ_0+dE$ (using $2D\le d$), where $B$ is the total initial stock in all groups and $Q_0$ is the sum of group quotas. Lemma~\ref{lem:telescope} gives $B+2P+F\le Q_0+F+E$. Exactly $F-E$ loose vertices have odd initial stock; since $C(r)=0$ and the gate groups and loose vertices partition the nonroot vertices, we obtain $|C|=B+2P+F-E\le Q_0+F=|V|-1$.
+
+It remains to verify~\eqref{eq:cond1} for $s\ge 3$ and $2s+2\le k\le 2s(s+1)+1$. For every row with $s<j<k$, we have $p\ge as+1$ and $2(p-s)\le k$, so comparing descending factorials yields
+\[
+  2^s\binom{p-s}{s} \le \binom{k}{s} = d.
+\]
+Since $s\ge 3$, this gives $d-\binom{p-s}{s}\ge \frac{7}{8}d$. Moreover, the strict inequalities of the table imply $a\le s$ for Low rows and $a\le s+1$ for High rows when $k\le 2s(s+1)+1$.
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item \emph{$a=1$:} We need $2^{h-2}\le 4$. If $p<2s$, then $\binom{p-s}{s}=0$ and $\binom{p}{s}\ge s+1\ge 4$. If $p\ge 2s$, then $\binom{p}{s}\ge\binom{2s}{s}\ge\binom{6}{3}=20$, so $\frac{7}{8}\cdot 20>4$.
+\item \emph{$a\ge 2$, $s=3$:} We need $8\cdot 2^{h-2}\le 7\binom{3a+1}{3}$. For Low ($h=2a+2$) we have $a\in\{2,3\}$, giving $\binom{7}{3}=35$ ($245\ge 128$) and $\binom{10}{3}=120$ ($840\ge 512$). For High ($h=2a+1$) we have $a\in\{2,3,4\}$, with $a=4$ giving $\binom{13}{3}=286$ ($2002\ge 1024$).
+\item \emph{$a\ge 2$, $s=4$:} We need $8\cdot 2^{h-2}\le 7\binom{4a+1}{4}$. The values $\binom{9}{4}=126$, $\binom{13}{4}=715$, $\binom{17}{4}=2380$, and $\binom{21}{4}=5985$ exceed $\frac{8}{7}\cdot 4^a$ for $a=2,3,4,5$.
+\item \emph{$a\ge 2$, $s\ge 5$:} Using $\binom{as+1}{s}\ge a^s$, it suffices to show $8\cdot 4^a\le 7a^s$. For $a\in\{2,3,4\}$, even $8\cdot 4^a\le 7a^5$ holds ($128\le 224$, $512\le 1701$, $2048\le 7168$). For $5\le a\le s$, induction shows $8\cdot 4^a\le 7\cdot 5^a\le 7a^s$. For $a=s+1$, induction from $s=5$ gives $8\cdot 4^{s+1}\le 7\cdot 6^s\le 7(s+1)^s$.
+\end{itemize}
+Thus~\eqref{eq:cond1} holds uniformly throughout the stated range.
+\end{proof}
+
+\section{Two-schedule extension at \texorpdfstring{$s=2$}{s=2}}\label{sec:s2}
+At $s=2$ ($d=\binom{k}{2}$, $D=6$), condition~\eqref{eq:cond1} first fails at $k=6$ and $j=3$ (where $p=3$, $h=4$, and $\binom{3}{2}=3<4$). Only rows High~1 ($i=0$), Low~1 ($i=1$), and (for $k\ge 8$) High~2 ($i=2$) occur for $k\in\{6,7,8,9\}$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:s2}]
+For every row except $j=3$ (Low~1), condition~\eqref{eq:cond1} already holds:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item High~1 ($p\in\{3,4\}$, $h=3$): requires $2$, and $\binom{3}{2}=3\ge 2$, $\binom{4}{2}(1-1/d)\ge 5\ge 2$.
+\item Low~1 at $j=4$ ($p=4$, $h=4$): requires $4$, and $6(1-1/d)\ge 4$.
+\item High~2 ($k\ge 8$, $p\in\{5,6\}$, $h=5$): requires $8$, and $10(1-3/d)\ge 8$, $15(1-6/d)\ge 8$.
+\end{itemize}
+For each link $(Q,R)\in\mathcal{L}$ we take a $2:1$ weighted linear combination (analogous to \texttt{order\_control\_weighted}, here with separate intermediate fee $2D=12$ and rounding fee $c\in\{d,\frac{4}{3}d\}$ satisfying $c+12\le 2d$; this step is a direct written combination rather than an exact instantiation of \texttt{order\_control\_weighted}'s $(dE,6dE)$ signature) of two separate legal sweeps starting from the original board:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item \emph{Schedule~0 (weight~$2/3$):} identical to Section~\ref{sec:shells}. At $j=3$, each vertex is eligible in $3\cdot 2d$ ordered links (ratio~$3$).
+\item \emph{Schedule~1 (weight~$1/3$):} changes only the eligibility of Low~1 vertices with $j=3$ (they never receive from High~2, which targets $j'=4$). Setting $X=x\cap I$, allow $x$ toward~$Q$ when $|Q\cap X|=1$ and $R\cap X=\emptyset$ (mutually exclusive with the reversed rule). Each destination in High~1 has missing outside set $P_y=X\cup Q$ (size~$4$, disjoint from~$R$, hence never the protected intermediate) and chooses $2$ inside elements from $A\setminus x$ (size~$3$), giving $M=3$ choices. The number of eligible links for $j=3$ in Schedule~1 is $3(k-1)\binom{k-2}{2}$ per side, giving ratio $\frac{3(k-2)(k-3)}{k}\ge 6$ for $k\ge 6$.
+\end{enumerate}
+The weighted average ratio at $j=3$ is therefore at least $\frac{2}{3}\cdot 3+\frac{1}{3}\cdot 6=4$, as required.
+
+Only the rounding charge at High~1 changes. Each eligible High~1 vertex appears in at most $2dD=12d$ ordered links, and with $M=3$ in Schedule~1 its pre-weighted rounding charge is at most $4d$ per even vertex ($\sum e_0/M=12d/3=4d$, which halves to $2d$ after the level-telescoping factor $1/2$ and before applying the $2/3, 1/3$ schedule weights).
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item For $k\in\{7,8,9\}$, we have $d\ge 21$, so the weighted charge including the intermediate fee $2D=12$ is at most $\frac{2}{3}d+\frac{1}{3}(2d)+12=\frac{4}{3}d+12\le 2d$.
+\item For $k=6$ ($d=15$), only $j=3$ occurs in Low~1, where Schedule~0 has $M=3(k-2)=12$ choices (reducing its rounding charge to $d/2$). Thus the weighted charge is at most $\frac{2}{3}(d/2)+\frac{1}{3}(2d)+12=d+12=27\le 30=2d$.
+\end{itemize}
+Exact enumeration over all ordered links for $k=6,7,8,9$ (independent Python script \texttt{verify.py}) confirms every count and inequality. Note that Theorem~\ref{thm:s2} is verified by the written proof plus exhaustive link-incidence enumeration, rather than end-to-end inside Lean.
+\end{proof}
+
+\section{Comparison with Paper~J and scope of condition~\texorpdfstring{\eqref{eq:cond1}}{(1)}}\label{sec:compare}
+Table~\ref{tab:compare} compares Paper~J's quadratic bound $k\le s^2+s-1$ and exact binomial criterion $4\binom{M}{s}\le\binom{M+s}{s}$ ($M=\lfloor\max(0,k-s+1)/2\rfloor$)~\cite{appozaiJ} pointwise against Theorem~\ref{thm:s3}'s uniform bound $k\le 2s(s+1)+1$ and the largest $k$ satisfying condition~\eqref{eq:cond1} numerically (checked by \texttt{verify.py}).
+
+\begin{table}[ht]
+\centering\small\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$s$ & Paper~J quad.\ ($s^2+s-1$) & Paper~J binom.~\cite{appozaiJ} & Thm.~\ref{thm:s3} uniform & Max $k$ satisfying~\eqref{eq:cond1} \\
+\midrule
+$3$  & $11$  & $15$  & $25$  & $31$  \\
+$4$  & $19$  & $26$  & $41$  & $65$  \\
+$5$  & $29$  & $39$  & $61$  & $111$ \\
+$6$  & $41$  & $56$  & $85$  & $181$ \\
+$7$  & $55$  & $77$  & $113$ & $260$ \\
+$8$  & $71$  & $98$  & $145$ & $361$ \\
+$9$  & $89$  & $125$ & $181$ & $478$ \\
+$10$ & $109$ & $152$ & $221$ & $611$ \\
+$11$ & $131$ & $185$ & $265$ & $771$ \\
+$12$ & $155$ & $218$ & $313$ & $937$ \\
+\bottomrule
+\end{tabular}
+\caption{Maximum $k$ for which $K(2k+s,k)$ is proved Class~0, comparing Paper~J~\cite{appozaiJ} against Theorem~\ref{thm:s3} and the full row condition~\eqref{eq:cond1}. Each cutoff is permanent: at the first failure $k+1$ there exists a fixed-row obstruction with $\binom{p}{s}<2^{h-2}$ independent of $d=\binom{k'}{s}$ for all $k'\ge k+1$ (specifically, Low rows $j=16,33,56,91,386,469$ for $s=3,4,5,6,11,12$ and High rows $b=127,177,235,301$ for $s=7,8,9,10$; verified in \texttt{verify.py}).}\label{tab:compare}
+\end{table}
+
+Note that for fixed~$s$ and sufficiently large~$k$, condition~\eqref{eq:cond1} eventually fails: the left-hand side grows polynomially in~$k$ while the required multiplier $2^{h-2}$ grows exponentially at middle levels. Thus~\eqref{eq:cond1} is not a universal Class~0 criterion, and closing the gap to all connected Kneser graphs remains open.
+
+\section{Conditional quantitative obstructions on large odd graphs}\label{sec:odd}
+We record two separate structural obstructions on losing configurations in large odd graphs $K(2k+1,k)$ ($k\ge 128$). Unlike Theorem~\ref{thm:s3}, these statements are conditional: their binomial, orbit, thinness, degree, and incidence deductions are formalized in \texttt{OddGraphBarriers.lean}, while the board-specific \texttt{hbound} premise and the \texttt{Spread} path-family hypothesis remain unconstructed.
+
+\begin{proposition}[Conditional surplus concentration, $k\ge 128$]\label{prop:odd1}
+Let $k\ge 128$, $n\ge 2k+1$, and $G=K(n,k)$, with root~$r$. Fix a losing distribution $C$ at~$r$ with $|C|\ge |V(G)|$, and let $H$ count its empty vertices, including~$r$. If every vertex~$x$ with $C(x)\ge 2$ satisfies the explicit per-hole orbit bound $k(C(x)-1)\le 8(H-1)$ (supplied as the separate \texttt{hbound} hypothesis of \texttt{odd\_\allowbreak many\_\allowbreak pairs\_\allowbreak of\_\allowbreak orbit}, while \texttt{Orbit}~$k$~$N$~$f$ in \texttt{OddGraphBarriers.lean} proves the numerical parameter inequality $kf\le 8N$), then $C$ has strictly more than $k/8$ pair-bearing vertices (vertices holding at least two pebbles).
+\end{proposition}
+
+\begin{proof}[Conditional deduction and supporting numerical inequalities]
+Let $p$ be the number of pair-bearing vertices ($C(x)\ge 2$). Since $|C|\ge |V(G)|$ and $H$ counts empty vertices, comparing total pebbles with $|V(G)|$ yields $H\le \sum_{x:\,C(x)\ge 2}(C(x)-1)$. Applying the assumed bound \texttt{hbound} term by term gives $kH\le 8p(H-1)$; since $r$ is empty ($H\ge 1$), this implies $p>k/8$ (this implication is formalized as \texttt{odd\_\allowbreak many\_\allowbreak pairs\_\allowbreak of\_\allowbreak orbit}, taking \texttt{hbound} as an explicit hypothesis).
+
+Separately, \texttt{OddGraphBarriers.lean} formalizes the binomial and parameter inequalities
+\[
+  \binom{2t}{t}^2 \ge \frac{4^{2t}}{4\max(1,t)},
+  \qquad
+  k^2 \le 9\binom{a}{2}\quad (k\le 2a),
+  \qquad
+  81\cdot 512(2k+8) \le 8k^3\quad (k\ge 128),
+\]
+(\texttt{central\_\allowbreak binom\_\allowbreak sq}, \texttt{spare\_\allowbreak bin}, \texttt{central\_\allowbreak fee}, \texttt{orbit\_\allowbreak fee}) intended to support a future path-family proof of \texttt{hbound} (not constructed here).
+\end{proof}
+
+\begin{proposition}[Conditional empty-vertex lower bound, $k\ge 128$]\label{prop:odd2}
+Let $k\ge 128$ and $G=K(2k+1,k)$. Assume the spreading hypothesis \texttt{Spread}~$G$~$k$ (for any distinct $x,g$, a family of simple $x$-to-$g$ paths whose interiors contain at most $k+7$ vertices, with at most $10$ neighbors of any vertex on $x::\mathrm{route}$, and interior visit probability $\le \frac{2}{k}(\mathbf{1}_{v\sim x}+\mathbf{1}_{v\sim g})+\frac{4}{k^2}$; note that the endpoint $g$ may belong to $D$, and Lean's \texttt{Road}/\texttt{Channel} permits walks, truncated at first arrival at~$g$ to yield a simple path). Let $C$ be a losing distribution at~$r$ with $|C|\ge |V(G)|$ and strictly more than $k/8$ pair-bearing vertices (e.g.\ under the premise of Proposition~\ref{prop:odd1}). Then $C$ has strictly more than $k^2/48$ empty vertices, including~$r$.
+\end{proposition}
+
+\begin{proof}[Proof outline and formalization boundary]
+In \texttt{OddGraphBarriers.lean}, we prove unconditionally that $K(2k+1,k)$ is \emph{thin} (any two distinct vertices share at most one common neighbor, \texttt{odd\_\allowbreak graph\_\allowbreak thin}) and has degree $k+1$ (\texttt{odd\_\allowbreak graph\_\allowbreak degree}). Letting $D$ denote the set of empty vertices (holes, $|D|=H$), if $48H\le k^2$, double counting shows some gate $g\sim r$ has $32|N(g)\cap D|\le k$, and among $q=\lfloor k/8\rfloor+1$ pair-bearing sites, two distinct vertices $x,y$ satisfy $4|N(x)\cap D|\le k$ and $4|N(y)\cap D|\le k$ (\texttt{odd\_\allowbreak select\_\allowbreak gate\_\allowbreak and\_\allowbreak two\_\allowbreak pairs}); moreover $x,y\ne g$ automatically since $C(x),C(y)\ge 2$ and $g\sim r$ on a losing board at~$r$. Under \texttt{Spread}, choosing an $x$-to-$g$ path whose interior avoids $D\cup\{y\}$ and then a $y$-to-$g$ path whose interior avoids $D\cup\{x\}\cup\mathrm{int}(P_1)$ each have expected forbidden hit count at most
+\[
+  \frac{2}{k}\!\left(\frac{k}{4}+\frac{k}{32}+20\right)+\frac{4}{k^2}\!\left(\frac{k^2}{48}+k+8\right)
+  \le \frac{1523}{1536} < 1
+  \qquad (k\ge 128),
+\]
+formalized as \texttt{odd\_clean\_channel\_exists}. Propagating both pairs along their disjoint occupied paths delivers two pebbles to~$g$ and hence one to~$r$, a contradiction.
+\end{proof}
+
+\section{Summary of verification status and open problems}
+\begin{center}\small\renewcommand{\arraystretch}{0.88}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Scope / Hypotheses & Status \\
+\midrule
+Theorem~\ref{thm:s3} (uniform) & $s\ge 3$, $2s+2\le k\le 2s(s+1)+1$ & Lean~4.37.1 + Mathlib~v4.37.1 \\
+Theorem~\ref{thm:s3} (general) & $s\ge 2$, $k\ge 2s+2$, condition~\eqref{eq:cond1} & Lean~4.37.1 + Mathlib~v4.37.1 \\
+Theorem~\ref{thm:s2} ($s=2$) & $s=2$, $k\in\{6,7,8,9\}$ & Written proof + \texttt{verify.py} \\
+Corollary~\ref{cor:diam4} ($\diam\le 4$) & All connected $K(n,k)$, $\diam\le 4$ & Thms.~\ref{thm:s3}, \ref{thm:s2}, and~\cite{appozaiJ} \\
+Props.~\ref{prop:odd1}--\ref{prop:odd2} & $k\ge 128$; \texttt{hbound}/\texttt{Spread} cond. & Arith./incidence in Lean~4.37.1 \\
+\midrule
+$K(11,5)$, higher odd graphs & $s=1$, $k\ge 5$ & Open \\
+Universal Kneser Class~0 & All connected $K(n,k)$ & Open \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Two open problems stand out: determining whether $K(11,5)$ is Class~0 (and more generally $K(2k+1,k)$ for $k\ge 5$), and proving Class~0 for all connected Kneser graphs beyond the polynomial regimes $k=O(s^2)$ reached by~\eqref{eq:cond1}. On the odd-graph side, removing the conditional \texttt{Spread} and \texttt{hbound} hypotheses by constructing and formalizing explicit coordinate-permutation path families inside Lean, and handling many dispersed pairs simultaneously, remain the next steps.
+
+\vspace{-8pt}
+\begin{sloppypar}\raggedright
+\verification{The accompanying Lean~4.37.1 + Mathlib~v4.37.1 package contains 7 modules (\texttt{PebblingBasic}, \texttt{BatchRounding}, \texttt{KneserShells}, \texttt{LayerRouting}, \texttt{ParameterRanges}, \texttt{OddGraphBarriers}, and \texttt{PaperJ2Audit}) over Mathlib's \texttt{SimpleGraph}, auditing 48 declarations in \texttt{PaperJ2Audit.lean} with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}; every audited theorem depends only on \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}. The standalone Python verifier \texttt{verify.py} checks diameter-$\le 4$ coverage, all $1{,}536{,}345$ triples $(s,k,j)$ for $3\le s\le 20$ and $2s+2\le k\le 2s(s+1)+1$, the two-schedule enumeration for $s=2$ and $k=6,\dots,9$, pointwise comparisons against Paper~J~\cite{appozaiJ} for $3\le s\le 12$, odd-graph $k=128,\dots,299$ inequalities, and the \texttt{SOURCES.sha256} manifest pins.}
+\end{sloppypar}
+\vspace{-8pt}
+\begingroup\footnotesize
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

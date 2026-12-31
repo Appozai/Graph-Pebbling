@@ -1,0 +1,577 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Safe Cloning, Chorded Pyramids, and Unbounded Weak-Cover Excess Ratios},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\cov}{\pi^{\mathrm{cov}}}
+\newcommand{\ecc}{\operatorname{ecc}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Safe Cloning, Chorded Pyramids, and\\Unbounded Weak-Cover Excess Ratios}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+A rooted graph $(G,a)$ admits a \emph{safe clone} at a nonroot vertex $v\ne a$ if adding a true twin $v'$ preserves the rooted pebbling number $p(G,a)$. We prove that at any nonroot vertex, true-twin and false-twin cloning yield identical rooted $t$-pebbling numbers for every $t\ge1$, and that safety is equivalent to requiring that for every maximal (mass $p(G,a)-1$) odd-$v$ avoider~$D$, the stock $D+e_v$ admits an acyclic winning flow with positive inflow at $v$ (arrival before any departure from $v$). We establish a root-region killing criterion, a universal hitting-set lower bound on the minimum Class~0 weak-cover order $\cov(G,a)$, and a sharp metric phase transition: every connected graph of diameter at most $2$ with $p(G,a)>|V(G)|$ has $p(G,a)=|V(G)|+1$ and admits a safe clone, giving $\cov(G,a)=p(G,a)$. By contrast, at eccentricity $2$ (and diameter at most~$3$ for the clique family $P_{\mathrm{clq}}(H)$), every graph between single-chord $P_{\min}(H)$ and $P_{\mathrm{clq}}(H)$ has exact rooted pebbling number $p(G,0)=|V(G)|+\nu(H)$. When $H$ is factor-critical, $P_{\mathrm{clq}}(H)$ has zero safe clones; at $H=K_3$ this yields a $13$-vertex, two-connected, true-twin-free counterexample $G_{13}'$ with $p(G_{13}',0)=14$ and $\cov(G_{13}',0)=15$ (and its $18$-edge single-chord sibling $G_{13}$ is $0$-edge-critical). Finally, we separate two ratios for Class~0 weak covers: whereas the companion paper~\cite{paperR} bounds the \emph{total-price} ratio $\cov(G,a)/p(G,a)<(2^d-1)/d$ at fixed eccentricity $d\ge2$, we prove using projective-plane chains $G_M^{\mathrm{PG}(2,q)}$ that at constant diameter $3$ the \emph{excess} ratio satisfies
+\[
+  \liminf_{M\to\infty}\frac{\cov(G_M^{\mathrm{PG}(2,q)},0)-n}{\pi(G_M^{\mathrm{PG}(2,q)})-n}\;\ge\;q+\frac{1}{q+1}\;\xrightarrow{q\to\infty}\;\infty.
+\]
+We also give global weak-cover blowups $G_M^{\mathrm{Pyr}}$ ($\liminf$ excess ratio $\ge3/2$) and $G_M^{\mathrm{Fano}}$ ($\liminf$ excess ratio $\ge7/3$) refuting $\cov(G,a)\le\pi(G)$, analyze the antipode singleton-fibre obstruction (including the $8$-vertex $C_6$ all-root obstruction), establish an explicit BFS-tree Class~0 odd-2PP cover and block-tree bound, note a half-stock linear-program barrier, and prove the exact collapse of the reachable-set relaxation on Class~0 roots. Core theorems are formalized in Lean~4.37.1 with Mathlib~v4.37.1.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Let $G=(V,E)$ be a finite connected simple undirected graph of order $n=|V|$. A \emph{stock} $C\colon V\to\mathbb{Z}_{\ge0}$ places nonnegative integers of pebbles on vertices and has \emph{mass} $|C|=\sum_{v\in V}C(v)$. Write $e_v$ for the unit stock at $v$. A legal \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from $u$ and places one on $v$. Moves are unrestricted. Write $h_a^G(C)$ for the maximum number of pebbles deliverable to $a$ from $C$, say $C$ \emph{avoids} $a$ if $h_a^G(C)=0$, and let $\pi_t(G,a)$ be the least $m$ such that $h_a^G(C)\ge t$ whenever $|C|\ge m$. Set
+\[
+  p(G,a)=\pi_1(G,a), \qquad \pi(G)=\max_{a\in V}p(G,a).
+\]
+Putting one pebble at every vertex except $a$ shows $p(G,a)\ge n$; call $(G,a)$ \emph{Class~0} if $p(G,a)=n$. A \emph{weak cover} $f\colon(F,s)\to(G,a)$ is a surjective map sending $s$ to $a$ and every edge $xy\in E(F)$ to either an equality $f(x)=f(y)$ or an edge $f(x)f(y)\in E(G)$. Pushing legal moves forward along $f$ gives $\pi_t(G,a)\le\pi_t(F,s)$ for all $t\ge1$~\cite{paperR}. Define the \emph{minimum Class~0 weak-cover order}
+\[
+  \cov(G,a)=\min\{|V(F)| : f\colon(F,s)\to(G,a)\text{ connected weak cover},\; p(F,s)=|V(F)|\}.
+\]
+Thus $p(G,a)\le\cov(G,a)$.
+
+A natural strategy for reducing general rooted pebbling to Class~0 graphs is \emph{weak-cover completion}: given $(G,a)$, seek a Class~0 weak cover $(F,s)\to(G,a)$ of order at most $p(G,a)$ (the \emph{sharp} version), or at least at most $\pi(G)$ (the \emph{global-budget} version). The most direct way to construct such a cover is \emph{safe cloning}: add a true twin $v'$ ($N_{G^+}[v']=N_G[v]\cup\{v'\}$) to a nonroot vertex $v\ne a$ without raising $p(G,a)$. Iterating safe clones whenever $p(G,a)>|V(G)|$ would increase the order by $1$ at each step and terminate at a Class~0 weak cover of exact order $p(G,a)$.
+
+The companion paper~\cite{paperR} establishes the exact tree weak cover $\cov(T,a)=p(T,a)$, the strict spanning-tree total-price ratio $\cov(G,a)/p(G,a)<(2^d-1)/d$ at eccentricity $d=\ecc_G(a)\ge2$, the exact two-connected cover cost $c_2(G)=\pi(G)+\epsilon_G$, and tree rerooting. Here we investigate safe cloning, non-Class~0 weak-cover gaps, and the asymptotic behavior of the \emph{excess ratio} $(\cov(G,a)-n)/(\pi(G)-n)$---which must be distinguished sharply from the total-price ratio $\cov(G,a)/p(G,a)$:
+
+\begin{itemize}
+  \item \textbf{Safe-clone equivalences and hitting-set duality (Section~\ref{sec:safe-clone}).} Away from the root, adding a true twin and adding a false twin produce identical $t$-pebbling numbers for every $t\ge1$. Safety of $v$ is equivalent to requiring that for every maximal (mass $p(G,a)-1$) odd-$v$ avoider $D$, the stock $D+e_v$ admits an acyclic winning flow with positive inflow at $v$ (equivalently, arrival into $v$ before \emph{any} departure from $v$). Root regions of avoiders yield both a killing criterion for clones and a universal hitting-set lower bound on $\cov(G,a)$.
+  \item \textbf{Sharp phase transition at diameter~$2$ vs.\ $3$ (Sections~\ref{sec:diam2}--\ref{sec:pyramids}).} Every connected graph with $\diam(G)\le2$ and $p(G,a)>n$ has $p(G,a)=n+1$ and admits a safe clone, giving $\cov(G,a)=p(G,a)$. In contrast, for every connected graph $H$ with $|E_H|\ge1$ and every graph $G$ between single-chord $P_{\min}(H)$ and fully chorded $P_{\mathrm{clq}}(H)$, we prove the exact matching formula $p(G,0)=|V(G)|+\nu(H)$. Factor-critical $H$ yield an infinite two-connected terminal family with zero safe clones. At $H=K_3$, the $13$-vertex graph $G_{13}'=P_{\mathrm{clq}}(K_3)$ ($\ecc(0)=2$, $\diam=3$, $p(G_{13}',0)=14$) has zero safe clones and $\cov(G_{13}',0)=15$, while its $18$-edge single-chord sibling $G_{13}=P_{\min}(K_3)$ is $0$-edge-critical. We make no claim that $13$ is the minimum order for safe-clone failure.
+  \item \textbf{Global-budget refutations and unbounded excess ratio at diameter~$3$ (Section~\ref{sec:blowups}).} Using $K_3$-block cliques $G_M^{\mathrm{Pyr}}$ ($\diam=3$) and Fano-spider cliques $G_M^{\mathrm{Fano}}$ ($\diam=4$ at $M=1$, $\diam=5$ for $M\ge2$), we refute $\cov(G,0)\le\pi(G)$ purely analytically, with limiting excess ratios $\liminf_{M\to\infty}\ge3/2$ and $\ge7/3$. Replacing triangles by projective-plane $k$-pyramid chains $G_M^{\mathrm{PG}(2,q)}$ (constant BFS diameter $3$) pushes $\liminf_{M\to\infty}(\cov(G,0)-n)/(\pi(G)-n)$ to $\ge q+\frac{1}{q+1}\to\infty$ as $q\to\infty$.
+  \item \textbf{Positive covers, antipodal fibres, and LP barriers (Section~\ref{sec:positive}).} We prove the antipode singleton-fibre obstruction (including the $8$-vertex $C_6$ all-root obstruction), an explicit BFS-tree Class~0 odd-2PP weak cover of order $1+\sum_{u\ne a}2^{\dist(u,a)-1}$, a block-tree weak-cover bound $\le2^{d-1}n$, a half-stock LP limitation $<2p(G,0)$ on gate-separated families, and the exact collapse $\mathrm{LP}_{\mathrm{reach}}(G,a)=n=p(G,a)$ for every Class~0 root.
+\end{itemize}
+
+All standard graph-pebbling background can be found in~\cite{graham,Moews1992,psv1995,clarke1997,hurlbert1999}. Throughout, we use the acyclic move-vector characterization: a stock $C$ delivers $D$ on $G$ if and only if there exists an acyclic directed integer vector $y\colon\vec{E}(G)\to\mathbb{Z}_{\ge0}$ satisfying $C(v)+\mathrm{in}_y(v)-2\,\mathrm{out}_y(v)\ge D(v)$ for all $v\in V(G)$ (proved by cycle cancellation and topological replay; see~\cite{paperR}).
+
+\section{Exact safe-clone theory and hitting-set duality}\label{sec:safe-clone}
+
+For a connected graph $G=(V,E)$ with $|V|\ge2$, root $a\in V$, and nonroot vertex $v\in V\setminus\{a\}$, denote by $G+v'_{\mathrm{true}}$ the graph obtained by adding a true twin $v'$ ($N_{G^+}[v']=N_{G^+}[v]=N_G[v]\cup\{v'\}$), and by $G+v'_{\mathrm{false}}=(G+v'_{\mathrm{true}})-vv'$ the graph obtained by adding a false twin $v'$ ($N_{G+v'_{\mathrm{false}}}(v')=N_G(v)$).
+
+\begin{theorem}[False-twin equivalence and zero-departure safe-clone theorem]\label{thm:safe-clone}
+Let $G$ be a finite connected simple graph with $|V(G)|\ge2$, $a\in V(G)$, and $v\in V(G)\setminus\{a\}$.
+\begin{enumerate}
+  \item For every stock $\tilde{C}$ on $V(G)\cup\{v'\}$, $h_a^{G+v'_{\mathrm{true}}}(\tilde{C})=h_a^{G+v'_{\mathrm{false}}}(\tilde{C})$, and hence $\pi_t(G+v'_{\mathrm{true}},a)=\pi_t(G+v'_{\mathrm{false}},a)$ for all $t\ge1$.
+  \item For any $a$-avoider $D$ on $G$ with $D(v)=2k+1$ odd ($k\ge0$), the following are equivalent:
+  \begin{enumerate}
+    \item[(i)] every two-odd split of $D+e_v$ across $\{v,v'\}$ wins at $a$ in $G+v'_{\mathrm{true}}$;
+    \item[(ii)] the canonical split $D+e_{v'}$ wins at $a$ in $G+v'_{\mathrm{false}}$;
+    \item[(iii)] $D+e_v$ wins at $a$ in $G$ with an arrival into $v$ after at most $k$ departures from $v$;
+    \item[(iv)] $D+e_v$ wins at $a$ in $G$ with an arrival into $v$ before \emph{any} departure from $v$ ($0$ departures);
+    \item[(v)] $D+e_v$ admits an acyclic winning integer flow $y$ in $G$ with $\mathrm{in}_y(v)\ge1$.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), spanning-subgraph monotonicity gives $h_a^{G+v'_{\mathrm{false}}}(\tilde{C})\le h_a^{G+v'_{\mathrm{true}}}(\tilde{C})$. For the reverse inequality, let $y$ be an acyclic valid integer flow on $G+v'_{\mathrm{true}}$ taking $\tilde{C}$ to $q e_a$ (see~\cite{paperR}). By acyclicity, at most one of $\alpha=y(v\to v')$ and $\beta=y(v'\to v)$ is positive; by symmetry assume $\alpha>0$ and $\beta=0$. Whenever some $w\in N_G(v)$ satisfies $y(v'\to w)>0$, decrease both $y(v\to v')$ and $y(v'\to w)$ by $1$ and increase $y(v\to w)$ by $1$: every edge used lies in $G+v'_{\mathrm{false}}$, balances at $v$ and $w$ are unchanged, balance at $v'$ increases by $+1$, and $\alpha$ drops by $1$. Repeat until either $\alpha=0$ or $\mathrm{out}_y(v')=0$. In the latter case, since $a\notin\{v,v'\}$, zeroing the remaining $y(v\to v')$ leaves balance at $v$ strictly increased by $2\alpha$, balance at $v'$ equal to $\tilde{C}(v')+\mathrm{in}_y(v')\ge0=2\,\mathrm{out}_y(v')$, and all other balances unchanged. This yields a valid integer flow on $G+v'_{\mathrm{false}}$ delivering at least $q$ pebbles to $a$; cycle cancellation and topological replay~\cite{paperR} give $h_a^{G+v'_{\mathrm{false}}}(\tilde{C})\ge q$.
+
+For~(2), (i)$\Rightarrow$(ii) follows from~(1) applied to $D+e_{v'}$ (which splits $D(v)+1=2k+2$ into $2k+1$ and $1$). For (ii)$\Rightarrow$(v), choose an acyclic winning flow $\tilde{y}$ from $D+e_{v'}$ in $G+v'_{\mathrm{false}}$. Since $D$ avoids $a$, we must have $\mathrm{in}_{\tilde{y}}(v')\ge1$ (otherwise $v'$ starts with $1$, never receives, never fires, and deletes to a win from $D$). Project $\tilde{y}$ onto $G$ by summing the arcs incident to $v$ and $v'$: $y(x\to v)=\tilde{y}(x\to v)+\tilde{y}(x\to v')$ and $y(v\to x)=\tilde{y}(v\to x)+\tilde{y}(v'\to x)$ for $x\in N_G(v)$, and $y=\tilde{y}$ elsewhere. Then $(D+e_v)+A_Gy\ge e_a$ and $\mathrm{in}_y(v)=\mathrm{in}_{\tilde{y}}(v)+\mathrm{in}_{\tilde{y}}(v')\ge1$. If the active digraph of $y$ contained a directed cycle $\Gamma$, then $\Gamma$ would have to contain $v$ (because $\tilde{y}$ is acyclic and $vv'\notin E(G+v'_{\mathrm{false}})$). Subtracting $\mathbf{1}_\Gamma$ from $y$ increases the balance of every vertex on $\Gamma$ by $-1+2=+1$, so $(D+A_G(y-\mathbf{1}_\Gamma))_v = ((D+e_v)+A_Gy)_v-1+1\ge0$ and all other balances stay nonnegative (with $\ge1$ at $a$), giving a win from $D$---contradiction. Hence $y$ is acyclic. For (v)$\Rightarrow$(iv), replay $y$ in any topological order of its active digraph: all incoming moves to $v$ execute before $v$ fires, achieving an arrival with $0$ departures. For (iv)$\Rightarrow$(iii), $0\le k$ is immediate. For (iii)$\Rightarrow$(i), take any two-odd split $D(v)+1=(2a_1+1)+(2a_2+1)$ with $a_1+a_2=k$; the $k$ pairs suffice to lift the prefix of at most $k$ departures from $v$ (each departure uses one pair from whichever twin holds at least $2$), the first external arrival lands on an odd twin to reduce the number of odd twins to at most $1$, and the suffix lifts preserving the invariant that at most one twin is odd (each arrival goes to the odd twin if present, and each departure uses a pair from either twin). Finally, to bridge from~(2) to safety of $v$ across \emph{all} mass-$p$ stocks $\tilde{C}$ on $G+v'_{\mathrm{true}}$: merge the twins into $C(v)=\tilde{C}(v)+\tilde{C}(v')$ (and $C=\tilde{C}$ elsewhere). If either $\tilde{C}(v)$ or $\tilde{C}(v')$ is even, every pair of $C(v)$ is directly available across $\{v,v'\}$ and any arrival onto an odd twin preserves at most one odd twin, so any winning play on~$G$ lifts to~$G+v'_{\mathrm{true}}$. If both $\tilde{C}(v)$ and $\tilde{C}(v')$ are odd, form $D=C-e_v$ of mass $p-1$ (with $D(v)$ odd): if $D$ wins on~$G$, lift until the first arrival into~$v$ (using the available pairs) targeting an odd twin, after which at most one twin is odd and the rest lifts; otherwise $D$ is a maximal (mass $p-1$) odd-$v$ avoider and~(i) applies.
+\end{proof}
+
+\begin{remark}[Lean note on twin rerouting]\label{rem:reroute}
+Theorem~\ref{thm:safe-clone}(1) applies to every $a\notin\{v,v'\}$ via acyclic-flow rerouting (canceling twin $2$-cycles, transferring $v\to v'\to w$ into $v\to w$, and deleting any unused $v\to v'$ when $\mathrm{out}_y(v')=0$). The Lean module \texttt{SafeClone.lean} formalizes this exact unconditional elimination (\texttt{false\_twin\_flow\_equiv}) together with conditional reductions for root-region killing, hitting-set, pairwise-intersection, and the antipodal singleton-fibre theorem (assuming \texttt{hno\_enter}; the graph-level entry/projection arguments and the root-fibre bound from~\cite{paperR} are written).
+\end{remark}
+
+For any $a$-avoider $D$ on $(G,a)$ of mass $|D|=n-1+S_D$ ($S_D\in\mathbb{Z}$), define its \emph{root region} $R(D)$ to be the connected component of $a$ in $G[\mathrm{supp}(D)\cup\{a\}]$, its \emph{gate boundary} $\Gamma(D)=N_G(R(D))$, and its \emph{complement} $K(D)=V(G)\setminus R(D)$.
+
+\begin{theorem}[Root-region killing, hitting-set bound, and pairwise intersection]\label{thm:root-region}
+Let $D$ be any $a$-avoider on a connected rooted graph $(G,a)$ of order $n$ with $p=p(G,a)=n+\Delta$ and mass $|D|=n-1+S_D$.
+\begin{enumerate}
+  \item $D(a)=0$, $D(v)=1$ for every $v\in R(D)\setminus\{a\}$, and $D(g)=0$ for every $g\in\Gamma(D)$.
+  \item \emph{(Root-region killing.)} If $|D|=p-1$, then every $v\in R(D)\setminus\{a\}$ is unsafe for both true-twin and false-twin cloning at $a$: $D+e_{v'}$ avoids $a$ at mass $p$. Hence $\bigcup_{D\in\mathcal{A}_{p-1}(G,a)}R(D)=V(G)$ implies $(G,a)$ has zero safe clones.
+  \item \emph{(Universal hitting-set lower bound.)} For every Class~0 weak cover $f\colon(F,s)\to(G,a)$, writing $e_v=|f^{-1}(v)|-1\ge0$, we have $\sum_{v\in K(D)}e_v\ge S_D$. Consequently $\cov(G,a)\ge n+\mathrm{OPT}_{\mathrm{LP}}(G,a)$, where
+  \[
+    \mathrm{OPT}_{\mathrm{LP}}(G,a)=\min\Bigl\{\sum_{v\in V}e_v : e\in\mathbb{R}_{\ge0}^V,\; \sum_{v\in K(D)}e_v\ge S_D\text{ for all }a\text{-avoiders }D\Bigr\}.
+  \]
+  \item \emph{(Pairwise intersection.)} If $\Delta\ge1$, no two avoiders $D_1,D_2\in\mathcal{A}_{p-1}(G,a)$ satisfy $K(D_1)\cap K(D_2)=\emptyset$. Thus covering $V(G)$ by root regions of mass-$(p-1)$ avoiders requires at least three avoiders.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), if some $v\in R(D)\setminus\{a\}$ had $D(v)\ge2$, firing along a path in $R(D)$ from $v$ to $a$ (all internal vertices hold at least $1$) would reach $a$, contradiction. Boundary zeros follow from the definition of connected component.
+
+For~(3), choose one preimage $\sigma(u)\in f^{-1}(u)$ for each $u\in K(D)$ and define a stock $\tilde{D}$ on $F$ by putting $D(u)$ on $\sigma(u)$, $0$ on $f^{-1}(u)\setminus\{\sigma(u)\}$ for $u\in K(D)$, $1$ on $f^{-1}(R(D))\setminus\{s\}$, and $0$ at $s$. By~(1), its mass equals $|D|+\sum_{u\in R(D)}e_u$. Put $\tilde{R}=f^{-1}(R(D))$. Because $\tilde{D}\le1$ on $\tilde{R}$, no vertex of $\tilde{R}$ can fire before an external move enters $\tilde{R}$. Any legal prefix strictly before the first move entering $\tilde{R}$ projects via $f$ (maintaining pointwise domination on $K(D)$ and never touching $R(D)$) to a legal play from $D$ on $G$; if an external move $w\to y$ ($w\notin\tilde{R}$, $y\in\tilde{R}$) were possible, then $f(w)f(y)\in E(G)$ and the projected play would put at least $2$ on $f(w)$, fire $f(w)\to f(y)$, and relay through $R(D)$ to $a$, contradiction. Thus $\tilde{D}$ avoids $s$. Since $(F,s)$ is Class~0,
+\[
+  n+\sum_{u\in V}e_u=|V(F)|=p(F,s)\ge |\tilde{D}|+1=n+S_D+\sum_{u\in R(D)}e_u,
+\]
+giving $\sum_{u\in K(D)}e_u\ge S_D$. Taking $F=G+v'_{\mathrm{true}}$ ($v\in R(D)\setminus\{a\}$) directly yields~(2) because $\tilde{D}=D+e_{v'}$ avoids $a$ at mass $|D|+1=p$ (and similarly in $G+v'_{\mathrm{false}}$).
+
+For~(4), if $K(D_1)\cap K(D_2)=\emptyset$, define $D_{12}$ to equal $D_1$ on $K(D_1)$, $D_2$ on $K(D_2)$, $0$ at $a$, and $1$ on $(R(D_1)\cap R(D_2))\setminus\{a\}$. Its mass is $(n-1+\Delta)+(n-1+\Delta)-(n-1)=p-1+\Delta\ge p$. Since $K(D_1)\setminus\Gamma(D_1)$ has no edges to $R(D_1)\supseteq K(D_2)$ and symmetrically $K(D_2)\setminus\Gamma(D_2)$ has no edges to $K(D_1)$, no move can cross between $K(D_1)$ and $K(D_2)$ before a vertex of $\Gamma(D_1)\cup\Gamma(D_2)\cup(R(D_1)\cap R(D_2))$ fires; independent play inside $K(D_1)$ and $K(D_2)$ cannot place $2$ on any gate (else $D_1$ or $D_2$ would win $a$). Thus $D_{12}$ avoids $a$ at mass $\ge p$, contradiction.
+\end{proof}
+
+\section{The diameter-two sharp safe-clone theorem}\label{sec:diam2}
+
+We first establish the positive side of the metric phase transition: safe cloning always succeeds at diameter at most~$2$.
+
+\begin{theorem}[Diameter-2 sharp safe-clone and Class~0 completion]\label{thm:diam2}
+Let $G$ be a finite connected graph with $\diam(G)\le2$, and let $r\in V(G)$ satisfy $p(G,r)>n=|V(G)|$. Then $p(G,r)=n+1$, $(G,r)$ admits a safe clone (a universal cut vertex if $G$ has a cut vertex, or two distinct safe root neighbors $a_1,a_2\in N_G(r)$ if $G$ is two-connected), and hence $\cov(G,r)=p(G,r)=n+1$.
+\end{theorem}
+\begin{proof}
+If $G$ has a cut vertex $v$, then $v\ne r$ (otherwise any vertices in distinct components of $G-r$ must have distance~$2$ via $r$, making $r$ universal and $p(G,r)=n$, contradiction). By $\diam(G)\le2$, $v$ is adjacent to every other vertex of $G$, so $p(G,r)=n+1$ (at mass $n+1$ with $C(r)=0$, either $C(v)\ge2$, or $C(v)=1$ with a pile elsewhere, or $C(v)=0$ with at least two pairs outside $\{r,v\}$). Moreover, cloning a cut vertex preserves $p(G,r)$ (as shown in~\cite{paperR} by moving pebbles off the cut vertex onto neighbors), so $v$ is a safe clone.
+
+Assume now that $G$ is two-connected with $\diam(G)=2$, and let $D$ be any $r$-avoider of mass $M\ge n$. Clearly $D(r)=0$, $D(u)\le1$ for all $u\in N_G(r)$, and $D(x)\le3$ for all $x$ at distance~$2$ from $r$ (else $4e_x$ delivers $2$ to a neighbor of $r$, then $1$ to $r$). Let $P_3=\{x:D(x)=3\}$, $P_2=\{x:D(x)=2\}$, and for each $x\in P_3\cup P_2$ set $A_x=N_G(x)\cap N_G(r)\ne\emptyset$. The sets $A_x$ are pairwise disjoint sets of unoccupied vertices ($D$ vanishes on each $A_x$; else two piles send $1+1=2$ to a common $a\in N_G(r)$ and win $r$). Let $H_{\mathrm{out}}=\{v\ne r:D(v)=0\}\setminus\bigcup_{x\in P_3\cup P_2}A_x$. Counting mass yields
+\begin{equation}\label{eq:diam2-count}
+  |H_{\mathrm{out}}|+\sum_{x\in P_3\cup P_2}(|A_x|-1)+(M-n)=|P_3|-1.
+\end{equation}
+Take any distinct $x,y\in P_3$. They must be nonadjacent (else $y\to x$ gives $4$ at $x$, winning $r$). By $\diam(G)=2$, $x$ and $y$ share a common neighbor $c_{xy}\in N_G(x)\cap N_G(y)$. We cannot have $c_{xy}\in N_G(r)$ (by disjointness of $A_x$ and $A_y$), nor $D(c_{xy})\ge1$ (else $x\to c_{xy}\to y$ puts $4$ on $y$, winning $r$ via $A_y$), so $c_{xy}\in H_{\mathrm{out}}$. Moreover, no single $c\in H_{\mathrm{out}}$ can touch three distinct $x_1,x_2,x_3\in P_3$ (else $x_1\to c$, $x_2\to c$, $c\to x_3$ puts $4$ on $x_3$, winning $r$ via $A_{x_3}$). Therefore $\binom{|P_3|}{2}\le|H_{\mathrm{out}}|$.
+
+Comparing with~\eqref{eq:diam2-count} forces $M=n$ (so $p(G,r)=n+1$), $|P_3|\in\{1,2\}$, $|A_x|=1$ for every $x\in P_3\cup P_2$ (write $A_x=\{a_x\}$), and $|H_{\mathrm{out}}|=|P_3|-1$. If $|P_3|=1$ ($P_3=\{x_1\}$, $H_{\mathrm{out}}=\emptyset$), every neighbor of $x_1$ outside $\{a_{x_1}\}$ holds $D=1$ (not in $P_2$, else $y\to x_1$ gives $4$ at $x_1$); in $G-a_{x_1}$, any shortest path from $x_1$ to $N_G(r)\setminus\{a_{x_1}\}$ or to any $a_y$ ($y\in P_2$) has all internal vertices at $D=1$, relaying $x_1$ to win $r$. Thus $a_{x_1}$ separates $x_1$ from $r$, contradicting two-connectivity.
+
+Hence $|P_3|=2$ ($P_3=\{x_1,x_2\}$) and $H_{\mathrm{out}}=\{c\}$ with $c\sim x_1,x_2$. If any $y\in P_2$ existed, then $y\not\sim x_1$ (else $y\to x_1$ gives $4$ at $x_1$), so $\diam(G)=2$ gives a common neighbor $z\in N_G(y)\cap N_G(x_1)$: $z$ cannot have $D(z)\ge1$ ($y\to z\to x_1$ gives $4$ at $x_1$), cannot equal $c$ ($y\to c$, $x_2\to c$, $c\to x_1$ gives $4$ at $x_1$), and cannot lie in $\bigcup_w A_w$ (disjointness of $A_{x_1},A_y$), contradiction. Thus $P_2=\emptyset$, and every mass-$n$ avoider has the exact form
+\[
+  D=3e_{x_1}+3e_{x_2}+\mathbf{1}_{V\setminus\{r,a_1,a_2,c,x_1,x_2\}}.
+\]
+Let $X_1$ be the component of $x_1$ in $G-\{a_1,c\}$. Any path from $x_1$ in $G-\{a_1,c\}$ reaching $r$, $x_2$, $a_2$, or any $w\in N_G(r)\setminus\{a_1\}$ (with all internal vertices holding $1$) relays $x_1$ to win $r$; hence every $u\in X_1$ satisfies $N_G(u)\cap N_G(r)\subseteq\{a_1\}$. Suppose another mass-$n$ avoider $D'=3e_{y_1}+3e_{y_2}+\mathbf{1}_{V\setminus\{r,b_1,b_2,c',y_1,y_2\}}$ had $D'(a_1)=1$. Then $b_1,b_2\in N_G(r)\setminus\{a_1\}$, $y_1,y_2\not\sim a_1$, and $y_1,y_2\notin X_1$. Since $\{a_1,c\}$ separates $x_1\in X_1$ from $\{y_1,y_2\}$ and $y_i\not\sim a_1$, $\diam(G)=2$ forces every length-$\le2$ path between $x_1$ and $y_i$ to pass through $c$; we cannot have $y_1=c$ (else $y_2\sim c=y_1$), so $y_1,y_2\sim c$ and $c'=c$. Then $x_1\notin\{r,b_1,b_2,c,y_1,y_2\}$, so $D'(x_1)=1$, and firing $y_1\to c$, $y_2\to c$, $c\to x_1$, $x_1\to a_1$, $a_1\to r$ wins $r$ from $D'$, contradiction. Thus $D'(a_1)=D'(a_2)=0$ for every $D'\in\mathcal{A}_n(G,r)$, making both $a_1$ and $a_2$ safe clones by Theorem~\ref{thm:safe-clone}(2).
+\end{proof}
+
+\section{Chorded pyramids, factor-critical terminals, and \texorpdfstring{$G_{13}'$}{G13'}}\label{sec:pyramids}
+
+We now show that diameter~$2$ is sharp: safe cloning fails already at $\ecc(0)=2$ and $\diam=3$, with arbitrarily large defect $p(G,0)-|V(G)|$.
+
+\begin{definition}[Pyramid expansion]\label{def:pyramid}
+Let $H=(V_H,E_H)$ be a finite simple graph (possibly disconnected, e.g.\ $M\cdot K_3$ in Theorem~\ref{thm:pyr-fano}) with $|E_H|\ge1$. Form a connected rooted graph on $n=1+|V_H|+3|E_H|$ vertices with root $0$, gates $\{g_u:u\in V_H\}$ all adjacent to $0$, and for each edge $e=\{u,v\}\in E_H$ a disjoint three-vertex \emph{pyramid interior} $I_e=\{p_{e,u},p_{e,v},c_e\}$ with edges $p_{e,u}\sim g_u,c_e$, $p_{e,v}\sim g_v,c_e$, and $c_e\sim g_u$. Let $P_{\min}(H)$ denote this sparse graph (no gate-gate edges and a single chord $c_e\sim g_u$ per pyramid; for $H=K_3$, fix a cyclic orientation of the three chords), and let $P_{\mathrm{clq}}(H)$ denote the dense graph obtained by adding every second chord $c_e\sim g_v$ and making $\{0\}\cup\{g_u:u\in V_H\}$ a clique $K_{|V_H|+1}$.
+\end{definition}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.95cm,y=0.92cm,
+  rt/.style={circle,fill=warm,inner sep=2.6pt},
+  gt/.style={circle,fill=accent,inner sep=2.3pt},
+  pt/.style={circle,fill=accent!75,inner sep=2.0pt},
+  hi/.style={circle,fill=warm!90,inner sep=2.3pt},
+  em/.style={circle,fill=white,draw=ink,thick,inner sep=2.2pt},
+  font=\small]
+% Background panel
+\draw[fill=softblue,draw=none,rounded corners] (-7.48,-2.95) rectangle (7.48,3.35);
+\node[text=accent,font=\footnotesize\bfseries] at (0,2.85) {$G_{13}' = P_{\mathrm{clq}}(K_3)$: $n=13$, $m=24$, $\ecc(0)=2$, $\diam=3$, $p(G_{13}',0)=14$, $\cov(G_{13}',0)=15$};
+
+% Shaded root region R(D_A)
+\fill[softwarm,rounded corners=10pt,opacity=0.85]
+  (-0.55,0.42) -- (0.55,0.42) -- (0.55,-0.52) -- (3.55,-2.52) -- (1.0,-2.62) -- (-1.0,-2.62) -- (-3.55,-2.52) -- cycle;
+\node[text=warm,font=\scriptsize] at (0,-2.40) {Root region $R(D_A)$ (all $1$s off root $0$)};
+
+% Gate coordinates
+\coordinate (r0) at (0,0.0);
+\coordinate (g1) at (-1.10,0.82);
+\coordinate (g2) at (1.10,0.82);
+\coordinate (g3) at (0,-1.02);
+
+% Pyramid A (top, between g1 and g2)
+\coordinate (p4) at (-1.00,2.10);
+\coordinate (p5) at (1.00,2.10);
+\coordinate (c6) at (0,1.55);
+
+% Pyramid B (bottom-right, between g2 and g3)
+\coordinate (p7) at (2.72,-0.25);
+\coordinate (p8) at (1.68,-1.96);
+\coordinate (c9) at (1.78,-0.82);
+
+% Pyramid C (bottom-left, between g3 and g1)
+\coordinate (p10) at (-1.68,-1.96);
+\coordinate (p11) at (-2.72,-0.25);
+\coordinate (c12) at (-1.78,-0.82);
+
+% K4 on {0, g1, g2, g3}
+\draw[thick,accent!70] (r0)--(g1) (r0)--(g2) (r0)--(g3) (g1)--(g2) (g2)--(g3) (g3)--(g1);
+
+% Pyramid A edges (chorded)
+\draw[thick,warm!85] (p4)--(g1) (p4)--(c6) (p5)--(g2) (p5)--(c6) (c6)--(g1) (c6)--(g2);
+% Pyramid B edges (chorded)
+\draw[thick,accent!60] (p7)--(g2) (p7)--(c9) (p8)--(g3) (p8)--(c9) (c9)--(g2) (c9)--(g3);
+% Pyramid C edges (chorded)
+\draw[thick,accent!60] (p10)--(g3) (p10)--(c12) (p11)--(g1) (p11)--(c12) (c12)--(g3) (c12)--(g1);
+
+% Vertices and labels (showing avoider D_A)
+\node[rt,label={[label distance=2pt]below left:{\scriptsize$0\,(0)$}}] at (r0) {};
+\node[em,label=left:{\scriptsize$g_1\,(0)$}] at (g1) {};
+\node[em,label=right:{\scriptsize$g_2\,(0)$}] at (g2) {};
+\node[gt,label=below:{\scriptsize$g_3\,(1)$}] at (g3) {};
+
+\node[hi,label=left:{\scriptsize$p_4\,(3)$}] at (p4) {};
+\node[hi,label=right:{\scriptsize$p_5\,(3)$}] at (p5) {};
+\node[em,label=above:{\scriptsize$c_6\,(0)$}] at (c6) {};
+
+\node[pt,label=right:{\scriptsize$p_7\,(1)$}] at (p7) {};
+\node[pt,label=right:{\scriptsize$p_8\,(1)$}] at (p8) {};
+\node[pt,label={[label distance=2pt]below right:{\scriptsize$c_9\,(1)$}}] at (c9) {};
+
+\node[pt,label=left:{\scriptsize$p_{10}\,(1)$}] at (p10) {};
+\node[pt,label=left:{\scriptsize$p_{11}\,(1)$}] at (p11) {};
+\node[pt,label={[label distance=2pt]below left:{\scriptsize$c_{12}\,(1)$}}] at (c12) {};
+
+% Legend boxes well clear of vertices
+\node[align=left,font=\scriptsize,text=ink,anchor=west] at (2.85,1.65) {
+  Avoider $D_A$ (mass $13$):\\
+  $\bullet$ $D_A(p_4)=D_A(p_5)=3$\\
+  $\bullet$ $D_A(c_6)=D_A(g_1)=D_A(g_2)=0$\\
+  $\bullet$ $1$ on $g_3, I_B, I_C$
+};
+\node[align=left,font=\scriptsize,text=ink,anchor=east] at (-2.85,1.65) {
+  Three cyclic avoiders\\
+  $D_A, D_B, D_C$ satisfy:\\
+  $R(D_A)\cup R(D_B)\cup R(D_C)=V$,\\
+  killing all $12/12$ clones.
+};
+\end{tikzpicture}
+\caption{The $13$-vertex chorded pyramid $G_{13}'=P_{\mathrm{clq}}(K_3)$ with matching avoider $D_A$ of mass~$13$. The root regions of the three symmetric avoiders $D_A,D_B,D_C$ cover all of $V(G_{13}')$, killing every clone simultaneously (Theorem~\ref{thm:root-region}(2)), while their complements pairwise intersect and force $\cov(G_{13}',0)\ge15$ (attained by cloning $g_1$ and $g_2$).}\label{fig:g13}
+\end{figure}
+
+\begin{lemma}[Single-pyramid exact capacity, chorded and unchorded]\label{lem:single-pyr}
+Attach a pyramid interior $I=\{p,q,c\}$ to gates $g_1,g_2$ via $p\sim g_1,c$, $q\sim g_2,c$, $c\sim g_1$, and optionally the second chord $c\sim g_2$. Let $C=(a,b,c_0)$ be any stock supported on $I$ that cannot deliver $2$ pebbles to $g_1$ or $2$ to $g_2$ without firing out of $g_1,g_2$. Set $x_i=\mathbf{1}[h_{g_i}(C)\ge1]\in\{0,1\}$. Then:
+\begin{enumerate}
+  \item $a,b,c_0\le3$, $|C|\le6$, and $|C|=6\iff C=(3,3,0)$ (which is indeed safe in both the chorded and unchorded cases, with $x_1=x_2=1$).
+  \item $|C|-3\le x_1+x_2+\mathbf{1}_{|C|=6}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Because this holds uniformly without using the second chord $c\sim g_2$, we verify both versions simultaneously. Putting $4$ pebbles on any of $p,q,c$ delivers $2$ to an adjacent gate ($p\to g_1$, $q\to g_2$, $c\to g_1$), so $a,b,c_0\le3$. Next, four patterns fail safety using only the edges of the unchorded pyramid:
+\begin{itemize}
+  \item $a\ge2$ and $c_0\ge2$ sends $p\to g_1$ and $c\to g_1$ ($2$ on $g_1$);
+  \item $a\ge2$, $b\ge2$, and $c_0\ge1$ sends $p\to g_1$, $q\to c$, and $c\to g_1$ ($2$ on $g_1$);
+  \item $b\ge2$ and $c_0\ge3$ sends $q\to c$ and $c\to g_1$ twice ($2$ on $g_1$);
+  \item $b\ge3$ and $c_0\ge2$ sends $c\to q$ and $q\to g_2$ twice ($2$ on $g_2$).
+\end{itemize}
+These four exclusions immediately yield $|C|\le6$ and $|C|=6\iff(a,b,c_0)=(3,3,0)$ (excluding $(1,3,2)$ as well; note that on the unchorded pyramid, $(0,2,2)$ and $(1,2,2)$ are safe with $|C|\le5$ and $x_1=x_2=1$ via $c\to g_1$ and $q\to g_2$). Checking $|C|\le3$ is trivial; at $|C|=4$ at least one entry is $\ge2$, delivering $1$ to $g_1$ or $g_2$; at $|C|=5$ every surviving triple satisfies $x_1=x_2=1$ (using $p\to g_1$, $q\to g_2$, $c\to g_1$, $p\to c\to q\to g_2$, $q\to c\to g_1$, and $c\to q\to g_2$); and at $(3,3,0)$ we have $x_1=x_2=1$.
+
+Finally, to see that $(3,3,0)$ is safe even with \emph{both} chords present, consider any legal move sequence from $(3,3,0)$ on $I\cup\{g_1,g_2\}$ with no departures from $g_1$ or $g_2$. If $c$ never fires, then only $p$ can deliver to $g_1$ (at most $\lfloor 3/2\rfloor=1$) and only $q$ can deliver to $g_2$ (at most~$1$). Otherwise, consider the \emph{first} move departing~$c$. Since $c$ starts at~$0$ and each pole starts at~$3$, reaching $c\ge 2$ forces both $p$ and $q$ to fire once into~$c$, leaving $(p,q,c)=(1,1,2)$ (and zero pebbles at both gates). The move departing~$c$ leaves $c=0$: if it sends a pebble to a gate (say~$g_1$), then $p,q\le 1$ and $c=0$, so no further move is possible and gates hold $(1,0)$; if it sends a pebble to a pole (say~$p$), then $(p,q,c)=(2,1,0)$, allowing at most one final move from~$p$ to~$g_1$ (or~$c$, stopping immediately), so again neither gate receives~$2$ pebbles. (The linear flow balance inequalities are also checked in Lean as \texttt{single\_pyramid\_extremal\_safe}.)
+\end{proof}
+
+\begin{theorem}[Exact matching formula and factor-critical terminal family]\label{thm:pyramids}
+Let $H=(V_H,E_H)$ be a finite connected graph with $|E_H|\ge1$, and let $G$ be any spanning graph satisfying $P_{\min}(H)\subseteq G\subseteq P_{\mathrm{clq}}(H)$ ($n=|V(G)|=1+|V_H|+3|E_H|$).
+\begin{enumerate}
+  \item \emph{(Exact matching formula.)} $p(G,0)=|V(G)|+\nu(H)$, where $\nu(H)$ is the maximum matching number of $H$.
+  \item \emph{(Factor-critical terminal family.)} If $H$ is factor-critical on $2M+1$ vertices ($M\ge1$, i.e., $H-w$ has a perfect matching for every $w\in V_H$), then $G$ is two-connected with $\ecc_G(0)=2$, $p(G,0)=n+M$, and \emph{zero safe clones}.
+  \item \emph{(Explicit $13$-vertex obstruction.)} For $H=K_3$, $G_{13}'=P_{\mathrm{clq}}(K_3)$ ($n=13$, $m=24$, $\ecc(0)=2$, $\diam=3$) and $G_{13}=P_{\min}(K_3)$ ($n=13$, $m=18$, $\ecc(0)=2$, $\diam=4$) are two-connected, true-twin-free graphs with $p(G_{13}',0)=p(G_{13},0)=14$, zero safe clones (all $12/12$ true and false clones fail at mass~$14$), and $\cov(G_{13}',0)=\cov(G_{13},0)=15$. Moreover, $G_{13}$ is $0$-edge-critical (deleting any of its $18$ edges raises $p(\cdot,0)$ to at least~$15$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), by spanning-subgraph monotonicity it suffices to prove $p(P_{\min}(H),0)\le n+\nu(H)\le p(P_{\mathrm{clq}}(H),0)$ (note the direction: fewer edges can only raise $p$). On $P_{\min}(H)$, let $C$ be any $0$-avoider. No gate $g_u$ can receive $2$ pebbles, so each pyramid interior $I_e$ ($e=\{u,v\}\in E_H$) satisfies Lemma~\ref{lem:single-pyr} with indicators $x_e(u),x_e(v),m_e\in\{0,1\}$ ($m_e=\mathbf{1}_{\sum_{v\in I_e}C(v)=6}$). Disjointness of interiors gives $C(g_u)+z_u\le1$ where $z_u=\sum_{e\ni u}x_e(u)\le1$. Since $m_e=1$ implies $x_e(u)=x_e(v)=1$, the set $\{e\in E_H:m_e=1\}$ is a matching in $H$, so $\sum_e m_e\le\nu(H)$. Summing Lemma~\ref{lem:single-pyr}(2) gives
+\[
+  |C|\le\sum_{u\in V_H}(1-z_u)+\sum_{e=\{u,v\}\in E_H}\bigl(3+x_e(u)+x_e(v)+m_e\bigr)
+  =|V_H|+3|E_H|+\sum_{e\in E_H}m_e\le (n-1)+\nu(H).
+\]
+For the lower bound on $P_{\mathrm{clq}}(H)$, fix a maximum matching $\mathcal{M}$ of size $\nu(H)$, and define $D_{\mathcal{M}}$ by $D_{\mathcal{M}}(0)=0$, $(3,3,0)$ on $I_e$ and $0$ on its two gates for each $e\in\mathcal{M}$, and $1$ on all remaining vertices. Its mass is $(n-1)+\nu(H)$. Since the matched interiors $I_e$ ($e\in\mathcal{M}$) have pairwise disjoint gate pairs and Lemma~\ref{lem:single-pyr}(1) prevents any such pair from receiving $2$ pebbles, no vertex outside $\bigsqcup_{e\in\mathcal{M}}I_e$ ever fires, so $D_{\mathcal{M}}$ avoids $0$.
+
+For~(2), each $w\in V_H$ admits a perfect matching $\mathcal{M}_w$ of $H-w$ of size $M=\nu(H)$. To verify two-connectivity of~$G$ (even for $P_{\min}(H)$): deleting root~$0$ leaves connected~$H$ linked through the gadgets; deleting any gate $g_u$ leaves~$0$ linked to all other gates and every interior vertex of any pyramid $I_{\{u,v\}}$ linked to~$g_v$ via $p_{e,u}-c_e-p_{e,v}-g_v$; deleting any interior vertex leaves the other two vertices of its pyramid attached to gates. The root region $R(D_{\mathcal{M}_w})$ contains the unmatched gate $g_w$ and every interior $I_e$ with $e\ni w$ (all holding $1$s). Taking the union over all $w\in V_H$ covers all of $V(G)$, so Theorem~\ref{thm:root-region}(2) eliminates every clone.
+
+For~(3), specialize (1)--(2) to $H=K_3$ ($M=1$). For any Class~0 weak cover $(F,s)\to(G_{13}',0)$ (or $G_{13}$), Theorem~\ref{thm:root-region}(3) applied to $D_A,D_B,D_C$ ($S_D=1$) gives $\sum_{v\in K(D_i)}e_v\ge1$ for $i\in\{A,B,C\}$. Each gate lies in two of the three complements and each interior vertex in one, so $2\sum_v e_v\ge3$, hence $\sum_v e_v\ge2$ and $|V(F)|\ge15$. To show that cloning $g_1$ and $g_2$ attains Class~0 at order~$15$ (in both $G_{13}'$ and $G_{13}$), write gate multiplicities $r=(r_1,r_2,r_3)=(2,2,1)$. On any $0$-losing board, every gate copy holds stock at most~$1$ (else it delivers~$2$ to a copy or fires to~$0$), and each pyramid interior $I_e$ ($e=\{u,v\}$) has its original sending options to any fixed copy of $g_u$ or $g_v$, obeying Lemma~\ref{lem:single-pyr} with $z_u=\sum_{e\ni u}x_e(u)\le 1$; moreover, $z_u=1$ forces \emph{every} copy of $g_u$ empty (else the arrival joins the occupied copy or a second copy to fire twice to~$0$). Summing Lemma~\ref{lem:single-pyr}(2) gives mass at most
+\[
+  9 + \sum_{u=1}^3 r_u(1-z_u) + \sum_{e=\{u,v\}}\bigl(x_e(u)+x_e(v)+m_e\bigr)
+  = 9 + \sum_{u=1}^3 r_u + \sum_e m_e - \sum_{u=1}^3 (r_u-1)z_u.
+\]
+Since $\{e:m_e=1\}$ is a matching in $K_3$, at most one $m_e$ equals~$1$. If some $m_e=1$, both endpoints of~$e$ have $z_u=1$ and at least one belongs to $\{g_1,g_2\}$ (where $r_u-1=1$), so $\sum_e m_e-\sum_u(r_u-1)z_u\le 0$; if all $m_e=0$, this term is trivially $\le 0$. Hence total mass is at most $9+5=14$, proving Class~0 (written proof; Figure~\ref{fig:g13}). All $18$ single-edge deletions of $G_{13}$ (with cyclically oriented chords) fall into $6$ cyclic orbits; explicit mass-$14$ avoiders verifying $p(G_{13}-e,0)\ge15$ for all $18$ edges are checked by \texttt{verify.py} (Section~\ref{sec:status}).
+\end{proof}
+
+\begin{remark}[On minimality]\label{rem:min}
+We do not claim that $13$ is the smallest possible order of a two-connected rooted graph with $p(G,a)>|V(G)|$ and zero safe clones. Theorem~\ref{thm:root-region}(4) and Lemma~\ref{lem:single-pyr} constrain the structure of such examples, but determining the exact minimum order $n_{\min}\le13$ remains open here.
+\end{remark}
+
+\section{Unbounded weak-cover excess ratios and global blowups}\label{sec:blowups}
+
+On $G_{13}'$ itself, external unbundled box-search certificates report $\pi(G_{13}')=16>15=\cov(G_{13}',0)$ (not verified by \texttt{verify.py} or Lean), so $G_{13}'$ refutes the sharp bound $\cov(G,a)\le p(G,a)$ but not the weaker global bound $\cov(G,a)\le\pi(G)$. Taking $M$ blocks sharing a gate clique amplifies the hitting-set gap proportionally to $M$ while adding only $O(1)$ to $\pi(G)-p(G,0)$.
+
+\subsection{The \texorpdfstring{$k$}{k}-pyramid chain and unbounded excess ratio at diameter~3}
+
+\begin{lemma}[$k$-pyramid chain capacity]\label{lem:chain}
+For $k\ge2$, let $I^{\mathrm{chain}}(k)$ be the $(2k-1)$-vertex path $p_1-c_1-p_2-c_2-\dots-c_{k-1}-p_k$ attached to gates $g_1,\dots,g_k$ via $p_i\sim g_i$ and both chords $c_j\sim g_j,g_{j+1}$. For any stock $C$ on $I^{\mathrm{chain}}(k)$ that cannot deliver $2$ pebbles to any $g_i$ (without firing gates), set $x_i=\mathbf{1}[h_{g_i}(C)\ge1]\in\{0,1\}$. Then:
+\begin{enumerate}
+  \item $|C|-(2k-1)\le\sum_{i=1}^k x_i+\mathbf{1}[x_1=\dots=x_k=1]$, with equality at $|C|=3k$ uniquely at $C^*=(3,0,3,0,\dots,3)$.
+  \item The extremal stock $C^*=(3,0,3,0,\dots,3)$ delivers at most $1$ pebble to every gate $g_i$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(1), define charges $a_i=C(p_i)-1-x_i$ and $b_j=C(c_j)-1$, so $|C|-(2k-1)-\sum_i x_i=\sum_i a_i+\sum_j b_j$. Clearly $C(p_i),C(c_j)\le3$. Define indicators $h_i^-,h_i^0,h_i^+\in\{0,1\}$ by: $h_i^0=\mathbf{1}[C(p_i)\ge2]$; $h_i^-=\mathbf{1}[C(c_{i-1})\ge2\text{ or }(C(c_{i-1})=1\land C(p_{i-1})\ge2)]$ (for $i\ge2$, else $0$); and $h_i^+=\mathbf{1}[C(c_i)\ge2\text{ or }(C(c_i)=1\land C(p_{i+1})\ge2)]$ (for $i\le k-1$, else $0$). Any two of these three indicators being $1$ deliver $2$ pebbles to $g_i$ from disjoint sources, so $h_i^-+h_i^0+h_i^+\le1$. Whenever $h_i^-+h_i^+=1$, we have $x_i=1$ and $C(p_i)\le1$, so $a_i\le-1$. Thus defining adjusted pole and connector charges
+\[
+  \tilde{a}_i=a_i+h_i^-+h_i^+, \qquad r_j=b_j-(h_j^++h_{j+1}^-)
+\]
+preserves the total sum $\sum_i a_i+\sum_j b_j=\sum_i\tilde{a}_i+\sum_j r_j$. Now:
+\begin{itemize}
+  \item $\tilde{a}_i\le0$ for every $i$, except $\tilde{a}_i=1$ when $C(p_i)=3$ (in which case $h_i^-=h_i^+=0$).
+  \item $r_j\le0$ for every $j$: if $C(c_j)=0$ then $r_j=-1$; if $C(c_j)=1$ then $b_j=0$ so $r_j=-(h_j^++h_{j+1}^-)\le0$; if $C(c_j)\in\{2,3\}$ then $h_j^+=h_{j+1}^-=1$ and $b_j\le2$, so $r_j\le0$.
+  \item Whenever $C(p_i)=3$ and $i<k$, we have $C(c_i)\le1$ and either $C(c_i)=0$ or $h_{i+1}^-=1$, so $r_i=-1$. Symmetrically, whenever $C(p_\ell)=3$ and $\ell>1$, we have $r_{\ell-1}=-1$.
+\end{itemize}
+Let $i_1<\dots<i_t$ be the indices with $C(p_i)=3$. If $t=0$, the total charge is $\le0$. If $t\ge1$, the $t-1$ distinct connectors $c_{i_1},\dots,c_{i_{t-1}}$ each contribute $r_{i_m}=-1$, so the total charge is at most $t-(t-1)=1$. Moreover, if some $x_r=0$ (so $r\notin\{i_1,\dots,i_t\}$), then there is an additional distinct connector with $r_j=-1$: $c_{i_1-1}$ if $r<i_1$, $c_{i_t}$ if $r>i_t$, or $c_{i_{m+1}-1}$ (distinct from $c_{i_m}$) if $i_m<r<i_{m+1}$; hence total charge $\le0$. Equality $|C|=3k$ forces $x_1=\dots=x_k=1$ and no extra $-1$, hence $i_1=1$, $i_t=k$, and $i_{m+1}=i_m+1$, giving $C(p_i)=3$ for all $i$ and $C(c_j)=0$ for all $j$.
+
+For~(2), fix $i\in\{1,\dots,k\}$ and any acyclic flow $y$ from $C^*$ with no gate departures. Write $d_L=y_{p_i\to c_{i-1}}$, $d_R=y_{p_i\to c_i}$, $d_0=y_{p_i\to g_i}$, $g_L=y_{c_{i-1}\to g_i}$, $g_R=y_{c_i\to g_i}$, $x_L=y_{c_{i-1}\to p_i}+g_L$, and $x_R=y_{c_i\to p_i}+g_R$ (with missing terms $0$ at $i=1$ or $i=k$). Weighting the left subchain $L_i$ strictly left of $p_i$ by $2^{-\dist_{L_i\cup\{c_{i-1}\}}(\cdot,c_{i-1})}$ (distance along the interior subpath, with no gate vertices) gives $\Phi_{c_{i-1}}(C^*|_{L_i})=\sum_{m=1}^{i-1}3\cdot 2^{-(2m-1)}<2$; since every move in $L_i\cup\{c_{i-1}\}$ is non-increasing in this path-metric weight and gate departures are excluded, $2x_L<2+d_L$, so $2x_L\le1+d_L$ (and symmetrically $2x_R\le1+d_R$). Combining with the balance at $p_i$, namely $2(d_L+d_R+d_0)\le3+(x_L-g_L)+(x_R-g_R)$, yields
+\[
+  3(d_L+d_R)+4d_0+2(g_L+g_R)\le8.
+\]
+If $d_0+g_L+g_R\ge2$, checking the cases $d_0\ge2$ (forcing $d_L=d_R=g_L=g_R=0$ and $4\le3$), $d_0=1$ (then WLOG $g_L\ge1\Rightarrow d_L\ge1$, LHS $\ge9$), and $d_0=0$ (either $g_L,g_R\ge1\Rightarrow d_L,d_R\ge1$, LHS $\ge10$; or WLOG $g_L\ge2\Rightarrow d_L\ge3$, LHS $\ge13$) gives a contradiction in every case.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.95cm,
+  gt/.style={circle,fill=accent,inner sep=2.3pt},
+  pt/.style={circle,fill=warm,inner sep=2.2pt},
+  cn/.style={circle,fill=white,draw=accent,thick,inner sep=2.1pt},
+  font=\small]
+% Left panel: k-pyramid chain
+\draw[fill=softblue,draw=none,rounded corners] (-0.35,-0.95) rectangle (7.45,2.72);
+\node[text=accent,font=\footnotesize\bfseries] at (3.55,2.38) {(a) $k$-pyramid chain $I^{\mathrm{chain}}(k)$ on line $L$};
+
+\foreach \i/\x in {1/0.45,2/2.5,3/4.55,4/6.6}{
+  \coordinate (g\i) at (\x,0.12);
+  \coordinate (p\i) at (\x,1.52);
+}
+\coordinate (c1) at (1.48,0.95);
+\coordinate (c2) at (3.52,0.95);
+\coordinate (c3) at (5.58,0.95);
+
+\draw[thick,accent!80] (p1)--(g1) (p2)--(g2) (p3)--(g3) (p4)--(g4);
+\draw[thick,accent!80] (p1)--(c1)--(p2)--(c2)--(p3);
+\draw[thick,accent!60,dashed] (p3)--(c3)--(p4);
+\draw[thick,warm!80] (c1)--(g1) (c1)--(g2) (c2)--(g2) (c2)--(g3);
+\draw[thick,warm!55,dashed] (c3)--(g3) (c3)--(g4);
+\draw[thick,accent!35] (g1)--(g2)--(g3)--(g4);
+
+\foreach \i/\lbl in {1/g_1,2/g_2,3/g_3,4/g_k}{
+  \node[gt,label=below:{\scriptsize$\lbl$}] at (g\i) {};
+}
+\foreach \i/\lbl in {1/p_1,2/p_2,3/p_3,4/p_k}{
+  \node[pt,label=above:{\scriptsize$\lbl\,(3)$}] at (p\i) {};
+}
+\node[cn,label=above:{\scriptsize$c_1\,(0)$}] at (c1) {};
+\node[cn,label=above:{\scriptsize$c_2\,(0)$}] at (c2) {};
+\node[cn,label=above:{\scriptsize$c_{k-1}\,(0)$}] at (c3) {};
+
+\node[font=\scriptsize,black!75] at (3.55,-0.64) {$C^*=(3,0,3,0,\dots,3)$: safe, mass $3k$ on $2k{-}1$ verts};
+
+% Right panel: Global architecture of G_M^{PG(2,q)}
+\draw[fill=softblue,draw=none,rounded corners] (7.80,-0.95) rectangle (15.40,2.72);
+\node[text=accent,font=\footnotesize\bfseries] at (11.60,2.38) {(b) Global $G_M^{\mathrm{PG}(2,q)}$ ($\diam=3$)};
+
+\draw[fill=white,draw=accent,thick,rounded corners=5pt] (8.12,1.08) rectangle (15.10,1.82);
+\node[text=accent,font=\scriptsize] at (11.61,1.45) {Clique $K_{MN+1}$: root $0$ $\cup$ $MN$ gates};
+
+\foreach \x/\lbl in {9.06/B_1,11.16/B_2,14.16/B_M}{
+  \draw[fill=softwarm,draw=warm,rounded corners=4pt] (\x-0.94,0.08) rectangle (\x+0.94,0.68);
+  \node[text=warm,font=\scriptsize] at (\x,0.38) {$\lbl$: $N$ chains};
+  \draw[thick,accent!70] (\x,0.68)--(\x,1.08);
+}
+\node[text=warm,font=\small] at (12.66,0.38) {$\cdots$};
+\node[font=\scriptsize,black!75] at (11.60,-0.64) {$p=n{+}M,\;\pi\le n{+}M{+}24kN{+}5,\;\cov\ge n{+}\lceil\frac{N}{k}M\rceil$};
+\end{tikzpicture}
+\caption{(a) A $k$-pyramid chain $I^{\mathrm{chain}}(k)$ attached to a line $\{g_1,\dots,g_k\}$ of $\mathrm{PG}(2,q)$, with both chords $c_j\sim g_j,g_{j+1}$ and the unique extremal mass-$3k$ stock $C^*$. (b) Joining root $0$ and $M$ disjoint copies of the $N=q^2+q+1$ gate sets into a clique $K_{MN+1}$ preserves $\diam=3$ while achieving $\liminf_{M\to\infty}(\cov-n)/(\pi-n)\ge N/k=q+\frac{1}{q+1}$.}\label{fig:pg2q}
+\end{figure}
+
+\begin{theorem}[Unbounded weak-cover excess ratio at constant diameter~$3$]\label{thm:pg2q}
+For every prime power $q\ge2$ (set $k=q+1$, $N=q^2+q+1$) and every integer $M\ge1$, let $G_M^{\mathrm{PG}(2,q)}$ be the graph of order $n=1+2MkN$ obtained by joining a root $0$ and $MN$ gates (partitioned into $M$ blocks $B_1,\dots,B_M$ of $N$ gates each, indexed by points of $\mathrm{PG}(2,q)$) into a clique $K_{MN+1}$, and attaching a private $I^{\mathrm{chain}}(k)$ to each line $L\in\mathrm{PG}(2,q)$ in each block $B_r$. Then $G_M^{\mathrm{PG}(2,q)}$ is two-connected, true-twin-free, has $\ecc(0)=2$ and $\diam=3$, and satisfies:
+\begin{enumerate}
+  \item $p(G_M^{\mathrm{PG}(2,q)},0)=n+M$;
+  \item $\pi(G_M^{\mathrm{PG}(2,q)})\le n+M+24kN+5$ (purely analytic);
+  \item $\cov(G_M^{\mathrm{PG}(2,q)},0)\ge n+\bigl\lceil\frac{q^2+q+1}{q+1}M\bigr\rceil$.
+\end{enumerate}
+Consequently, for every fixed prime power $q\ge2$,
+\[
+  \liminf_{M\to\infty}\frac{\cov(G_M^{\mathrm{PG}(2,q)},0)-n}{\pi(G_M^{\mathrm{PG}(2,q)})-n}\;\ge\;q+\frac{1}{q+1}\;\xrightarrow{q\to\infty}\;\infty,
+\]
+and $\cov(G_M^{\mathrm{PG}(2,q)},0)>\pi(G_M^{\mathrm{PG}(2,q)})$ holds for all $M>(q+1)(24kN+5)/q^2$.
+\end{theorem}
+\begin{proof}
+To check two-connectivity, true-twin-freeness, and $\diam=3$: deleting a gate leaves its incident poles attached via their connectors to the remaining gate on each chorded segment, and deleting any other vertex leaves all surviving chain sites adjacent to the gate clique (so $G_M^{\mathrm{PG}(2,q)}$ is two-connected). For true-twin-freeness: distinct gates and the root are distinguished by private incident poles; adjacent interior vertices have distinct gate neighborhoods ($\{g_i\}$ vs.\ $\{g_i,g_{i+1}\}$); and a gate and an interior vertex differ in adjacency to the root. Every vertex is at distance $\le2$ from every gate (and from $0$), and any two interior vertices $u,v$ are joined by a path $u-g_u-g_v-v$ of length at most~$3$ since the gates form a clique. (Two chains in a projective plane share a point gate, giving distance~$2$ between their incident poles; choosing two poles with distinct gates in distinct chains witnesses diameter exactly~$3$.)
+
+For~(1), because every two lines of $\mathrm{PG}(2,q)$ share a point, any block $B_r$ in which no gate receives $2$ pebbles can have at most one line chain with all $x_g=1$; summing Lemma~\ref{lem:chain}(1) over the $N$ chains of $B_r$ gives the \emph{Block Cap} $\sum_{v\in B_r}C(v)\le N+(2k-1)N+1=2kN+1$. Summing over $r=1,\dots,M$ yields $p(G_M^{\mathrm{PG}(2,q)},0)\le n+M$. Equality is attained by any choice $\vec{L}=(L_1,\dots,L_M)$ of one line per block, placing $C^*$ on each $I_{r,L_r}$, $0$ on the gates of $L_r$ and on $0$, and $1$ elsewhere (mass $n-1+M$, avoiding $0$ by Lemma~\ref{lem:chain}(2)).
+
+For~(2), take any root $z\in V(G_M^{\mathrm{PG}(2,q)})$ and any $z$-avoider $C$. If $z=0$, $|C|\le n+M-1$. If $z$ is a gate of $B_{r_0}$, every block $B_r$ ($r\ne r_0$) is adjacent to $z$ and obeys the Block Cap $2kN+1$, while $|B_{r_0}\cup\{0\}|=2kN+1$ with $\diam\le3$ contributes at most $7(2kN)$ pebbles, giving $|C|\le n+M+12kN$. If $z$ is an interior vertex of $B_{r_0}$, choose a gate $g^*$ of $B_{r_0}$ adjacent to $z$. If $M=1$, there are no foreign blocks and $|C|\le 14kN<n+M+24kN+4$ immediately. For $M\ge 2$, at most \emph{one} foreign block $B_{r^*}$ ($r^*\ne r_0$) can violate the Block Cap (otherwise two disjoint blocks each deliver $1$ to $g^*\to z$). On $B_{r^*}$, weak $2$-pebbling gives $\sum_{v\in B_{r^*}}C(v)\le\pi_2(B_{r^*}\cup\{g^*\},g^*)-1\le2(2kN+2)-1=4kN+3$. On $B_{r_0}\cup\{0\}$ ($2kN$ nonroot vertices at distance $\le3$ from $z$), $\sum_{v\in B_{r_0}\cup\{0\}}C(v)\le7(2kN)=14kN$. Adding the remaining $M-2$ blocks at cap $2kN+1$ yields
+\[
+  |C|\le 14kN+(4kN+3)+(M-2)(2kN+1)=2MkN+M+14kN+1\le n+M+24kN+4,
+\]
+so $\pi(G_M^{\mathrm{PG}(2,q)})\le n+M+24kN+5$ (in fact the sharper constant $14kN+2$ holds).
+
+For~(3), let $f\colon(F,s)\to(G_M^{\mathrm{PG}(2,q)},0)$ be a minimum-order Class~0 weak cover with excesses $e_v=|f^{-1}(v)|-1\ge0$, so $\cov(G_M^{\mathrm{PG}(2,q)},0)=n+\sum_{v\in V}e_v$. For each block $B_r$ (comprising its $N$ gates together with its $N$ private chains), let $e_G(r,p)$ be the excess at gate $p$ and $e_I(r,L)$ the sum of excesses on the chain $I_{r,L}$. Each gate lies on exactly $k=q+1$ of the $N=q^2+q+1$ lines, so summing $e(K_{r,L})=\sum_{p\in L}e_G(r,p)+e_I(r,L)$ over all $L\in\mathrm{PG}(2,q)$ yields
+\[
+  \sum_{L}e(K_{r,L})=k\sum_{p}e_G(r,p)+\sum_{L}e_I(r,L)\le k\Bigl(\sum_{p}e_G(r,p)+\sum_{L}e_I(r,L)\Bigr)=k\,e(B_r).
+\]
+Choosing $L_r^*$ minimizing $e(K_{r,L})$ gives $N\,e(K_{r,L_r^*})\le k\,e(B_r)$. Applying Theorem~\ref{thm:root-region}(3) to the matching avoider $D_{\vec{L}^*}$ ($S_D=M$) gives
+\[
+  NM\le N\sum_{r=1}^M e(K_{r,L_r^*})\le k\sum_{r=1}^M e(B_r)\le k\sum_{v\in V}e_v,
+\]
+so $\cov(G_M^{\mathrm{PG}(2,q)},0)=n+\sum_v e_v\ge n+\lceil(N/k)M\rceil$. Dividing by $\pi-n\le M+24kN+5$ and letting $M\to\infty$ gives the limiting lower bound $\liminf_{M\to\infty}(\cov-n)/(\pi-n)\ge N/k=q+\frac{1}{q+1}$.
+\end{proof}
+
+\begin{remark}[Excess ratio vs.\ total-price ratio]\label{rem:ratio-distinction}
+Theorem~\ref{thm:pg2q} proves that the \emph{excess} ratio $(\cov(G,a)-n)/(\pi(G)-n)$ is unbounded already at diameter~$3$. It does \emph{not} contradict the companion paper~\cite{paperR}, which bounds the \emph{total-price} ratio $\cov(G,a)/p(G,a)<(2^d-1)/d$ at every fixed eccentricity $d\ge2$. On $G_M^{\mathrm{PG}(2,q)}$ we have $\ecc(0)=2$, and indeed the total-price ratio stays below $3/2$ (with $p=n+M$ and $\cov-n\ge \lceil(N/k)M\rceil\ge (N/k)M$, giving $\cov/p\ge 1+((N/k)-1)M/(1+(2kN+1)M)\to 1+((N/k)-1)/(2kN+1)$ as $M\to\infty$, whose first correction term as $q\to\infty$ is $\sim 1/(2k^2)$ since $(N/k)-1=q-1+\frac{1}{q+1}\sim k$).
+\end{remark}
+
+\subsection{Compact global-budget blowups: \texorpdfstring{$G_M^{\mathrm{Pyr}}$}{GM\^{}Pyr} and \texorpdfstring{$G_M^{\mathrm{Fano}}$}{GM\^{}Fano}}
+
+Two simpler families give compact analytic refutations of $\cov(G,0)\le\pi(G)$ with explicit constants:
+
+\begin{theorem}[Global weak-cover blowups $G_M^{\mathrm{Pyr}}$ and $G_M^{\mathrm{Fano}}$]\label{thm:pyr-fano}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Factor-$3/2$ pyramid clique family $G_M^{\mathrm{Pyr}}=P_{\mathrm{clq}}(M\cdot K_3)$, $M\ge2$.)} This two-connected diameter-$3$ graph on $n=12M+1$ vertices satisfies $p(G_M^{\mathrm{Pyr}},0)=n+M$, $\cov(G_M^{\mathrm{Pyr}},0)\ge n+\lceil\frac{3}{2}M\rceil$, and purely analytically $\pi(G_M^{\mathrm{Pyr}})\le n+M+59$, refuting $\cov(G,0)\le\pi(G)$ for all $M\ge119$ ($n\ge1{,}429$) with $\liminf_{M\to\infty}(\cov-n)/(\pi-n)\ge 3/2$. (Using the unbundled independent box-search certificates $\pi(G_{13}')=16$ and $\pi_2(G_{13}',0)=18$, which are not needed for $M\ge119$, this sharpens to $\pi\le n+M+6$, refuting already at $M\ge13$, $n\ge157$; note that at finite $M=2$, cloning two gates per $K_3$-block gives $\cov(G_2^{\mathrm{Pyr}},0)\le n+2M=29$ by the matching-sum proof of Theorem~\ref{thm:pyramids}(3), while $\pi(G_2^{\mathrm{Pyr}})\ge 29$ is witnessed at a pole target $p_{0,12}^1$ by the mass-$28$ losing board placing $1$ at $0$, $p_{0,12}^2$, $p_{0,31}^3$, $p_{0,31}^1$, $c_{0,31}$, $g_{1,3}$, $p_{1,23}^2$, $p_{1,23}^3$, $c_{1,23}$, $p_{1,31}^3$, $p_{1,31}^1$, $c_{1,31}$, $3$ at $p_{0,23}^3$, $p_{1,12}^1$, $p_{1,12}^2$, and $7$ at $p_{0,23}^2$ (zeros elsewhere; exact BFS over $195{,}944$ states never reaches $p_{0,12}^1$), so the finite global ratio is at most $1<3/2$.)
+  \item \emph{(Factor-$7/3$ Fano-spider family $G_M^{\mathrm{Fano}}$, $M\ge4$.)} Replace each $K_3$-block by a $35$-vertex Fano block ($7$ gates and $7$ four-vertex $3$-gate spiders $I_L=\{v_L,u_1,u_2,u_3\}$ with $v_L\sim u_i\sim g_i$ attached to the lines of $\mathrm{PG}(2,2)$), with $\{0\}$ and all $7M$ gates forming $K_{7M+1}$. Then $n=35M+1$, $G_M^{\mathrm{Fano}}$ is two-connected with $\diam(G_1^{\mathrm{Fano}})=4$ and $\diam(G_M^{\mathrm{Fano}})=5$ for all $M\ge2$, $p(G_M^{\mathrm{Fano}},0)=n+M$, $\cov(G_M^{\mathrm{Fano}},0)\ge n+\lceil\frac{7}{3}M\rceil$, and purely analytically $\pi(G_M^{\mathrm{Fano}})\le n+M+822$, refuting $\cov(G,0)\le\pi(G)$ for all $M\ge617$ with $\liminf_{M\to\infty}(\cov-n)/(\pi-n)\ge 7/3$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(1) is the $q=1$ analogue of Theorem~\ref{thm:pg2q} using Lemma~\ref{lem:single-pyr} (Block Cap $13$). For root~$0$, $|C|\le n+M-1$. For a gate target $z\in B_{j_0}$, every foreign block obeys the Block Cap~$13$, and the $12$ remaining vertices of $B_{j_0}\cup\{0\}$ are at distance at most~$2$ from~$z$, giving $|C|\le 12\cdot 3+13(M-1)=n+M+22$ (or at most $15+13(M-1)=n+M+1$ using $\pi(G_{13}')=16$). For an interior target $z\in B_{j_0}$ with adjacent gate $g^*$, at most one foreign block $B_{j^*}$ violates the Block Cap (bounded by $\pi_2(G_{13}',0)-1\le2(14)-1=27$, or~$17$ using the independent certificate $\pi_2(G_{13}',0)=18$). Grouping the $12$ nonroot vertices of $B_{j_0}\cup\{0\}$ by upper bounds on distance from~$z$ (a pole has one adjacent gate and one adjacent connector at distance~$1$, and the remaining vertex~$q$ of its pyramid together with $\{0\}$ and the other two gates at distance~$\le 2$, leaving at most~$6$ vertices at distance~$\le 3$; a connector has four neighbors at distance~$1$ and at least three more vertices at distance~$\le 2$, giving an even smaller bound) yields $\sum_{v\in B_{j_0}\cup\{0\}} C(v)\le 2\cdot 1+4\cdot 3+6\cdot 7=56\le 58$ (or $\le 15$ using $\pi(G_{13}')=16$). Summing gives $|C|\le58+27+13(M-2)=n+M+58$, so $\pi\le n+M+59$ (and $\lceil\frac{3}{2}M\rceil>M+59$ holds for all $M\ge119$), or $\le 15+17+13(M-2)=n+M+5$ ($\pi\le n+M+6$) under the independent certificates.
+
+For~(2), on a single $4$-vertex spider $I=\{v,u_1,u_2,u_3\}$ attached to gates $g_1,g_2,g_3$, every stock $C=(c_0,c_1,c_2,c_3)$ delivering $\le1$ to each gate obeys $|C|-4\le x_1+x_2+x_3+\mathbf{1}[x_1=x_2=x_3=1]$, with unique mass-$8$ extremal stock $(5,1,1,1)$ (checked exhaustively over all $160$ safe stocks in \texttt{verify.py}, and safety of $(5,1,1,1)$ proved in Lean as \texttt{spider\_extremal\_safe}). Because $\nu(\mathrm{PG}(2,2))=1$, the Block Cap is $35+1=36$ and $p=n+M$; each gate lies in $3$ of the $7$ lines, giving $\frac{3}{7}\sum_v e_v\ge M$ and $\cov\ge n+\lceil\frac{7}{3}M\rceil$. For root~$0$, $|C|\le n+M-1<n+M+822$. For a gate target $z\in F_{j_0}$, every foreign block must hold mass $\le36$ (else it delivers~$1$ to $z$ by the Block Cap), while the $35$ remaining vertices of $F_{j_0}\cup\{0\}$ are at distance at most~$4$ from~$z$, giving $|C|\le 35\cdot 15+36(M-1)=525+36(M-1)<n+M+822$. For any interior root $z\in F_{j_0}$ (at distance $\le2$ from a gate $g^*$ of $F_{j_0}$), $4$ pebbles on $g^*$ deliver $1$ to $z$, so at most $3$ foreign blocks violate the Block Cap, each bounded by $\pi_4-1\le4(37)-1=147$. Intra-block distance is $\le4$ (while inter-block distance between two center vertices $v_L,v_{L'}$ in distinct blocks is $2+1+2=5$, giving $\diam(G_1^{\mathrm{Fano}})=4$ and $\diam(G_M^{\mathrm{Fano}})=5$ for $M\ge2$), so $\sum_{v\in F_{j_0}\cup\{0\}} C(v)\le 35\cdot 15=525$. Summing gives $|C|\le525+3(147)+36(M-4)=n+M+821$, so $\pi\le n+M+822$, and $\lceil\frac{7}{3}M\rceil>M+822$ holds for all $M\ge617$.
+\end{proof}
+
+\begin{remark}[Single-graph obstruction at $\ecc=2$]\label{rem:obs-g13}
+The hitting-set argument of Theorem~\ref{thm:root-region}(3) also rules out universal sharp weights (weights $w\ge 0$ summing to $\alpha=p-n$ with $\sum_{v\in K(D)}w_v\ge S_D$ for all avoiders~$D$) on $(G_{13},0)$ (where $\alpha=p-n=1$, yet the three minimal defect-$1$ complement sets yield a fractional packing $\lambda_1=\lambda_2=\lambda_3=1/2$ of value $3/2>1$, giving $\tau^*=3/2$ for the restricted three-set LP and $\tau^*\ge 3/2$ for the full LP). Replacing $K_3$ by the incidence structure of $\mathrm{PG}(2,r)$ with $k$-pyramid chains (Theorem~\ref{thm:pg2q} at $M=1$) gives a two-connected $\ecc=2$ family with $\alpha=1$ and $\tau^*\ge\frac{r^2+r+1}{r+1}=r+\frac{1}{r+1}\to\infty$.
+\end{remark}
+
+\section{Antipodal fibres, positive covers, and LP barriers}\label{sec:positive}
+
+We conclude with four short structural results delineating the limits of weak covers and their linear-programming relaxations.
+
+\begin{proposition}[Antipode singleton-fibre obstruction]\label{prop:antipode}
+If $(G,a)$ is connected with $d=\ecc_G(a)\ge1$ and $p(G,a)=2^d$, then every Class~0 weak cover $f\colon(F,s)\to(G,a)$ of order $|V(F)|=2^d$ has $|f^{-1}(a)|=1$ and $|f^{-1}(u)|=1$ for every $u\in V(G)$ with $\dist_G(u,a)=d$. In particular, no $8$-vertex weak cover of $C_6$ (and more generally no $2^d$-vertex weak cover of $C_{2d}$ for $d\ge3$) is Class~0 at every root.
+\end{proposition}
+\begin{proof}
+$|f^{-1}(a)|=1$ follows from the root-fibre bound of~\cite{paperR}. Suppose distinct $x_1,x_2\in f^{-1}(u)$ exist for some $u$ with $\dist_G(u,a)=d$. Set $C=(2^d-1)e_{x_1}+e_{x_2}$ (mass $2^d=|V(F)|$), and consider the distance potential $\Phi(S)=\sum_{x\in V(F)}S(x)\,2^{d-\dist_G(f(x),a)}$. Since $f$ is $1$-Lipschitz, $\Phi$ never increases under any legal move, and $\Phi(C)=2^d$. Winning $s$ requires final potential $\ge2^d$, so every move along a winning play preserves $\Phi=2^d$. No move can enter $x_2$ (since $\dist_G(f(x_2),a)=d$, any arrival drops $\Phi$ by at least $2\cdot2^0-2^0=1$). Hence $x_2\ne s$ holds its pebble at termination, forcing final potential $\ge2^d+1>2^d$, contradiction. For $C_{2d}$ ($d\ge3$), any $2^d$-vertex cover has some fibre of size $\ge2$ by pigeonhole; choosing the root at its antipode yields a contradiction.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.96cm,y=0.92cm,
+  gt/.style={circle,fill=accent,inner sep=2.4pt},
+  pt/.style={circle,fill=warm,inner sep=2.3pt},
+  arm/.style={circle,fill=white,draw=accent,thick,inner sep=2.1pt},
+  font=\small]
+% Left panel: 4-vertex 3-gate spider
+\draw[fill=softblue,draw=none,rounded corners] (-0.45,-0.55) rectangle (6.2,3.12);
+\node[text=accent,font=\footnotesize\bfseries] at (2.88,2.74) {(a) $4$-vertex $3$-gate spider $I_L$ in $G_M^{\mathrm{Fano}}$};
+
+\coordinate (v) at (2.88,1.35);
+\coordinate (u1) at (1.18,1.35);
+\coordinate (u2) at (4.58,1.35);
+\coordinate (u3) at (2.88,0.40);
+\coordinate (g1) at (0.10,1.35);
+\coordinate (g2) at (5.66,1.35);
+\coordinate (g3) at (2.88,-0.18);
+
+\draw[thick,accent] (v)--(u1)--(g1) (v)--(u2)--(g2) (v)--(u3)--(g3);
+\node[pt,label=above:{\scriptsize$v_L\,(5)$}] at (v) {};
+\node[arm,label=above:{\scriptsize$u_1\,(1)$}] at (u1) {};
+\node[arm,label=above:{\scriptsize$u_2\,(1)$}] at (u2) {};
+\node[arm,label=right:{\scriptsize$u_3\,(1)$}] at (u3) {};
+\node[gt,label=below:{\scriptsize$g_1$}] at (g1) {};
+\node[gt,label=below:{\scriptsize$g_2$}] at (g2) {};
+\node[gt,label=left:{\scriptsize$g_3$}] at (g3) {};
+
+% Right panel: Summary comparison table visual
+\draw[fill=softblue,draw=none,rounded corners] (6.65,-0.55) rectangle (14.45,3.12);
+\node[text=accent,font=\footnotesize\bfseries] at (10.55,2.82) {(b) Excess-ratio hierarchy};
+\node[align=left,font=\scriptsize,text=ink,anchor=west] at (6.95,1.04) {
+  $\bullet$ Trees ($T,a$): $\cov=p$ \cite{paperR}\\[2pt]
+  $\bullet$ $\diam\le2$ (2-conn.): $\cov=p\in\{n,n+1\}$ (Thm~\ref{thm:diam2})\\[2pt]
+  $\bullet$ $G_{13}'$ ($\diam=3$): $p=14$, $\cov=15$ (Thm~\ref{thm:pyramids})\\[2pt]
+  $\bullet$ $G_M^{\mathrm{Pyr}}$ ($\diam=3$): $\liminf$ excess $\ge3/2$ (Thm~\ref{thm:pyr-fano})\\[2pt]
+  $\bullet$ $G_M^{\mathrm{Fano}}$ ($\diam=5$, $M\ge 2$; $4$, $M=1$): $\liminf\ge7/3$\\[2pt]
+  $\bullet$ $G_M^{\mathrm{PG}(2,q)}$ ($\diam=3$): $\liminf\ge q+\frac{1}{q+1}\to\infty$
+};
+\end{tikzpicture}
+\caption{(a) The $4$-vertex $3$-gate spider gadget $I_L$ attached to each line of $\mathrm{PG}(2,2)$ in $G_M^{\mathrm{Fano}}$, showing the unique mass-$8$ extremal stock $(5,1,1,1)$. (b) Summary of the weak-cover phase transition from exact equality (trees and $\diam\le2$, where two-connectivity applies to the non-Class-0 $\diam=2$ case) to unbounded $\liminf_{M\to\infty}$ excess ratio ($\diam=3$).}\label{fig:fano}
+\end{figure}
+
+Recall that a Class~0 rooted graph $(F,s)$ (or, for a general rooted graph, with $|V(F)|$ replaced by $p(F,s)$) satisfies \emph{rooted odd-2PP} at $s$ if $|\lceil C/2\rceil|\ge p(F,s)+1$ implies $h_s^F(C)\ge2$.
+
+\begin{theorem}[BFS-tree odd-2PP cover and block-tree cover bound]\label{thm:pos-covers}
+Let $(G,a)$ be any finite connected rooted graph of order $n$ and eccentricity $d=\ecc_G(a)\ge1$.
+\begin{enumerate}
+  \item \emph{(BFS-tree Class~0 odd-2PP cover.)} The class $\mathcal{C}_{\mathrm{C0\text{-}odd2PP}}$ of Class~0 rooted graphs satisfying rooted odd-2PP is closed under pointed wedges and prism doubling ($\cart K_2$). Consequently, $(G,a)$ admits an explicit weak cover $(F,s)\in\mathcal{C}_{\mathrm{C0\text{-}odd2PP}}$ of order $1+\sum_{u\ne a}2^{\dist_G(u,a)-1}$.
+  \item \emph{(Block-tree cover bound.)} Blowing up each BFS-tree vertex $v\ne a$ at depth $\ell=\dist_G(a,v)$ into a size-$2^{d-\ell}$ independent set joined completely to adjacent tree fibres yields a Class~0 weak cover of order
+  \[
+    \cov(G,a)\;\le\;1+\sum_{v\ne a}2^{d-\dist_G(a,v)}\;\le\;2^{d-1}n\;\le\;2^{d-1}\pi(G).
+  \]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), wedge closure follows immediately from the rooted wedge identity and the parity bound $|C_i|=2|\lceil C_i/2\rceil|-o(C_i)\ge2m_i-(m_i-1)=m_i+1$. For prism doubling of $(F',s')\in\mathcal{C}_{\mathrm{C0\text{-}odd2PP}}$ ($|V(F')|=m$), write stocks as $(A,B)$ targeting $(s',0)$: Class~0 follows from odd-2PP on $B$ or sweeping all pairs $B\to A$. For odd-2PP at $|\lceil A/2\rceil|+|\lceil B/2\rceil|\ge2m+1$, dispose of $|\lceil A/2\rceil|\ge m+1$, $|\lceil B/2\rceil|\ge2m+1$ (odd-4PP by peeling $m$ pairs), and $|A|\ge m$ (Class~0 on $A$ + odd-2PP on $B$); in the remaining case $t=m-|A|\ge1$, check $B(s')=0$ (push $t$ pairs $B\to A$), $B(s')\ge2$ (fire $(s',1)\to(s',0)$ first), and $B(s')=1$ (reserve $e_{s'}$ and push $t$ pairs from $B-e_{s'}$ to $A$). Recursively cover a BFS tree $T$ rooted at $a$: wedge the child covers when $\deg_T(a)\ge2$, and set $F(T)=F(T-a)\cart K_2$ with $f_T(x,1)=f_{T-a}(x)$ and $f_T(x,0)=\mathrm{parent}_T(f_{T-a}(x))$ when $\deg_T(a)=1$.
+
+For~(2), this is the tree cover construction of~\cite{paperR} bounded by replacing each subtree height $h(v)$ with the larger quantity $d-\dist_G(a,v)$: $2^{h(v)}\le2^{d-\dist_G(a,v)}\le2^{d-1}$, giving $\cov(G,a)\le1+(n-1)2^{d-1}\le2^{d-1}n$ (note that the inequality $2b_{\mathrm{child}}\le b_{\mathrm{parent}}$ holds for the enlarged fibres at every nonroot parent, and the final root step follows identically as in~\cite{paperR}, preserving Class~0). (The layer bound $\cov(G,a)/p(G,a)\le2^{-d}+\sum_{j=1}^d|L_j|2^{-j}$ of~\cite{paperR} shows that unbounded eccentricity cannot produce an unbounded total-price ratio under any uniform summable bound on $|L_j|2^{-j}$.)
+\end{proof}
+
+\begin{proposition}[Half-stock LP barrier and exact Class~0 $\mathrm{LP}_{\mathrm{reach}}$ collapse]\label{prop:lp-barriers}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Gate-separated half-stock LP barrier.)} For any graph $(G,0)$ built by attaching vertex-disjoint interiors $I_1,\dots,I_t$ (with no inter-interior edges and no direct interior-to-root edges) to gates $U\setminus\{0\}\subseteq N_G(0)$, let $M_0(I_\alpha)$ and $M_1(I_\alpha)$ be the maximum masses on $I_\alpha$ allowing $0$ (resp.\ at most $1$) delivery to each gate. Define $\mathcal{D}_{\mathrm{sep}}$ to consist of all $0$-avoiders $D$ on~$G$ such that every interior $I_\alpha$ either satisfies $I_\alpha\subseteq K(D)$ or carries mass $D(I_\alpha)\le |I_\alpha|$. Then $M_1(I_\alpha)\le2M_0(I_\alpha)+|I_\alpha|$ (taking half-stocks $\lfloor C^*/2\rfloor$), and hence the hitting-set LP restricted to $\mathcal{D}_{\mathrm{sep}}$ obeys $\mathrm{OPT}_{\mathrm{LP}}(\mathcal{D}_{\mathrm{sep}})\le2(p(G,0)-|U|)<2p(G,0)$.
+  \item \emph{(Exact Class~0 $\mathrm{LP}_{\mathrm{reach}}$ collapse.)} Define $\mathrm{LP}_{\mathrm{reach}}(G,a)=\min\{\sum_{v\in V}n_v : n_v\ge1,\;\sum_{v\in U(c)}n_v\ge|c|\text{ for every proper reachable set }U(c)\subseteq V\setminus\{a\}\text{ closed under play from }c\}$. For every Class~0 rooted graph $(G,a)$, the constant vector $n_v\equiv1$ is feasible, so $\mathrm{LP}_{\mathrm{reach}}(G,a)=n=p(G,a)$ identically.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+For~(1), if $C^*$ on $I_\alpha$ delivers at most $1$ to each gate, then $\lfloor C^*/2\rfloor$ delivers $0$ to each gate (any delivery from $\lfloor C^*/2\rfloor$ doubles to $2$ from $C^*$), so $|\lfloor C^*/2\rfloor|\le M_0(I_\alpha)$ and $|C^*|\le2|\lfloor C^*/2\rfloor|+|I_\alpha|\le2M_0(I_\alpha)+|I_\alpha|$. For any $D\in\mathcal{D}_{\mathrm{sep}}$, we have $D(U\setminus\{0\})\le |U|-1$ and $D(I_\alpha)\le M_1(I_\alpha)$ for every~$\alpha$, so
+\[
+  S_D = |D| - (n-1) \le \sum_{\alpha:\,I_\alpha\subseteq K(D)} \bigl(M_1(I_\alpha)-|I_\alpha|\bigr) \le \sum_{\alpha:\,I_\alpha\subseteq K(D)} 2M_0(I_\alpha).
+\]
+Thus assigning excess $2M_0(I_\alpha)$ to one vertex of each $I_\alpha$ is feasible for $\mathcal{D}_{\mathrm{sep}}$, yielding total weight $\le2(p(G,0)-|U|)<2p(G,0)$ since $p(G,0)\ge|U|+\sum_\alpha M_0(I_\alpha)$.
+
+For~(2), let $c$ be supported on a reachable set $U\subseteq V\setminus\{a\}$ such that no legal play from $c$ can place a pebble on $V\setminus U$ from inside $U$. Padding $V\setminus(U\cup\{a\})$ with singletons and leaving $a$ empty yields an $a$-avoider of mass $|c|+(n-|U|-1)$, so Class~0 forces $|c|+(n-|U|-1)\le n-1$, i.e., $|c|\le|U|=\sum_{v\in U}1$.
+\end{proof}
+
+\section{Verification status}\label{sec:status}
+
+Table~\ref{tab:status} separates results proved in Lean~4.37.1 + Mathlib~v4.37.1 from self-contained written proofs and finite checks in \texttt{verify.py}.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Status & Lean module / verification \\
+\midrule
+Weak-hom.\ monotonicity & Lean~4.37.1 + Mathlib & \texttt{PebblingBase.lean} \\
+Twin rerouting (\texttt{false\_twin\_flow\_equiv}), & Lean~4.37.1 + Mathlib & \texttt{SafeClone.lean} \\
+\quad Thm~\ref{thm:root-region}(2)--(4), Prop.~\ref{prop:antipode}, Prop.~\ref{prop:lp-barriers}(2) & & \\
+Lem.~\ref{lem:single-pyr} (chorded \& unchorded), Thm~\ref{thm:pyramids} & Lean~4.37.1 + Mathlib & \texttt{Pyramids.lean} \\
+\quad (matching upper, factor-critical, $G_{13}'$ $\cov\!\ge\!15$) & & \\
+Thm~\ref{thm:diam2} pile, common-nbr \& counting bounds & Lean~4.37.1 + Mathlib & \texttt{DiamTwo.lean} \\
+Spider $(5,1,1,1)$, $\mathrm{PG}(2,q)$ averaging & Lean~4.37.1 + Mathlib & \texttt{WeakCoverBlowups.lean} \\
+\quad \& ratio/blowup thresholds & & \\
+Full Thm~\ref{thm:safe-clone}, Thm~\ref{thm:diam2} completion, & Written proofs & Sections~\ref{sec:safe-clone}--\ref{sec:positive} \\
+\quad Lem.~\ref{lem:chain}, Thms~\ref{thm:pg2q}--\ref{thm:pos-covers}, Prop.~\ref{prop:lp-barriers}(1) & & \\
+Finite checks ($G_{13}'$, $G_{13}$, $P_{\mathrm{clq}}(C_5)$, $C_6$, & Finite verification & \texttt{verify.py} \\
+\quad spider, $k$-chain, $\mathrm{PG}(2,q)$ diam) & & \\
+\bottomrule
+\end{tabular}
+\caption{Epistemic status of results in Paper~R2. The standalone verifier \texttt{verify.py} checks $G_{13}'$ and $G_{13}$ ($24/24$ clone failures each, $18/18$ edge-criticality witnesses on $G_{13}$), single-pyramid ($36$ chorded, $38$ unchorded safe triples), single-spider ($160$ safe stocks), $k$-pyramid chain ($k=2,3$), $P_{\mathrm{clq}}(C_5)$, $21/21$ $C_6$ blow-up profiles, and exact BFS diameters of $G_M^{\mathrm{Pyr}}$, $G_M^{\mathrm{Fano}}$, and $G_M^{\mathrm{PG}(2,q)}$.}\label{tab:status}
+\end{table}
+
+\vspace{-4pt}
+\verification{The six-module Lean~4.37.1 + Mathlib~v4.37.1 formalization (\texttt{PebblingBase.lean}, \texttt{SafeClone.lean}, \texttt{Pyramids.lean}, \texttt{DiamTwo.lean}, \texttt{WeakCoverBlowups.lean}, and \texttt{PaperR2Audit.lean}) uses minimal targeted imports over \texttt{SimpleGraph}, contains zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}, and checks all audited theorems strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}. Written proofs cover the full topological-replay safe-clone equivalences (Theorem~\ref{thm:safe-clone}), the global diameter-$2$ completion step (Theorem~\ref{thm:diam2}), the $k$-pyramid chain lemma (Lemma~\ref{lem:chain}), the end-to-end constructions of Theorems~\ref{thm:pg2q}--\ref{thm:pyr-fano}, Theorem~\ref{thm:pos-covers}, and Proposition~\ref{prop:lp-barriers}(1). We do not claim order~$13$ is minimal for safe-clone failure. The companion paper~\cite{paperR} is cited for exact tree weak covers, the strict fixed-eccentricity total-price ratio $<(2^d-1)/d$, exact two-connected cover cost, and tree rerooting. A standalone read-only Python verifier (\texttt{verify.py}, guarding against \texttt{-O}) confirms the checked finite witnesses, gadget capacities, exact BFS diameters, threshold arithmetic, and package checksums (excluding the unbundled external $\pi(G_{13}')=16$, $\pi_2(G_{13}',0)=18$, and mass-$28$ $G_2^{\mathrm{Pyr}}$ BFS certificates).}
+
+\vspace{-6pt}
+{\small
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+}
+\end{document}

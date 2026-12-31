@@ -1,0 +1,514 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\definecolor{softgray}{HTML}{F4F5F7}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Fan Capacities, Shared Budgets, and Failure Certificates},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Fan Capacities, Shared Budgets, and\\Failure Certificates}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish three exact combinatorial and algorithmic characterizations for restricted routing architectures in ordinary unweighted graph pebbling. First, for a \emph{selected feeder--fan--downstream architecture} on a finite simple graph $G$—consisting of a valid rooted feeder tree $\mathcal F$ rooted at a fan vertex $f$, a vertex-disjoint valid rooted downstream tree $\mathcal D$ avoiding~$f$, and a target list $T\subseteq V(\mathcal D)$ of neighbors of~$f$—we prove that the maximum stock deliverable to the root of $\mathcal D$ over \emph{all permitted interleavings} of feeder arcs, fan arcs, and downstream arcs equals the shared-budget recursive response $\operatorname{resp}(\mathcal D, T, C; \lfloor g(C,\mathcal F)/2\rfloor)$, where $g(C,\mathcal F)$ is the recursive harvest stock of $\mathcal F$. Every fan injection is debited to one shared budget, and we construct an explicit legal schedule attaining the exact maximum, including when target subtrees are nested.
+
+Second, we encode the exact feeder floor relations and downstream response supersolutions as a bounded integral row system with a big-$M$ one-hot budget selector. We prove that feasibility of a finite family of such systems on a shared initial stock $C$ (with separate row variables per architecture and explicit mass, support, and box constraints) is equivalent to simultaneous failure of \emph{precisely that listed family} of selected architectures. We exhibit a concrete five-vertex witness showing that a valid failure certificate can coexist with a winning unrestricted legal play.
+
+Third, for a fixed support $S$, absorbing port set $B$, protected tail $W$, positive quota $t>0$, and source vertex $s$, we prove an exact equivalence between the all-packet-cut single-source eligibility criterion and the existence of a $t$-route family of vertex-simple physical helper paths from $s$ to $B$ whose source and interior vertices lie in $S\setminus(B\cup W)$, whose terminal lies in $B$, and which are pairwise helper-disjoint across routes and obey port quotas. All core theorems across the three pillars are formalized from scratch in a standalone Lean~4.37.1 package with Mathlib~v4.37.1 over \texttt{SimpleGraph}, depending strictly on standard axioms.
+\end{abstract}
+
+\section{Introduction, relation to prior work, and scope}\label{sec:intro}
+
+Let $G=(V,E)$ be a finite simple undirected graph. A \emph{configuration} (or \emph{stock}) $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns a nonnegative integer number of pebbles to each vertex, with \emph{mass} $|C|=\sum_{v\in V}C(v)$ and \emph{support} $\supp(C)=\{v\in V: C(v)>0\}$. A legal \emph{pebbling move} along an edge $uv\in E$ requires $C(u)\ge 2$, removes two pebbles from~$u$, and adds one pebble to~$v$. Write $\operatorname{stepUpdate}(C,u,v)$ for the resulting configuration. For background on graph pebbling, rooted thresholds, and flow-based reductions, see Chung~\cite{chung1989}, Moews~\cite{moews1992}, Hurlbert~\cite{hurlbert1999}, and Bunde, Chambers, Cranston, Milans, and West~\cite{bccmw2005}.
+
+This paper develops exact capacity, certificate, and flow-decoding machinery for \emph{selected routing structures} inside an ambient graph~$G$. Our results sit naturally alongside two companion preprints without duplicating them:
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{Paper~Y~\cite{paperY} (exact global characterizations and uniform multi-output fans).} Paper~Y proves Hall-inequality and directed integer-deficit characterizations for unrestricted pebbling, joint donor-to-terminal cuts, and a two-inequality budget criterion for uniform multi-output fans acting on an equality shell. Here, by contrast, the downstream structure is an arbitrary rooted tree with \emph{nested} target sites receiving arrivals from a single feeder-supplied fan under arbitrarily interleaved moves, and our collector theorem performs explicit \emph{reverse decoding} from packet-cut eligibility and split-network flows back to vertex-simple physical helper paths.
+\item \textbf{Paper~T~\cite{paperT} (firing-component packing and root-wedge gluing).} Paper~T studies unrestricted rooted pebbling numbers via maximal families of disjoint closed neighborhoods $\mathcal D$ carrying trapped stocks, together with fibre-delivery alternatives on Cartesian products. The present paper instead analyzes \emph{fixed, explicitly specified} routing architectures and characterizes simultaneous failure certificates across a finite indexed list of them on one shared stock.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Explicit scope guardrails.} We keep three scope restrictions visible throughout every theorem and application:
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \emph{Selected-fan hypotheses.} Exact optimality in Section~\ref{sec:selected} assumes explicit tree validity (real graph edges and distinct vertices), feeder root identification $\operatorname{root}(\mathcal F)=f$, full vertex disjointness $V(\mathcal D)\cap V(\mathcal F)=\varnothing$, target containment $T\subseteq V(\mathcal D)$, fan exteriority $f\notin V(\mathcal D)$, and fan adjacency $fv\in E(G)$ for all $v\in T$. Moves are restricted to the three permitted arc families.
+\item \emph{Failure-certificate completeness.} A bounded failure certificate for a finite indexed family $\{\mathcal A_i\}_{i\in I}$ rules out \emph{precisely the listed selected architectures}~$\mathcal A_i$. Establishing ordinary unsolvability over \emph{all} legal plays on $G$ requires a separate stockwise completeness theorem showing that, for each allowed stock $C$, existence of an unrestricted winning play implies existence of some listed winning schedule in $\{\mathcal A_i\}_{i\in I}$ (Proposition~\ref{prop:separation} exhibits an explicit gap).
+\item \emph{Positive quota and fixed support.} In Section~\ref{sec:collector}, the exact equivalence between single-source packet-cut eligibility and a physical helper-path fan retains the fixed support $S$, absorbing port set $B$, protected tail $W$, and strict positivity $t>0$ explicitly. At $t=0$, the cut bound holds vacuously and does not certify source membership in $S\setminus(B\cup W)$.
+\end{enumerate}
+
+\section{Directed tree harvests and shared-budget fan response}\label{sec:response}
+
+A \emph{vertex-labelled rooted tree} $\mathcal T$ over $V$ is defined inductively as a root vertex $v\in V$ together with a finite ordered list (forest) of child rooted trees $\mathcal T_1,\dots,\mathcal T_k$. Write $\operatorname{root}(\mathcal T)=v$, $V(\mathcal T)$ for the list of all vertices in $\mathcal T$, and $\operatorname{roots}(\mathcal K)$ for the roots of a child forest $\mathcal K$. A tree $\mathcal T$ is \emph{valid in~$G$} if:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item every child subtree $\mathcal T_j$ is valid in~$G$ and its root is adjacent to $\operatorname{root}(\mathcal T)$ in~$G$;
+\item all vertex lists $V(\mathcal T_1),\dots,V(\mathcal T_k)$ are pairwise disjoint and avoid $\operatorname{root}(\mathcal T)$ (in particular, $V(\mathcal T)$ has no duplicates, and child roots are distinct).
+\end{itemize}
+A \emph{tree arc} of $\mathcal T$ is any directed child-to-parent edge $(\operatorname{root}(\mathcal T'), \operatorname{root}(\mathcal P))$ where $\mathcal P$ is a subtree of $\mathcal T$ and $\mathcal T'$ is an immediate child of~$\mathcal P$.
+
+Define the \emph{recursive greedy harvest stock} $g(C,\mathcal T)\in\mathbb{Z}_{\ge 0}$ and forest gain $g_{\mathrm f}(C,\mathcal K)$ by
+\begin{equation}\label{eq:greedy}
+  g(C,\mathcal T) = C(\operatorname{root}(\mathcal T)) + \sum_{j=1}^{k} \left\lfloor \frac{g(C,\mathcal T_j)}{2} \right\rfloor,
+  \qquad
+  g_{\mathrm f}(C,\mathcal K) = \sum_{\mathcal T'\in\mathcal K} \left\lfloor \frac{g(C,\mathcal T')}{2} \right\rfloor.
+\end{equation}
+Let $\operatorname{harvest}(C,\mathcal T)$ denote the configuration obtained by recursively harvesting each child subtree in order and then firing each child root $\lfloor \cdot / 2 \rfloor$ times into its parent.
+
+\begin{lemma}[Exact directed tree harvest]\label{lem:tree-opt}
+Let $\mathcal T$ be valid in~$G$ and let $C\colon V\to\mathbb{Z}_{\ge 0}$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] Every execution restricted to tree arcs of $\mathcal T$ preserves $g(\cdot,\mathcal T)$ and therefore ends with stock at most $g(C,\mathcal T)$ at $\operatorname{root}(\mathcal T)$.
+\item[\textup{(b)}] The bottom-up schedule $\operatorname{harvest}(C,\mathcal T)$ is a legal directed-tree execution ending with stock exactly $g(C,\mathcal T)$ at $\operatorname{root}(\mathcal T)$ and leaving every vertex outside $V(\mathcal T)$ unchanged.
+\item[\textup{(c)}] If an execution on $\mathcal T$ starts at $C$ and ends at $E$, and $D$ agrees with $C$ on $V(\mathcal T)$, then there is an execution on $\mathcal T$ starting at $D$ and ending at $E'$ agreeing with $E$ on $V(\mathcal T)$.
+\item[\textup{(d)}] If $z\notin V(\mathcal T)$ and $C(\operatorname{root}(\mathcal T))\ge 2$, then $g(\operatorname{stepUpdate}(C,\operatorname{root}(\mathcal T),z),\mathcal T)+2 = g(C,\mathcal T)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For (a), consider a single legal firing along a tree arc $u\to v$ with $C(u)\ge 2$. If $u$ is an immediate child root of $v=\operatorname{root}(\mathcal T)$, then by (d) (proved by leaving the child forest unchanged and decreasing the root coordinate by~$2$), the subtree harvest stock of $u$ drops by~$2$, so its contribution $\lfloor g/2\rfloor$ drops by~$1$; meanwhile $C(v)$ increases by~$1$, and all other child subtrees are disjoint from $V(\mathcal T_u)$, leaving $g(\cdot,\mathcal T)$ invariant. If $u\to v$ lies strictly inside a child subtree $\mathcal T_j$, induction preserves $g(\cdot,\mathcal T_j)$ and leaves all other vertices untouched. Since $C(\operatorname{root}(\mathcal T))\le g(C,\mathcal T)$, every directed-tree execution ends with at most $g(C,\mathcal T)$ at the root.
+
+Part~(b) follows by mutual structural induction using vertex disjointness of sibling subtrees and the fact that each child root is adjacent to its parent and never modified by subsequent sibling harvests. Part~(c) holds by induction on the trace because a tree arc move only reads and updates vertices in $V(\mathcal T)$. Part~(d) is immediate from the definition of $g(C,\mathcal T)$ since $z\notin V(\mathcal T)$ leaves every child stock unchanged.
+\end{proof}
+
+\subsection{The arithmetic shared-budget response calculus}
+
+To separate combinatorial optimization from graph bookkeeping, define a \emph{fan tree} $\tau=\operatorname{node}(s,\beta,\mathcal L)$ with initial stock $s\in\mathbb{Z}_{\ge 0}$, target flag $\beta\in\{\mathrm{false},\mathrm{true}\}$, and ordered child list $\mathcal L=[\tau_1,\dots,\tau_k]$. For any $h\colon\mathbb{Z}_{\ge 0}\to\mathbb{Z}_{\ge 0}$ and $b\in\mathbb{Z}_{\ge 0}$, write
+\[
+  \max_{\le b} h := \max_{0\le k\le b} h(k),
+  \qquad
+  (\ell \star r)(b) := \max_{0\le k\le b}\bigl(\ell(b-k)+r(k)\bigr).
+\]
+Define the \emph{shared-budget response} $\rho(\tau,b)$ and \emph{child-forest response} $\rho_{\mathrm f}(\mathcal L,b)$ mutually by
+\begin{align}
+  \rho\bigl(\operatorname{node}(s,\beta,\mathcal L),\,b\bigr)
+  &= s + \begin{cases}
+    \max_{0\le a\le b}\bigl(a + \rho_{\mathrm f}(\mathcal L, b-a)\bigr), & \text{if }\beta=\mathrm{true},\\
+    \rho_{\mathrm f}(\mathcal L, b), & \text{if }\beta=\mathrm{false},
+  \end{cases} \label{eq:response} \\
+  \rho_{\mathrm f}([],\,b) &= 0, \qquad
+  \rho_{\mathrm f}(\tau_1 :: \mathcal L',\,b)
+  = \bigl(\rho_{\mathrm f}(\mathcal L',\cdot) \star \lfloor\rho(\tau_1,\cdot)/2\rfloor\bigr)(b). \label{eq:child-response}
+\end{align}
+Note that $\rho(\tau,\cdot)$ and $\rho_{\mathrm f}(\mathcal L,\cdot)$ are monotone nondecreasing in the budget~$b$.
+
+A \emph{fan allocation} $\alpha$ aligned with $\tau=\operatorname{node}(s,\beta,[\tau_1,\dots,\tau_k])$ assigns a local arrival count $a\in\mathbb{Z}_{\ge 0}$ at the root and recursively assigns child allocations $\alpha_1,\dots,\alpha_k$. It is \emph{legal} if $a=0$ whenever $\beta=\mathrm{false}$ (and recursively for every child). Its \emph{total budget} $\operatorname{bud}(\alpha)$ and \emph{arithmetic output} $\operatorname{out}(\alpha)$ are
+\[
+  \operatorname{bud}(\alpha) = a + \sum_{j=1}^k \operatorname{bud}(\alpha_j),
+  \qquad
+  \operatorname{out}(\alpha) = s + a + \sum_{j=1}^k \left\lfloor \frac{\operatorname{out}(\alpha_j)}{2} \right\rfloor.
+\]
+
+\begin{proposition}[Allocation equivalence]\label{prop:alloc}
+For every fan tree $\tau$ and budget $b\in\mathbb{Z}_{\ge 0}$:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] Every legal allocation $\alpha$ on $\tau$ with $\operatorname{bud}(\alpha)\le b$ satisfies $\operatorname{out}(\alpha)\le \rho(\tau,b)$.
+\item[\textup{(b)}] There exists a legal allocation $\alpha^*$ on $\tau$ with $\operatorname{bud}(\alpha^*)\le b$ and $\operatorname{out}(\alpha^*)=\rho(\tau,b)$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Both parts follow by mutual structural induction on $\tau$ and $\mathcal L$. For (a), if $\beta=\mathrm{false}$ then $a=0$ and $\sum_j\operatorname{bud}(\alpha_j)\le b$; if $\beta=\mathrm{true}$ then $a\le b$ and $\sum_j\operatorname{bud}(\alpha_j)\le b-a$. For a nonempty forest $\tau_1::\mathcal L'$, split $b$ at $k=\operatorname{bud}(\alpha_1)\le b$: the tail has budget at most $b-k$, so monotonicity of $\lfloor\cdot/2\rfloor$ and the definition of $\star$ give $\lfloor\operatorname{out}(\alpha_1)/2\rfloor + \operatorname{out}_{\mathrm f}(\alpha')\le \rho_{\mathrm f}(\mathcal L',b-k)+\lfloor\rho(\tau_1,k)/2\rfloor\le \rho_{\mathrm f}(\tau_1::\mathcal L',b)$. For (b), pick the maximizing $a\in\{0,\dots,b\}$ at each target node and the maximizing split $k\in\{0,\dots,b\}$ at each forest cons, invoking the inductive hypothesis on the remaining budget.
+\end{proof}
+
+\begin{remark}[Nested targets and sibling sharing]\label{rem:nested}
+Two illustrative consequences are proved directly in the formal calculus:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \emph{Sibling target leaves:} $\rho_{\mathrm f}([\operatorname{node}(0,\mathrm{true},[]),\,\operatorname{node}(0,\mathrm{true},[])],b) = \max_{0\le k\le b}\bigl(\lfloor(b-k)/2\rfloor+\lfloor k/2\rfloor\bigr) = \lfloor b/2\rfloor$. The two leaves share a single budget~$b$ rather than receiving $b$ each.
+\item \emph{Nested targets:} $\rho(\operatorname{node}(0,\mathrm{true},[\operatorname{node}(0,\mathrm{true},[])]),b) = \max_{0\le a\le b}\bigl(a+\lfloor(b-a)/2\rfloor\bigr) = b$. Both sites are charged to the same budget~$b$; sending all $b$ directly to the outer target dominates splitting arrivals to its target child. (When initial stocks are nonzero and odd on incomparable sibling branches below a non-target root, splitting \emph{can} strictly beat sending all arrivals to a single site, as verified in Section~\ref{sec:selected}.)
+\end{itemize}
+\end{remark}
+
+\section{Exact optimality for selected feeder--fan--downstream architectures}\label{sec:selected}
+
+\begin{definition}[Selected one-fan architecture]\label{def:arch}
+Let $G=(V,E)$ be a finite simple graph. A \emph{selected one-fan architecture} $\mathcal A = (f, T, \mathcal F, \mathcal D)$ consists of a fan vertex $f\in V$, a finite target list $T\subseteq V$, and two rooted trees $\mathcal F$ (the \emph{feeder}) and $\mathcal D$ (the \emph{downstream tree}) satisfying all of the following explicit conditions:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(H1)}] $\mathcal F$ and $\mathcal D$ are valid rooted trees in~$G$;
+\item[\textup{(H2)}] $\operatorname{root}(\mathcal F)=f$;
+\item[\textup{(H3)}] $V(\mathcal D)\cap V(\mathcal F)=\varnothing$ (full vertex disjointness);
+\item[\textup{(H4)}] $T\subseteq V(\mathcal D)$ (target containment) and $f\notin V(\mathcal D)$ (fan exteriority);
+\item[\textup{(H5)}] $fv\in E(G)$ for every $v\in T$ (all fan arcs are real edges of~$G$).
+\end{enumerate}
+A \emph{selected move} is one of: a \emph{feeder arc} $(u,v)$ in $\mathcal F$; a \emph{fan arc} $(f,v)$ with $v\in T$; or a \emph{downstream arc} $(u,v)$ in $\mathcal D$. A \emph{selected run} from $C$ to $D$ is a finite legal execution $\sigma$ consisting exclusively of selected moves (in any interleaving order). Let $\operatorname{cnt}(\sigma)$ denote the number of fan arcs in $\sigma$, and for each $v\in V$, let $\operatorname{rec}_\sigma(v)$ denote the number of fan arcs in $\sigma$ with target~$v$.
+\end{definition}
+
+Given a stock $C\colon V\to\mathbb{Z}_{\ge 0}$, define the encoded fan tree $\operatorname{enc}(C,T,\mathcal T)$ by replacing each node label $v$ with its stock $C(v)$ and boolean target flag $\mathbf{1}_{v\in T}$, preserving child order. Note that $\operatorname{enc}(C,T,\mathcal D)$ depends only on the restriction of $C$ to $V(\mathcal D)$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+  vtx/.style={circle,draw=ink,thick,fill=white,minimum size=6.6mm,inner sep=0pt},
+  tgt/.style={circle,draw=warm,very thick,fill=softwarm,minimum size=6.6mm,inner sep=0pt},
+  fanv/.style={circle,draw=accent,very thick,fill=softblue,minimum size=7.2mm,inner sep=0pt},
+  treearc/.style={-{Stealth[length=2.2mm]},thick,accent},
+  fanarc/.style={-{Stealth[length=2.2mm]},thick,warm,dashed}]
+  % Feeder box
+  \draw[rounded corners=9pt,fill=softblue!70,draw=accent,thick] (-0.3,-0.55) rectangle (3.55,3.45);
+  \node[accent,font=\bfseries\footnotesize] at (1.62,3.12) {Feeder $\mathcal F$};
+  \node[vtx] (f1) at (0.55,2.05) {$u_1$};
+  \node[vtx] (f2) at (0.55,0.45) {$u_2$};
+  \node[vtx] (f3) at (1.75,1.25) {$u_3$};
+  \node[fanv] (fan) at (3.0,1.25) {$f$};
+  \draw[treearc] (f1) -- (f3);
+  \draw[treearc] (f2) -- (f3);
+  \draw[treearc] (f3) -- (fan);
+  \node[font=\scriptsize,text=ink] at (1.62,-0.12) {budget $B=\lfloor g(C,\mathcal F)/2\rfloor$};
+
+  % Downstream box
+  \draw[rounded corners=9pt,fill=softgray,draw=ink!70,thick] (4.75,-0.55) rectangle (11.2,3.45);
+  \node[ink,font=\bfseries\footnotesize] at (7.98,3.12) {Downstream tree $\mathcal D$ (targets $T$ shaded)};
+  \node[vtx] (r) at (10.35,1.25) {$r$};
+  \node[tgt] (t1) at (8.55,1.95) {$t_1$};
+  \node[tgt] (t2) at (6.55,1.75) {$t_2$};
+  \node[tgt] (t3) at (7.65,0.28) {$t_3$};
+  \node[vtx] (d0) at (5.85,0.55) {$d_0$};
+  \draw[treearc] (t2) -- (t1);
+  \draw[treearc] (t1) -- (r);
+  \draw[treearc] (d0) -- (t3);
+  \draw[treearc] (t3) -- (r);
+
+  % Fan arcs (dashed warm) — charged to one shared budget
+  \draw[fanarc] (fan) to[out=42,in=142] (t1);
+  \draw[fanarc] (fan) to[out=18,in=172] (t2);
+  \draw[fanarc] (fan) to[out=-45,in=200] (t3);
+
+  % Disjointness divider (drawn last so label stays unobstructed)
+  \draw[thick,dotted,gray!70!black] (4.15,-0.6) -- (4.15,3.45);
+  \node[font=\scriptsize,text=gray!60!black,fill=white,inner sep=1.5pt,rotate=90] at (4.15,1.15) {disjoint};
+
+  % Legend bar
+  \node[font=\scriptsize,anchor=west] at (-0.2,-0.88) {%
+    \tikz{\draw[treearc] (0,0)--(0.55,0);} feeder / downstream tree arcs \quad
+    \tikz{\draw[fanarc] (0,0)--(0.55,0);} fan arcs (each debits $g(\cdot,\mathcal F)$ by $2$) \quad
+    \tikz{\node[tgt,minimum size=3.6mm]{};} nested target $v\in T$};
+\end{tikzpicture}
+\caption{The selected feeder--fan--downstream architecture of Definition~\ref{def:arch}. Disjointness $V(\mathcal F)\cap V(\mathcal D)=\varnothing$ and fan exteriority $f\notin V(\mathcal D)$ ensure that every fan firing—whether to outer target $t_1$, nested target $t_2$, or sibling target $t_3$—debits the single shared feeder account $g(\cdot,\mathcal F)$ by exactly~$2$.}\label{fig:selected-fan}
+\end{figure}
+
+\begin{theorem}[Exact capacity and attainment for selected fans]\label{thm:selected-opt}
+Let $\mathcal A=(f,T,\mathcal F,\mathcal D)$ be a selected one-fan architecture in~$G$ satisfying \textup{(H1)}--\textup{(H5)}, and let $C\colon V\to\mathbb{Z}_{\ge 0}$. Write $B := \lfloor g(C,\mathcal F)/2\rfloor$.
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item[\textup{(a)}] \emph{(Shared-budget upper bound.)} Every selected run $\sigma$ from $C$ to $D$ (in any permitted interleaving) satisfies
+\[
+  D(\operatorname{root}(\mathcal D)) \le \rho\bigl(\operatorname{enc}(C,T,\mathcal D),\, B\bigr).
+\]
+\item[\textup{(b)}] \emph{(Attainment by a legal schedule.)} There exists a selected run $\sigma^*$ from $C$ to $D^*$ (in particular, allowing nested target subtrees in~$T$) such that
+\[
+  D^*(\operatorname{root}(\mathcal D)) = \rho\bigl(\operatorname{enc}(C,T,\mathcal D),\, B\bigr).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} First, we track the feeder account along $\sigma$ from $C$ to $D$:
+\begin{equation}\label{eq:feeder-account}
+  g(C,\mathcal F) = g(D,\mathcal F) + 2\,\operatorname{cnt}(\sigma).
+\end{equation}
+Indeed, by Lemma~\ref{lem:tree-opt}(a), each feeder arc preserves $g(\cdot,\mathcal F)$. Each downstream arc touches only vertices in $V(\mathcal D)$, which is disjoint from $V(\mathcal F)$ by~(H3), so it leaves $g(\cdot,\mathcal F)$ unchanged. Each fan arc $(f,v)$ satisfies $v\in T\subseteq V(\mathcal D)$ by~(H4), hence $v\notin V(\mathcal F)$, while $f=\operatorname{root}(\mathcal F)$ by~(H2); Lemma~\ref{lem:tree-opt}(d) therefore lowers $g(\cdot,\mathcal F)$ by exactly~$2$. In particular,~\eqref{eq:feeder-account} yields
+\[
+  \operatorname{cnt}(\sigma) \le \left\lfloor \frac{g(C,\mathcal F)}{2} \right\rfloor = B.
+\]
+
+Second, define the receipt-augmented configuration $C_\sigma(v) := C(v) + \operatorname{rec}_\sigma(v)$. By induction on $\sigma$, we project $\sigma$ to a directed-tree execution on $\mathcal D$ starting at $C_\sigma$ and ending at a configuration $E$ agreeing with $D$ on $V(\mathcal D)$:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item A feeder arc modifies only $V(\mathcal F)$, leaving $C_\sigma$ unchanged on $V(\mathcal D)$; apply Lemma~\ref{lem:tree-opt}(c).
+\item A fan arc $(f,v)$ removes $2$ from $f\notin V(\mathcal D)$ (by~(H4)) and adds $1$ to $v\in V(\mathcal D)$, which matches preloading that arrival into $C_\sigma(v)$; apply Lemma~\ref{lem:tree-opt}(c).
+\item A downstream arc $(u,v)$ satisfies $C_\sigma(u)\ge C(u)\ge 2$ and commutes with preloading receipts at every vertex of $V(\mathcal D)$ (since $u\neq v$); prepend the same arc to the projected trace.
+\end{itemize}
+By Lemma~\ref{lem:tree-opt}(a), $D(\operatorname{root}(\mathcal D)) = E(\operatorname{root}(\mathcal D)) \le g(C_\sigma,\mathcal D)$.
+
+Third, convert the receipts $\operatorname{rec}_\sigma$ into an aligned allocation $\alpha_\sigma$ on $\operatorname{enc}(C,T,\mathcal D)$ by placing $\operatorname{rec}_\sigma(v)$ at node~$v$. Every fan arc targets a vertex in $T$, so $\alpha_\sigma$ is legal. Because $V(\mathcal D)$ has no duplicate vertices (validity~(H1)) and $T\subseteq V(\mathcal D)$ (by~(H4)), summing $\operatorname{rec}_\sigma(v)$ over $V(\mathcal D)$ counts each fan arc exactly once, giving $\operatorname{bud}(\alpha_\sigma)=\operatorname{cnt}(\sigma)\le B$. By definition, $\operatorname{out}(\alpha_\sigma)=g(C_\sigma,\mathcal D)$. Applying Proposition~\ref{prop:alloc}(a) and monotonicity of $\rho$ in its budget gives
+\[
+  D(\operatorname{root}(\mathcal D)) \le g(C_\sigma,\mathcal D) = \operatorname{out}(\alpha_\sigma)
+  \le \rho(\operatorname{enc}(C,T,\mathcal D),\operatorname{cnt}(\sigma))
+  \le \rho(\operatorname{enc}(C,T,\mathcal D), B).
+\]
+
+\emph{Part (b).} First harvest the feeder: by Lemma~\ref{lem:tree-opt}(b), a legal sequence of feeder arcs takes $C$ to $F=\operatorname{harvest}(C,\mathcal F)$ with $F(f)=g(C,\mathcal F)\ge 2B$ and $F(v)=C(v)$ for all $v\in V(\mathcal D)$ (by~(H3)), so $\operatorname{enc}(F,T,\mathcal D)=\operatorname{enc}(C,T,\mathcal D)$. Next, apply Proposition~\ref{prop:alloc}(b) to obtain a legal allocation $\alpha^*$ on $\operatorname{enc}(F,T,\mathcal D)$ with $\operatorname{bud}(\alpha^*)\le B$ and $\operatorname{out}(\alpha^*)=\rho(\operatorname{enc}(F,T,\mathcal D),B)$. Enumerate the nonzero target requests $(v,a_v)$ of $\alpha^*$ (every such $v$ lies in $T\subseteq V(\mathcal D)$ and satisfies $v\neq f$ and $fv\in E(G)$ by~(H4)--(H5)). Since $2\sum_v a_v = 2\operatorname{bud}(\alpha^*)\le 2B\le F(f)$, we legally execute $a_v$ firings along each fan arc $(f,v)$, reaching an intermediate state $I$ with $I(v)=F(v)+a_v$ for all $v\in V(\mathcal D)$. Finally, harvest $\mathcal D$ from $I$ to $D^*=\operatorname{harvest}(I,\mathcal D)$ using only downstream arcs. By Lemma~\ref{lem:tree-opt}(b) and the recursive definition of $\operatorname{out}$,
+\[
+  D^*(\operatorname{root}(\mathcal D)) = g(I,\mathcal D) = \operatorname{out}(\alpha^*)
+  = \rho(\operatorname{enc}(F,T,\mathcal D),B) = \rho(\operatorname{enc}(C,T,\mathcal D),B). \qedhere
+\]
+\end{proof}
+
+\noindent\textbf{Concrete nested-target example.} Let $G$ be the triangle on $\{0,1,2\}$ with fan $f=0$, feeder $\mathcal F=\operatorname{node}(0,[])$, downstream tree $\mathcal D=\operatorname{node}(1,[\operatorname{node}(2,[])])$, and nested targets $T=[1,2]$. For initial stock $C=(2B,0,0)$, Theorem~\ref{thm:selected-opt} and Remark~\ref{rem:nested} give exact maximum root stock $B$ at vertex~$1$ over all selected interleavings (formalized as \texttt{nested\_target\_concrete\_exact}). For a non-target root $r$ with two nested/sibling target branches and odd initial stocks—say fan~$0$, feeder leaf $5\to 0$, downstream $1\leftarrow 2\leftarrow 3$ and $1\leftarrow 4$ with $T=\{2,3,4\}$ and $C=(4,0,1,0,1,0)$—splitting the budget $B=2$ as $a_2=1, a_4=1$ produces $\lfloor 2/2\rfloor+\lfloor 2/2\rfloor=2$ at~$1$, strictly exceeding putting both arrivals on a single target (either $2$ or $4$ yields $\lfloor 3/2\rfloor+\lfloor 1/2\rfloor=1$, and $3$ yields $\lfloor(1+\lfloor 2/2\rfloor)/2\rfloor+0=1$).
+
+\section{Bounded failure certificates and shared-stock families}\label{sec:failures}
+
+We now encode the exact loss condition $D(\operatorname{root}(\mathcal D))=0$ for every selected run as feasibility of a bounded integral inequality system. For a fan tree $\tau=\operatorname{node}(s,\beta,[\tau_1,\dots,\tau_k])$, write $m(\tau)=s+\sum_j m(\tau_j)$ for its initial mass. Note that by induction on any allocation,
+\begin{equation}\label{eq:mass-budget}
+  \rho(\tau,b) \le m(\tau) + b
+  \qquad\text{and}\qquad
+  \rho_{\mathrm f}(\mathcal L,b) \le m_{\mathrm f}(\mathcal L) + b.
+\end{equation}
+Given a global mass bound $M\in\mathbb{Z}_{\ge 0}$, set $J:=\lfloor M/2\rfloor$ and $K:=M+J$.
+
+\begin{definition}[Bounded failure certificate]\label{def:bfc}
+Let $\tau_{\mathcal F},\tau_{\mathcal D}$ be fan trees and $M\in\mathbb{Z}_{\ge 0}$. A \emph{bounded failure certificate} $\mathcal C=(\mathbf h,\mathbf z,\mathbf q,\mathbf Z,\mathbf H, b)$ consists of:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(F)}] \emph{Exact feeder floor rows:} integer variables $h_\nu\in[0,M]$ and $z_\nu\in[0,J]$ at every node $\nu$ of $\tau_{\mathcal F}$ satisfying
+\[
+  2z_\nu \le h_\nu \le 2z_\nu+1, \qquad
+  h_\nu = s_\nu + \sum_{\mu\text{ child of }\nu} z_\mu.
+\]
+\item[\textup{(R)}] \emph{Downstream supersolution rows:} integer tables $q_\nu(j)\in[0,K]$, $Z_\nu(j)\in[0,\lfloor K/2\rfloor]$ for $0\le j\le J$, and suffix-convolution tables $H_\nu(i,j)\in[0,K]$ for $0\le i\le \deg(\nu)$ and $0\le j\le J$ (where $\deg(\nu)$ is the number of children of $\nu$, ordered $\mu_1,\dots,\mu_{\deg(\nu)}$ from the rear), satisfying:
+\begin{align*}
+  &2Z_\nu(j)\le q_\nu(j)\le 2Z_\nu(j)+1, \qquad H_\nu(0,j)=0,\\
+  &H_\nu(i,j)\ge H_\nu(i-1,j-k)+Z_{\mu_i}(k) \quad (1\le i\le \deg(\nu),\ 0\le k\le j\le J),\\
+  &q_\nu(j)\ge s_\nu + a + H_\nu(\deg(\nu), j-a) \quad (\beta_\nu=\mathrm{true},\ 0\le a\le j\le J),\\
+  &q_\nu(j)\ge s_\nu + H_\nu(\deg(\nu), j) \quad (\beta_\nu=\mathrm{false},\ 0\le j\le J).
+\end{align*}
+\item[\textup{(S)}] \emph{One-hot big-$M$ budget selector:} an integer $b\in[0,J]$ (with indicator $\delta_{b,j}=\mathbf{1}_{j=b}$) satisfying $2b\le h_{\operatorname{root}(\tau_{\mathcal F})}\le 2b+1$ and, for every $0\le j\le J$,
+\begin{align*}
+  2j &\le h_{\operatorname{root}(\tau_{\mathcal F})} + (M+1)(1-\delta_{b,j}),\\
+  h_{\operatorname{root}(\tau_{\mathcal F})} &\le 2j + 1 + (M+1)(1-\delta_{b,j}),\\
+  q_{\operatorname{root}(\tau_{\mathcal D})}(j) &\le K(1-\delta_{b,j}).
+\end{align*}
+\end{enumerate}
+\end{definition}
+
+Note that in (S), all variables are bounded by $M$, $J$, or $K$, and $\delta_{b,j}$ activates the unique budget $b=\lfloor h_{\operatorname{root}(\tau_{\mathcal F})}/2\rfloor$, forcing $q_{\operatorname{root}(\tau_{\mathcal D})}(b)=0$.
+
+\begin{theorem}[Exactness of bounded failure certificates]\label{thm:bfc}
+Let $\tau_{\mathcal F},\tau_{\mathcal D}$ be fan trees and $M\in\mathbb{Z}_{\ge 0}$ with $m(\tau_{\mathcal F})+m(\tau_{\mathcal D})\le M$. Then a bounded failure certificate for $(\tau_{\mathcal F},\tau_{\mathcal D},M)$ exists if and only if
+\[
+  \rho\bigl(\tau_{\mathcal D},\,\lfloor g(\tau_{\mathcal F})/2\rfloor\bigr) = 0,
+\]
+where $g(\tau_{\mathcal F})$ denotes the arithmetic recursive harvest stock of $\tau_{\mathcal F}$.
+\end{theorem}
+\begin{proof}
+$(\Rightarrow)$ By bottom-up induction on~(F), the floor inequalities force $z_\nu=\lfloor h_\nu/2\rfloor$ and hence $h_\nu=g(\nu)$ at every node of $\tau_{\mathcal F}$; in particular, $h_{\operatorname{root}(\tau_{\mathcal F})}=g(\tau_{\mathcal F})$. Condition~(S) pins $b=\lfloor g(\tau_{\mathcal F})/2\rfloor$ and forces $q_{\operatorname{root}(\tau_{\mathcal D})}(b)=0$ when $j=b$. By bottom-up induction on~(R), every supersolution table dominates the true recurrence: $Z_\nu(j)=\lfloor q_\nu(j)/2\rfloor$, $H_\nu(i,j)\ge \rho_{\mathrm f}(\text{suffix of length }i, j)$, and $q_\nu(j)\ge \rho(\nu,j)$ for all $0\le j\le J$. Hence $0\le \rho(\tau_{\mathcal D},b)\le q_{\operatorname{root}(\tau_{\mathcal D})}(b)=0$.
+
+$(\Leftarrow)$ Conversely, suppose $\rho(\tau_{\mathcal D},b^*)=0$ with $b^*=\lfloor g(\tau_{\mathcal F})/2\rfloor$. Fill~(F) with exact values $h_\nu=g(\nu)$ and $z_\nu=\lfloor g(\nu)/2\rfloor$. Fill~(R) with exact values $q_\nu(j)=\rho(\nu,j)$, $Z_\nu(j)=\lfloor\rho(\nu,j)/2\rfloor$, and $H_\nu(i,j)=\rho_{\mathrm f}(\text{suffix of length }i,j)$. Because $m(\tau_{\mathcal F})+m(\tau_{\mathcal D})\le M$, we have $g(\tau_{\mathcal F})\le m(\tau_{\mathcal F})\le M$ (so $b^*\le J$) and by~\eqref{eq:mass-budget}, every $q_\nu(j)$ and $H_\nu(i,j)$ is at most $M+J=K$, while $Z_\nu(j)\le\lfloor K/2\rfloor$. For $j=b^*$, $\delta_{b^*,b^*}=1$ and $q_{\operatorname{root}(\tau_{\mathcal D})}(b^*)=0$; for $j\neq b^*$, $\delta_{b^*,j}=0$ and the big-$M$ terms $M+1$ and $K$ dominate $2j\le 2J\le M$, $h_{\operatorname{root}(\tau_{\mathcal F})}\le M$, and $q_{\operatorname{root}(\tau_{\mathcal D})}(j)\le K$.
+\end{proof}
+
+Say that a selected architecture $\mathcal A=(f,T,\mathcal F,\mathcal D)$ \emph{loses} on $C$ if every selected run from $C$ leaves stock~$0$ at $\operatorname{root}(\mathcal D)$.
+
+\begin{corollary}[Shared-stock failure families]\label{cor:families}
+Let $G=(V,E)$ be a finite simple graph, $\{\mathcal A_i\}_{i\in I}$ a finite indexed family of selected one-fan architectures on~$G$ (each satisfying \textup{(H1)}--\textup{(H5)}), $M\in\mathbb{Z}_{\ge 0}$, $S\subseteq V$ a support set, $\ell,u\colon V\to\mathbb{Z}_{\ge 0}$ coordinate bounds, and $P$ any side predicate on configurations.
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item[\textup{(a)}] For any stock $C$ with $|C|\le M$, validity and disjointness give
+\[
+  m(\operatorname{enc}(C,T_i,\mathcal F_i))+m(\operatorname{enc}(C,T_i,\mathcal D_i))\le M,
+\]
+and a bounded failure certificate for $(\mathcal A_i,C,M)$ exists if and only if $\mathcal A_i$ loses on~$C$.
+\item[\textup{(b)}] On a fixed stock $C$ with $|C|\le M$, a family of separate bounded failure certificates (one per $i\in I$, with no shared row variables) exists if and only if every $\mathcal A_i$ loses on~$C$.
+\item[\textup{(c)}] There exists a configuration $C$ satisfying $P(C)$, $|C|\le M$, $\supp(C)\subseteq S$, $\ell\le C\le u$, and admitting a bounded failure certificate for every $i\in I$ if and only if there exists such a $C$ on which every listed architecture $\mathcal A_i$ loses.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+Part~(a) combines Theorem~\ref{thm:selected-opt} (which says $\mathcal A_i$ loses on $C$ iff $\rho(\operatorname{enc}(C,T_i,\mathcal D_i),\lfloor g(C,\mathcal F_i)/2\rfloor)=0$) with Theorem~\ref{thm:bfc}. Disjointness~(H3) and validity~(H1) ensure each vertex of $V$ is counted at most once in the combined encoded mass, so it is at most $|C|\le M$. Parts~(b) and~(c) follow immediately by applying~(a) pointwise to each $i\in I$ on the same configuration~$C$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+  vtx/.style={circle,draw=ink,thick,fill=white,minimum size=6.6mm,inner sep=0pt},
+  fanv/.style={circle,draw=accent,very thick,fill=softblue,minimum size=6.6mm,inner sep=0pt},
+  tgt/.style={circle,draw=warm,very thick,fill=softwarm,minimum size=6.6mm,inner sep=0pt}]
+  \node[vtx,label=left:{$0$}] (v0) at (0,1.2) {$0$};
+  \node[vtx,label=above:{$0$}] (v1) at (1.8,2.2) {$1$};
+  \node[tgt,label=above:{$0$}] (v2) at (3.8,2.2) {$2$};
+  \node[fanv,label=right:{$2$}] (v3) at (4.4,0.8) {$3$};
+  \node[vtx,label=below:{$2$}] (v4) at (2.0,0.0) {$4$};
+
+  % Selected architecture edges
+  \draw[-{Stealth[length=2.2mm]},thick,accent] (v2) -- (v1);
+  \draw[-{Stealth[length=2.2mm]},thick,accent] (v1) -- (v0);
+  \draw[-{Stealth[length=2.2mm]},thick,warm,dashed] (v3) -- (v2);
+  % Outside edges (bypass!)
+  \draw[thick,gray!70] (v3) -- (v4);
+  \draw[-{Stealth[length=2.4mm]},very thick,ink] (v4) -- (v0);
+
+  \node[font=\scriptsize,text=accent,align=center] at (1.9,1.25) {selected arch:\\max root $=0$};
+  \node[font=\scriptsize,text=ink,anchor=west] at (5.3,1.8) {Config $C=(0,0,0,2,2)$, target $0$};
+  \node[font=\scriptsize,text=warm,anchor=west] at (5.3,1.25) {Selected: $\mathcal F=\{3\}$, $T=\{2\}$, $\mathcal D=(0\leftarrow 1\leftarrow 2)$};
+  \node[font=\scriptsize,text=accent,anchor=west] at (5.3,0.75) {Only legal selected move: $3\to 2$ (leaves $C_2=1$, loses)};
+  \node[font=\scriptsize,text=ink,anchor=west] at (5.3,0.25) {Unrestricted play: move $4\to 0$ (reaches $C_0=1$, \textbf{wins})};
+\end{tikzpicture}
+\caption{Explicit separation witness (Proposition~\ref{prop:separation}) on the $5$-cycle $0$--$1$--$2$--$3$--$4$--$0$. A valid bounded failure certificate proves loss for the \emph{selected} architecture, not ordinary unsolvability on~$G$.}\label{fig:separation}
+\end{figure}
+
+\begin{proposition}[Selected failure does not imply ordinary unsolvability]\label{prop:separation}
+On the $5$-cycle $G=C_5$ with vertices $\{0,1,2,3,4\}$ and stock $C=(0,0,0,2,2)$ (mass $M=4$), the selected architecture $\mathcal A$ with fan $f=3$, feeder $\mathcal F=\operatorname{node}(3,[])$, downstream tree $\mathcal D=\operatorname{node}(0,[\operatorname{node}(1,[\operatorname{node}(2,[])])])$, and target $T=[2]$ satisfies \textup{(H1)}--\textup{(H5)} and admits a valid bounded failure certificate (so every selected run ends with stock~$0$ at~$0$), whereas the unrestricted legal move $4\to 0$ delivers stock~$1$ to~$0$.
+\end{proposition}
+\begin{proof}
+Here $g(C,\mathcal F)=2$, so $B=\lfloor 2/2\rfloor=1$. The response recurrence yields $\rho(\operatorname{enc}(C,T,\mathcal D),1) = 0 + \lfloor(0 + \lfloor 1/2\rfloor)/2\rfloor = 0$, so Theorem~\ref{thm:bfc} furnishes a valid bounded failure certificate (and indeed the only permitted move is $3\to 2$, leaving stock $(0,0,1,0,2)$). On the other hand, $40\in E(G)$ and $C(4)=2\ge 2$, so firing $4\to 0$ yields stock~$1$ at~$0$.
+\end{proof}
+
+\section{Flexible collector cuts, integral flows, and physical path decoding}\label{sec:collector}
+
+We now turn to the single-source collector network used to gather helper pebbles into an absorbing component~$B$ while avoiding a protected rootward path tail~$W$. Let $V$ be a finite vertex set, $G=(V,E)$ a simple graph, $S\subseteq V$ a fixed support set, $B\subseteq V$ an absorbing port set, $W\subseteq V$ a protected tail, $s\in V$ a source vertex, and $t\in\mathbb{Z}_{\ge 0}$ a quota. Define the \emph{support-fixed helper and port relations}:
+\begin{align*}
+  \mathrm{hh}(x,y) &\iff x\notin B,\ x\notin W,\ x\in S,\ y\notin B,\ y\notin W,\ y\in S,\ xy\in E(G),\\
+  \mathrm{hu}(x,u) &\iff x\notin B,\ x\notin W,\ x\in S,\ u\in B,\ xu\in E(G).
+\end{align*}
+
+\subsection{The split collector network and packet cuts}
+
+Form the disjoint-union node set $\mathcal N = \{\mathrm{src}\}\sqcup \{h^{\mathrm{in}}:h\in V\}\sqcup \{h^{\mathrm{out}}:h\in V\}\sqcup \{u^{\mathrm{port}}:u\in V\}\sqcup \{\mathrm{snk}\}$. Given supply and split functions $\mathrm{sup},\mathrm{spl}\colon V\to\mathbb{Z}_{\ge 0}$ and port quotas $q\colon V\to\mathbb{Z}_{\ge 0}$, assign directed capacities $\mathrm{cap}\colon \mathcal N\times\mathcal N\to\mathbb{Z}_{\ge 0}$ by:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item $\mathrm{cap}(\mathrm{src}, h^{\mathrm{in}}) = \mathrm{sup}(h)$;
+\item $\mathrm{cap}(h^{\mathrm{in}}, h^{\mathrm{out}}) = \mathrm{spl}(h)$ (unit throughput on non-source helpers);
+\item $\mathrm{cap}(h^{\mathrm{out}}, (h')^{\mathrm{in}}) = t$ if $\mathrm{hh}(h,h')$, and $\mathrm{cap}(h^{\mathrm{out}}, u^{\mathrm{port}}) = t$ if $\mathrm{hu}(h,u)$;
+\item $\mathrm{cap}(u^{\mathrm{port}}, \mathrm{snk}) = q(u)$; all other directed pairs have capacity~$0$.
+\end{itemize}
+For the \emph{single-source network} at source $s$, fix $\mathrm{sup}_s(h)=t\cdot\mathbf{1}_{h=s}$, $\mathrm{spl}_s(h)=t$ if $h=s$ and $1$ otherwise, and $q_B(u)=t\cdot\mathbf{1}_{u\in B}$.
+
+A \emph{packet cut} $c=(X^{\mathrm{in}},X^{\mathrm{out}},X^{\mathrm{port}})$ specifies which input, output, and port nodes lie on the source side (with $\mathrm{src}$ always inside and $\mathrm{snk}$ always outside). Its exact capacity is the five-term sum
+\begin{align*}
+  \mathrm{cut}(t,\mathrm{hh},\mathrm{hu},\mathrm{sup},\mathrm{spl},q; c)
+  &= \sum_{h\notin X^{\mathrm{in}}}\mathrm{sup}(h)
+   + \sum_{h\in X^{\mathrm{in}}\setminus X^{\mathrm{out}}}\mathrm{spl}(h)
+   + \sum_{\substack{h\in X^{\mathrm{out}},\,h'\notin X^{\mathrm{in}}\\\mathrm{hh}(h,h')}} t \\
+  &\quad + \sum_{\substack{h\in X^{\mathrm{out}},\,u\notin X^{\mathrm{port}}\\\mathrm{hu}(h,u)}} t
+   + \sum_{u\in X^{\mathrm{port}}} q(u).
+\end{align*}
+The \emph{single-source cut bound} $\mathrm{SSCB}(t,s)$ asserts that $\mathrm{cut}(t,\mathrm{hh},\mathrm{hu},\mathrm{sup}_s,\mathrm{spl}_s,q_B;c)\ge t$ for every packet cut~$c$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+  nd/.style={circle,draw=accent,thick,fill=softblue,minimum size=6.8mm,inner sep=0pt},
+  ndw/.style={circle,draw=warm,thick,fill=softwarm,minimum size=6.8mm,inner sep=0pt},
+  ndp/.style={rectangle,rounded corners=3pt,draw=ink,thick,fill=softgray,minimum width=8mm,minimum height=6mm,inner sep=1pt},
+  term/.style={circle,draw=ink,very thick,fill=white,minimum size=7.6mm,inner sep=0pt},
+  arr/.style={-{Stealth[length=2.1mm]},thick,accent},
+  arrw/.style={-{Stealth[length=2.1mm]},thick,warm}]
+  \node[term] (src) at (0,1.4) {$\mathrm{src}$};
+  \node[ndw] (sin) at (1.85,1.4) {$s^{\mathrm{in}}$};
+  \node[ndw] (sout) at (3.45,1.4) {$s^{\mathrm{out}}$};
+
+  \node[nd] (h1in) at (5.35,2.35) {$h_1^{\mathrm{in}}$};
+  \node[nd] (h1out) at (6.95,2.35) {$h_1^{\mathrm{out}}$};
+
+  \node[nd] (h2in) at (5.35,0.45) {$h_2^{\mathrm{in}}$};
+  \node[nd] (h2out) at (6.95,0.45) {$h_2^{\mathrm{out}}$};
+
+  \node[ndp] (p1) at (9.0,1.4) {$u^{\mathrm{port}}$};
+  \node[term] (snk) at (10.9,1.4) {$\mathrm{snk}$};
+
+  \draw[arrw] (src) -- node[above,font=\scriptsize]{$t$} (sin);
+  \draw[arrw] (sin) -- node[above,font=\scriptsize]{$t$} (sout);
+  \draw[arr,bend left=12] (sout) to node[above left=-1pt,font=\scriptsize]{$t$} (h1in);
+  \draw[arr,bend right=12] (sout) to node[below left=-1pt,font=\scriptsize]{$t$} (h2in);
+  \draw[arr] (h1in) -- node[above,font=\scriptsize]{$1$} (h1out);
+  \draw[arr] (h2in) -- node[below,font=\scriptsize]{$1$} (h2out);
+  \draw[arr,bend left=12] (h1out) to node[above right=-1pt,font=\scriptsize]{$t$} (p1);
+  \draw[arr,bend right=12] (h2out) to node[below right=-1pt,font=\scriptsize]{$t$} (p1);
+  \draw[arrw] (p1) -- node[above,font=\scriptsize]{$q_B(u)$} (snk);
+
+  % Label row below
+  \node[font=\scriptsize,text=ink,align=center] at (5.45,-0.55) {%
+    Unit split arcs $(h^{\mathrm{in}},h^{\mathrm{out}})$ enforce cross-route helper disjointness for all $h\neq s$;\\
+    absorbing ports $u\in B$ may be shared up to quota $q_B(u)=t$.};
+\end{tikzpicture}
+\caption{Split collector network for source $s$ and quota $t$. Each simple $\mathrm{src}$--$\mathrm{snk}$ unit path extracted from an integral $t$-flow decodes uniquely into an alternating sequence matching a physical helper path from $s$ to a port $u\in B$ avoiding $B\cup W$ internally.}\label{fig:collector}
+\end{figure}
+
+\begin{lemma}[Aggregate cut lower bound and integral max-flow]\label{lem:agg-and-flow}
+\leavevmode
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] \emph{(Aggregate cut bound.)} If $\sum_h \mathrm{sup}(h)\ge t$ and every $h$ with $\mathrm{sup}(h)>0$ satisfies $\mathrm{SSCB}(t,h)$, then every packet cut $c$ satisfies $\mathrm{cut}(t,\mathrm{hh},\mathrm{hu},\mathrm{sup},\max(1,\mathrm{sup}),q_B;c)\ge t$.
+\item[\textup{(b)}] \emph{(Integral directed max-flow/min-cut.)} For any finite vertex set $X$, capacity matrix $\mathrm{cap}\colon X\times X\to\mathbb{Z}_{\ge 0}$, terminals $a,b\in X$, and quota $q\in\mathbb{Z}_{\ge 0}$, there exists a loopless integral flow $f\colon X\times X\to\mathbb{Z}_{\ge 0}$ with $f(x,y)\le \mathrm{cap}(x,y)$ ($x\neq y$) and (with $a\neq b$) exact terminal divergence $q$ from $a$ to $b$ if and only if every cut $T\subseteq X$ with $a\in T$, $b\notin T$ has outgoing capacity at least~$q$ (cf.~\cite{ford1956}).
+\item[\textup{(c)}] \emph{(Simple-path decomposition.)} Every integral flow $f$ of divergence $q$ between distinct terminals $a\neq b$ contains a $q$-tuple of vertex-simple unit $a$--$b$ paths in the positive-flow digraph whose aggregate edge multiplicities are pointwise bounded by~$f$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For (a), if some $i$ has $\mathrm{sup}(i)>0$ and $i\in X^{\mathrm{in}}\cap X^{\mathrm{out}}$, then comparing source and split sums directly gives $\mathrm{cut}(\mathrm{sup},\max(1,\mathrm{sup});c)\ge \mathrm{cut}(\mathrm{sup}_i,\mathrm{spl}_i;c)\ge t$. Otherwise, every $h$ with $\mathrm{sup}(h)>0$ contributes at least $\mathrm{sup}(h)$ to either the source term (if $h\notin X^{\mathrm{in}}$) or the split term (if $h\in X^{\mathrm{in}}\setminus X^{\mathrm{out}}$), giving total capacity at least $\sum_h \mathrm{sup}(h)\ge t$.
+
+For (b), the forward direction sums flow balance over~$T$. For the converse, introduce diagonal slack $M=q+\sum_{x,y}\mathrm{cap}(x,y)$ to define row sums $r(x)=M+q\mathbf{1}_{x=a}$, column sums $c(y)=M+q\mathbf{1}_{y=b}$, and pair capacities $k(x,y)=c(y)$ if $x=y$ else $\mathrm{cap}(x,y)$. The cut-capacity hypothesis translates exactly into the correlated bipartite cut condition $\sum_{x\in T}r(x)\le \sum_y \min(c(y),\sum_{x\in T}k(x,y))$ for all $T\subseteq X$. By strong induction on $\sum r$ using submodularity of the right-hand side to extract a maximal tight set avoiding a positive row $z$, an integral row/column allocation $a(x,y)$ exists; since $\sum r=\sum c$, all column bounds are tight, and dropping the diagonal gives the desired loopless flow $f(x,y)=a(x,y)\mathbf{1}_{x\neq y}$.
+
+For (c), induct on~$q$. When $q>0$, the cut bound on the set of vertices reachable from $a$ along positive-flow arcs forbids zero outgoing capacity, yielding a positive-flow walk from $a$ to $b$. Minimizing its vertex-list length erases any repeated-index loop to obtain a vertex-simple unit path $p$. Subtracting $p$'s unit edge-occurrence matrix preserves nonnegativity and lowers divergence from $q$ to $q-1$; residual circulation (if any) remains unused.
+\end{proof}
+
+\subsection{Physical decoding into helper-disjoint path fans}
+
+A \emph{support physical path} from $s$ to a port $p\in B$ is an ordered list of interior helpers $[h_1,\dots,h_m]$ such that $s,h_1,\dots,h_m,p$ is a walk in $G$, the list $[h_1,\dots,h_m]$ has no duplicates and excludes both $s$ and~$p$, and every $h_j$ lies in $S\setminus(B\cup W)$. A \emph{support physical path fan} of size $t$ from $s$ is a family of $t$ such paths whose interior helper lists are pairwise disjoint (for all $h\neq s$, at most one route uses $h$ internally); terminal ports in $B$ may repeat across routes.
+
+\begin{theorem}[Exact collector cut-to-physical-path equivalence]\label{thm:collector-decode}
+Fix a finite simple graph $G=(V,E)$, sets $S,B,W\subseteq V$, a source vertex $s\in V$, and a \textbf{strictly positive} quota $t>0$. Then the following are equivalent:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(1)}] $\mathrm{SSCB}(t,s)$ holds: every packet cut $c$ has capacity at least~$t$ in the single-source split network at~$s$.
+\item[\textup{(2)}] There exists a support physical path fan of size~$t$ from~$s$ to~$B$, the true source satisfies $s\in S\setminus(B\cup W)$, and for every vertex $u\in V$ the number of routes terminating at~$u$ is at most $q_B(u)=t\cdot\mathbf{1}_{u\in B}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+$(1)\Rightarrow(2)$. First, every $\mathrm{src}$--$\mathrm{snk}$ cut $T\subseteq\mathcal N$ projects to a packet cut $c(T)$ with identical five-term cut capacity, so Lemma~\ref{lem:agg-and-flow}(b) produces a loopless integral flow $f$ of divergence~$t$ from $\mathrm{src}$ to $\mathrm{snk}$ respecting the single-source capacities. By Lemma~\ref{lem:agg-and-flow}(c), $f$ decomposes into $t$ vertex-simple unit $\mathrm{src}$--$\mathrm{snk}$ paths $p_0,\dots,p_{t-1}$ whose aggregate edge multiplicities are pointwise bounded by~$f$.
+
+Because $f$ is loopless, every arc along each $p_i$ has strictly positive capacity in the single-source matrix. Inspecting the nonzero rows of $\mathrm{cap}$ forces a unique alternating shape for every path~$p_i$:
+\[
+  \mathrm{src} \to s^{\mathrm{in}} \to s^{\mathrm{out}} \to h_1^{\mathrm{in}} \to h_1^{\mathrm{out}} \to \cdots \to h_m^{\mathrm{in}} \to h_m^{\mathrm{out}} \to u_i^{\mathrm{port}} \to \mathrm{snk}.
+\]
+The positive outgoing arc from $s^{\mathrm{out}}$ certifies $s\in S\setminus(B\cup W)$ (this step uses $t>0$ so that $p_0$ exists). Each positive arc $(h_j^{\mathrm{out}}, h_{j+1}^{\mathrm{in}})$ certifies $h_j\in S\setminus(B\cup W)$ and $h_jh_{j+1}\in E(G)$, and the final port arc certifies $u_i\in B$ and $h_mu_i\in E(G)$ (with $h_0=s$). Vertex simplicity of $p_i$ implies edge-list simplicity of its encoded route, forcing $[h_1,\dots,h_m]$ to be duplicate-free and exclude $s$; since $h_j\notin B$ and $u_i\in B$, we also have $u_i\notin[h_1,\dots,h_m]$.
+
+For cross-route helper disjointness, if $h\neq s$ appeared internally in two distinct routes $p_i$ and $p_j$, then the split arc $(h^{\mathrm{in}},h^{\mathrm{out}})$ would have aggregate multiplicity at least~$2$, contradicting $f(h^{\mathrm{in}},h^{\mathrm{out}})\le \mathrm{spl}_s(h)=1$. Finally, for each $u\in V$, the terminal arc $(u^{\mathrm{port}},\mathrm{snk})$ appears in $p_i$ iff $u_i=u$, so the number of routes ending at~$u$ equals the aggregate multiplicity on $(u^{\mathrm{port}},\mathrm{snk})$, which is at most $f(u^{\mathrm{port}},\mathrm{snk})\le q_B(u)$. (For $u\notin B$, no route ends at~$u$ since every $u_i\in B$.)
+
+$(2)\Rightarrow(1)$. Conversely, encode each of the $t$ physical paths as its alternating edge list in $\mathcal N$. By the path hypotheses, each route is a duplicate-free chain from $\mathrm{src}$ to $\mathrm{snk}$ using only positive-capacity arcs; pairwise helper disjointness bounds every non-source split arc multiplicity by~$1$; and the port counts are bounded by $t$ on $B$ and $0$ outside~$B$. Summing the $t$ unit edge-occurrence matrices produces a genuine capacity-feasible loopless integral flow of divergence~$t$ from $\mathrm{src}$ to $\mathrm{snk}$. Applying the forward direction of Lemma~\ref{lem:agg-and-flow}(b) to the typed cut of any packet cut~$c$ establishes $\mathrm{SSCB}(t,s)$.
+\end{proof}
+
+\begin{remark}[Boundary behavior at $t=0$]\label{rem:t-zero}
+The hypothesis $t>0$ in Theorem~\ref{thm:collector-decode} is essential for extracting the source roles $s\in S\setminus(B\cup W)$. When $t=0$, the inequality $\mathrm{cut}(0,\dots;c)\ge 0$ holds vacuously for \emph{every} vertex $s\in V$, even when $s\in W$ or $s\notin S$.
+\end{remark}
+
+\section{Formalization in Lean~4.37.1 and verification}\label{sec:formal}
+
+All main results of this paper are formalized from scratch in a standalone, self-contained Lean~4.37.1 package with Mathlib~v4.37.1 over \texttt{SimpleGraph}, without depending on external pebbling libraries. The $48$ selected declarations exported in \texttt{PaperT3Audit.lean} are audited by \texttt{\#print axioms} and replayed by \texttt{leanchecker}, depending strictly on the three standard Lean axioms \texttt{\{propext, Classical.choice, Quot.sound\}} with no placeholders, custom axioms, or kernel-bypassing reduction tactics. Table~\ref{tab:lean-map} maps the paper's theorems to their exact Lean modules and declarations.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.31\textwidth}p{0.24\textwidth}p{0.39\textwidth}@{}}
+\toprule
+Result in paper & Lean module & Key declaration(s) \\
+\midrule
+Lemma~\ref{lem:tree-opt} & \texttt{PebblingCore} & \texttt{directedTreeExactMaximum},\newline \texttt{harvestTree\_stock\_exact} \\
+Prop.~\ref{prop:alloc}, Rem.~\ref{rem:nested} & \texttt{FanResponse} & \texttt{fanAllocationOutput\_le\_response},\newline \texttt{fanAllocation\_attained} \\
+Theorem~\ref{thm:selected-opt} & \texttt{SelectedFanOptimality} & \texttt{selectedFanRun\_response\_upper},\newline \texttt{selectedFanRun\_response\_attained} \\
+Nested $3$-vertex example & \texttt{SelectedFanOptimality} & \texttt{nested\_target\_concrete\_exact} \\
+Theorem~\ref{thm:bfc} & \texttt{FailureCertificates} & \texttt{boundedFailureCertificate\_iff\_}\newline \texttt{response\_zero} \\
+Corollary~\ref{cor:families} & \texttt{FailureCertificates} & \texttt{finiteArchitectureCertificates\_}\newline \texttt{iff\_all\_lose}, \texttt{sharedStockFamily\_}\newline \texttt{exists\_iff} \\
+Lemma~\ref{lem:agg-and-flow}(b,c) & \texttt{FlowAndCuts} & \texttt{exists\_integralFlow\_iff\_cutBounds},\newline \texttt{exists\_simple\_unit\_fin\_path\_}\newline \texttt{decomposition} \\
+Lemma~\ref{lem:agg-and-flow}(a) & \texttt{CollectorDecode} & \texttt{aggregate\_cut\_capacity\_ge} \\
+Theorem~\ref{thm:collector-decode} & \texttt{CollectorDecode} & \texttt{singleSourceCutBound\_iff\_}\newline \texttt{physicalPathFan} \\
+\bottomrule
+\end{tabular}
+\caption{Exact correspondence between prose theorems and standalone Lean~4.37.1 declarations audited in \texttt{PaperT3Audit.lean}.}\label{tab:lean-map}
+\end{table}
+
+In addition, an independent Python verifier (\texttt{verify.py}, pure standard library with an assertion-active guard rejecting \texttt{python3 -O}) checks all toolchain and manifest pins, static source hygiene, $111$ exhaustive BFS interleaving cases for selected-fan architectures including nested target subtrees and sibling odd-surplus pooling, $96$ shared-stock configurations across two selected architectures ($12$ joint failures), the explicit $5$-cycle separation witness of Proposition~\ref{prop:separation}, and $8$ flexible-collector cut/flow/decoding cases including repeated port quotas and the vacuous $t=0$ boundary.
+
+\verification{All formal statements in Table~\ref{tab:lean-map} were compiled from scratch under Lean~4.37.1 with Mathlib~v4.37.1, checked for axiom purity via \texttt{\#print axioms} (strictly \texttt{\{propext, Classical.choice, Quot.sound\}}), and replayed via \texttt{leanchecker}. Proposition~\ref{prop:separation} and the concrete small-graph checks were verified by standalone Python script \texttt{verify.py}.}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

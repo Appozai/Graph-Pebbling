@@ -1,0 +1,36 @@
+name = "paper_l2"
+version = "0.1.0"
+defaultTargets = ["PaperL2Audit"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "Core"
+srcDir = "src"
+
+[[lean_lib]]
+name = "TwoPiles"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Flux"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Crossing"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Adaptive"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Separations"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PaperL2Audit"
+srcDir = "src"

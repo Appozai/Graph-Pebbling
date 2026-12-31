@@ -1,0 +1,516 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\definecolor{softgray}{HTML}{F4F5F7}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Exact Multi-Target Pebbling, Minimal Demands, and Prescribed Stage Sequences},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\HV}{\mathrm{HV}}
+\newcommand{\VH}{\mathrm{VH}}
+\newcommand{\HVH}{\mathrm{HVH}}
+\newcommand{\VHV}{\mathrm{VHV}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Exact Multi-Target Pebbling, Minimal Demands,\\and Prescribed Stage Sequences}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $G=(V,E)$ be a finite simple undirected graph, and let $C,D\colon V\to\mathbb{Z}_{\ge 0}$ be nonnegative integer pebble stock and demand configurations. We prove an exact combinatorial characterization of simultaneous multi-target reachability: $C$ can deliver a final configuration dominating $D$ coordinatewise by a finite sequence of legal pebbling moves if and only if each requested pebble at vertex~$v$ can be assigned a componentwise-minimal single-pebble winning stock for~$v$ such that the assigned stocks (counted with multiplicity) sum coordinatewise to at most~$C$. Necessity proceeds by equipping every physical pebble with an ancestral source vector that is merged upon firing and conserved coordinatewise across the entire execution, then descending by finite mass to a minimal winning substock. Sufficiency runs the chosen minimal schedules sequentially while carrying every unused pebble forward as an additive reserve.
+
+From this packing theorem we derive four structural consequences: (1)~every minimal one-pebble demand for~$t$ places either $0$ or $1$ pebble at~$t$ (and equals the unit stock $e_t$ in the latter case) and admits a sink-avoiding delivery witness, yielding exact linearity $h_t(C+qe_t)=h_t(C)+q$ of maximum target delivery under initial target occupancy; (2)~a universal exact-mass bound $\pi(G,r)\le N$ forces every minimal winning demand for~$r$ to lie inside the finite mass-$N$ box and yields the exact-mass and support-preserving quotient shortcuts $NK\le |C|\implies C\to Ke_r$ and $\lfloor |C|/N\rfloor\le h_r(C)$; (3)~sound semantics for capped threshold queries $\min(K,h_t(C))$ and interval certificates; and (4)~for any finite Cartesian product $G\cart H$ and \emph{every} fixed finite word $W\in\{H,V\}^*$ of coordinate directions (including the empty word), exact equivalence between arbitrary interleaved legal moves inside each prescribed orientation block and stage-by-stage residual integer allocations carrying the full unused stock forward pointwise. Every theorem in this paper is formalized end-to-end in a standalone Lean~4.37.1 and Mathlib~v4.37.1 package (\texttt{PaperD2Audit}, zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}), and cross-checked on concrete finite graphs and stage words by an independent Python verifier.
+\end{abstract}
+
+\section{Introduction and relation to prior work}\label{sec:intro}
+
+In ordinary graph pebbling on a finite simple undirected graph $G=(V,E)$, a \emph{configuration} (or \emph{stock}) is a function $C\colon V\to\mathbb{Z}_{\ge 0}$, with total \emph{mass} $|C|=\sum_{v\in V}C(v)$ and \emph{support} $\supp(C)=\{v\in V:C(v)>0\}$. Write $e_v$ for the unit stock placing one pebble at~$v$ and $0$ elsewhere, and write $A\le B$ for the pointwise order $A(v)\le B(v)$ for all $v\in V$. A single \emph{legal pebbling move} along an edge $uv\in E$ requires $C(u)\ge 2$; it subtracts~$2$ from $C(u)$ and adds~$1$ to $C(v)$, leaving all other coordinates unchanged. Write $C\to^* E$ if some finite (possibly empty) sequence of legal moves transforms $C$ into~$E$. A stock $C$ \emph{solves} (or \emph{covers}) a \emph{demand} $D\colon V\to\mathbb{Z}_{\ge 0}$ if there exists $E$ with $C\to^* E$ and $D\le E$. For $t\in V$ and $k\in\mathbb{Z}_{\ge 0}$, write $C\to_t k$ when $C$ covers $ke_t$, and let $h_t(C)=\max\{k\in\mathbb{Z}_{\ge 0}:C\to_t k\}$ be the exact maximum delivery at~$t$. (Since every move reduces total mass by exactly~$1$, $h_t(C)\le |C|$ is always well defined.)
+
+For two finite simple graphs $G=(V_G,E_G)$ and $H=(V_H,E_H)$, their \emph{Cartesian product} $G\cart H$ has vertex set $V_G\times V_H$, with $(a,b)$ adjacent to $(a',b')$ when either $a=a'$ and $bb'\in E_H$ (a \emph{first-coordinate fibre} or \emph{horizontal} move, labeled~$H$) or $b=b'$ and $aa'\in E_G$ (a \emph{second-coordinate fibre} or \emph{vertical} move, labeled~$V$). Given a finite word $W=s_1\cdots s_m\in\{H,V\}^*$, a \emph{$W$-trace} from $C$ to $E$ executes $m$ consecutive, possibly empty blocks of legal product moves in which every move of block~$j$ has orientation~$s_j$, with arbitrary interleaving allowed across the disjoint fibres of orientation~$s_j$.
+
+\paragraph{Context and companion papers.}
+Single-target pebbling numbers $\pi(G,r)$ and multi-target generalizations have a rich literature beginning with Chung~\cite{chung1989}, Hurlbert~\cite{hurlbert1999}, Bunde, Chambers, Cranston, Milans, and West~\cite{bccmw2005}, Herscovici, Hester, and Hurlbert~\cite{hhh2011}, and Hurlbert and Seddiq~\cite{hs2021}. Within the present series of papers, D2 occupies a distinct foundational role:
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item \textbf{Relation to Papers~D~\cite{paperD} and~Y~\cite{paperY}.} Paper~Y characterizes reachability using directed integer edge flows $y_{u,v}$ and Hall-cut / integer-deficit criteria (following the cycle-elimination framework of~\cite{bccmw2005}), while Paper~D proves two-pebbling failures in a 3-connected Class~0 graph. Here we eliminate edge flows completely in favor of a vertex-space integral packing of \emph{componentwise-minimal one-pebble demands}. This representation directly handles arbitrary repeated target requests, initial target occupancy, bounded minimal-demand libraries, and stage-by-stage product composition.
+  \item \textbf{Relation to Papers~A~\cite{paperA}, L~\cite{paperL}, and L2~\cite{paperL2}.} Paper~A studies counterexamples to Graham's product inequality; Papers~L and~L2 study large-demand and multiplicity target pebbling. The packing theorem in D2 supplies the exact finite characterization linking single-pebble minimal demand sets to simultaneous multi-target feasibility and maximum single-root harvests $h_t(C)$.
+  \item \textbf{Relation to Paper~N2~\cite{paperN2}.} Paper~N2 determines \emph{which specific stage words} (such as $\HV$, $\VH$, $\HVH$, or $\VHV$) suffice on specific graph families (cylinders, odd tori, sparse products, and odd two-pebbling partners). By contrast, Theorem~\ref{thm:word-equiv} establishes the \emph{general exact equivalence} for \emph{every} fixed finite word $W\in\{H,V\}^*$ on \emph{every} pair of finite simple graphs $(G,H)$, explaining how to certify or refute any prescribed word by residual per-fibre minimal-demand allocations.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.41\textwidth}@{}}
+\toprule
+Result & Main statement & Lean module and key declarations \\
+\midrule
+Token ancestry \& selection (Lem.~\ref{lem:ancestry}) & Exact source conservation $\sum_v \mathrm{cost}_v = C$ & \texttt{Allocation}: \texttt{traceTokenAncestry}, \texttt{traceSelectsOutputTokens} \\
+Minimal-demand dichotomy (Lem.~\ref{lem:min-demands}) & Every winner dominates a minimal one; $w(t)\in\{0,1\}$ & \texttt{Allocation}: \texttt{exists\_minimal\_demand\_below}, \texttt{minimalDemand\_target\_coord} \\
+Multi-target packing (Thm.~\ref{thm:packing}) & $C\to D\iff$ integral packing of minimal demands $\le C$ & \texttt{Allocation}: \texttt{multioutput\_allocation\_iff} \\
+Sink-avoiding packing \& occupancy (Thms.~\ref{thm:sink-pack}, \ref{thm:sink-linear}) & $C\to_t k\iff$ sink-safe packing; $h_t(C+qe_t)=h_t(C)+q$ & \texttt{SinkBounds}: \texttt{canReachK\_iff\_sinkDemandPacking}, \texttt{h\_t\_add\_sinkStock} \\
+Library completeness \& shortcuts (Thm.~\ref{thm:library}) & $\pi(G,r)\le N\implies$ complete box; $\lfloor|C|/N\rfloor\le h_r(C)$ & \texttt{LibraryBounds}: \texttt{finiteMassLibrary\_complete}, \texttt{canReachK\_of\_universalAtMass\_mul} \\
+Support-preserving shortcut (Cor.~\ref{cor:supported}) & Supported mass $N$ gives $Nk\le |C|\implies C\to_t k$ & \texttt{LibraryBounds}: \texttt{canReachK\_of\_supportedAtMass\_mul} \\
+Capped threshold caching (Prop.~\ref{prop:cache}) & Exactness when $<K$, saturation reuse, interval bounds & \texttt{SinkBounds}: \texttt{cappedDelivery\_interval\_exact} \\
+Stage-word equivalence (Thm.~\ref{thm:word-equiv}) & For all $W\in\{H,V\}^*$: interleaved $\iff$ residual allocation & \texttt{WordReachability}: \texttt{interleavedWordTrace\_allocation\_iff} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of results in Paper~D2. Every row is formalized end-to-end in Lean~4.37.1 with Mathlib~v4.37.1 (\texttt{PaperD2Audit}) over \texttt{SimpleGraph}, with no \texttt{sorry}, no custom axioms, and no \texttt{native\_decide}.}
+\label{tab:overview}
+\end{table}
+
+\paragraph{Organization.}
+Section~\ref{sec:ancestry} develops the operational reserve calculus, ancestral token conservation, and componentwise-minimal one-pebble demands. Section~\ref{sec:packing} proves the exact multi-target packing equivalence (Theorem~\ref{thm:packing}) and verifies its zero-demand, repeated-target, and contention boundary cases. Section~\ref{sec:sink-lib} derives sink-avoiding packings, exact linearity under initial target occupancy, bounded minimal-demand library completeness, exact-mass and support-preserving shortcuts, and capped threshold caching. Section~\ref{sec:words} proves the general arbitrary-word equivalence on Cartesian products (Theorem~\ref{thm:word-equiv}), including the empty word, and illustrates a strict $\VH$ versus $\HV$ separation on $K_2\cart P_3$. Section~\ref{sec:verify} summarizes independent Python verification on small graphs and products.
+
+\section{Reserve calculus, token ancestry, and minimal demands}\label{sec:ancestry}
+
+Three elementary properties of the operational pebbling relation support the entire development. They hold for arbitrary finite simple graphs $G=(V,E)$ (possibly disconnected or edgeless).
+
+\begin{lemma}[Monotonicity, additive reserve, and mass accounting]\label{lem:ops}
+Let $G=(V,E)$ be a finite simple graph, and let $A,A',B,C\colon V\to\mathbb{Z}_{\ge 0}$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Reserve lifting:} if $A\to^* A'$, then $A+B\to^* A'+B$ (and by commutativity $B+A\to^* B+A'$).
+  \item[\textup{(b)}] \emph{Pointwise monotonicity:} if $A\to^* A'$ and $A\le C$, then there exists $C'$ with $C\to^* C'$ and $A'\le C'$.
+  \item[\textup{(c)}] \emph{Exact mass drop:} if $A\to^* A'$ via a trace of length~$\ell$, then $|A'|+\ell=|A|$. In particular, any trace from the zero configuration $0$ leaves $0$ unchanged.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Each property follows by induction on the move sequence. For~(a), adding $B(u)\ge 0$ preserves $A(u)\ge 2$, decreases $(A+B)(u)$ by~$2$ to $A'(u)+B(u)$, increases $(A+B)(v)$ by~$1$ to $A'(v)+B(v)$, and leaves all other vertices unchanged. For~(b), take $B=C-A$ in~(a) so $C=A+B\to^* A'+B\ge A'$. (Equivalently, directly replay each step using the same edge; the Lean module proves single-step monotonicity directly via coordinate updates.) For~(c), each move changes the sum $\sum_{x\in V}C(x)$ by $-2+1=-1$.
+\end{proof}
+
+To prove necessity of minimal-demand packings without appealing to edge-flow elimination, we decorate every physical pebble with an ancestral stock capable of delivering it to its current location.
+
+\begin{definition}[Source tokens and token stocks]
+A \emph{source token} on $G$ is a triple $\tau=(v,c,\pi)$ consisting of a current vertex $v\in V$, an ancestral stock $c\colon V\to\mathbb{Z}_{\ge 0}$, and a proof $\pi$ that $c\to_v 1$. A \emph{token stock} assigns to each vertex $v\in V$ a finite list $T(v)$ of source tokens. Its \emph{projected configuration} is $\widehat{T}(v)=|T(v)|$, and its \emph{total ancestral cost} at source $s\in V$ is
+\[
+  \mathrm{cost}(T)(s) \;=\; \sum_{v\in V}\sum_{\tau\in T(v)} c_\tau(s).
+\]
+\end{definition}
+
+When two tokens $\tau_1=(u,c_1,\pi_1)$ and $\tau_2=(u,c_2,\pi_2)$ located at a donor $u$ are fired along an edge $uv\in E$, we form the \emph{merged token} $\tau_1\oplus_{uv}\tau_2=(v,c_1+c_2,\pi_{12})$. The witnessing reachability proof $\pi_{12}$ executes $\pi_1$ on $c_1$ while holding $c_2$ as reserve, then executes $\pi_2$ on $c_2$ while holding the resulting configuration as reserve (by Lemma~\ref{lem:ops}(a)), yielding at least~$2$ pebbles at~$u$, and finally fires $u\to v$ once to place at least~$1$ pebble at~$v$.
+
+\begin{lemma}[Exact ancestral conservation and output selection]\label{lem:ancestry}
+Suppose $C\to^* E$ in $G$. Then there exists a token stock $T$ such that:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(i)}] $\widehat{T}=E$, and every $\tau\in T(v)$ resides at vertex~$v$ and satisfies $c_\tau\to_v 1$;
+  \item[\textup{(ii)}] $\mathrm{cost}(T)(s)=C(s)$ for every $s\in V$.
+\end{enumerate}
+Consequently, for any demand $D\le E$, taking the first $D(v)$ tokens from each list $T(v)$ yields a subcollection $S$ with $|S(v)|=D(v)$ for all~$v$, every $\tau\in S(v)$ satisfying $c_\tau\to_v 1$, and $\mathrm{cost}(S)(s)\le C(s)$ for every $s\in V$.
+\end{lemma}
+
+\begin{proof}
+Initialize $T_0(v)$ to consist of $C(v)$ copies of the trivial token $(v,e_v,\text{refl})$. Then $\widehat{T_0}=C$, all tokens are correctly located, and $\mathrm{cost}(T_0)(s)=\sum_{v\in V}C(v)e_v(s)=C(s)$. Whenever a legal move fires along $u\to v$ from a configuration $\widehat{T}$, the donor list $T(u)$ has length at least~$2$; write $T(u)=[a,b]+R$. Replace $T(u)$ by $R$ and prepend $a\oplus_{uv}b$ to $T(v)$, leaving all other lists unchanged. The projected stock updates by $-2$ at~$u$ and $+1$ at~$v$, every token remains located at its list index with a valid delivery witness, and for every source $s\in V$ the local contribution satisfies
+\[
+  \bigl(c_a(s)+c_b(s)+\mathrm{cost}(R)(s)\bigr) + \mathrm{cost}(T(v))(s)
+  \;=\;
+  \mathrm{cost}(R)(s) + \bigl((c_a+c_b)(s)+\mathrm{cost}(T(v))(s)\bigr).
+\]
+Hence $\mathrm{cost}(T)(s)$ is invariant at every step. Inducting along $C\to^* E$ establishes (i) and~(ii). For $D\le E$, truncating each list $T(v)$ to its first $D(v)$ elements preserves validity and can only decrease each nonnegative sum $\sum_{\tau\in T(v)}c_\tau(s)$.
+\end{proof}
+
+\begin{definition}[Componentwise-minimal one-pebble demand]
+A stock $w\colon V\to\mathbb{Z}_{\ge 0}$ is a \emph{minimal demand for~$t$} (written $w\in\mathcal{M}_G(t)$) if $w\to_t 1$ and for every stock $u\colon V\to\mathbb{Z}_{\ge 0}$,
+\[
+  (u\to_t 1 \;\text{ and }\; u\le w) \implies w\le u.
+\]
+\end{definition}
+
+In other words, $\mathcal{M}_G(t)$ is the exact antichain of pointwise-minimal elements in $\{u:V\to\mathbb{Z}_{\ge 0} \mid u\to_t 1\}$. Note that this definition applies to \emph{every} finite simple graph~$G$, even disconnected ones.
+
+\begin{lemma}[Existence and target-coordinate dichotomy]\label{lem:min-demands}
+For every finite simple graph $G$ and vertex $t\in V$:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] $e_t\in\mathcal{M}_G(t)$.
+  \item[\textup{(b)}] If $w\in\mathcal{M}_G(t)$, then $w(t)\in\{0,1\}$; moreover, if $w(t)>0$, then $w=e_t$.
+  \item[\textup{(c)}] Every stock $C$ with $C\to_t 1$ contains some $w\in\mathcal{M}_G(t)$ with $w\le C$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(a), $e_t\to_t 1$ via the empty trace. If $u\le e_t$ and $u\to_t 1$, then $u$ cannot be the zero stock (by Lemma~\ref{lem:ops}(c), $0$ cannot reach~$1$ pebble at~$t$), so $u(t)\ge 1$, giving $e_t\le u$. For~(b), if $w(t)>0$, then $e_t\le w$ and $e_t\to_t 1$; minimality of~$w$ forces $w\le e_t$, hence $w=e_t$. For~(c), induct strongly on the finite natural number $|C|$: either $C$ is already minimal, or there exists $u\le C$ with $u\to_t 1$ and $C\not\le u$, which forces $u(v)<C(v)$ at some vertex~$v$ and hence $|u|<|C|$; the induction hypothesis supplies $w\in\mathcal{M}_G(t)$ with $w\le u\le C$.
+\end{proof}
+
+\section{The exact multi-target packing theorem}\label{sec:packing}
+
+We now state and prove the central characterization of simultaneous multi-target reachability. Repeated target requests are encoded naturally as list multiplicities of minimal demands (equivalently, nonnegative integer coefficients $n_w\in\mathbb{Z}_{\ge 0}$).
+
+\begin{theorem}[Exact multi-target minimal-demand packing]\label{thm:packing}
+Let $G=(V,E)$ be a finite simple graph and let $C,D\colon V\to\mathbb{Z}_{\ge 0}$ be stock and demand configurations. The following are equivalent:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(1)}] $C$ covers $D$ (there exists $E$ with $C\to^* E$ and $D\le E$).
+  \item[\textup{(2)}] There exists a finite list of pairs $(v_1,w_1),\dots,(v_m,w_m)$ with $w_i\in\mathcal{M}_G(v_i)$ for each $i=1,\dots,m$ such that
+  \[
+    \sum_{i=1}^{m} w_i \;\le\; C
+    \qquad\text{and}\qquad
+    D(v) \;\le\; \bigl|\{i\in\{1,\dots,m\} : v_i=v\}\bigr| \quad\text{for all } v\in V.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{$(1)\Rightarrow(2)$ (Necessity).}
+Suppose $C\to^* E$ with $D\le E$. By Lemma~\ref{lem:ancestry}, select a token stock $S$ with $|S(v)|=D(v)$ for every $v\in V$, where every token $\tau\in S(v)$ satisfies $c_\tau\to_v 1$, and $\sum_{v\in V}\sum_{\tau\in S(v)} c_\tau(s)\le C(s)$ for all $s\in V$. Flatten the lists $S(v)$ over all $v\in V$ into a single finite sequence $\tau_1,\dots,\tau_m$ with $m=|D|$ and locations $v_i\in V$. For each $i$, Lemma~\ref{lem:min-demands}(c) chooses a minimal demand $w_i\in\mathcal{M}_G(v_i)$ satisfying $w_i\le c_{\tau_i}$. Then for every source $s\in V$,
+\[
+  \sum_{i=1}^m w_i(s) \;\le\; \sum_{i=1}^m c_{\tau_i}(s) \;=\; \mathrm{cost}(S)(s) \;\le\; C(s),
+\]
+and each vertex $v\in V$ appears exactly $|S(v)|=D(v)$ times among $v_1,\dots,v_m$.
+
+\emph{$(2)\Rightarrow(1)$ (Sufficiency).}
+Given $(v_1,w_1),\dots,(v_m,w_m)$ with $w_i\in\mathcal{M}_G(v_i)$, each $w_i$ comes with an actual legal trace $w_i\to^* E_i$ satisfying $E_i(v_i)\ge 1$. We prove by induction on~$m$ that $\sum_{i=1}^m w_i\to^* E'$ for some $E'$ with $E'(v)\ge |\{i:v_i=v\}|$ for all~$v$. For $m=0$, the empty trace suffices. For $m\ge 1$, put $R=\sum_{i=2}^m w_i$. Applying Lemma~\ref{lem:ops}(a) to $w_1\to^* E_1$ yields $w_1+R\to^* E_1+R$, and applying Lemma~\ref{lem:ops}(a) (on the left) to the inductive trace $R\to^* R'$ yields $E_1+R\to^* E_1+R'$. Concatenating gives $\sum_{i=1}^m w_i\to^* E_1+R'$, and for every $v\in V$,
+\[
+  (E_1+R')(v) \;=\; E_1(v)+R'(v) \;\ge\; \mathbf{1}_{v=v_1} + |\{i\ge 2:v_i=v\}| \;=\; |\{i\ge 1:v_i=v\}|.
+\]
+Finally, since $\sum_{i=1}^m w_i\le C$, Lemma~\ref{lem:ops}(b) lifts this trace to $C\to^* E$ with $E\ge E'$, so $D(v)\le |\{i:v_i=v\}|\le E'(v)\le E(v)$ for every $v\in V$.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.90,
+  box/.style={draw=accent,rounded corners=3pt,fill=softblue,minimum height=8mm,minimum width=19mm,font=\footnotesize},
+  rbox/.style={draw=ink!55,dashed,rounded corners=3pt,fill=softgray,minimum height=8mm,minimum width=19mm,font=\footnotesize},
+  wbox/.style={draw=warm,rounded corners=3pt,fill=softwarm,minimum height=8mm,minimum width=19mm,font=\footnotesize},
+  arr/.style={-{Stealth[length=2.5mm]},thick,draw=ink!80},
+  darr/.style={-{Stealth[length=2.5mm]},thick,draw=accent}]
+  % Top row: initial stock partitioned into minimal ancestral stocks + reserve
+  \node[font=\small\bfseries,anchor=east] at (-0.35,2.35) {Initial stock $C$:};
+  \node[box] (w1) at (1.0,2.35) {$w_1 \in \mathcal{M}(v_1)$};
+  \node[box] (w2) at (3.35,2.35) {$w_2 \in \mathcal{M}(v_2)$};
+  \node[font=\small] (dots) at (4.78,2.35) {$\cdots$};
+  \node[box] (wm) at (6.2,2.35) {$w_m \in \mathcal{M}(v_m)$};
+  \node[rbox] (res) at (8.8,2.35) {reserve $R$};
+  \begin{pgfonlayer}{background}
+    \node[draw=ink!35,rounded corners=5pt,fill=white,inner sep=5pt,fit=(w1)(w2)(wm)(res)] (Cframe) {};
+  \end{pgfonlayer}
+
+  % Middle row: sequential reserve-preserving execution
+  \node[font=\small\bfseries,anchor=east] at (-0.35,0.95) {Sequential trace:};
+  \node[wbox] (e1) at (1.0,0.95) {$E_1(v_1)\!\ge\!1$};
+  \node[wbox] (e2) at (3.35,0.95) {$E_2(v_2)\!\ge\!1$};
+  \node[font=\small] (dots2) at (4.78,0.95) {$\cdots$};
+  \node[wbox] (em) at (6.2,0.95) {$E_m(v_m)\!\ge\!1$};
+  \node[rbox] (res2) at (8.8,0.95) {untouched $R$};
+
+  \draw[darr] (w1) -- node[right,font=\scriptsize]{run 1st} (e1);
+  \draw[darr] (w2) -- node[right,font=\scriptsize]{run 2nd} (e2);
+  \draw[darr] (wm) -- node[right,font=\scriptsize]{run $m$th} (em);
+  \draw[arr,dashed] (res) -- node[right,font=\scriptsize]{keep} (res2);
+
+  % Bottom note: token merge rule
+  \node[draw=ink!30,rounded corners=4pt,fill=softgray!70,inner sep=5pt,font=\scriptsize,align=center] at (4.9,-0.45)
+    {\textbf{Necessity merge rule:} firing tokens $a=(u,c_a)$ and $b=(u,c_b)$ along $uv\in E$\\
+     produces $a\oplus_{uv} b = (v,\,c_a+c_b)$, conserving $\mathrm{cost}(T)(s)=C(s)$ exactly at every source~$s$.};
+\end{tikzpicture}
+\caption{Dual halves of Theorem~\ref{thm:packing}. Top to middle illustrates sufficiency: minimal winning demands $w_1,\dots,w_m$ summing to at most~$C$ execute sequentially while keeping all remaining demands and the unused reserve $R=C-\sum_{i=1}^m w_i$ untouched. The bottom rule summarizes the exact source-cost conservation used in necessity.}
+\label{fig:ancestry}
+\end{figure}
+
+\begin{remark}[Boundary cases and contention]\label{rem:edge-cases}
+Theorem~\ref{thm:packing} cleanly captures all boundary cases:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Zero demand ($D=0$).} The empty list ($m=0$) always satisfies $\sum w_i=0\le C$ and $D\le 0$ (\texttt{multioutput\_zero\_demand}).
+  \item \emph{Repeated target requests ($D(v)\ge 2$).} List multiplicities assign individual (possibly identical or distinct) minimal demands $w_i\in\mathcal{M}_G(v)$ whose coordinatewise sum fits inside~$C$.
+  \item \emph{Initial target occupancy ($C(v)>0$).} Because $e_v\in\mathcal{M}_G(v)$ (Lemma~\ref{lem:min-demands}(a)), occupied target pebbles may be assigned directly to unit demands; Section~\ref{sec:sink-lib} proves that no strictly better trade-off exists for single-target harvests.
+  \item \emph{Single-target feasibility does not imply joint feasibility.} On $P_3=(0,1,2)$ with $C=(0,2,0)$ and $D=(2,0,0)$, the stock $C$ solves each requested pebble at vertex~$0$ individually (since $(0,2,0)\to(1,0,0)$), yet the unique minimal demand for~$0$ fitting in $C$ is $(0,2,0)$, whose double $(0,4,0)$ exceeds~$C$, so joint packing fails. Similarly, on $K_3$ with $C=(0,0,2)$ and $D=(2,0,0)$, each single request wins while $D$ fails.
+\end{itemize}
+\end{remark}
+
+\section{Sink-avoiding packings, library bounds, and caching}\label{sec:sink-lib}
+
+When all requests target a single sink $t\in V$, Theorem~\ref{thm:packing} refines further: every delivery witness can be stopped at the first instant a pebble arrives at~$t$, never firing the sink itself.
+
+\begin{definition}[Sink-avoiding traces]
+A legal move $C\to C'$ \emph{avoids the sink~$t$} if $C(t)\le C'(t)$ (equivalently, for an explicit move along $uv\in E$, $u\ne t$). A trace is \emph{sink-avoiding} if every move in it avoids~$t$.
+\end{definition}
+
+\begin{lemma}[Sink-avoiding minimal witnesses]\label{lem:sink-witness}
+Every minimal demand $w\in\mathcal{M}_G(t)$ admits a sink-avoiding trace $w\to^* E$ with $E(t)\ge 1$.
+\end{lemma}
+
+\begin{proof}
+If $w(t)>0$, Lemma~\ref{lem:min-demands}(b) forces $w=e_t$, and the empty trace is sink-avoiding. If $w(t)=0$, take any trace $w\to^* E'$ with $E'(t)\ge 1$ and truncate it at the first move whose recipient is~$t$. Prior to that move the stock at~$t$ is~$0$, so~$t$ cannot be a donor (insufficient stock); at the final step the recipient is $t\ne u$, so~$t$ is not the donor there either, and the target count reaches~$1$.
+\end{proof}
+
+\begin{theorem}[Sink-avoiding packing characterization]\label{thm:sink-pack}
+For every finite simple graph $G$, target $t\in V$, stock $C$, and $k\in\mathbb{Z}_{\ge 0}$, $C\to_t k$ if and only if there exist $m\ge k$ minimal demands $w_1,\dots,w_m\in\mathcal{M}_G(t)$ (each equipped with a sink-avoiding witness) such that $\sum_{i=1}^m w_i\le C$. Consequently, the exact maximum harvest $h_t(C)$ equals the maximum size of such a packing inside~$C$.
+\end{theorem}
+
+\begin{proof}
+Apply Theorem~\ref{thm:packing} with $D=ke_t$. For necessity, keep only the entries targeting~$t$ (there are at least~$k$ of them; dropping other entries only decreases $\sum w_i$) and equip each with a sink-avoiding witness via Lemma~\ref{lem:sink-witness}. For sufficiency, compose the sink-avoiding traces sequentially using reserve lifting (which preserves the sink-avoiding predicate because adding $R(t)$ to both sides preserves $A(t)\le B(t)$).
+\end{proof}
+
+\begin{theorem}[Exact target-occupancy linearity]\label{thm:sink-linear}
+For every finite simple graph $G$, target $t\in V$, stock $C$, and integer $q\ge 0$,
+\[
+  h_t(C + q e_t) \;=\; h_t(C) + q.
+\]
+\end{theorem}
+
+\begin{proof}
+For the lower bound, take a packing $w_1,\dots,w_m\in\mathcal{M}_G(t)$ of size $m=h_t(C)$ fitting in~$C$, and append $q$ copies of $e_t\in\mathcal{M}_G(t)$. The total fits in $C+qe_t$ and has size $h_t(C)+q$, so $h_t(C+qe_t)\ge h_t(C)+q$.
+
+For the upper bound, take a packing $\mathcal{W}$ of size $h_t(C+qe_t)$ fitting in $C+qe_t$. By Lemma~\ref{lem:min-demands}(b), every $w\in\mathcal{W}$ satisfies $w(t)\in\{0,1\}$. Partition $\mathcal{W}=\mathcal{W}_0\sqcup\mathcal{W}_1$ according to $w(t)=0$ versus $w(t)=1$. Then:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item Every $w\in\mathcal{W}_0$ has zero stock at~$t$, so $\sum_{w\in\mathcal{W}_0}w$ is bounded by~$C$ on $V\setminus\{t\}$ and equals~$0$ at~$t$. Appending $C(t)$ copies of $e_t$ produces a packing in~$C$ of size $|\mathcal{W}_0|+C(t)$, whence $|\mathcal{W}_0|+C(t)\le h_t(C)$.
+  \item Every $w\in\mathcal{W}_1$ contributes~$1$ at~$t$, so $|\mathcal{W}_1|\le \sum_{w\in\mathcal{W}} w(t)\le (C+qe_t)(t)=C(t)+q$.
+\end{itemize}
+Adding the two inequalities yields $h_t(C+qe_t)=|\mathcal{W}_0|+|\mathcal{W}_1|\le h_t(C)+q$.
+\end{proof}
+
+Next, we record how a universal exact-mass reachability bound bounds the entire minimal-demand library and yields multiplicative reserve shortcuts. Say that $G$ is \emph{universal at mass~$N$ for root~$r$} if every configuration $C$ with $|C|=N$ satisfies $C\to_r 1$; similarly, given a support predicate $S\subseteq V$, say that $G$ is \emph{$S$-supported at mass~$N$ for root~$r$} if every configuration $C$ with $\supp(C)\subseteq S$ and $|C|=N$ satisfies $C\to_r 1$.
+
+\begin{theorem}[Finite library completeness and mass-quotient shortcut]\label{thm:library}
+Suppose $G$ is universal at mass~$N$ for root~$r\in V$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] Every configuration $C$ with $|C|\ge N$ contains a pointwise substock $D\le C$ with $|D|=N$, and therefore satisfies $C\to_r 1$.
+  \item[\textup{(b)}] Every minimal demand $w\in\mathcal{M}_G(r)$ has total mass $|w|\le N$ (and hence $w(v)\le N$ for all $v\in V$). Consequently, filtering the finite box $\{0,\dots,N\}^V$ by $|w|\le N$ and $w\in\mathcal{M}_G(r)$ recovers the \emph{entire} set $\mathcal{M}_G(r)$.
+  \item[\textup{(c)}] For every $K\in\mathbb{Z}_{\ge 0}$ and every configuration $C$ with $NK\le |C|$, one can extract $K$ substocks $A_1,\dots,A_K$ each of mass~$N$ with $\sum_{i=1}^K A_i\le C$, whence $C\to_r K$. In particular, for $N\ge 1$, $\lfloor |C|/N\rfloor\le h_r(C)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+To find a substock $D\le C$ of mass $n\le |C|$, take a maximum-mass member $D$ of the nonempty finite set $\{X\le C : |X|\le n\}$. If $|D|<n$, then $|D|<|C|$, so some vertex~$v$ has $D(v)<C(v)$; increasing $D(v)$ by~$1$ stays in the set and strictly increases mass, a contradiction. Thus $|D|=n$, proving~(a) via Lemma~\ref{lem:ops}(b).
+
+For~(b), if $w\in\mathcal{M}_G(r)$ had $|w|>N$, part~(a) would yield $D\le w$ with $|D|=N$ and $D\to_r 1$. Minimality forces $w\le D$, giving $|w|\le |D|=N$, a contradiction.
+
+For~(c), induct on~$K$: extract $A_1\le C$ of mass~$N$, set $R=C-A_1$ (so $|R|=|C|-N\ge N(K-1)$), and apply the induction hypothesis to~$R$. Since each $A_i$ wins~$r$, sequential reserve composition (Lemma~\ref{lem:ops}(a)) delivers $K$ pebbles to~$r$. Setting $K=\lfloor |C|/N\rfloor$ yields $\lfloor |C|/N\rfloor\le h_r(C)$.
+\end{proof}
+
+\begin{corollary}[Support-preserving exact-mass shortcut]\label{cor:supported}
+If $G$ is $S$-supported at mass~$N$ for root~$r$, then every configuration $C$ with $\supp(C)\subseteq S$ and $Nk\le |C|$ satisfies $C\to_r k$.
+\end{corollary}
+
+\begin{proof}
+Each extracted substock $A_i$ in Theorem~\ref{thm:library}(c) satisfies $A_i\le \sum_j A_j\le C$, so $\supp(A_i)\subseteq\supp(C)\subseteq S$. Thus each $A_i$ delivers one pebble to~$r$, and composing them with additive reserve delivers~$k$.
+\end{proof}
+
+\begin{proposition}[Capped threshold caching and interval certificates]\label{prop:cache}
+For a threshold cap $K\in\mathbb{Z}_{\ge 0}$, define $h_t^{\le K}(C)=\min(K,h_t(C))$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Unsaturated exactness:} if $h_t^{\le K}(C)=z<K$, then $h_t(C)=z$.
+  \item[\textup{(b)}] \emph{Saturation lower bound and downward reuse:} if $h_t^{\le K}(C)=K$, then $K\le h_t(C)$, and hence $h_t^{\le K'}(C)=K'$ for every $K'\le K$.
+  \item[\textup{(c)}] \emph{Interval soundness:} if $\ell\le h_t(C)\le u$, then $\min(K,\ell)\le h_t^{\le K}(C)\le \min(K,u)$; in particular, $\min(K,\ell)=\min(K,u)=z$ certifies $h_t^{\le K}(C)=z$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Each claim follows directly from monotonicity and definition of $\min(K,\cdot)$.
+\end{proof}
+
+\section{Prescribed stage-word equivalence on Cartesian products}\label{sec:words}
+
+Let $G=(V_G,E_G)$ and $H=(V_H,E_H)$ be finite simple graphs. For a configuration $C$ on $G\cart H$, write $C_{i,\bullet}(b)=C(i,b)$ for its $i$-th horizontal ($H$-)fibre and $C_{\bullet,j}(a)=C(a,j)$ for its $j$-th vertical ($G$-)fibre. Conversely, families of row stocks $(\rho_i)_{i\in V_G}$ and column stocks $(\kappa_j)_{j\in V_H}$ flatten to configurations on $G\cart H$ by $(i,b)\mapsto \rho_i(b)$ and $(a,j)\mapsto \kappa_j(a)$.
+
+Define the two single-orientation interleaved move relations:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $C\Rightarrow_H^* E$ denotes any finite sequence of legal product moves in $G\cart H$ whose edges all lie in horizontal fibres $\{(i,b),(i,b')\}$ ($bb'\in E_H$), allowing arbitrary interleaving among different rows~$i$.
+  \item $C\Rightarrow_V^* E$ denotes any finite sequence of legal product moves in $G\cart H$ whose edges all lie in vertical fibres $\{(a,j),(a',j)\}$ ($aa'\in E_G$), allowing arbitrary interleaving among different columns~$j$.
+\end{itemize}
+For a finite word $W=s_1\cdots s_m\in\{H,V\}^*$, write $C\Rightarrow_W^* E$ if there exist intermediate configurations $C=C_0,C_1,\dots,C_m=E$ with $C_{r-1}\Rightarrow_{s_r}^* C_r$ for each $r=1,\dots,m$. In particular, for the empty word $\varepsilon$ ($m=0$), $C\Rightarrow_\varepsilon^* E$ holds if and only if $C=E$.
+
+We now define the corresponding stage-by-stage \emph{residual integer allocation} relation.
+
+\begin{definition}[Residual fibre allocation stages]
+Write $C\hookrightarrow_H M$ if there exist row resource allocations $\rho_i$ and row output demands $\sigma_i$ on $H$ (for each $i\in V_G$) such that:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item $\rho_i\le C_{i,\bullet}$ and $(\rho_i,\sigma_i)$ admits a minimal-demand packing on $H$ (Theorem~\ref{thm:packing}(2)) for every $i\in V_G$;
+  \item $M \le (C - \mathrm{flat}_H(\rho)) + \mathrm{flat}_H(\sigma)$, where $C-\mathrm{flat}_H(\rho)$ is the full unused residual stock retained coordinatewise at every vertex.
+\end{enumerate}
+Define $C\hookrightarrow_V M$ symmetrically using column allocations $(\kappa_j,\tau_j)$ on $G$ and $\mathrm{flat}_V$. For a finite word $W=s_1\cdots s_m\in\{H,V\}^*$, write $C\hookrightarrow_W M$ if there exist $C=M_0,M_1,\dots,M_m=M$ with $M_{r-1}\hookrightarrow_{s_r} M_r$ for each $r=1,\dots,m$. For the empty word $\varepsilon$, $C\hookrightarrow_\varepsilon M$ means $C=M$.
+\end{definition}
+
+Note that in every stage, unused pebbles in $C-\mathrm{flat}(\rho)$ remain available in the physical execution—while an intermediate formal vector $M$ may omit slack (for instance, with $C=e_v$ and $\rho=\sigma=0$, $M=0$ is allowed even before a subsequent stage, as proved in Theorem~\ref{thm:word-equiv}).
+
+\begin{lemma}[Cross-fibre interleaving equals independent fibre traces]\label{lem:interleave}
+For all configurations $C,E$ on $G\cart H$:
+\[
+  C\Rightarrow_H^* E \iff \forall i\in V_G,\; C_{i,\bullet}\to_H^* E_{i,\bullet},
+  \qquad
+  C\Rightarrow_V^* E \iff \forall j\in V_H,\; C_{\bullet,j}\to_G^* E_{\bullet,j}.
+\]
+\end{lemma}
+
+\begin{proof}
+We prove the $H$-statement; the $V$-statement is identical. Each horizontal move $(i_0,b)\to(i_0,b')$ alters only row $i_0$, projecting to one legal move in row $i_0$ and the identity on every other row $i\ne i_0$; induction projects any interleaved trace to independent per-row traces. Conversely, given independent traces $C_{i,\bullet}\to_H^* E_{i,\bullet}$ for all $i\in V_G$, enumerate the finite set $V_G=\{i_1,\dots,i_p\}$ without repetition and execute row $i_1$'s trace completely while leaving all other rows fixed, then row $i_2$'s trace, and so on. Every step is a legal horizontal move in $G\cart H$, so the concatenation witnesses $C\Rightarrow_H^* E$.
+\end{proof}
+
+\begin{lemma}[Single-stage equivalence]\label{lem:single-stage}
+For all configurations $C,M$ on $G\cart H$:
+\[
+  (\exists E,\; C\Rightarrow_H^* E \text{ and } M\le E) \iff C\hookrightarrow_H M,
+  \qquad
+  (\exists E,\; C\Rightarrow_V^* E \text{ and } M\le E) \iff C\hookrightarrow_V M.
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:interleave}, the left-hand side for~$H$ holds if and only if there exist row outputs $E_{i,\bullet}$ with $C_{i,\bullet}\to_H^* E_{i,\bullet}$ and $M\le \mathrm{flat}_H(E)$. If such $E_{i,\bullet}$ exist, Theorem~\ref{thm:packing} supplies a minimal-demand packing $(\rho_i,\sigma_i)$ on~$H$ for each row~$i$ with $\rho_i\le C_{i,\bullet}$ and $E_{i,\bullet}\le \sigma_i$ (taking $\sigma_i=E_{i,\bullet}$), so
+\[
+  M(i,b) \;\le\; E_{i,\bullet}(b) \;\le\; \sigma_i(b) \;\le\; \bigl(C(i,b)-\rho_i(b)\bigr) + \sigma_i(b),
+\]
+establishing $C\hookrightarrow_H M$. Conversely, given $C\hookrightarrow_H M$, Theorem~\ref{thm:packing} executes each packing on $\rho_i$ to reach some $F_i\ge \sigma_i$. Adding the untouched row reserve $C_{i,\bullet}-\rho_i$ via Lemma~\ref{lem:ops}(a) gives a legal $H$-trace $C_{i,\bullet}\to_H^* (C_{i,\bullet}-\rho_i)+F_i$, and pointwise
+\[
+  M(i,b) \;\le\; \bigl(C(i,b)-\rho_i(b)\bigr)+\sigma_i(b) \;\le\; \bigl(C(i,b)-\rho_i(b)\bigr)+F_i(b).
+\]
+Lemma~\ref{lem:interleave} assembles these row traces into $C\Rightarrow_H^* E$ with $M\le E$. The $V$-case is symmetric.
+\end{proof}
+
+\begin{theorem}[Arbitrary-word stage-vs.-interleaved equivalence]\label{thm:word-equiv}
+Let $G,H$ be finite simple graphs, let $W\in\{H,V\}^*$ be \emph{any} fixed finite word of coordinate directions (including the empty word $\varepsilon$), and let $C,D$ be configurations on $G\cart H$. Then:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Multi-target form:}
+  \[
+    \bigl(\exists E,\; C\Rightarrow_W^* E \text{ and } D\le E\bigr)
+    \iff
+    \bigl(\exists M,\; C\hookrightarrow_W M \text{ and } D\le M\bigr).
+  \]
+  \item[\textup{(b)}] \emph{Single-target form:} for every target $r\in V_G\times V_H$ and multiplicity $k\in\mathbb{Z}_{\ge 0}$,
+  \[
+    \bigl(\exists E,\; C\Rightarrow_W^* E \text{ and } k\le E(r)\bigr)
+    \iff
+    \bigl(\exists M,\; C\hookrightarrow_W M \text{ and } k\le M(r)\bigr).
+  \]
+  \item[\textup{(c)}] \emph{Empty-word base case:} for $W=\varepsilon$, both sides of~\textup{(a)} reduce identically to $D\le C$.
+  \item[\textup{(d)}] \emph{Physical soundness:} every $W$-trace $C\Rightarrow_W^* E$ forgets to an ordinary legal trace $C\to^* E$ in $G\cart H$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We first note that each oriented relation $\Rightarrow_s^*$ ($s\in\{H,V\}$) is monotone under pointwise configuration increase (single-step monotonicity preserves orientation because it replays the exact same edge). By induction on the word length $|W|$, the full word relation $\Rightarrow_W^*$ is therefore also monotone: if $C\Rightarrow_W^* E$ and $C\le C_0$, then there exists $E_0$ with $C_0\Rightarrow_W^* E_0$ and $E\le E_0$.
+
+Now introduce the intermediate slack-permitting word relation $C\triangleright_W M$ obtained by chaining single-stage conditions $\exists E_r,\, M_{r-1}\Rightarrow_{s_r}^* E_r \text{ and } M_r\le E_r$. By Lemma~\ref{lem:single-stage} and induction on~$W$, we have $C\triangleright_W M\iff C\hookrightarrow_W M$ identically for all $W,C,M$.
+
+We claim that $C\triangleright_W M$ implies $\exists E,\, C\Rightarrow_W^* E$ with $M\le E$. Induct on~$W$: for $W=\varepsilon$, $M=C$ and take $E=C$. For $W=sW'$ with first stage $C\Rightarrow_s^* E_1$, $M_1\le E_1$, and tail $M_1\triangleright_{W'} M$, the induction hypothesis gives $M_1\Rightarrow_{W'}^* E'$ with $M\le E'$. Monotonicity of $\Rightarrow_{W'}^*$ along $M_1\le E_1$ yields $E_1\Rightarrow_{W'}^* E$ with $E'\le E$. Concatenating gives $C\Rightarrow_W^* E$ with $M\le E'\le E$.
+
+Combining both directions completes~(a): if $C\Rightarrow_W^* E$ with $D\le E$, taking zero slack at every stage boundary gives $C\triangleright_W E$ and hence $C\hookrightarrow_W E$ with $D\le E$; conversely, if $C\hookrightarrow_W M$ with $D\le M$, then $C\triangleright_W M$, so the realization claim gives $E$ with $C\Rightarrow_W^* E$ and $D\le M\le E$. Parts~(b), (c), and~(d) follow immediately.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.88,
+  vtx/.style={circle,draw=ink,fill=white,minimum size=6.8mm,inner sep=0pt,font=\footnotesize},
+  peb/.style={circle,draw=accent,fill=softblue,minimum size=6.8mm,inner sep=0pt,font=\footnotesize\bfseries},
+  tgt/.style={circle,draw=warm,fill=softwarm,minimum size=6.8mm,inner sep=0pt,font=\footnotesize\bfseries},
+  arr/.style={-{Stealth[length=2.4mm]},very thick,draw=warm},
+  harr/.style={-{Stealth[length=2.4mm]},very thick,draw=accent}]
+  % Panel 1: Initial board C on K_2 [] P_3
+  \node[font=\small\bfseries] at (1.05,2.70) {Initial stock $C$};
+  \node[vtx] (a00) at (0,1.2) {0};
+  \node[peb] (a01) at (1.05,1.2) {1};
+  \node[tgt] (a02) at (2.1,1.2) {0};
+  \node[vtx] (a10) at (0,0) {0};
+  \node[peb] (a11) at (1.05,0) {2};
+  \node[vtx] (a12) at (2.1,0) {0};
+  \draw[ink!55] (a00)--(a01)--(a02) (a10)--(a11)--(a12) (a00)--(a10) (a01)--(a11) (a02)--(a12);
+  \node[font=\scriptsize,warm,above=3pt of a02] {target $(0,2)$};
+
+  % Arrow V
+  \draw[arr] (2.60,0.6) -- node[above=2pt,font=\scriptsize\bfseries]{Stage 1: $V$} (4.55,0.6);
+
+  % Panel 2: After V stage (residual 1 at (0,1) + arrival 1 = 2 at (0,1))
+  \node[font=\small\bfseries] at (6.15,2.70) {Residual + $V$ output};
+  \node[vtx] (b00) at (5.1,1.2) {0};
+  \node[peb] (b01) at (6.15,1.2) {2};
+  \node[tgt] (b02) at (7.2,1.2) {0};
+  \node[vtx] (b10) at (5.1,0) {0};
+  \node[vtx] (b11) at (6.15,0) {0};
+  \node[vtx] (b12) at (7.2,0) {0};
+  \draw[ink!55] (b00)--(b01)--(b02) (b10)--(b11)--(b12) (b00)--(b10) (b01)--(b11) (b02)--(b12);
+  \draw[arr,bend left=22] (b11) to (b01);
+  \node[font=\scriptsize,accent,above=3pt of b01] {residual $1$ kept};
+
+  % Arrow H
+  \draw[harr] (7.70,0.6) -- node[above=2pt,font=\scriptsize\bfseries]{Stage 2: $H$} (9.65,0.6);
+
+  % Panel 3: After H stage (reaches target (0,2))
+  \node[font=\small\bfseries] at (11.25,2.70) {Final stock (wins)};
+  \node[vtx] (c00) at (10.2,1.2) {0};
+  \node[vtx] (c01) at (11.25,1.2) {0};
+  \node[tgt] (c02) at (12.3,1.2) {1};
+  \node[vtx] (c10) at (10.2,0) {0};
+  \node[vtx] (c11) at (11.25,0) {0};
+  \node[vtx] (c12) at (12.3,0) {0};
+  \draw[ink!55] (c00)--(c01)--(c02) (c10)--(c11)--(c12) (c00)--(c10) (c01)--(c11) (c02)--(c12);
+  \draw[harr,bend left=22] (c01) to (c02);
+  \node[font=\scriptsize,warm,above=3pt of c02] {delivered};
+\end{tikzpicture}
+\caption{Strict stage-word separation on $K_2\cart P_3$ for $C=(0,1,0,0,2,0)$ and target $(0,2)$. Under word $\VH$, Stage~1 fires $(1,1)\to(0,1)$ while carrying the unused pebble at $(0,1)$ forward pointwise, creating $2$ at $(0,1)$ so Stage~2 reaches $(0,2)$. Under word $\HV$, Stage~1 leaves at most $2$ at $(1,1)$ (or $1$ at $(1,0)/(1,2)$), so Stage~2 puts at most $2$ at $(0,1)$ and $0$ at $(0,2)$. Both interleaved traces and residual allocation chains agree identically.}
+\label{fig:word-equiv}
+\end{figure}
+
+Figure~\ref{fig:word-equiv} illustrates how Theorem~\ref{thm:word-equiv} works concretely: the word $\VH$ succeeds on $K_2\cart P_3$ from $C=(0,1,0,0,2,0)$ targeting $(0,2)$ precisely because the unused pebble at $(0,1)$ is carried forward pointwise through Stage~1, whereas $\HV$ fails. Unlike Paper~N2~\cite{paperN2}, which classifies which stage words cover entire graph classes, Theorem~\ref{thm:word-equiv} certifies or refutes \emph{any} fixed word $W\in\{H,V\}^*$ on \emph{any} pair $(G,H)$ without loss of strength.
+
+\section{Independent computational verification}\label{sec:verify}
+
+A standalone read-only Python script (\texttt{package/verify.py}) independently checks all main theorems on concrete finite graphs and Cartesian products, comparing exact legal-move breadth-first search against memoized acyclic move-DFS verification and backtracking minimal-demand packings (and verifying packing necessity on each reachable frontier element). It also verifies the inventory and SHA-256 hashes of \texttt{lean-toolchain}, \texttt{lakefile.toml}, \texttt{lake-manifest.json}, all Lean sources, and \texttt{verify.py} against \texttt{SOURCES.sha256}, and enforces an \texttt{if not \_\_debug\_\_} guard so optimized execution (\texttt{python3 -O}) is rejected.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Graph $G$ & $|V|$ & Max $\pi(G,r)$ & Minimal library sizes $|\mathcal{M}_G(r)|$ & Checked $(C,D)$ pairs \\
+\midrule
+$P_2$ & 2 & 2 & $[2, 2]$ & 36 (24 win, 12 fail) \\
+$P_3$ & 3 & 4 & $[4, 3, 4]$ & 36 (23 win, 13 fail) \\
+$K_3$ & 3 & 3 & $[3, 3, 3]$ & 30 (18 win, 12 fail) \\
+$C_4$ & 4 & 4 & $[6, 6, 6, 6]$ & 25 (17 win, 8 fail) \\
+$C_5$ & 5 & 5 & $[11, 11, 11, 11, 11]$ & 16 (15 win, 1 fail) \\
+$K_2\cart P_3$ & 6 & 8 & corner: $26$, middle: $11$ & 25 (exact match) \\
+\bottomrule
+\end{tabular}
+\caption{Exact verification summary from \texttt{verify.py}. On every tested graph and every $(C,D)$ pair (including $D=0$, repeated target requests, and occupied targets), BFS reachability, memoized acyclic move-DFS, and minimal-demand packing agree identically; $h_t(C+qe_t)=h_t(C)+q$ and $\lfloor|C|/\pi(G,t)\rfloor\le h_t(C)$ are checked on the tested graphs (occupancy test on $K_2\cart P_3$ covers root~$0$ at $q=2$ only, and the quotient check includes the positive-quotient stock $8e_5$ at target~$0$; the explicit unit/dichotomy assertions run on the first five graphs; capped interval checks are not run on $K_2\cart P_3$).}
+\label{tab:verify-graphs}
+\end{table}
+
+In addition, \texttt{verify.py} confirms:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Antichain and dichotomy checks:} every computed $\mathcal{M}_G(r)$ is a strict antichain containing $e_r$, with every $w\in\mathcal{M}_G(r)$ satisfying $w(r)\in\{0,1\}$ (and $w(r)=1\implies w=e_r$) and $|w|\le \pi(G,r)$.
+  \item \emph{Contention witnesses:} $C=(0,2,0),\,D=(2,0,0)$ on $P_3$ and $C=(0,0,2),\,D=(2,0,0)$ on $K_3$ solve each single request independently while failing jointly.
+  \item \emph{Stage-word frontier checks:} on both $P_2\cart P_2\cong C_4$ and $P_2\cart P_3$ (four test boards each), the product-stage BFS maximal outputs agree with combinations of per-fibre BFS maximal outputs (checked for necessary packability, without separately enumerating the reverse frontier of all packable outputs; the converse follows from Theorem~\ref{thm:word-equiv}) for every word in $\{\varepsilon,H,V,\HV,\VH,\HVH,\VHV\}$ ($28+28=56$ matches), plus the strict separation in Figure~\ref{fig:word-equiv}.
+\end{itemize}
+
+\section{Concluding remarks}\label{sec:conclusion}
+
+The multi-target minimal-demand packing theorem (Theorem~\ref{thm:packing}) and the arbitrary-word stage equivalence (Theorem~\ref{thm:word-equiv}) provide an exact, self-contained algebraic interface between operational pebbling traces and finite integer packings. Because the Lean~4.37.1 development imposes no connectedness or acyclicity assumptions, it applies uniformly to arbitrary finite simple graphs, disconnected components, edgeless graphs, zero demands, repeated requests, and occupied targets.
+
+Two natural directions remain open. First, while Theorem~\ref{thm:library} bounds the size of $\mathcal{M}_G(r)$ under a universal exact-mass threshold, the worst-case size of $\mathcal{M}_G(r)$ and the complexity of testing minimal-demand packability (given either $G$ directly or an explicit library $\mathcal{M}_G$) merit separate study. Second, extending Theorem~\ref{thm:word-equiv} from two-factor Cartesian products $G\cart H$ to $k$-factor products with words over $\{1,\dots,k\}^*$ is a straightforward inductive exercise, whereas deciding \emph{which} words suffice for a given product family remains a structural problem of the type pursued in Paper~N2~\cite{paperN2}.
+
+\verification{Every theorem and lemma cited as Lean-verified in Table~\ref{tab:overview} is formalized end-to-end in a standalone Lean~4.37.1 package with Mathlib~v4.37.1 over \texttt{SimpleGraph} (entry point \texttt{PaperD2Audit}, five source modules: \texttt{Basic}, \texttt{Allocation}, \texttt{LibraryBounds}, \texttt{SinkBounds}, and \texttt{WordReachability}). Kernel replay with \texttt{leanchecker} passed with exit status~0; \texttt{\#print axioms} confirms that every audited theorem uses only the standard axioms \texttt{\{propext, Classical.choice, Quot.sound\}}, with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}. The standalone verifier \texttt{package/verify.py} passed all concrete checks without optimization flags and properly rejected \texttt{python3 -O}.}
+
+\begingroup\scriptsize\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\parskip}{0pt}}
+\vspace{-6pt}
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

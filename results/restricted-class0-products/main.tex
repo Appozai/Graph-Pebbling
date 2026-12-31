@@ -1,0 +1,607 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,array,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Restricted Product Bounds for Class 0 Factors},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\exc}{\operatorname{exc}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Restricted Product Bounds for Class~0 Factors}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Graham's pebbling inequality $\pi(G\cart H)\le\pi(G)\pi(H)$ fails unconditionally even on Cartesian squares of Class~0 graphs (Paper~H). This sharpens the central structural question: \emph{which configuration-level restrictions on a product board force the local trapped-stock bound $|C|\le |N_X[D]|$ (and hence the rooted product inequality)?} Building directly on the exact firing-component packing identity of Paper~T, we establish a cohesive suite of sufficient conditions across three regimes.
+
+First, for trapped stocks on eligible regions $D\subseteq X=G\cart H$ of 2-connected products, we prove the rectangle and private-guard lemma and deduce $|C|\le |N_X[D]|$ at all depths whenever every vertex of $D$ starts occupied (with extension $|C|\le |D|-|Z|+4$ when $X[D\setminus Z]$ is 3-connected and some occupied vertex of $D\setminus Z$ is adjacent to a guard). We pair this with minimal-counterexample rigidity (the global unreachable-set bound, sub-pile reachability, geodesic-interval pile caps, and edge-criticality), an outline of the universal $r$-quad upper bound $\min(6r+2,\,4r+2\ell(K)-2)$ (together with a Lean-verified proof of the matching star obstruction for $6r+2$), and the unconditional all-order Class~0 factor-rectangle theorem under axis avoidance ($N_X[D]\cap (V(G)\times\{b\})=\varnothing$).
+
+Second, for arbitrary-depth sparse and multi-fibre configurations, we prove the one-occupied-fibre family bound ($|C_D|-|N_X[D]|\le g\beta$, and $0$ for Class~0 $\times$ Class~0), the all-depth one-stack-plus-one-singleton bound, a proof outline for the all-depth two-stack theorem (with Lean-verified algebraic core cases), the intact-row-groups and all-holes-in-one-fibre theorems (the $k=1$ case of the latter conditional on the outlined Theorem~\ref{thm:two-del}), the $K_m\cart H$ bound allowing $m-1$ arbitrary holes (with the $k\le 2$ case of $K_3\cart H$ likewise conditional on Theorem~\ref{thm:two-del}), and a conditional scattered-hole reduction for holes at pairwise distance at least~$3$ (assuming a single guarded block per deep-source component).
+
+Third, for depth-two regions and admissible-price criteria, we give proof outlines for the single-edge depth-two bound, the separated-matching bound at mutual distance at least~$7$, overlapping pile-size bounds ($2\dots 7$; summary pending simultaneous charging accounting), unrestricted two-deletion closure, and the depth-two excess-eight closure (with Lean-verified conditional excess-nine frontier arithmetic), alongside the general simultaneous credit inequality, connectivity sufficiency thresholds $\kappa(X)\ge 105$ (general) and $\kappa(X)\ge 58$ (all deep sites occupied) with their finite prefix-to-threshold arithmetic verified in Lean, the written guarded-block theorem (preserving the hypothesis that no guard can attain two pebbles), and admissible price-4 product and deficit-gluing criteria. We also record a sharp witness on $Q_4\cart K_3$ (and a depth-3 witness on $C_5\cart C_5$) certifying why naive local Hall perfect matching fails even for Class~0 factors. Selected core theorems, graph-level rigidity laws, and the $Q_4\cart K_3$ witness are formalized in Lean~4.37.1 with Mathlib~v4.37.1 over \texttt{SimpleGraph}.
+\end{abstract}
+
+\section{Introduction and scope}\label{sec:intro}
+
+Let $X=(V,E)$ be a finite, nonempty, connected, simple undirected graph of order $|V|$. A \emph{stock} (or \emph{configuration}) $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns a nonnegative integer number of pebbles to each vertex, with \emph{mass} $|C|=\sum_{v\in V}C(v)$ and \emph{support} $\supp(C)=\{v\in V:C(v)>0\}$. A legal \emph{pebbling move} along an edge $uv\in E$ removes two pebbles from~$u$ and adds one pebble to~$v$. Write $h_v^X(C)$ for the maximum number of pebbles simultaneously deliverable to~$v$ from~$C$, and $R_X(C)=\{v\in V:h_v^X(C)\ge 1\}$ for the set of individually reachable vertices. A stock \emph{avoids} $r$ if $h_r^X(C)=0$. The \emph{rooted pebbling number} $\pi(X,r)$ is the least $m\ge 0$ such that every stock of mass at least~$m$ delivers at least one pebble to~$r$. A rooted graph $(X,r)$ is \emph{Class~0} if $\pi(X,r)=|V|$.
+
+For simple graphs $G$ and $H$, the \emph{Cartesian product} $X=G\cart H$ has vertex set $V(G)\times V(H)$, with $(u_1,v_1)\sim(u_2,v_2)$ iff either $u_1=u_2$ and $v_1v_2\in E(H)$, or $v_1=v_2$ and $u_1u_2\in E(G)$. Throughout, we write $g=|V(G)|$, $h=|V(H)|$, $p=\pi(G,a)$, $q=\pi(H,b)$, $\alpha=p-g$, and $\beta=q-h$. An integer $s_G\ge 1$ is an \emph{admissible price} at $(G,a)$ if $|C|\le p-1+s_G\,h_a^G(C)$ for every stock $C$ on~$G$ (one may always take $s_G=p$).
+
+\smallskip
+\noindent\textbf{Context: why restricted product bounds matter.}
+Graham's conjecture (posed in Chung~\cite{chung1989}; see also~\cite{hurlbert1999,moews1992,psv1995,pwy2024}) asked whether $\pi(G\cart H)\le\pi(G)\pi(H)$ holds for all finite connected graphs. Paper~A~\cite{paperA} disproved unrestricted multiplication, and Paper~H~\cite{paperH} showed further that \emph{even Class~0 fails to rescue Graham's inequality}: there exist infinite families of Class~0 graphs $H(L)$ satisfying $\pi_k(H(L))=k|V(H(L))|$ for all $k\ge 1$ whose Cartesian squares violate $\pi(H(L)\cart H(L))\le |V(H(L))|^2+R$ for arbitrarily large~$R$ (and distinct bipartite global-2PP squares likewise fail). In light of Paper~H, unconditional Class~0 product claims are false; what survives---and what guides structural understanding of product pebbling---are sharp \emph{configuration-level} sufficient conditions on a trapped stock $C$ supported on an eligible region $D\subseteq G\cart H$.
+
+\smallskip
+\noindent\textbf{Interface with Paper~T.}
+For $D\subseteq V(X)$, write $N_X[D]=D\cup\{v\in V(X):\exists u\in D,\,uv\in E(X)\}$ and $\Gamma(D)=N_X[D]\setminus D$. A nonempty connected subset $D$ is \emph{eligible} (at $r$) if $r\notin N_X[D]$. A stock $C$ supported on $D$ is \emph{trapped} in $D$ if no sequence of moves originating solely in $D$ delivers two pebbles to any single guard $g\in\Gamma(D)$. Let $b_X(D)$ be the maximum mass of a stock trapped in $D$. Paper~T~\cite{paperT} proves the exact firing-component packing identity
+\begin{equation}\label{eq:T-packing}
+  \pi(X,r)-|V(X)|=\max_{\mathcal D}\sum_{D\in\mathcal D}\bigl(b_X(D)-|N_X[D]|\bigr),
+\end{equation}
+over families $\mathcal D$ of eligible connected sets with pairwise disjoint closed neighborhoods. In particular, $(X,r)$ is Class~0 iff $b_X(D)\le |N_X[D]|$ for every eligible~$D$, and any family of configuration-level bounds $|C_D|\le |N_X[D]|$ excludes all corresponding losing boards of mass at least $|V(X)|$ without re-proving~\eqref{eq:T-packing}. Background material on odd two-pebbling and positive-product baselines is cited from Papers~D and~E~\cite{paperD,paperE}.
+
+\smallskip
+\noindent\textbf{Explicit scope and non-claims.}
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item Every theorem states its exact hypotheses explicitly: \emph{axis avoidance} in the all-order Class~0 rectangle theorem (Theorem~\ref{thm:rect-c0-all}), \emph{2-connectivity} in the all-depth two-stack theorem (Theorem~\ref{thm:2stack-full}), \emph{no guard can attain two} in the guarded-block theorem (Theorem~\ref{thm:guarded-block}), and the explicit \emph{admissible price-4 premise} in the shifted product and 16-cheap-neighbor gluing consequences (Section~\ref{sec:prices}).
+  \item Naive local Hall perfect matching in the restricted distance-2 resource graph fails already on a Class~0 depth-two product; we include the explicit $Q_4\cart K_3$ counterexample (Example~\ref{ex:q4k3}) and never invoke that failed matching criterion.
+  \item Unrestricted terminal-block closure, unrestricted excess-nine and higher depth-two layers, and finite four-far root-wedge gluing case tables are \textbf{outside the scope} of this paper and are not claimed or reproduced here.
+\end{itemize}
+
+\section{Trapped stocks, rectangles, and minimal-counterexample rigidity}\label{sec:trapped}
+
+Throughout, for a stock $C$ on $D\subseteq X=G\cart H$, write $Z=\{v\in D:C(v)=0\}$ for its holes, $Y=X[D\setminus Z]$ for its initially occupied subgraph, $P=\{v\in D:C(v)\ge 2\}$ for its \emph{sources}, and $E=|C|-|D\setminus Z|=\sum_{v\in D\setminus Z}(C(v)-1)$ for its excess above one per occupied site. Thus $|C|\le |N_X[D]|$ is equivalent to $E\le |\Gamma(D)|+|Z|$.
+
+\subsection{Positive trapped stocks and the rectangle lemma}
+
+\begin{lemma}[Rectangle and private guards]\label{lem:rect}
+Let $G,H$ be connected graphs of order at least~$2$, let $D\subseteq X=G\cart H$ be eligible with guards $\Gamma=\Gamma(D)$, and let $C$ be trapped on $D$ with $C(v)\ge 1$ for all $v\in D$. If $E>|\Gamma|$, then $D=A\times B$, where $G[A]$ and $H[B]$ are connected of order at least~$2$, and every guard in $\Gamma$ has \emph{exactly one} neighbor in~$D$.
+\end{lemma}
+
+\begin{proof}
+Along a path of initially occupied sites, two pebbles at the start relay one extra pebble to the end using one initial pebble from each internal site; vertex-disjoint interiors permit simultaneous deliveries.
+
+Suppose first that $|P|\ge 2$. Adjoin a vertex $t$ to $X[D]$ adjacent to all of~$P$. Because $D$ is connected, any two edges at $t$ lie on a common cycle, so $t$ and $P$ lie in a single biconnected block $M$; set $Q=V(M)\setminus\{t\}$. For distinct $u,v\in Q$, Menger's fan lemma in $M$ yields two $(t,u)$-, $(t,v)$-paths meeting only at $t$, hence starting at distinct sources. Each component of $D\setminus Q$ attaches to a unique vertex of $Q$ (else $M$ enlarges); label vertices of $Q$ by themselves and vertices of attached components by their attachment.
+
+No guard can see two distinct labels, since extending the two fan paths from distinct attachments delivers two pebbles to that guard using only $D$ and the guard. Also no vertex of $D\setminus Q$ has two neighbors in $Q$. Thus \emph{every vertex outside $Q$ has at most one neighbor in $Q$}. Any corner completing a mixed two-step path in $Q$ has two neighbors in $Q$, hence lies in $Q$. Reordering coordinate steps shows $Q=A\times B$ for connected induced projections. If $q,q'\in Q$ are adjacent in one coordinate and shift in the other to $w,w'\notin Q$, then both $w,w'$ must be guards (if both lay in $D$, $ww'$ would link distinct labels; if only one lay in $D$, the other would be a guard seeing two labels). When both projections are nontrivial, every exterior neighbor of $Q$ is caught by such a square, forcing $D=Q$ with private guards. If $Q$ lies in a single fibre, each source has a private transverse guard and cannot hold three (one arrival from another source yields four, leaking twice), so $E=|P|\le |\Gamma|$.
+
+If $P=\{s\}$ with $C(s)\ge 4$, take a block $Q$ of $X[D]$ containing $s$ and an incident edge (allowing a bridge). Two paths from $s$ to distinct anchors in $Q$ share only $s$, and four pebbles pay for them; the same attachment, guard, and square arguments apply, and the one-fibre outcome puts $s$ adjacent to a guard (impossible with four pebbles). If $D=\{s\}$, a guard is adjacent. Finally, if $P=\{s\}$ with $C(s)\le 3$, then $E\le 2\le |\Gamma|$ because deleting one vertex from a nontrivial Cartesian product leaves it connected, while $\Gamma$ separates $D$ from~$r$.
+\end{proof}
+
+\begin{lemma}[Two-vertex separators of a rectangle]\label{lem:rect-2sep}
+Let $Y=A\cart B$ with both factors connected of order at least~$3$. Deleting at most two vertices leaves all survivors in one connected component apart from at most one isolated vertex of original degree~$2$.
+\end{lemma}
+
+\begin{proof}
+Intact rows and intact columns meet in a connected union. Any survivor outside this union sits at the intersection of a damaged row and a damaged column. Two deletions in one fibre leave no such survivor; two deletions in distinct rows and columns leave at most the two nonadjacent opposite corners of their rectangle. A detached corner has only the two deleted vertices as neighbors, so detaching both corners would force degree-one adjacent vertices in each factor, contradicting connectedness and order at least~$3$.
+\end{proof}
+
+\begin{theorem}[All-depth bound for positive trapped stocks]\label{thm:all-depth-pos}
+If $G$ and $H$ are both $2$-connected and $C$ is trapped and initially positive throughout an eligible region $D\subseteq X=G\cart H$, then $|C|\le |N_X[D]|$.
+\end{theorem}
+
+\begin{proof}
+Suppose $E>|\Gamma|$. By Lemma~\ref{lem:rect}, $D=A\times B$ is a nontrivial rectangle with private guards. First, $X$ is $4$-connected: if every $G$-copy loses at most one vertex, copies stay connected and adjacent copies share a surviving coordinate ($g\ge 3$); if one $G$-copy loses at least two vertices, all other copies lose at most one and stay connected over the remaining $H$-index set, while every survivor in the damaged copy has two transverse neighbors, at least one surviving. Hence $|\Gamma|\ge 4$.
+
+If all sites of $D$ are boundary sites, private guards pay every source when $|P|\ge 2$ (no boundary source holds $3$, else one arrival from another source yields $4$ and leaks), and a sole source holds at most $3$, giving $E\le |\Gamma|$. Thus assume $D$ contains an interior vertex; then both projections have order at least~$3$, $Y=X[D]$ is $2$-connected, every interior vertex has degree at least~$4$ in $Y$, and following a path to the boundary yields a boundary vertex $u$ adjacent to an interior vertex, so $\deg_Y(u)\ge 3$.
+\begin{enumerate}\setlength{\itemsep}{2pt}
+  \item \emph{At least three sources:} A boundary source would receive two disjoint fan paths from two other sources and leak. Thus all sources are interior. By Lemma~\ref{lem:rect-2sep} and their degrees, deleting at most two vertices other than $u$ leaves $u$ connected to at least one of three chosen sources. Menger's theorem yields three internally disjoint paths from $u$ to distinct sources, delivering three arrivals to $u$ (making $4$), leaking twice to one guard.
+  \item \emph{One source $s$:} A boundary pile is at most~$3$. If $s$ is interior with $C(s)\ge 6$, either $s\sim u$ (use the edge three times) or Lemma~\ref{lem:rect-2sep} yields three internally disjoint $(s,u)$-paths (two pebbles per path), delivering $3$ extra pebbles to $u$ and leaking. Thus $E\le 4$.
+  \item \emph{Two sources $s,t$:} Suppose $C(s)\ge 4$; then $s$ is interior. If $t=u$, two internally disjoint $(s,u)$-paths deliver two extra pebbles to $u$ and leak. If $t\ne u$, replace $s$ by two twin copies with all neighbors of $s$ and join a new sink to both copies and $t$. Deleting both copies leaves $Y-s$ connecting $u$ to $t$; deleting one copy and one other vertex preserves connectivity of the remaining copy to $u$ by $2$-connectivity; with both copies surviving, Lemma~\ref{lem:rect-2sep} connects $u$ to $s$ after two deletions. Menger supplies three paths delivering two from $s$ and one from $t$ to $u$, leaking. Hence $C(s),C(t)\le 3$ and $E\le 4$.
+\end{enumerate}
+In every case $E\le 4\le |\Gamma|$, a contradiction.
+\end{proof}
+
+\begin{proposition}[A class with genuine holes at all depths]\label{prop:3conn-holes}
+Allow $Z=\{v\in D:C(v)=0\}\ne\varnothing$, and let $C$ be a stock trapped in an eligible region~$D$. If $Y=X[D\setminus Z]$ is $3$-connected and some $u\in V(Y)$ is adjacent to a guard in $\Gamma$, then $|C|\le |D|-|Z|+4$. In particular, for $2$-connected factors, $|C|<|N_X[D]|$.
+\end{proposition}
+
+\begin{proof}
+Keep every hole unused and apply the exact source analysis of Theorem~\ref{thm:all-depth-pos} inside the $3$-connected graph $Y$: deleting any two vertices preserves connectivity to $u$ with no degree exception. Thus at most two sources exist, a single source holds at most $5$, and two sources hold at most $3$ each, giving $E\le 4$. Since $|\Gamma|\ge 4$ and $|Z|\ge 1$, $|C|\le |D|-|Z|+4<|N_X[D]|$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.95cm,y=0.95cm,font=\small]
+% Left: Rectangle A x B with private guards
+\begin{scope}[shift={(0,0)}]
+  \draw[rounded corners=6pt,fill=softblue,draw=accent,thick] (0,0) rectangle (3.2,2.4);
+  \foreach \x in {0.6,1.6,2.6} {
+    \fill[accent] (\x,2.4) ++(0,0.45) circle (2.2pt);
+    \draw[thick,accent!70] (\x,2.4) -- (\x,2.85);
+    \fill[accent] (\x,0) ++(0,-0.45) circle (2.2pt);
+    \draw[thick,accent!70] (\x,0) -- (\x,-0.45);
+  }
+  \foreach \y in {0.6,1.8} {
+    \fill[accent] (0,\y) ++(-0.45,0) circle (2.2pt);
+    \draw[thick,accent!70] (0,\y) -- (-0.45,\y);
+    \fill[accent] (3.2,\y) ++(0.45,0) circle (2.2pt);
+    \draw[thick,accent!70] (3.2,\y) -- (3.65,\y);
+  }
+  \node[text=accent] at (1.6,1.35) {$D = A\times B$};
+  \node[font=\scriptsize,text=ink] at (1.6,0.85) {private guards};
+  \node[font=\scriptsize,text=ink] at (1.6,-1.0) {(a) Lemma~\ref{lem:rect}: $|\Gamma|=|A||\Gamma_H|+|B||\Gamma_G|$};
+\end{scope}
+
+% Right: Axis-avoiding factor rectangle V(G) x A
+\begin{scope}[shift={(6.6,0)}]
+  \node[rounded corners=4pt,fill=softwarm,draw=warm,thick,dashed,text=warm,font=\scriptsize,inner xsep=10pt,inner ysep=5pt] at (1.6,2.85) {target row $V(G)\times\{b\}$ (disjoint from $N_X[D]$)};
+  \draw[rounded corners=6pt,fill=softblue,draw=accent,thick] (-0.35,-0.1) rectangle (3.55,2.15);
+  \draw[rounded corners=4pt,fill=white,draw=accent!80,thick] (0.05,0.25) rectangle (3.15,1.65);
+  \node[text=accent] at (1.6,1.12) {$D = V(G)\times A$};
+  \node[font=\scriptsize,text=ink] at (1.6,0.65) {all orders, $b\notin N_H[A]$};
+  \node[font=\scriptsize,text=accent] at (1.6,1.9) {$N_X[D]=V(G)\times N_H[A]$};
+  \node[font=\scriptsize,text=ink] at (1.6,-1.0) {(b) Theorem~\ref{thm:rect-c0-all}: every column $Z_u$ avoids $b$};
+\end{scope}
+\end{tikzpicture}
+\caption{Cartesian-product region geometries. (a) In Lemma~\ref{lem:rect}, every exterior guard of a rectangle $A\times B$ has all neighbors in $D$ inside a single fibre and is private when $E>|\Gamma|$. (b) In Theorem~\ref{thm:rect-c0-all}, axis avoidance $N_X[D]\cap (V(G)\times\{b\})=\varnothing$ ensures every projected column stock $Z_u$ loses at~$b$.}\label{fig:rects}
+\end{figure}
+
+\subsection{Exact universal \texorpdfstring{$r$}{r}-quad laws}
+
+\begin{theorem}[Universal $r$-quad laws; outline for dual-budget induction]\label{thm:rquad}
+Let $K$ be a finite connected graph with an initially occupied stock $C$ ($C(v)\ge 1$ on $V(K)$). If no legal move sequence strictly inside $K$ produces a state $C'$ with $\sum_{v\in V(K)}\lfloor C'(v)/4\rfloor\ge r+1$ ($r\ge 0$), then
+\[
+  E(K)\;\le\;\min\bigl(6r+2,\;4r+2\ell(K)-2\bigr)
+\]
+for $|V(K)|\ge 2$ and $r\ge 1$ (and $E(K)\le 2$ for $r=0$), where $\ell(K)\ge 2$ is the minimum number of leaves of a spanning tree of~$K$. The bound $6r+2$ is exact for every $r\ge 0$ on the star $K_{1,3r+1}$ with stock $(1;3^{3r+1})$, and $4r+2$ is exact on paths $P_n$ with $(4r+3,1,\dots,1)$.
+\end{theorem}
+
+\begin{proof}
+Pass to a spanning tree $T$ realizing $\ell(T)=\ell(K)$ and induct on $r\ge 0$. For $r=0$, induct on $|V(T)|$: if $C(v)\le 3$ everywhere and $E(T)\ge 3$, pick a deepest vertex $v$ with $E(T_v)\ge 3$ (so each child subtree $T_i$ satisfies $E(T_i)\le 2$, and each $T_i$ with $E(T_i)\ge 1$ can relay $+1$ pebble to $v$ inside $T_i\cup\{v\}$). If $C(v)=3$, one source child gives $4@v$; if $C(v)=2$, either two source children give $4@v$ or the lone child $T_1$ has $E(T_1)=2$, and firing $2@v\to 1@w_1$ yields $E'(T_1)=3$ and a quad by induction; if $C(v)=1$, either three source children give $4@v$ or two children with $E(T_1)=2,E(T_2)\ge 1$ relay $T_2\to 1@v$ then $2@v\to 1@w_1$, again yielding $E'(T_1)=3$. This also proves the \emph{one-arrival sublemma}: adding $+1$ to the root of any occupied tree with excess~$2$ yields a quad inside it.
+
+For $r\ge 1$, root $T$ at a leaf $u_0$ and assume $E(T)\ge 6r+3$ (or $E(T)\ge 4r+2\ell(T)-1$). Pick a deepest $v$ with $E(T_v)\ge 3$ and let $k_1\le d$ count source-bearing child subtrees $T_1,\dots,T_{k_1}$ ($E(T_i)\in\{1,2\}$). Checking $C(v)\ge 5$, $C(v)=4$ (including the split-fire subcase $k_1=1,E(T_1)=2$: fire $2@v\to 1@w_1$ for a quad in $T_1$ and $2@v\to 1@p(v)$ for net excess drop $5-1=4$), $C(v)=3$, $C(v)=2$, and $C(v)=1$, each subcase extracts one quad while preserving a connected occupied subtree $T'$ (or frozen $4@v$ on $T'$) with net excess drop at most~$6$ and at most $4+2(\ell(T)-\ell(T'))$. (When $T'=\{u_0\}$ directly, $C'(u_0)\ge 4r$ yields $r$ quads.) Note that verifying the retained tree topologies and simultaneous dual-budget drops across every subcase of $C(v)\in\{1,2,3,4,5^+\}$ is left as an extended case check; Lean (\texttt{TrappedAndRect.lean}) formalizes the monotonicity comparison \texttt{r\_quad\_min\_bound\_mono} and the complete sharpness bound \texttt{star\_sharpness\_exact\_r\_quads}.
+
+For exact sharpness on $K_{1,3r+1}$ with $C_0=(1;3^{3r+1})$, we have $E(C_0)=6r+2$. Define the potential $\Phi(C)=C(0)+\sum_{i\ne 0}\bigl(\lfloor C(i)/2\rfloor+(C(i)-3)_+\bigr)$. Every step $i\to 0$ lowers $\lfloor C(i)/2\rfloor$ by~$1$ and raises $C(0)$ by~$1$ without raising $(C(i)-3)_+$; every step $0\to i$ lowers $C(0)$ by~$2$ while raising $\lfloor C(i)/2\rfloor$ and $(C(i)-3)_+$ by at most~$1$ each. Thus $\Phi(C')\le\Phi(C_0)=3r+2$. Since $3\lfloor x/4\rfloor\le x$ and $3\lfloor x/4\rfloor\le \lfloor x/2\rfloor+(x-3)_+$ for every $x\ge 0$, we obtain $3\sum_v\lfloor C'(v)/4\rfloor\le 3r+2$, so $\sum_v\lfloor C'(v)/4\rfloor\le r$. (The entire sharpness proof is formalized in Lean as \texttt{star\_sharpness\_exact\_r\_quads}.)
+\end{proof}
+
+\subsection{All-order Class~0 factor rectangles under axis avoidance}
+
+For a graph $G$ with root $a$ and $\pi(G,a)=|V(G)|+\delta$, any $a$-avoider $L$ satisfies $|L|\le |R_G(L)|+\delta$ (pad $V\setminus(R_G(L)\cup\{a\})$ with singletons; formalized as \texttt{mass\_le\_reachSet\_add\_surplus}). We recall the two-slice projection framework: given a trapped stock $C$ on $D\subseteq G\cart H$, partition each $G$-slice $C_y$ into minimal $a$-winning pieces plus at most one losing remainder, and for each $u\in V(G)$ let $Z_u$ be the stock on $H$ assigning $y$ the number of pieces of $C_y$ individually reaching~$u$.
+
+\begin{theorem}[All-order Class~0 axis-avoiding factor rectangles]\label{thm:rect-c0-all}
+Let $(G,a)$ and $(H,b)$ be \emph{any} finite connected rooted Class~0 graphs (arbitrary orders $g,h\ge 1$, arbitrary connectivity including $\kappa=1$, and arbitrary depths). Let $D\subseteq X=G\cart H$ be any region whose closed neighborhood avoids a target fibre:
+\[
+  N_X[D]\cap (V(G)\times\{b\})=\varnothing
+\]
+(or symmetrically $N_X[D]\cap (\{a\}\times V(H))=\varnothing$). Then every stock $C$ trapped on $D$ satisfies
+\[
+  |C|\;\le\; |R_X(C)|\;\le\; |N_X[D]|.
+\]
+In particular, \emph{every} factor rectangle $D=V(G)\times A$ with $b\notin N_H[A]$ satisfies $|C|\le |N_X[D]|$ at all orders and depths. More generally, for disjoint-neighborhood families of such regions, $\sum_D |C_D|\le\sum_D |N_X[D]|$, and if $(H,b)$ has rooted surplus $\beta=\pi(H,b)-h\ge 0$, then $|C|\le |N_X[D]|+g\beta$.
+\end{theorem}
+
+\begin{proof}
+Since $C$ is trapped in $D$, no guard in $\Gamma(D)$ can ever attain two pebbles, so no play can fire out of any guard or reach outside $N_X[D]$, giving $R_X(C)\subseteq N_X[D]$ (\texttt{trapped\_}\allowbreak\texttt{reachSet\_}\allowbreak\texttt{subset\_}\allowbreak\texttt{closedNhd}). Form the $G$-slice decomposition and column stocks $Z_u$ ($u\in V(G)$). Because $(G,a)$ is rooted Class~0, every minimal $a$-winning piece and every losing remainder $P$ satisfies $|P|\le |R_G(P)|$ (for a minimal win, deleting one essential pebble leaves a losing stock avoiding~$a$, whose reachable set avoids~$a$ and has size $\ge |P|-1$). Summing over all pieces and slices yields $|C|\le \sum_{u\in V(G)} |Z_u|$.
+
+For each $u\in V(G)$ and $v\in R_H(Z_u)$, running the disjoint slice-level plays delivering $Z_u(y)$ pebbles to $(u,y)$ simultaneously and then executing the $H$-play inside the column $\{u\}\times V(H)$ reaches $(u,v)$. Thus $\{u\}\times R_H(Z_u)\subseteq R_X(C)$. Since $N_X[D]\cap (V(G)\times\{b\})=\varnothing$, we have $(u,b)\notin R_X(C)$, so \emph{every} column stock $Z_u$ avoids~$b$ in $H$. By the reachable-set lower bound on $(H,b)$, $|Z_u|\le |R_H(Z_u)|+\beta$ for all $u\in V(G)$. Because the columns $\{u\}\times R_H(Z_u)$ are pairwise disjoint subsets of $R_X(C)\subseteq N_X[D]$, summing over $u\in V(G)$ yields
+\[
+  |C|\;\le\;\sum_{u\in V(G)} |Z_u|\;\le\;\sum_{u\in V(G)} |R_H(Z_u)|+g\beta\;\le\; |R_X(C)|+g\beta\;\le\; |N_X[D]|+g\beta.
+\]
+For $D=V(G)\times A$ with $b\notin N_H[A]$, $N_X[D]=V(G)\times N_H[A]$ avoids $V(G)\times\{b\}$ automatically.
+\end{proof}
+
+\begin{remark}[Limitation of the slice projection argument]
+The slice projection proof relies on axis avoidance $N_X[D]\cap(V(G)\times\{b\})=\varnothing$: without it, column stocks $Z_u$ may win at~$b$ and incur positive deletion defect $d_H(Z_u):=\max(0,\,|Z_u|-|R_H(Z_u)|-\beta)>0$.
+\end{remark}
+
+\subsection{Minimal-counterexample rigidity laws}\label{sec:rigidity}
+
+We summarize the core rigidity laws constraining a root-fixed maximum-support avoider $D$ at budget $M=|V(X)|+\Delta$ on a finite connected graph $X$, and an edge-minimal counterexample $(G,H)$ to Graham's inequality.
+
+\begin{theorem}[Global unreachable-set, sub-pile, and reserve-trigger caps]\label{thm:D1D2}
+Let $D$ be a root-fixed maximum-support avoider of $r$ at mass $M=|V(X)|+\Delta$ on a connected graph $X$. For any substock $A\le D$, let $e(A)=|\{v\in\supp(A):A(v)=D(v)\}|=|\supp(D)|-|\supp(D-A)|$.
+\begin{enumerate}\setlength{\itemsep}{2pt}
+  \item \emph{(Global unreachable-set bound)} If $e(A)<|A|$ (in particular, if $\supp(A)$ contains a pile of size at least~$2$), then $|V(X)\setminus R_X(D-A)|\le |A|$.
+  \item \emph{(Pile-drop reachability)} Removing one pebble from any pile $D(x)\ge 2$ leaves $R_X(D-e_x)=V(X)\setminus\{r\}$.
+  \item \emph{(Sub-pile hole reachability)} Writing $H_0=V(X)\setminus(\supp(D)\cup\{r\})$, for every proper subset $Q\subsetneq\{x:D(x)\ge 2\}$ and $B_Q=D|_Q+\mathbf{1}_{\supp(D)\setminus Q}$, we have $|H_0\cap R_X(B_Q)|\ge \sum_{x\in Q}(D(x)-1)-\Delta$.
+  \item \emph{(Reserve-trigger cap and geodesic-interval pile cap)} Setting $K_r(A)=\{z\in V(X):A+e_z\text{ reaches }r\}$, we have $|K_r(A)|\le |A|$ whenever $e(A)<|A|$. For $d=\dist_X(z,r)\ge 2$, letting $L_{\ge j}(z,r)=\{v:\dist_X(z,v)+\dist_X(v,r)=d,\,\dist_X(z,v)\ge j\}$ ($1\le j\le d-1$), we have $|L_{\ge j}(z,r)|\ge 2^d-2^j+1\implies D(z)\le 2^d-2^j-1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Set $B=D-A$ and $U=V(X)\setminus R_X(B)$; clearly $r\in U$. If $|U|\ge |A|+1$, pick $P\subseteq U\setminus\{r\}$ of size $|A|$ and put $C'=B+\mathbf{1}_P$. Then $|C'|=M$ and $|\supp(C')|=|\supp(D)|+|A|-e(A)>|\supp(D)|$. Any play from $C'$ reaching $r$ cannot leave $P$ untouched (else $B$ reaches $r$), and its first departure from $P$ would require $B$ to deliver at least~$1$ pebble into $P$, contradicting $P\subseteq U$. Thus $C'$ avoids~$r$, contradicting maximality.
+
+(2) Take $A=e_x$: $|A|=1$ and $e(A)=0$. (3) Take $A=D-B_Q$: $e(A)=0<|A|=|H_0|+1+\Delta-\exc_D(Q)$, and $V\setminus R_X(B_Q)=\{r\}\sqcup (H_0\setminus R_X(B_Q))$. (4) Since $K_r(A)\subseteq V\setminus R_X(D-A)$, (1) gives $|K_r(A)|\le |A|$. For $k=2^d-2^j\ge 2$, if $D(z)\ge k$, then $A=ke_z$ has $e(A)\le 1<k$ and $L_{\ge j}(z,r)\subseteq K_r(A)$ by the single-helper formula on the interval, contradicting $|K_r(A)|\le k$.
+\end{proof}
+
+In addition, factor-level edge-criticality yields:
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item \emph{Edge-criticality:} In an edge-minimal counterexample $(G,H)$, every non-bridge $e\in E(G)$ satisfies $\pi(G-e)>\pi(G)$ (formalized as \texttt{edge\_critical\_strict}).
+  \item \emph{Root-region and live-complex definitions (terminology note):} For a root-fixed maximum-support avoider $D$ of~$r$, the \emph{root region} $R$ is the connected component of~$r$ in $X[\supp(D)\cup\{r\}]$ (including~$r$), with gate set $\Gamma=N_X(R)$, exterior occupied set $U=\supp(D)\setminus R$, and non-gate hole union $L$ consisting of all components of $V(X)\setminus(R\cup\Gamma\cup U)$ adjacent to~$U$. The \emph{live complexes} are the connected components of $X[U\cup L\cup\Gamma']$ with gate-to-gate edges deleted, where $\Gamma'=\Gamma\cap N_X(U\cup L)$. (Additional true-twin, contraction, live-complex multiplicity, and fibre-floor laws are not relied on in the proofs below and are omitted here.)
+\end{itemize}
+
+\section{Arbitrary-depth fibres, two-stack closure, and holes}\label{sec:fibres}
+
+\subsection{One occupied fibre and one stack plus one singleton}
+
+\begin{theorem}[One occupied fibre per trapped stock, arbitrary depth]\label{thm:one-fibre}
+In $X=G\cart H$, let $\mathcal D$ be an eligible family with pairwise disjoint closed neighborhoods, and suppose each local trapped stock $C_D$ is supported in a single $G$-slice $G\times\{y_D\}$ ($y_D$ may vary with~$D$).
+\begin{enumerate}\setlength{\itemsep}{2pt}
+  \item If $(G,a)$ is rooted Class~0, then $\sum_{D\in\mathcal D}\bigl(|C_D|-|N_X[D]|\bigr)\le g\beta$. In particular, if both factors are rooted Class~0, every single such trapped stock satisfies $|C_D|\le |N_X[D]|$, so any overweight trapped stock must occupy at least two rows and at least two columns.
+  \item If $(G,a)$ admits weights $w_u\ge 1$ summing to~$p$ such that $|L|\le\sum_{u\in R_G(L)}w_u$ for every $a$-avoider~$L$, then the full two-positive-surplus family bound $\sum_{D\in\mathcal D}(|C_D|-|N_X[D]|)\le pq-gh$ holds for every outer factor $(H,b)$.
+  \item Without factor weights, the full $pq-gh$ bound also holds whenever either all $C_D$ share a single $G$-slice, or some tree on $V(G)$ makes the reachable set of every piece (after splitting losing remainders by component) a connected subtree.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Set $m_D=2^{\dist_H(y_D,b)}$. Split each $C_D$ into minimal $a$-winning pieces (at most $m_D-1$, since $m_D$ pebbles at $(a,y_D)$ win) plus a losing remainder, giving at most $m_D$ pieces. For fixed $u\in V(G)$, the contribution of $D$ to the column stock $Z_u$ is a single pile at $y_D$ of size at most $m_D$: it loses at $b$ if strictly smaller, and loses after deleting one pebble if equal to $m_D$. Distinct regions have disjoint column reachable sets (contained in their disjoint $N_X[D]$), so at most one contribution reaches~$b$. Deleting one pebble from that contribution leaves a losing union, forcing zero deletion defect $d_H(Z_u)=0$ for every $u\in V(G)$. Summing the per-column bound $|Z_u|\le |R_H(Z_u)|+\beta$ yields (1); applying the weights $w_u$ yields (2); and greedy tree-depth coloring (using $|Z_u|\le q$ colors) yields (3).
+\end{proof}
+
+\begin{theorem}[One stack plus one singleton at arbitrary depth]\label{thm:stack-singleton}
+For any two $2$-connected rooted Class~0 factors $(G,a)$ and $(H,b)$, every losing stock $C=m e_s+e_t$ on $X=G\cart H$ (arbitrary depth, $t$ in any row or column) satisfies $|C|\le |R_X(C)|$. Consequently, trapped stocks of this form satisfy $|C|\le |N_X[D]|$ at every depth.
+\end{theorem}
+
+\begin{proof}
+Let $s=(x,y)$, $a_0=\dist_G(x,a)$, $b_0=\dist_H(y,b)$, and $d=a_0+b_0$. By Class~0, for $i<a_0$, a losing stack of size $2^{i+1}-1$ at $x$ reaches $B_i^G(x)$, so $|B_i^G(x)|\ge 2^{i+1}-1$; adding $a$ at distance $a_0$ supplies $2^{a'}$ nearest-first sites for every $a'\le a_0$ with the $i$-th at distance $\le\lfloor\log_2(i+1)\rfloor$. Put $l=\lfloor\log_2 m\rfloor$ and choose $a'\le a_0$, $b'\le b_0$ with $a'+b'=l+1$. For $j<2^{b'}$, the inequality $(i+1)(j+1)\le i2^{b'}+j+1$ (\texttt{product\_ball\_index\_bound}) places the first $2^{l+1}-1$ paired sites inside $B_l^X(s)\subseteq R_X(C)$. This already covers $m+1$ unless $m=2^{l+1}-1$ and $|B_l^X(s)|=2^{l+1}-1$.
+
+For $l=0$, two pebbles reach two distinct sites or a neighbor. For $l\ge 1$, if $a_0=0$ or $b_0=0$, one step in the unused coordinate adds a site; if $a_0,b_0\ge 1$ and $l+1<d$, choose $a',b'\ge 1$ with one strict truncation (say $a'<a_0$), whence $|B_{a'}^G(x)|\ge 2^{a'+1}-1>2^{a'}$ (\texttt{strict\_truncation\_extra\_site}) adds an unlisted site. Finally, if $l=d-1$, $m=2^d-1$, and $|B_{d-1}^X(s)|=2^d-1$, then both factor balls have exact sizes $2^{a_0},2^{b_0}$ with their roots as the unique vertices in the final layer. By $2$-connectivity, $|V(G)|=2^{a_0}$ and $|V(H)|=2^{b_0}$. Class~0 implies every vertex of each factor lies on its source-to-root geodesic interval, so every product vertex lies on $I_X(s,(a,b))$. Thus $(2^d-1)e_s+e_t$ wins at $(a,b)$ for every $t$, contradicting loss.
+\end{proof}
+
+\subsection{Complete all-depth two-stack closure}
+
+For a $2$-connected rooted Class~0 factor $(G,a)$ and $x\in V(G)\setminus\{a\}$ at distance $d=\dist_G(x,a)$, define its \emph{ball slack} $\operatorname{sl}_G(x)=|B_d^G(x)|-2^d\ge 0$.
+
+\begin{lemma}[Antipode slack, geodesic property, and strict mass gap]\label{lem:antipode-slack}
+Let $(G,a)$ be $2$-connected rooted Class~0.
+\begin{enumerate}\setlength{\itemsep}{2pt}
+  \item $\operatorname{sl}_G(x_1)=0$ iff $|V(G)|=2^{a_1}$ ($a_1=\dist_G(x_1,a)$) and $x_1$ is the unique vertex at distance $a_1$ from~$a$. In this case $B_{a_1-1}^G(x_1)=V(G)\setminus\{a\}$, every $u\in V(G)$ satisfies $\dist_G(x_1,u)+\dist_G(u,a)=a_1$, and every $x_2\notin\{x_1,a\}$ satisfies $a_2=\dist_G(x_2,a)\le a_1-1$ and $\operatorname{sl}_G(x_2)\ge 1$.
+  \item If $W=c_1 e_{y_1}+c_2 e_{y_2}$ ($c_1,c_2\ge 1$, $y_1\ne y_2\in V(G)\setminus\{a\}$) has positive defect $|W|>|R_G(W)|$, then both $W-e_{y_1}$ and $W-e_{y_2}$ win at~$a$, so $c_1+c_2-1\ge\min(2^{d_1},2^{d_2})$ (where $d_i=\dist_G(y_i,a)$); moreover, if $W-e_{y_1}-e_{y_2}$ loses at~$a$, then $|W|-|R_G(W)|\le 1$.
+  \item If $|V(G)|=2^{a_1}$ with unique antipode $x_1$, $x_2\notin\{x_1,a\}$, $l=a_1-a_2\ge 1$, $q_1'\ge 0$, $q_2'\ge 1$, $q_1'e_{x_1}+q_2'e_{x_2}$ loses at~$a$, and $(q_1'+1)e_{x_1}+(q_2'+1)e_{x_2}$ has positive defect, then $a_2\ge 2$ and there exists $0\le c\le 2^{a_2-1}-2$ with $q_1'+1=(c+1)2^l$ and $q_2'+1=2^{a_2}-c$ (hence $q_2'\ge 2^{a_2-1}+1$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Under zero slack we have $|B_{a_1}^G(x_1)|=2^{a_1}$ and $|B_{a_1-1}^G(x_1)|\ge 2^{a_1}-1$ by rooted Class~0 (since $B_{a_1-1}^G(x_1)$ contains every vertex except those at distance $\ge a_1$ from~$x_1$; in fact $|B_{a_1-1}^G(x_1)|=2^{a_1}-1$ leaves $\{a\}$ as the unique vertex in the final layer $L_{a_1}(x_1)$). By $2$-connectivity, no vertex lies beyond distance $a_1$, so $|V(G)|=2^{a_1}$. If any $u$ failed the geodesic identity, $(2^{a_1}-1)e_{x_1}+e_u$ (mass $|V(G)|$) would lose at~$a$, contradicting Class~0. (2) If $W-e_{y_1}$ lost at~$a$, then $|R_G(W)|\ge |R_G(W-e_{y_1})|+1\ge |W|$; distance weights on both winning stocks give $c_1+c_2-1\ge\min(2^{d_1},2^{d_2})$ (\texttt{strict\_mass\_gap\_sum}), and losing $W-e_{y_1}-e_{y_2}$ gives $|R_G(W)|\ge |W|-1$. (3) Write $q_1'=c2^l+\rho$ ($0\le\rho<2^l$). Since $q_2'\ge 1$, losing gives $c+q_2'\le 2^{a_2}-1$ (whence $c\le 2^{a_2}-2$); winning of both single-pebble drops forces $c+q_2'+1=2^{a_2}$ and $\rho=2^l-1$, giving $|W|=(c+1)2^l+2^{a_2}-c\le 2^{a_1}-2^l+2\le 2^{a_1}$. If $c\ge 2^{a_2-1}-1$, then $(q_1'+1)e_{x_1}$ reaches all of $V(G)\setminus\{a\}$, giving $|R_G|=2^{a_1}\ge |W|$, contradiction. (The condition $q_2'\ge 1$ is essential: on $C_4$ with $(q_1',q_2')=(3,0)$, $W=4e_2+e_1$ reaches all four vertices and contradicts $a_2\ge 2$.)
+\end{proof}
+
+\begin{theorem}[Complete all-depth two-stack theorem; outline for lifting]\label{thm:2stack-full}
+Let $(G,a)$ and $(H,b)$ be \emph{any} $2$-connected rooted Class~0 graphs. Then every losing two-stack stock $C=m_1 e_{s_1}+m_2 e_{s_2}$ on $X=G\cart H$ ($s_1,s_2\ne (a,b)$, arbitrary depths, with no distance-weight or equal-depth restriction) satisfies $|C|\le |R_X(C)|$.
+\end{theorem}
+
+\begin{proof}
+Write $s_i=(x_i,y_i)$, $a_i=\dist_G(x_i,a)$, $b_i=\dist_H(y_i,b)$, and $d_i=a_i+b_i$. Same-fibre cases follow from Theorem~\ref{thm:one-fibre}, and $\min(m_1,m_2)\le 1$ follows from Theorem~\ref{thm:stack-singleton}. So assume $x_1\ne x_2$, $y_1\ne y_2$, $m_1,m_2\ge 2$. Write $m_i=q_i 2^{a_i}+r_i=q_i' 2^{b_i}+r_i'$ ($0\le r_i<2^{a_i}$, $0\le r_i'<2^{b_i}$). Zero distance gives zero remainder overlap and closes in that orientation, so assume $a_i,b_i,r_i,r_i'\ge 1$.
+
+In $G$-slice projection, put $R_i^G=R_G(r_i e_{x_i})=B_{\lfloor\log_2 r_i\rfloor}^G(x_i)$; every column in $R_1^G\cap R_2^G$ is supplied with $W_y=(q_1+1)e_{y_1}+(q_2+1)e_{y_2}$ by allocating the quotient and remainder blocks, and symmetrically in $H$-slice projection every column in $R_1^H\cap R_2^H$ is supplied with $W_x'=(q_1'+1)e_{x_1}+(q_2'+1)e_{x_2}$. Whenever $y\in R_H(W_y)$ is reached by firing inside $R_1^G\cap R_2^G$ columns, the column lifts to a vertex of $R_X(C)$. By Lemma~\ref{lem:antipode-slack}(2) their defects are at most~$1$, and counting the extra vertices contributed to $R_G(m_i e_{x_i})$ and $R_H(m_i e_{y_i})$ by each full quotient block, if both orientations fail to prove $|C|\le |R_X(C)|$, then $d_H(W_y)=d_G(W_x')=1$ and
+\begin{equation}\label{eq:O12}
+  q_1\operatorname{sl}_G(x_1)+q_2\operatorname{sl}_G(x_2)<\min(r_1,r_2),\qquad
+  q_1'\operatorname{sl}_H(y_1)+q_2'\operatorname{sl}_H(y_2)<\min(r_1',r_2').
+\end{equation}
+\emph{Case I (some quotient vanishes, say $q_2=0$):} Lemma~\ref{lem:antipode-slack}(2) forces $q_1=2^{b_1}-1$ and $\operatorname{sl}_H(y_1)=0$, so $|V(H)|=2^{b_1}$ and $b_1\ge 2$. Since $m_1>2^{d_1-1}$, the column block $B_{a_1}^G(x_1)\times V(H)$ contains at least $2^{d_1}-1+\operatorname{sl}_G(x_1)(2^{b_1}-1)$ vertices of $B_{d_1-1}^X(s_1)\subseteq R_X(C)$ (note $|B_{a_1}^G(x_1)|=2^{a_1}+\operatorname{sl}_G(x_1)$ and $|V(H)|=2^{b_1}$, excluding $(a,b)$). If $\operatorname{sl}_G(x_1)=0$, then $\dist_X(s_1,s_2)=d_1-d_2$; if $|C|\ge 2^{d_1}$, firing $\lfloor m_1/2^{d_1-d_2}\rfloor$ from $s_1$ to $s_2$ delivers at least $2^{d_2}$ pebbles to $s_2$ and wins. If $\operatorname{sl}_G(x_1)\ge 1$ and $|C|$ exceeds the block count, writing $2^{a_1}-r_1=k2^{b_1}+\rho$ ($1\le\rho\le 2^{b_1}$) shows $U_{\mathrm{new}}=R_G(W_x')\setminus B_{a_1}^G(x_1)$ is disjoint from $B_{a_1}^G(x_1)$ and satisfies $|U_{\mathrm{new}}|\ge q_2'-k-\operatorname{sl}_G(x_1)\ge 1$, while $U_{\mathrm{new}}\times (B_{b_2}^H(y_2)\setminus\{b\})\subseteq R_X(C)$. Summing the two disjoint blocks gives $|R_X(C)|-|C|\ge \operatorname{sl}_G(x_1)(2^{b_1}-2^{b_2}-1)+k(2^{b_1}-2^{b_2})+(\rho-1)-r_2'\ge 0$ (\texttt{two\_stack\_case\_Ib\_nonneg}).
+
+\emph{Case II ($q_1,q_2,q_1',q_2'\ge 1$):} By Lemma~\ref{lem:antipode-slack}(1), each factor has at most one zero slack. If all four slacks are $\ge 1$, Lemma~\ref{lem:antipode-slack}(2) and~\eqref{eq:O12} give both $\min(b_1,b_2)<\min(a_1,a_2)$ and $\min(a_1,a_2)<\min(b_1,b_2)$, impossible. If exactly one slack vanishes (say $\operatorname{sl}_G(x_1)=0$), then $a_2<b_2$ and Lemma~\ref{lem:antipode-slack}(3) (applicable since $q_2'\ge 1$) gives $q_2\ge 2q_2'\ge 2^{a_2}+2>r_2$, contradicting~\eqref{eq:O12}. Double opposite antipodes ($\operatorname{sl}_G(x_1)=\operatorname{sl}_H(y_2)=0$) give either $b_2>a_2$ (forcing $q_2>r_2$) or $a_1>b_1$ (forcing $q_1'>r_1'$). Finally, for double same-vertex antipodes ($\operatorname{sl}_G(x_1)=\operatorname{sl}_H(y_1)=0$), $b_2\ne a_2$ contradicts~\eqref{eq:O12}, while $a_2=b_2=k\ge 2$ yields $\dist_X(s_1,s_2)=l_G+l_H$ and firing $\lfloor m_1/2^{l_G+l_H}\rfloor$ from $s_1$ to $s_2$ delivers at least $2^{2k}+1>2^{d_2}$ pebbles to $s_2$ (\texttt{two\_stack\_double\_same\_antipode\_wins}), winning at~$r$. (Note: the full column-to-vertex lifting justification establishing~\eqref{eq:O12} and $|U_{\mathrm{new}}|\ge q_2'-k-\operatorname{sl}_G(x_1)$ from $W_y,W_x'$ is summarized above; Lean formalizes the algebraic inequalities \texttt{two\_stack\_case\_Ib\_nonneg} and \texttt{two\_stack\_double\_same\_antipode\_wins}.)
+\end{proof}
+
+\subsection{Holes in one fibre, clique factors, and scattered holes}
+
+For normalized canonical regions $D_0=X\setminus N_X[r]$ where guards may start with $0$ or $1$ pebble and no guard can attain~$2$, write $q_0=|\Gamma_{\mathrm{empty}}|$, $k=|Z_0|$, and recall that the local bound $|C|\le |N_X[D]|$ is equivalent to $E\le q_0+k$.
+
+\begin{theorem}[Intact groups of rows and all holes in one fibre]\label{thm:one-fibre-holes}
+Let $G$ and $H$ be $2$-connected.
+\begin{enumerate}\setlength{\itemsep}{2pt}
+  \item \emph{(Intact row groups)} Fix $S\subseteq V(G)\setminus\{a\}$ and allow holes only in rows indexed by $S\cup\{a\}$. Assume there is at least one intact nonroot row and every component $J$ of $G-(S\cup\{a\})$ contains a neighbor of~$a$. For each $x\in S$ holding a source, choose an intact neighbor $u_x$ of $x$, requiring $u_x\notin N_G[a]$ if $(x,b)$ is a source. Then $E\le 4$ and $E\le q_0+k$.
+  \item \emph{(All holes in one fibre; $k=1$ conditional on Theorem~\ref{thm:two-del})} If all effective holes lie in one row or one column, then $|C|\le |N_X[D]|$ holds for \emph{any} number of holes and at \emph{any} depth (with the $k=1$ case invoking the outlined Theorem~\ref{thm:two-del}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) For each component $J$, its intact subgraph $G[J]\cart (H-b)$ together with axial sites $(u,b)$ ($u\in J$ far) — and, when $J=\{a_1\}$ is a singleton gate with no far axial sites, including the guard $(a_1,b)$ to recover $H$ — is $2$-connected (or an edge) and has a gate guard $(a_i,b)$ with two contacts (or a fan to $(a_1,b)$ in the singleton case), capping its excess (plus transferred pairs) at~$2$. Assign all pairs from each damaged row $x\in S$ to $u_x$ and pairs from row $a$ to one intact gate row. Any group with a source or assigned pairs can reach every guard $(a,b_j)$ ($b_j\sim_H b$), so at most one such group exists; thus $E\le 2\cdot 2=4$, and any source empties at least three guards (two $(a,b_j)$ and its own $(a_i,b)$) when $k\ge 1$, or all four when $k=0$ (\texttt{intact\_row\_groups\_bound}).
+
+(2) Put the holes in row~$x$. If $x=a$, apply (1) with $S=\varnothing$. Otherwise pick an intact nonroot neighbor $u$ of~$x$; only when $s=(x,b)$ is a source, $x$ is far, and $u$ is a gate can (1) fail. Hold $s$ fixed and assign the remaining stock via $u$ to its group $J_x$: then $E_{\mathrm{rem}}\le 4$, $E_s\le 2$ (adjacent to $(u,b)$), and $s$ forbids sources assigned to $J_x$. If $E_{\mathrm{rem}}>0$, its active group lies outside $J_x$ and empties at least three guards disjoint from $(u,b)$, giving $q_0\ge 4$ when $E_s>0$; thus $k\ge 2$ pays $E\le 6\le q_0+k$ (\texttt{all\_holes\_one\_fibre\_bound}), $k=1$ is closed by Theorem~\ref{thm:two-del}, and $k=0$ by Theorem~\ref{thm:all-depth-pos}.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.95cm,y=0.92cm,font=\small]
+\node[rounded corners=6pt,fill=softwarm,draw=warm,thick,text=warm,font=\small,inner xsep=10pt,inner ysep=6pt] at (2.8,2.95) {Damaged rows $S\cup\{a\}$ (holes allowed)};
+
+\draw[rounded corners=6pt,fill=softblue,draw=accent,thick] (-0.45,0.0) rectangle (2.5,1.5);
+\node[text=accent] at (1.025,0.92) {Intact group $J_1$};
+\node[font=\scriptsize,text=ink] at (1.025,0.40) {gate $a_1\in J_1$};
+
+\draw[rounded corners=6pt,fill=softblue,draw=accent,thick] (3.3,0.0) rectangle (6.25,1.5);
+\node[text=accent] at (4.775,0.92) {Intact group $J_2$};
+\node[font=\scriptsize,text=ink] at (4.775,0.40) {gate $a_2\in J_2$};
+
+\draw[-{Latex[length=2.2mm]},thick,warm] (1.025,2.55) -- (1.025,1.5) node[pos=0.40,left=2pt,font=\scriptsize]{pairs $\to u_x$};
+\draw[-{Latex[length=2.2mm]},thick,warm] (4.775,2.55) -- (4.775,1.5) node[pos=0.35,right=2pt,fill=white,inner sep=1pt,font=\scriptsize]{pairs $\to u_{x'}$};
+
+\draw[-{Latex[length=2.2mm]},thick,accent,rounded corners=4pt] (2.5,1.30) -- (2.90,1.72) -- (6.50,1.72) -- (7.35,1.90);
+\draw[-{Latex[length=2.2mm]},thick,accent] (6.25,1.25) -- (7.35,1.82);
+\draw[-{Latex[length=2.2mm]},thick,accent,rounded corners=5pt] (1.025,0.0) -- (1.025,-0.52) -- (6.65,-0.52) -- (7.35,0.70);
+\draw[-{Latex[length=2.2mm]},thick,accent] (6.25,0.55) -- (7.35,0.75);
+
+\fill[warm] (7.5,1.88) circle (2.8pt) node[right,font=\scriptsize]{guard $(a,b_1)$};
+\fill[warm] (7.5,0.75) circle (2.8pt) node[right,font=\scriptsize]{guard $(a,b_2)$};
+\node[font=\scriptsize,text=ink,align=center] at (8.75,-0.02) {at most one group\\holds a source};
+\end{tikzpicture}
+\caption{Pair assignment in Theorem~\ref{thm:one-fibre-holes}(1). Each damaged row sends pairs to an intact neighbor $u_x$; any active group can reach all guards $(a,b_j)$, forcing at most one active group and yielding $E\le 4$ and $E\le q_0+k$.}\label{fig:row-groups}
+\end{figure}
+
+\begin{theorem}[Clique factors with holes]\label{thm:clique-holes}
+Let $H$ be any $2$-connected graph, and let $m\ge 3$.
+\begin{enumerate}\setlength{\itemsep}{2pt}
+  \item \emph{(Weak-link group payments)} In $K_m\cart H$ with at least two occupied sites in every far fibre, join adjacent far indices sharing at least two surviving labels into strips and partition strips into groups such that every cut of a multi-strip group has two disjoint crossing edges. If every source group has a gate with at least two direct contacts or available nonroot relays, at most one source group has relay-only access at any gate, and any gate fibre with a single-relay source group is source-free, then $E\le q_0+k$.
+  \item \emph{(Full three-hole triangle closure; $k\le 2$ conditional on Theorem~\ref{thm:two-del}, $k=3$ outline)} In $K_3\cart H$, every eligible region normalizing to at most~$3$ holes satisfies $E\le q_0+k$, with no depth or root-degree restriction (conditional on Theorem~\ref{thm:two-del} for $k\le 2$, and with the $k=3$ strict off-root and repeated-index cases summarized below).
+  \item \emph{($m-1$ holes for $K_m$)} In $K_m\cart H$ ($m\ge 3$), every canonical trapped stock with $k\le m-1$ holes satisfies $E\le q_0+k$ (hence every clique factor with $m\ge 4$ automatically permits at least $3$ effective holes; the $m=3$ triangle case is treated separately in~(2)).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Each multi-strip group is $2$-connected (or an edge) and has a gate guard $(0,g)$ with two contacts, capping excess at~$2$. The three access conditions keep direct, relay, and gate-fibre guard claims mutually disjoint; a source group with only one accessible gate contains a damaged far fibre whose hole covers the second unit. (2) At most two holes are covered by the outlined Theorem~\ref{thm:two-del} (hence conditional). At $k=3$ and $E\ge q_0+4$, an intact nonroot row gives $E\le 4$ (with $q_0\ge 3$ from its empty guards), and (summarizing the off-root strict-bound case analysis) three off-root holes satisfy $E\le q_0+2$. This forces one hole per triangle label and renders every damaged fibre source-free (else a move fills a hole and contradicts the two-hole or off-root strict bound). Applying (1) to distinct indices and repeated gate indices, and the branch/singleton analysis (outline) to repeated far indices, handles the remaining layouts. (3) If a nonroot row is intact, $E\le 2$; otherwise $k=m-1$ hits each nonroot label once. If all holes share one far index, its sole root-label survivor has excess $\le 2$ and at most one intact branch holds excess $\le 2$; if no branch is active ($E_{\mathrm{branch}}=0$), then $E\le 2\le k$, while if a branch is active ($E_{\mathrm{branch}}>0$), it empties $\ge 2$ horizontal guards ($q_0\ge 2$), giving $E\le 4\le q_0+k$ (\texttt{clique\_m\_minus\_one\_holes\_arith}). Otherwise every far fibre retains at least two labels, and at most one weak far edge can exist with both split components meeting a gate, allowing disjoint guard payments.
+\end{proof}
+
+\begin{theorem}[Unbounded scattered holes at all depths; conditional]\label{thm:scattered}
+Let $G$ and $H$ be any $2$-connected graphs of order at least~$3$, $r=(a,b)$, and $Z_0\subseteq D_0=V(X)\setminus N_X[r]$ be any set of \emph{arbitrary size} $k=|Z_0|$ with $\dist_X(z_1,z_2)\ge 3$ for all distinct $z_1,z_2\in Z_0$. Assume each component of $Y=X[D_0\setminus Z_0]$ containing a deep source admits a single guarded block containing all deep sources of that component (as required by Theorem~\ref{thm:guarded-block}). Then every trapped canonical stock on $(D_0,Z_0)$ (with initial singleton guards allowed and no guard able to attain~$2$) satisfies $E\le q_0+k$ (and in fact $E\le q_0$, giving $|C|\le |N_X[D]|$).
+\end{theorem}
+
+\begin{proof}
+First, any cylinder $P_w\cart C_s$ ($w\ge 2$, $s\ge 4$) minus a distance-$\ge 3$ subset $Z$ is $2$-connected: for $w=2$, deleting any single $c$ leaves at most two blocked consecutive-ring transitions, and if two occur they are consecutive, leaving the remaining contiguous path of at least $s-1\ge 3$ rings connected with matching edges; for general $w\ge 2$, overlapping width-$2$ slices share at least $s-\lfloor s/3\rfloor-1\ge 2$ survivors.
+
+Next, we prove that $Y=X[D_0\setminus Z_0]$ is connected and touches every guard in $N_X(r)$. Write $L=(G-a)\cart(H-b)\subseteq D_0$. Because $G$ and $H$ are $2$-connected of order at least~$3$, both $G-a$ and $H-b$ are connected of order at least~$2$ (hence minimum degree at least~$1$), and $\deg_G(a),\deg_H(b)\ge 2$ (so $|N_X(r)|\ge 4$). To see that $L\setminus Z_0$ is connected (and nonempty, since $|L|\ge 4$ and pairwise distances in $Z_0$ are at least~$3$), take any hole $z=(x,y)\in Z_0\cap L$ and any two neighbors $u,v\in L\setminus Z_0$ of~$z$. If $u=(x',y)$ and $v=(x,y')$ differ from~$z$ in different coordinates, their opposite corner $w=(x',y')\in L$ lies at distance~$2$ from~$z$, so $w\notin Z_0$ and $u$--$w$--$v$ bypasses~$z$. If $u=(x_1,y)$ and $v=(x_2,y)$ differ from~$z$ in the same coordinate, choose a neighbor $y'$ of~$y$ in $H-b$; the vertices $(x_1,y'),(x,y'),(x_2,y')\in L$ all lie at distance at most~$2$ from~$z$, so none lies in~$Z_0$, and $u$--$(x_1,y')$--$(x,y')$--$(x_2,y')$--$v$ bypasses~$z$. Every surviving axis site in $D_0\setminus(L\cup Z_0)$ (such as $(x,b)$ with $\dist_G(x,a)\ge 2$) and every guard in $N_X(r)$ (such as $(a',b)$ with $a'\sim a$) has at least two neighbors in~$L$ at mutual distance at most~$2$; since distinct elements of $Z_0$ have distance at least~$3$, at least one of those neighbors survives in $L\setminus Z_0$. Thus $Y=X[D_0\setminus Z_0]$ is connected and touches every guard in $N_X(r)$.
+
+If $Y$ has no source, $E=0\le q_0$. Otherwise, $Y$ is the unique source component, so every guard in $N_X(r)$ contacts a source component and (because no guard can attain~$2$) starts empty, giving $q_0=|N_X(r)|\ge 4$. Under the stated single guarded-block hypothesis, the fan argument in the proof of Theorem~\ref{thm:guarded-block} caps the block at a single source of size at most~$3$: if a triple occurs (inside the block or on the boundary), it is the sole source of the connected component~$Y$, yielding $E=2\le 4\le q_0$; otherwise every source is a double and claims a distinct empty guard (the block double claims $g_Y$ exclusively, and no two doubles can share a guard without delivering~$2$), giving $E\le q_0\le q_0+k$ and hence $|C|\le |N_X[D]|$. (For completeness, the construction of individual guarded subgraphs for each deep vertex $v\in D_0\setminus Z_0$ also proceeds via a chordless-at-root cylinder, a width-$2$ cylinder, or a triangle-ring block $\{a,a_1,a_2\}\times\{y_1,\dots,y_{s-3}\}$; the stronger hypothesis that they merge into a single guarded block for~$Y$ is kept explicit in the theorem statement.)
+\end{proof}
+
+\section{Depth-two bounds, connectivity, and two deletions}\label{sec:depth2}
+
+For depth-two regions $D\subseteq X=G\cart H$, write $D_1=N_X(\Gamma(D))\cap D$ for the boundary layer and $D_2=D\setminus D_1$ for the deep layer.
+
+\subsection{Single deep edges, separated matchings, and overlapping piles}
+
+\begin{theorem}[Full single-edge depth-two bound; outline]\label{thm:single-edge}
+Let $G,H$ be $2$-connected and let $D\subseteq X=G\cart H$ be an eligible depth-two region whose deep layer $D_2$ consists of exactly two adjacent sites $s,t$. Then every trapped stock on $D$ satisfies $|C|\le |N_X[D]|$, with no restriction on boundary triples, holes, factor orders, or rooted surpluses.
+\end{theorem}
+
+\begin{proof}
+Write $S=C(s)\ge T=C(t)$ and $M=S+T$. Note $H_s=S+\lfloor T/2\rfloor\le 7$ and $H_t\le 7$ (else $8$ sends $4$ to a boundary neighbor and leaks), so $M\le 10$. Let $L_s=N_X(s)\setminus\{t\}\subseteq D_1$ and symmetrically $L_t$; each has size at least~$3$, $|L_s\cup L_t|\ge 5$, and each touches at least two distinct guards. Reserve one guard for each boundary double, two guards for each boundary-triple occupied component having at least two guards, and one guard for each \emph{deficient} triple component (which by $4$-connectivity of $X$ has at least three adjacent holes). At most two deficient components can share a hole, so assigning $1/3$ per hole (or $1/2$ among eligible holes when each deficient component retains at least two) pays all deficient triples while leaving unused capacity on holes independently reachable from the deep piles ($2/3$ or $1/2$ when reachable with~$1$, full $1$ when reachable with~$2$).
+
+Checking $M\le 2$, $M=3$, $M=4$ (distinguishing $(4,0)$, $(3,1)$, $(2,2)$), $M=5$ ($H_s\ge 4$), $M=6$ (distinguishing $(6,0)$, $(4,2)/(3,3)$, $(5,1)$), $M=7$, $M=8$, and $M\in\{9,10\}$ (where only $(5,5)$ with $|L_s\cup L_t|=5$ and two guards forces a triangle factor and an extra third-coordinate neighbor $(u,z),(v,z)$ paying the eighth unit) shows that the free guards reached directly or via singleton relays together with the retained hole fractions cover $M-2$; explicit non-double-charging payment assignments for each subcase of $M=2,\dots,10$ are omitted here and remain to be tabulated for full formalization.
+\end{proof}
+
+\begin{theorem}[Separated deep matching at mutual distance $\ge 7$; outline]\label{thm:sep-match}
+Let $G,H$ be $2$-connected and let $D\subseteq X=G\cart H$ be an eligible depth-two region in which every connected component of $X[D_2]$ is a single vertex or a single edge, with distinct components at ambient distance at least~$7$. Then every trapped stock on $D$ satisfies $|C|\le |N_X[D]|$.
+\end{theorem}
+
+\begin{proof}
+First, if $S\subseteq V(X)$ has pairwise distances at least~$5$ and $|W|\le 2$, then $X-(S\cup W)$ stays connected: for each $z\in S$, instead of all of $B_2(z)\setminus\{z\}$ (which can have degree-$1$ axial sites such as $(2,0)$ in $C_6\cart C_6$ isolated by deleting $(1,0)$), use the subgraph $H_z$ induced by immediate neighbors of~$z$ and mixed-coordinate corners at distance~$2$ from~$z$, which contains a subdivided complete bipartite graph with parts of size $\ge 2$. When both deletions of~$W$ hit a single $H_z$, bypass that exceptional center globally via $4$-connectivity of~$X$ (the remaining subgraphs $H_{z'}$ for $z'\ne z$ are disjoint from~$H_z$). Therefore we may protect one empty site at distance at most~$1$ from each deep component from being charged by deficient triple components: each deficient component still has at least two unreserved holes and is paid in halves. The local resources counted for each deep edge (as in Theorem~\ref{thm:single-edge}) and each isolated deep site (mass $m\le 7$: $m=2,3$ by relays/guards/protected zeros; $m=4,5$ by four distinct resources; $m=6,7$ by four empty neighbors and two guards) lie entirely within distance~$3$ of their component, hence are pairwise disjoint at mutual distance at least~$7$.
+\end{proof}
+
+\begin{theorem}[Simultaneous deep-pile accounting; overlapping pile-size outline]\label{thm:simult-accounting}
+Let $G,H$ be $2$-connected and let $C$ be trapped on an eligible region $D\subseteq X=G\cart H$ at any depth. For $s\in P\cap D_{\mathrm{deep}}$, put $f_s(v)=\lfloor C(s)/2^{\dist_{X[D]}(s,v)}\rfloor$. Credit $s$ with $1$ at guard $g$ if $s$ alone reaches $g$ in $D\cup\{g\}$, or else $\frac{1}{2}\max_v f_s(v)$ over singleton boundary relays $v\sim g$ (taking $\max=0$ when no such relay exists, and raising to $1$ if two such relays have positive delivery). Letting $L_s$ sum these guard credits plus $\sum_{z\in Z} f_s(z)/(2^{\dist_X(z,\Gamma)+1}-1)$, we have
+\[
+  |C|-|N_X[D]|\;\le\;\sum_{s\in P\cap D_{\mathrm{deep}}}\bigl(C(s)-1-L_s\bigr)_+.
+\]
+Table~\ref{tab:pile-sizes} summarizes target local boundary-neighbor conditions for overlapping depth-two piles of sizes $2\dots 7$ (stated as a pending outline rather than proved here; see the remark after the proof). Here a neighbor $v\in D_1$ is called \emph{usable} if $C(v)\le 1$ and either $C(v)=1$ (an occupied singleton relay) or $C(v)=0$ is an empty hole not double-charged by deficient triple components (carrying unreserved capacity at least~$2/3$ if uncharged or singly charged, or at least~$1$ if paired with an unshared guard).
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}cl@{}}
+\toprule
+Deep pile $C(s)$ & Target usable neighbors in $D_1$ (outline; simultaneous charging pending) \\
+\midrule
+$2$ & $2$ usable neighbors \\
+$3$ & $2$ usable neighbors in each coordinate direction \\
+$4$ & $3$ usable neighbors using both directions \\
+$5$ & $2$ usable neighbors in each coordinate direction \\
+$6$ & $3$ boundary neighbors using both directions (automatically empty) \\
+$7$ & $4$ boundary neighbors using both directions (automatically empty) \\
+\bottomrule
+\end{tabular}
+\caption{Summary outline of target local boundary-neighbor conditions for $|C|\le |N_X[D]|$ at depth two with arbitrary deep-layer adjacency (Theorem~\ref{thm:simult-accounting}); the simultaneous charging case table for sizes $2\dots 7$ is pending. Piles of size $\ge 8$ are impossible by trapping.}\label{tab:pile-sizes}
+\end{table}
+
+\begin{proof}
+Reserving $2$ guards (or $1$ guard and $1/3$ at each of $\ge 3$ holes) for boundary triples and $1$ guard for boundary doubles, the remaining hole capacities accommodate $\sum_s f_s(z)\le 2-j$ whenever $j\ge 1$ (where $j$ counts one-guard triples charging $z$), and $\sum_s f_s(z)\le 2^{\dist_X(z,\Gamma)+1}-1$ when $j=0$. Guard relay incidences form a star by matching-size-$2$ leak exclusion, capping every guard's total credit at~$1$. Summing the credit shares yields the displayed inequality $|C|-|N_X[D]|\le\sum_{s\in P\cap D_{\mathrm{deep}}}(C(s)-1-L_s)_+$.
+
+\emph{Scope of Table~\ref{tab:pile-sizes} (pending outline).} The base hole-share credit alone does not discharge the table: for example, a pile of size~$2$ with two usable empty neighbors at distance~$1$ from $\Gamma$ receives base credit $\frac{1}{3}+\frac{1}{3}=\frac{2}{3}$ from those two boundary holes (and in $C_{63}\cart C_7$ rooted at $(0,3)$ with $D$ equal to the three full rows $y\in\{-1,0,1\}$---having minimum row distances $3,3,2$ from the root, so the region itself lies at distance~$2$---and $21$ spaced piles of size~$2$ at $(3i,0)$ for $0\le i<21$, the boundary holes contribute $\frac{2}{3}$ and the other two adjacent deep holes contribute $\frac{2}{7}$, so $L_s=\frac{20}{21}$ and $\sum_s(1-L_s)=21\cdot\frac{1}{21}=1$, even though the global mass bound holds directly since $42\le 315$). Discharging Table~\ref{tab:pile-sizes} simultaneously across all pile sizes $2,\dots,7$ requires an additional charging allocation that is not proved in this paper and is therefore recorded as a pending outline.
+\end{proof}
+
+\subsection{Connectivity sufficiency at depth two}
+
+\begin{theorem}[Connectivity suffices at depth two]\label{thm:conn105}
+Let $X$ be any connected graph (no Cartesian-product or Class~0 assumption) and let $D\subseteq X$ be an eligible depth-two region with a trapped stock $C$. If $\kappa(X)\ge 105$, then $|C|\le |N_X[D]|$. If every deep site of $D$ is initially occupied, $\kappa(X)\ge 58$ suffices.
+\end{theorem}
+
+\begin{proof}
+Write $p_s=C(s)-1\in\{1,\dots,6\}$ for each source $s\in P$ (since boundary piles are $\le 3$ and deep piles are $\le 7$), and set $\tau_s=2^{\dist_X(s,\Gamma)+1}-1$ (the maximum stock at $s$ unable to send two pebbles directly to $\Gamma$ in $X[D]$; thus $\tau_s=3$ on $D_1$ and $\tau_s=7$ on $D_2$, so $\tau_s-C(s)\le 6-p_s$). In the occupied subgraph $X[D\setminus Z]$, attach every vertex of $P\setminus\{s\}$ (and any target vertex) to a single auxiliary sink via unit-capacity edges and apply Menger's theorem to choose a separator $S_s\subseteq (D\setminus Z)\setminus\{s\}$ (possibly containing vertices of $P\setminus\{s\}$) separating $s$ from $P\setminus\{s\}$ of size $|S_s|\le \tau_s-C(s)\le 6-p_s$ (else disjoint occupied paths from distinct sources leak). Greedily pick $P_0\subseteq P$ in nonincreasing $p_s$, discarding $S_s\cap P$ at each step, and put $W=\bigcup_{s\in P_0}S_s$. Then $E\le\sum_{s\in P_0}p_s(1+|S_s|)$.
+
+For each $s\in P_0$, take $k_s\ge\kappa(X)$ paths to distinct guards internal to $D$ before their guard, discard at most $|S_s|$ hitting $S_s$, and truncate each surviving path at its first vertex in $W\cup Z\cup\Gamma$ after leaving $s$. For any two distinct selected sources $s,t\in P_0$, suppose without loss of generality that $s$ was selected before $t$; then $t\notin S_s$ (since $S_s\cap P$ was discarded when $s$ was chosen) and $s\notin S_s$, and any common interior vertex $v\notin W\cup Z\cup\Gamma$ of truncated prefixes from $s$ and $t$ would concatenate to an occupied $s$--$t$ path in $X[D\setminus Z]$ avoiding $S_s$, a contradiction. Thus truncated prefixes from distinct selected sources sharing an endpoint $w\in W\cup Z\cup\Gamma$ are internally vertex-disjoint, so all deliveries ending at~$w$ can execute simultaneously using disjoint resources. Each guard absorbs at most~$1$, each site of $W$ at most~$6$, and each hole at most $L$ ($L=7$ in general; $L=3$ when all holes lie in $D_1$). Hence
+\[
+  \sum_{s\in P_0}(k_s-|S_s|)\;\le\; |\Gamma|+L|Z|+6\sum_{s\in P_0}|S_s|.
+\]
+If $E>|\Gamma|+|Z|$, then $\sum_{s\in P_0}k_s<\sum_{s\in P_0}\bigl(7|S_s|+Lp_s(1+|S_s|)\bigr)$. Over $1\le p\le 6$ and $|S_s|\le 6-p$, the maximum of $7(6-p)+7p(7-p)$ is $105$ (attained at $p=3$), and the maximum of $7(6-p)+3p(7-p)$ is $58$ (attained at $p=2$). Both bounds follow (the finite prefix-to-threshold arithmetic step is formalized in Lean as \texttt{depth2\_connectivity\_sufficiency}, taking the graph-derived separator and prefix inequalities as numeric hypotheses).
+\end{proof}
+
+\subsection{Guarded blocks, two deletions, and the excess-eight layer}
+
+\begin{theorem}[Guarded block in each relevant occupied component]\label{thm:guarded-block}
+Let $G,H$ be $2$-connected, and let $D\subseteq X=G\cart H$ have guards starting with $0$ or $1$ pebble under the \emph{explicit hypothesis that no guard can attain two pebbles}. Write $\Gamma_{\mathrm{empty}}$ for the initially empty guards. Suppose that for every component $Q$ of $Y=X[D\setminus Z]$ containing a deep source, there is an occupied block $B_Q\subseteq Q$ containing all deep sources of $Q$ and a guard $g_Q\in\Gamma_{\mathrm{empty}}$ with two paths into $B_Q$, disjoint except at $g_Q$, ending at distinct vertices of $B_Q$, with all internal vertices occupied and in~$Q$. Then $E\le |\Gamma_{\mathrm{empty}}|+|Z|$ (so $|C|\le |N_X[D]|$).
+\end{theorem}
+
+\begin{proof}
+Every component with a source sends one pebble to each adjacent guard, so guards touching source components start empty and touch at most one source component. Truncating the two paths of $g_Q$ on entering $B_Q$, the two-path fan argument caps $B_Q$ at a single source of size at most~$3$; a block double claims $g_Q$ exclusively (an outside boundary double cannot steal it since at least one route survives), and a block triple precludes any other source in~$Q$. Likewise a boundary triple is the sole source of its component. Assign $2$ guards (or $1$ guard and $1/3$ at each of $\ge 3$ holes by $4$-connectivity) to each triple component and $1$ guard to each double. At most two triple components can charge any hole (else two send one each into the hole, which fires into the third and leaks directly or through the two routes of $g_Q$).
+\end{proof}
+
+\begin{theorem}[Unrestricted two-deletion closure; outline]\label{thm:two-del}
+In every Cartesian product $X=G\cart H$ of two $2$-connected factors (no restriction on depth, factor orders, root degrees, exterior count, or rooted surpluses), an eligible trapped stock satisfies $|C|\le |N_X[D]|$ whenever some exterior vertex $r\in V(X)\setminus N_X[D]$ satisfies
+\[
+  |Z|+|\Gamma(D)\setminus N_X(r)|\;\le\; 2.
+\]
+\end{theorem}
+
+\begin{proof}
+Normalize to $D_0=X\setminus N_X[r]$ (adding $1$ at every vertex outside $N_X[D]\cup\{r\}$, leaving $|C|-|N_X[D]|$ invariant, and ensuring no canonical guard can attain~$2$ with at most~$2$ effective holes). If $G=K_3$, an intact nonroot row gives $E\le 2$; otherwise one hole sits in each nonroot row, handled by matching gate relays (distinct indices) or intact branch subgraphs plus the surviving root-label site (shared index). If both factors have order $\ge 4$ with max $\ge 5$ and every order-$4$ factor has root degree~$2$, deleting at most~$2$ holes and one test vertex places all occupied deep sites and far-coordinate nonaxial sites into one occupied block with a two-route guard (checking root degrees $\ge 4$, $(3,\cdot)$, and $(2,2)$), and Theorem~\ref{thm:guarded-block} finishes. If both orders are~$4$ with root degrees~$2$, $X$ contains a spanning $Q_4$ (Class~0~\cite{chung1989}). Finally, if an order-$4$ factor has a universal root, it is either $K_4$ (intact nonroot row) or contains a triangle $T$ and a leaf label $v$ of $G-a$ whose intact $v$-row and $T$-part cannot both hold sources.
+\end{proof}
+
+\begin{theorem}[Depth-two excess layers $E\le 7$, $E\le 8$, and excess-9 frontier; conditional outline]\label{thm:excess8}
+For every pair of $2$-connected rooted Class~0 factors, every eligible depth-two trapped stock with $E\le 8$ obeys $|C|\le |N_X[D]|$. Moreover, any overweight depth-two trapped stock at $E=9$ satisfies $(|\Gamma|,|Z|)\in\{(5,3),(6,2),(7,1)\}$.
+\end{theorem}
+
+\begin{proof}
+Because $X$ is $4$-connected, $|\Gamma|\ge 4$. Positive boards ($|Z|=0$) close by Theorem~\ref{thm:all-depth-pos}, and $|\Gamma|=4$ forces a singleton exterior with $\Gamma=N_X(r)$ (when factor orders are $\ge 4$, by nonexistence of nontrivial $5$-cuts), closing via the universal-root and eccentricity-$2$ odd-2PP sweep. Hence $E>|\Gamma|+|Z|$ forces $|\Gamma|\ge 5$ and $|Z|\ge 1$ (\texttt{depth2\_excess\_layers\_frontier}). At $E=7$ this leaves only $(5,1)$, which closes by the two-route common-block argument (when both orders are $\ge 4$ and $\Gamma\ne N_X(r)$) and the triangle strong-fibre decomposition (against $K_3$). At $E=8$ this leaves only $(5,2)$ and $(6,1)$: both orders $\ge 5$ close by the two-route block/strip bounds; both orders $4$ contain a spanning $Q_4$; $K_3\cart H$ closes by Theorem~\ref{thm:clique-holes}(2) (with singleton exterior) and cut layouts; and order-$4$ by order-$\ge 5$ closes via Theorem~\ref{thm:two-del} when root degrees sum to $\ge 5$, via spanning $C_4\cart H$ three-hole closure when both root degrees are~$2$, and via $6$-cut exclusion for multiple exterior sites. Finally, at $E=9$, $|\Gamma|+|Z|\le 7$ is excluded by deleting one excess pebble while preserving support, leaving $(5,3)$, $(6,2)$, and $(7,1)$.
+\end{proof}
+
+\subsection{A sharp counterexample to naive local Hall matching}
+
+\begin{example}[$Q_4\cart K_3$ sharpness witness]\label{ex:q4k3}
+Label $Q_4$ by $\{0,\dots,15\}$ (adjacent when differing in one bit) and $K_3$ by $\{0,1,2\}$. Put
+\[
+  A=\{0,1,2,3,4,5,6,8,9,10\},\qquad D=A\times V(K_3),\qquad r=(15,0).
+\]
+Then $|D|=30$, $\Gamma(D)=\{7,11,12,13,14\}\times V(K_3)$ has size~$15$, $|N_X[D]|=45$, $r\notin N_X[D]$, and every vertex of $D$ lies within distance~$2$ of $\Gamma(D)$. Both $(Q_4,15)$ and $(K_3,0)$ are rooted Class~0~\cite{chung1989}.
+
+Define the stock $C$ placing $3$ pebbles at $s=(0,0)$ and $1$ pebble at each of its six neighbors $(1,0),(2,0),(4,0),(8,0),(0,1),(0,2)$. Then $|C|=9$. The pair-count potential $\Phi(C')=\sum_v\lfloor C'(v)/2\rfloor$ starts at~$1$, never increases under any legal move, and drops to~$0$ on the first arrival at an initially empty guard, so $C$ is trapped in $D$ (fully verified in Lean as \texttt{q4k3\_sharpness\_witness}). Yet $(12,0)$ is the \emph{unique} guard at distance at most~$2$ from $s$, so in the naive local resource graph pairing each deep pile $s$ (demand $C(s)-1=2$) only with guards reachable directly or via single-step singleton relays, $s$ has only one resource---a \emph{Hall deficit of~$1$}. Thus perfect matching in the naive local resource graph fails already on a Class~0 depth-two product. (Here $|C|=9\ll 45$; the enlarged resource model adds the two internal holes $(1,1)$ and $(1,2)$, reachable via length-$2$ paths through $(0,1)$ and $(0,2)$.)
+\end{example}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.0cm,y=0.95cm,font=\small]
+% s = (0,0) with 3 pebbles
+\node[circle,fill=warm,inner sep=4.5pt,text=white,font=\scriptsize\bfseries] (s) at (0,1.2) {$3$};
+\node[below=3pt of s,font=\scriptsize,text=warm] {$s=(0,0)$};
+
+% 4 Q4 neighbors (spaced clearly with white-backed labels)
+\node[circle,fill=softblue,draw=accent,thick,inner sep=2.5pt,font=\scriptsize] (n1) at (2.3,2.7) {$1$};
+\node[circle,fill=softblue,draw=accent,thick,inner sep=2.5pt,font=\scriptsize] (n2) at (2.3,1.75) {$1$};
+\node[circle,fill=softblue,draw=accent,thick,inner sep=2.5pt,font=\scriptsize] (n3) at (2.3,0.65) {$1$};
+\node[circle,fill=softblue,draw=accent,thick,inner sep=2.5pt,font=\scriptsize] (n4) at (2.3,-0.3) {$1$};
+
+% 2 K3 neighbors
+\node[circle,fill=softblue,draw=accent,thick,inner sep=2.5pt,font=\scriptsize] (k1) at (-1.9,1.95) {$1$};
+\node[above=3pt of k1,font=\scriptsize] {$(0,1)$};
+\node[circle,fill=softblue,draw=accent,thick,inner sep=2.5pt,font=\scriptsize] (k2) at (-1.9,0.45) {$1$};
+\node[below=3pt of k2,font=\scriptsize] {$(0,2)$};
+
+% Unique dist-2 guard (12,0)
+\node[rectangle,rounded corners=3pt,fill=softwarm,draw=warm,thick,inner sep=5pt,font=\scriptsize\bfseries,text=warm] (g) at (4.85,2.22) {$(12,0)$};
+\node[above right=2pt and 3pt of g,font=\scriptsize,text=warm] {unique dist-2 guard};
+
+% Distant holes via occupied K3 relays
+\node[circle,draw=accent,dashed,thick,inner sep=2.5pt,font=\scriptsize,text=accent] (h1) at (-4.0,1.95) {$0$};
+\node[above=3pt of h1,font=\scriptsize,text=accent] {$(1,1)$};
+\node[circle,draw=accent,dashed,thick,inner sep=2.5pt,font=\scriptsize,text=accent] (h2) at (-4.0,0.45) {$0$};
+\node[below=3pt of h2,font=\scriptsize,text=accent] {$(1,2)$};
+
+\draw[thick,accent!70] (s)--(n1) (s)--(n2) (s)--(n3) (s)--(n4) (s)--(k1) (s)--(k2) (k1)--(k2);
+\draw[thick,warm] (n1)--(g) (n2)--(g);
+\draw[thick,accent,dashed] (k1)--(h1) (k2)--(h2);
+
+% White-backed coordinate labels drawn on top of edges
+\node[right=4pt of n1,font=\scriptsize,fill=white,inner sep=1pt] {$(4,0)$};
+\node[right=4pt of n2,font=\scriptsize,fill=white,inner sep=1pt] {$(8,0)$};
+\node[right=4pt of n3,font=\scriptsize,fill=white,inner sep=1pt] {$(1,0)$};
+\node[right=4pt of n4,font=\scriptsize,fill=white,inner sep=1pt] {$(2,0)$};
+\end{tikzpicture}
+\caption{The $Q_4\cart K_3$ sharpness witness (Example~\ref{ex:q4k3}). The sole deep source $s=(0,0)$ has demand $C(s)-1=2$ and pair potential $\Phi=1$, yet $(12,0)$ is the unique guard in $\Gamma(D)$ at distance at most~$2$ from~$s$ (Hall deficit~$1$). Additional length-$2$ paths through $(0,1)$ and $(0,2)$ reach the internal holes $(1,1)$ and $(1,2)$.}\label{fig:q4k3}
+\end{figure}
+
+Similarly, at depth~$3$ on $C_5\cart C_5$ rooted at $(0,0)$, taking $D=X\setminus N_X[(0,0)]$ with $3$ pebbles at $(2,2)$ and singletons at $(1,2),(2,1),(2,3)$ yields a trapped stock of mass~$6<24=|N_X[D]|$ whose deep triple (demand~$2$) sees only one vacant neighbor $(3,2)$ and cannot reach any guard alone (Hall deficit~$1$).
+
+\section{Admissible price-4 product and deficit-gluing criteria}\label{sec:prices}
+
+We conclude with two sharp configuration-free criteria parametrized by admissible prices $s_G,s_H$ (preserving the explicit price-4 premise wherever specialized).
+
+\begin{theorem}[Two-target-fibre product bound]\label{thm:two-fibres}
+For any admissible prices $s_G,s_H\ge 1$ at $(G,a)$ and $(H,b)$, either of the following suffices for $\pi(G\cart H,(a,b))\le pq$:
+\begin{enumerate}\setlength{\itemsep}{2pt}
+  \item The system $(s_H-1)x\ge\alpha(q-1)+y+1$, $(s_G-1)y\ge\beta(p-1)+x+1$ has no integer solution with $0\le x\le p-1$ and $0\le y\le q-1$.
+  \item $(\alpha+1)(\beta+1)\ge (s_G-1)(s_H-1)$.
+\end{enumerate}
+In particular, \emph{assuming both factors admit admissible price~$4$}, $(\alpha+1)(\beta+1)\ge 9$ suffices (so Class~0 against surplus~$8$ suffices). For the prism $H=K_2$ (price~$2$), $s_G\le\alpha+3$ suffices. For a root wedge $W=\bigvee_{i=1}^m(G_i,a)$ with $m$ copies of a fixed arm of surplus $\alpha_1>0$ and admissible price $s_1$, $(m\alpha_1+1)(\beta+1)\ge(s_1-1)(s_H-1)$ suffices.
+\end{theorem}
+
+\begin{proof}
+A losing stock of mass $pq$ has empty target $(a,b)$, column mass $p-1-x$, and row mass $q-1-y$ ($0\le x\le p-1$, $0\le y\le q-1$). The remaining mass $I=(p-1)(q-1)+1+x+y$ harvested along the $g-1$ nonroot rows yields at most $x$ pebbles into the target column (else it reaches mass $p$), so $I\le (g-1)(q-1)+s_H x$; transposition gives $I\le (h-1)(p-1)+s_G y$. Rearranging gives (1). Both inequalities force $x,y\ge 1$, hence $(s_H-1)x>(\alpha+1)y$ and $(s_G-1)y>(\beta+1)x$; multiplying and canceling $xy$ contradicts (2) (\texttt{product\_two\_fibres\_no\_failure}). Setting $s_H=2$ forces $y=1$ and $s_G\ge\alpha+4$ (\texttt{prism\_price\_suff}).
+\end{proof}
+
+\begin{theorem}[Deficit counting at cheap neighbors]\label{thm:deficit-gluing}
+Consider a minimal failing $m$-arm root wedge $W=\bigvee_{i=1}^m(G_i,a)$ ($m\ge 2$) against $(H,b)$ with rooted price $q=\pi(H,b)$, arm orders and prices $p_i=\pi(G_i,a)$, surpluses $\alpha_i=p_i-|G_i|$, admissible prices $s_i\ge 1$ at $(G_i,a)$, shared-root-fibre stock $U=C|_{\{a\}\times V(H)}$, private arm stocks $A_i=C|_{(V(G_i)\setminus\{a\})\times V(H)}$, and excess allocation $e_i=|A_i|-(p_i-1)q\ge 1$ satisfying $|U|+\sum_{i=1}^m e_i=q$ (where minimality gives the smaller-wedge bound forcing every output of arm~$i$ to be bounded by $e_i-1$). Let $J\subseteq N_H[b]$ contain $b$, and assume every $r\in J$ satisfies $\pi(H,r)\le q$ and admits an admissible price $1<s_r\le s$. Then
+\[
+  \sum_{i=1}^m\left\lfloor\frac{(s_i-1)e_i-\beta(p_i-1)-s_i}{\lceil(e_i+\alpha_i(q-1))/(s-1)\rceil}\right\rfloor\;<\;(m-1)|J|+1
+\]
+over every feasible integer allocation suffices for gluing. In particular, \emph{assuming every arm and every site of $J$ admits admissible price~$4$}, $|J|\ge 16$ ($b$ plus at least $15$ cheap neighbors) suffices for arbitrary-arm gluing at any shared stock and any number of far vertices.
+\end{theorem}
+
+\begin{proof}
+Let $R_i$ be the sites of $H$ individually unreachable from arm $i$'s private stock $A_i$, and put $x_{ir}=p_i-1-|A_i|_{G_i\times\{r\}}$. Summing the $G_i$-price bound over reachable columns gives $\sum_{r\in R_i}x_{ir}\le (s_i-1)e_i-\beta(p_i-1)-s_i$, while Theorem~\ref{thm:two-fibres}'s column bound gives $x_{ir}\ge\lceil(e_i+\alpha_i(q-1))/(s-1)\rceil$ for every $r\in R_i\cap J$ (where arm~$i$'s private stock fails to hit~$r$). No arm reaches $b$, and at most one arm reaches any neighbor of~$b$, forcing the incidence sum $\sum_{i=1}^m |R_i\cap J|\ge (m-1)|J|+1$ (the union itself has size at most $|J|$). Under the explicit price-$4$ premise ($s_i=s=4$), each arm misses at most $\lfloor(3e_i-4)/\lceil e_i/3\rceil\rfloor\le 8$ sites of $J$ (\texttt{price4\_arm\_miss\_cap}), and $8m<(m-1)\cdot 16+1$ for every $m\ge 2$ (\texttt{price4\_sixteen\_cheap\_neighbors\_gluing}).
+\end{proof}
+
+\section*{Proof map and formalization summary}
+
+Table~\ref{tab:audit} summarizes the exact split between Lean~4.37.1 + Mathlib~v4.37.1 kernel-verified results (strictly within \texttt{\{propext, Classical.choice, Quot.sound\}}, zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}) and self-contained written proofs. All standalone Python verification checks (including $C_3\cart C_3$ positive trapped boards, the $Q_4\cart K_3$ witness, the $C_5\cart C_5$ depth-3 Hall-deficit example, $K_3\cart C_4$ / $K_4\cart C_4$ hole probes, star sharpness for $r=0,1$, arithmetic identities, and SHA-256 pins) are supplied in \texttt{package/verify.py}.
+
+\begin{table}[!ht]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.74}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.28\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.48\textwidth}@{}}
+\toprule
+Result in paper & Status & Lean module / declaration \\
+\midrule
+Padding, reachability, $|C|\le |R|+\delta$ & Lean + Mathlib & \texttt{PebblingProduct}: \texttt{pad\_trapped\_avoider}, \texttt{mass\_le\_reachSet\_add\_surplus} \\
+Rectangle boundary \& private-fibre & Lean + Mathlib & \texttt{PebblingProduct}: \texttt{card\_bdry\_rect}, \texttt{rect\_guard\_neighbors\_single\_fibre} \\
+Thm~\ref{thm:D1D2} (parts (1)--(4), pile-drop) & Lean + written & \texttt{TrappedAndRect}: \texttt{global\_unreachable\_bound}, \texttt{pile\_drop\_reaches\_all\_nonroot} \\
+Edge-criticality & Lean + written & \texttt{TrappedAndRect}: \texttt{edge\_critical\_strict} \\
+Thm~\ref{thm:rquad} ($K_{1,3r+1}$ sharpness) & Lean + written & \texttt{TrappedAndRect}: \texttt{star\_sharpness\_exact\_r\_quads}, \texttt{r\_quad\_min\_bound\_mono} \\
+Thm~\ref{thm:rect-c0-all} (axis-avoiding rect.) & Lean + written & \texttt{TrappedAndRect}: \texttt{trapped\_zero\_target\_row\_bound}, \texttt{factor\_rect\_axis\_avoiding\_bound} \\
+Thm~\ref{thm:one-fibre} (one occupied fibre) & Lean + written & \texttt{FibreAndHoles}: \texttt{one\_fibre\_family\_bound}, \texttt{one\_fibre\_weighted\_budget} \\
+Thm~\ref{thm:stack-singleton} (stack + singleton) & Lean + written & \texttt{FibreAndHoles}: \texttt{product\_ball\_index\_bound}, \texttt{strict\_truncation\_extra\_site} \\
+Lem~\ref{lem:antipode-slack}, Thm~\ref{thm:2stack-full} (2-stack) & Lean (core) + written & \texttt{FibreAndHoles}: \texttt{strict\_mass\_gap\_sum}, \texttt{two\_stack\_double\_same\_antipode\_wins} \\
+Thm~\ref{thm:one-fibre-holes}, Thm~\ref{thm:clique-holes}(3) & Lean (acct.) + written (cond.) & \texttt{FibreAndHoles}: \texttt{clique\_m\_minus\_one\_holes\_arith}, \texttt{intact\_row\_groups\_bound} ($k=1$ / $k\le 2$ cond.\ on Thm.~\ref{thm:two-del}) \\
+Thm~\ref{thm:conn105} ($\kappa\ge 105 / 58$) & Lean (arith.) + written & \texttt{DepthTwoAndSharpness}: \texttt{depth2\_connectivity\_sufficiency} \\
+Thm~\ref{thm:excess8} (excess-7/8/9 frontier) & Lean (acct.) + written & \texttt{DepthTwoAndSharpness}: \texttt{depth2\_excess\_layers\_frontier} \\
+Thm~\ref{thm:two-fibres}, Thm~\ref{thm:deficit-gluing} (price-4) & Lean + written & \texttt{DepthTwoAndSharpness}: \texttt{product\_two\_fibres\_no\_failure}, \texttt{price4\_sixteen\_cheap\_neighbors\_gluing} \\
+Example~\ref{ex:q4k3} ($Q_4\cart K_3$ witness) & Lean + Python & \texttt{DepthTwoAndSharpness}: \texttt{q4k3\_sharpness\_witness} \\
+Lem~\ref{lem:rect}, Thm~\ref{thm:all-depth-pos}, Thm~\ref{thm:simult-accounting} (ineq.), Thm~\ref{thm:guarded-block} & Written proofs & Self-contained proofs in Sections~\ref{sec:trapped}--\ref{sec:depth2} \\
+Thm~\ref{thm:scattered} (scattered holes, $\dist\ge 3$) & Conditional proof & Guarded-block reduction (assumes one guarded block per component) \\
+Thms~\ref{thm:single-edge}, \ref{thm:sep-match}, \ref{thm:simult-accounting} (Tab.~\ref{tab:pile-sizes}), \ref{thm:two-del}, \ref{thm:excess8} & Written outlines & Proof outlines (simultaneous $2\dots 7$ table, $M=2\dots 10$, cut/3-hole cases pending) \\
+\bottomrule
+\end{tabular}
+\caption{Audit map separating Lean~4.37.1 + Mathlib~v4.37.1 declarations (all audited in \texttt{PaperT2Audit.lean}) from written proofs and outlines. Exact per-declaration details appear in the accompanying proof map.}\label{tab:audit}
+\end{table}
+
+\begin{sloppypar}Note: Theorems~\ref{thm:one-fibre-holes}(2) ($k=1$) and~\ref{thm:clique-holes}(2) ($k\le 2$) invoke the outlined Theorem~\ref{thm:two-del}; Theorems~\ref{thm:two-del} and~\ref{thm:excess8} rely on cut-layout and three-hole closure case analyses whose arithmetic frontier is formalized conditionally in \texttt{DepthTwoAndSharpness.lean} (\texttt{depth2\_\allowbreak excess\_\allowbreak layers\_\allowbreak frontier}, taking \texttt{h4\_closed}, \texttt{h7\_closed}, \texttt{h8\_closed} as explicit hypotheses).\end{sloppypar}
+
+\begin{sloppypar}\raggedright\verification{Formalized declarations were compiled and audited with Lean~4.37.1 and Mathlib~v4.37.1 using targeted submodule imports, verified by \texttt{leanchecker} on \texttt{PaperT2Audit}, and restricted to the standard axioms \texttt{\{propext, Classical.choice, Quot.sound\}}. Graph-level proofs include the padding and reachable-set lower bound, rectangle boundary identities, Theorem~\ref{thm:D1D2} and its pile-drop corollary, the exact $K_{1,3r+1}$ sharpness bound, the zero-target-fibre and axis-avoiding factor-rectangle theorems, and the complete $Q_4\cart K_3$ sharpness witness. The remaining multi-case connectivity, Menger, strip, and block-decomposition theorems carry written proofs or conditional outlines as indicated in Table~\ref{tab:audit} and the accompanying proof map. Standalone Python verification in \texttt{package/verify.py} runs strictly without optimization flags.}\end{sloppypar}
+
+\clearpage
+\bibliographystyle{plain}
+{\small\setlength{\itemsep}{2pt}\bibliography{references}}
+\end{document}

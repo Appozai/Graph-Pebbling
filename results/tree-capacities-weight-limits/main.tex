@@ -1,0 +1,545 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,array,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{pine}{HTML}{2F6B3B}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\definecolor{softgreen}{HTML}{EDF5EE}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=accent!80!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Sharp Tree Capacities and the Limits of Pebbling Weights},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\pos}[1]{(#1)_+}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small\sloppy #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Sharp Tree Capacities and the Limits\\of Pebbling Weights}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine the exact pebbling capacity of rooted trees under arbitrary funded baselines, final reserves, excess-support restrictions, and site purchase prices, and we prove a sharp extremal bound quantifying how far dyadic tree weight inequalities can fall short of the true integer harvest. First, for any finite simple graph, we recall the integer-balance characterization via cycle cancellation and deduce \emph{unrestricted reserve cancellation}: requiring final stock at least $\rho + d e_r$ while allowing temporary borrowing of reserves reduces identically to reaching $d$ pebbles at~$r$ from initial stock $b-\rho+e$. On any finite rooted tree $T$, this yields the exact inward harvest recurrence $A_v = C(v)+\sum_{c} q_c$ with $q_v=\lfloor A_v/2\rfloor$. Second, for any $n$-vertex rooted tree with $C(r)=0$ satisfying all ancestor-closed dyadic inequalities
+\[
+  \sum_{v\in S\setminus\{r\}} 2^{-d(r,v)}\bigl(C(v)-1\bigr) \le 0 \qquad (S\ni r\text{ ancestor-closed}),
+\]
+we compress the entire exponential family to $O(n)$ continuous branch-excess values $F_v=\max(0,(C(v)-1+\sum_c F_c)/2)$, prove $q_v-F_v\le (n_v+1)/4$, and establish that the maximum true root harvest over all such $n$-vertex trees and configurations is \emph{exactly} $\lfloor(n-1)/3\rfloor$ for every $n\ge 1$, attained by attaching $\lfloor(n-1)/3\rfloor$ disjoint three-vertex forks to the root and padding with empty leaves. Third, for arbitrary integer baselines $b\ge\rho\ge 0$, excess $e\ge 0$ supported on $X$, and additional root demand $d\ge 1$, define bottom-up $m_v=(b_v-\rho_v)+\sum_c\lfloor m_c/2\rfloor$, $w_v=\max(\{\mathbf{1}_{v\in X}\}\cup\{2w_c\})$, and $K_v=\sum_c(K_c+w_c(1-(m_c\bmod 2)))$. If $m_r\ge d$, every board wins; otherwise the exact maximum losing extra mass is $K_r+w_r(d-1-m_r)$, attained by an explicit stock. Two tree traversals with constant-time one-neighbor exclusions compute this formula for all roots simultaneously in $O(n)$ arithmetic operations. Fourth, for two supplied tree weight inequalities $Ae\le R_A$ and $Be\le R_B$ with positive coefficients on the same nonempty excess set, we prove that the optimal ratio $(xR_A+yR_B)/\min_i(xA_i+yB_i)$ over nonnegative $(x,y)\neq(0,0)$ is attained at endpoints or opposing-slope pairwise crossings, yielding reduced integer price certificates and valid upper bounds for any ambient graph containing the trees. Fifth, given box bounds $0\le L\le U$ and nonnegative unit prices $p_v$ above $L_v$, a merge-and-pair sorted-list algorithm gives the exact minimum cost for every attainable root quota in $O(n+M\log(2+M))$ arithmetic operations ($M=\sum_v U_v$); moreover, run-length compression yields at most $n+1$ ordinary runs and at most $(n-1)^2$ exceptional occurrences at every node, giving a representation of size polynomial in the binary encoding of $(T,L,U,p)$. Core theorems across all five parts are formalized end-to-end in a standalone Lean~4.37.1 package with Mathlib~v4.37.1 (\texttt{PaperR5Audit}) over \texttt{SimpleGraph}, and cross-checked by an independent Python verifier.
+\end{abstract}
+
+\section{Introduction and relation to prior work}\label{sec:intro}
+
+In ordinary graph pebbling on a finite simple undirected graph $G=(V,E)$, a \emph{configuration} (or \emph{board}) $C\colon V\to\mathbb{Z}_{\ge 0}$ assigns nonnegative integers to vertices, with \emph{mass} $|C|=\sum_{v\in V}C(v)$. Write $e_r$ for the unit stock placing one pebble at~$r$ and zero elsewhere, and write $A+B$ and $\pos{A-B}$ for coordinatewise addition and truncated subtraction. A legal \emph{pebbling move} along an edge $uv\in E$ requires $C(u)\ge 2$, removes two pebbles from~$u$, and adds one pebble to~$v$. Write $C\to^* E$ if some finite sequence of legal moves transforms $C$ into~$E$. A configuration $C$ \emph{covers} a demand $D\colon V\to\mathbb{Z}_{\ge 0}$ if there exists $E$ with $C\to^* E$ and $D(v)\le E(v)$ for every $v\in V$. For $r\in V$ and $d\in\mathbb{Z}_{\ge 0}$, we say $C$ \emph{delivers $d$ pebbles to~$r$} (written $C\to_r d$) if $C$ covers $de_r$.
+
+Weight-function arguments are a cornerstone of graph pebbling, originating in Chung~\cite{chung1989} and systematically developed in Hurlbert~\cite{hurlbert1999,hurlbert2017} and Herscovici, Hester, and Hurlbert~\cite{hhh2011}. Integer flow-balance characterizations and cycle elimination on finite directed move tables follow Bunde, Chambers, Cranston, Milans, and West~\cite{bccmw2005}. On rooted trees, exact bottom-up recursions replace the exponential family of subtree weight cuts while retaining integer rounding (floor) carries that linear weight inequalities inevitably discard.
+
+\paragraph{Relation to companion preprints.}
+Three companion preprints address complementary structures that we cite rather than duplicate:
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{Paper~Y~\cite{paperY}} develops exact combinatorial characterizations of general graph pebbling (including the undirected integer-flow equivalence and Hall-cut formulations; see also~\cite{bccmw2005}). Section~\ref{sec:semantics} includes a self-contained cycle-cancellation proof on \texttt{SimpleGraph} solely to derive unrestricted reserve cancellation and the rooted-tree harvest recurrence.
+\item \textbf{Paper~Q2~\cite{paperQ2}} studies pendant-tree attachments onto an arbitrary connected core $(B,a)$, showing $\pi(G,a)=1+\sum_{x\in B}K_x+\max_{D\in\mathcal{L}}\sum_{x\in B}W_xD(x)$ with $W_v=2^{d_v}$, together with finite reductions for star tests and Gale polymatroids for zero-loss delivery. Here the focus is orthogonal: we analyze fixed rooted trees with arbitrary funded baselines $b\ge\rho\ge 0$, temporary borrowing of reserves, excess-support constraints $X$, the sharp $\lfloor(n-1)/3\rfloor$ gap of the full dyadic tree-weight cone, two-row price optimization, and minimum-cost substocks under arbitrary site prices.
+\item \textbf{Paper~Y2~\cite{paperY2}} solves exact simultaneous-reserve and guarded-root capacities on complete bipartite graphs $K_{a,b}$, saturated radius-two graphs, and supplied trees of biclique blocks using nonlinear odd-credit coupling. The present paper restricts to pure trees (without cyclic biclique blocks), and therefore obtains closed affine formulas for arbitrary funded baselines, all-root $O(n)$ message passing, exact two-row conic optimization, and polynomial-size binary run-length compression of minimum-cost substock curves. We omit fan-forest extensions here because the guarded biclique block recursion belongs to Paper~Y2.
+\end{itemize}
+
+\paragraph{Scope guardrails.}
+Two explicit boundaries govern our results:
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item Theorem~\ref{thm:dyadic-gap} concerns the specified family of \emph{ancestor-closed dyadic inequalities} on a \emph{fixed} rooted tree, namely $\sum_{v\in S\setminus\{r\}}2^{-d(r,v)}(C(v)-1)\le 0$. It makes no claim about all possible weight inequalities on general graphs or across collections of multiple trees.
+\item On an ambient graph $G$ containing a tree $T$ as a subgraph, every legal move sequence in $T$ is legal in $G$, so exact losing capacities and valid price inequalities on $T$ give valid \emph{upper bounds} on losing excess in~$G$ (Corollary~\ref{cor:ambient}: on the full excess mass when $T$ spans~$G$, or on the excess restricted to $V(T')$ when $T'\subsetneq G$ is non-spanning with $r\in V(T')$), not exactness in~$G$.
+\end{enumerate}
+
+\begin{table}[tp]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.28\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.40\textwidth}@{}}
+\toprule
+Result & Status & Lean module and key declarations \\
+\midrule
+Balance \& reserve cancellation (Lem.~\ref{lem:balance}, Thm.~\ref{thm:reserve-cancel}) & Lean~4.37.1 & \texttt{Basic}: \texttt{covers\_iff\_exists\_balanced}, \texttt{reserve\_cancellation}, \texttt{funded\_reserve\_cancellation} \\
+Tree realization \& harvest (Thm.~\ref{thm:harvest}) & Lean~4.37.1 & \texttt{Basic}: \texttt{toSimpleGraph\_isTree}, \texttt{dist\_root\_eq\_depth}, \texttt{covers\_root\_iff\_harvest} \\
+Continuous excess equivalence (Prop.~\ref{prop:cont-equiv}) & Lean~4.37.1 & \texttt{DyadicGap}: \texttt{dyadic\_cuts\_iff\_F\_eq\_zero} \\
+Sharp dyadic gap $\lfloor(n-1)/3\rfloor$ (Thm.~\ref{thm:dyadic-gap}) & Lean~4.37.1 & \texttt{DyadicGap}: \texttt{output\_sub\_contExcess\_le}, \texttt{dyadic\_gap\_upper\_bound}, \texttt{sharp\_dyadic\_gap} \\
+Funded losing capacity (Thm.~\ref{thm:funded-cap}) & Lean~4.37.1 & \texttt{FundedCapacity}: \texttt{subtree\_excess\_le}, \texttt{subtree\_excess\_attained}, \texttt{funded\_capacity\_exact} \\
+Boundary cases \& binary base (Cor.~\ref{cor:boundaries}) & Lean~4.37.1 & \texttt{FundedCapacity}: \texttt{treeM\_of\_binary}, \texttt{treeK\_of\_binary}, \texttt{empty\_X\_treeW\_treeK}, \texttt{single\_vertex\_values}, \texttt{total\_demand\_reconciliation} \\
+All-root messages \& $O(1)$ excl.\ (Thm.~\ref{thm:all-root}) & Lean~4.37.1 (eqs.) + written ($O(n)$) & \texttt{FundedCapacity}: \texttt{exclude\_one\_sum}, \texttt{exclude\_one\_sup}, \texttt{edgeMessages\_match\_rootedTree} \\
+Reserve-tree price \& ambient UB (Prop.~\ref{prop:tree-price}, Cor.~\ref{cor:ambient}) & Lean~4.37.1 & \texttt{TwoRowPrices}: \texttt{dyadic\_harvest\_lower\_bound}, \texttt{reserve\_tree\_dyadic\_ineq}, \texttt{ambient\_tree\_capacity\_bound} \\
+Two-row price optimizer (Thm.~\ref{thm:two-row}) & Lean~4.37.1 & \texttt{TwoRowPrices}: \texttt{combine\_two\_rows}, \texttt{two\_row\_optimizer\_exact}, \texttt{two\_row\_floor\_optimizer\_exact} \\
+Cheapest substock \& $2M$ bound (Thm.~\ref{thm:cheapest}) & Lean~4.37.1 (opt./$2M$) + written (heap) & \texttt{CheapestSubstock}: \texttt{cheapest\_substock\_exact}, \texttt{total\_list\_length\_le\_two\_mass} \\
+Binary run-length compression (Thm.~\ref{thm:run-compress}) & Lean~4.37.1 (bounds/pair) + written (poly.\ time) & \texttt{CheapestSubstock}: \texttt{expandRuns\_runPair}, \texttt{exceptional\_count\_le}, \texttt{distinct\_values\_le} \\
+\bottomrule
+\end{tabular}
+\caption{Overview of results and formalization status in Paper~R5. Every Lean-verified theorem is audited in \texttt{PaperR5Audit} under Lean~4.37.1 and Mathlib~v4.37.1 over \texttt{SimpleGraph}, with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}.}
+\label{tab:overview}
+\end{table}
+
+\section{Operational semantics, reserve cancellation, and tree harvests}\label{sec:semantics}
+
+For a finite simple graph $G=(V,E)$ and a directed move-multiplicity table $f\colon V\times V\to\mathbb{Z}_{\ge 0}$, define
+\[
+  \mathrm{in}_f(v) = \sum_{u\in V} f(u,v),\qquad
+  \mathrm{out}_f(v) = \sum_{w\in V} f(v,w),\qquad
+  |f| = \sum_{u,v\in V} f(u,v).
+\]
+Call $f$ \emph{edge-supported} on $G$ if $f(u,v)>0\implies uv\in E$, and \emph{balanced} for $(C,D)$ if $D(v)+2\,\mathrm{out}_f(v)\le C(v)+\mathrm{in}_f(v)$ for every $v\in V$.
+
+\begin{lemma}[Integer-balance equivalence~\cite{bccmw2005}]\label{lem:balance}
+On any finite simple graph $G=(V,E)$ and any $C,D\colon V\to\mathbb{Z}_{\ge 0}$, $C$ covers $D$ if and only if there exists an edge-supported move table $f$ balanced for $(C,D)$.
+\end{lemma}
+\begin{proof}
+Necessity follows by induction on legal move sequences, incrementing $f(u,v)$ for each move $u\to v$. For sufficiency, induct strongly on $|f|$. If $|f|=0$ then $D\le C$ pointwise and zero moves suffice. If some positive arc $u\to v$ has $C(u)\ge 2$, fire $u\to v$ and decrement $f(u,v)$, preserving balance and lowering $|f|$ by~$1$. Otherwise every vertex $u$ with $\mathrm{out}_f(u)>0$ has $C(u)\le 1$, so balance implies $\mathrm{out}_f(u)\le\mathrm{in}_f(u)$ everywhere. Since $\sum_u\mathrm{out}_f(u)=\sum_u\mathrm{in}_f(u)=|f|$, equality holds at every vertex. The finite nonempty active set $\{u:\mathrm{out}_f(u)>0\}$ is therefore closed under positive outgoing arcs, yielding a simple directed cycle $v_0,v_1,\dots,v_{k-1},v_0$ ($k\ge 1$). Decrementing every cycle arc by~$1$ preserves edge support and balance (increasing each cycle vertex's slack by~$1$) and lowers $|f|$ by~$k$. Induction completes the proof.
+\end{proof}
+
+\begin{theorem}[Unrestricted reserve cancellation]\label{thm:reserve-cancel}
+Let $G=(V,E)$ be a finite simple graph and let $C,D,\rho\colon V\to\mathbb{Z}_{\ge 0}$ satisfy $\rho(v)\le\min(C(v),D(v))$ for all $v\in V$. Then
+\[
+  C \text{ covers } D \iff (C-\rho) \text{ covers } (D-\rho).
+\]
+In particular, for any baseline $b\ge\rho\ge 0$, excess $e\ge 0$, root $r\in V$, and additional demand $d\in\mathbb{Z}_{\ge 0}$, requiring final stock at least $\rho+de_r$ (while permitting temporary borrowing of reserves during play) holds if and only if $(b-\rho)+e$ delivers $d$ pebbles to~$r$.
+\end{theorem}
+\begin{proof}
+For every move table $f$ and vertex $v$, since $\rho(v)\le C(v)$ and $\rho(v)\le D(v)$, the inequality $(D(v)-\rho(v))+2\,\mathrm{out}_f(v)\le (C(v)-\rho(v))+\mathrm{in}_f(v)$ is algebraically identical to $D(v)+2\,\mathrm{out}_f(v)\le C(v)+\mathrm{in}_f(v)$. Apply Lemma~\ref{lem:balance} to both sides. Note that this is an existence equivalence for unrestricted move sequences: a reduced play can run with $\rho$ held untouched throughout, even if an original play temporarily borrowed from~$\rho$.
+\end{proof}
+
+A finite \emph{rooted tree} $T=(V,r,\mathrm{par},\mathrm{depth})$ specifies a root $r\in V$, parent map $\mathrm{par}\colon V\to V\cup\{\bot\}$ with $\mathrm{par}(r)=\bot$ and $\mathrm{par}(v)\neq\bot$ for all $v\neq r$, and depth map $\mathrm{depth}\colon V\to\mathbb{Z}_{\ge 0}$ with $\mathrm{depth}(r)=0$ and $\mathrm{depth}(u)=\mathrm{depth}(v)+1$ whenever $\mathrm{par}(u)=v$. Write $\mathrm{ch}(v)=\{c:\mathrm{par}(c)=v\}$, $T_v$ for the subtree rooted at~$v$, and $n_v=|T_v|$. Its underlying undirected graph $G_T$ has edges $\{u,v\}$ whenever $\mathrm{par}(u)=v$ or $\mathrm{par}(v)=u$. Every nonroot vertex has a unique parent of strictly smaller depth, so $G_T$ is connected and acyclic (any cycle's maximum-depth vertex would require two distinct parents), and $\dist_{G_T}(r,v)=\mathrm{depth}(v)$.
+
+\begin{theorem}[Exact inward harvest recurrence]\label{thm:harvest}
+Let $T$ be a finite rooted tree with root~$r$ and stock $C\colon V\to\mathbb{Z}_{\ge 0}$. Define bottom-up
+\[
+  A_v(C) = C(v) + \sum_{c\in\mathrm{ch}(v)} q_c(C), \qquad q_v(C) = \lfloor A_v(C)/2\rfloor.
+\]
+Then for every $d\in\mathbb{Z}_{\ge 0}$, $C\to_r d$ on $G_T$ if and only if $d\le A_r(C)$.
+\end{theorem}
+\begin{proof}
+For sufficiency, set $f(u,v)=q_u(C)$ when $\mathrm{par}(u)=v$ and $0$ otherwise. At every nonroot vertex~$v$, $2\,\mathrm{out}_f(v)=2q_v(C)\le A_v(C)=C(v)+\mathrm{in}_f(v)$; at the root, $d+2\cdot 0=d\le A_r(C)=C(r)+\mathrm{in}_f(r)$. Thus $f$ is edge-supported and balanced for $(C,de_r)$, so Lemma~\ref{lem:balance} gives $C\to_r d$ (realized directly by running child subtrees postorder and forwarding $q_c(C)$ pairs to each parent).
+
+For necessity, Lemma~\ref{lem:balance} supplies an edge-supported move table $f$ balanced for $(C,de_r)$. Since every edge of $G_T$ connects a child to its parent, we show by bottom-up induction that for every nonroot $v$ with parent~$p$, the net inward flow satisfies $f(v,p)-f(p,v)\le q_v(C)$. Balance at~$v$ gives
+\[
+  2f(v,p) + 2\sum_{c\in\mathrm{ch}(v)} f(v,c) \le C(v) + f(p,v) + \sum_{c\in\mathrm{ch}(v)} f(c,v),
+\]
+so discarding the nonnegative terms $f(p,v)+\sum_c f(v,c)$ yields
+\[
+  2\bigl(f(v,p)-f(p,v)\bigr) \le C(v) + \sum_{c\in\mathrm{ch}(v)}\bigl(f(c,v)-f(v,c)\bigr) \le C(v) + \sum_{c\in\mathrm{ch}(v)} q_c(C) = A_v(C).
+\]
+Because $f(v,p)-f(p,v)\in\mathbb{Z}$, dividing by~$2$ gives $f(v,p)-f(p,v)\le\lfloor A_v(C)/2\rfloor=q_v(C)$. At the root~$r$ (which has no parent), the same calculation yields $d\le C(r)+\sum_{c\in\mathrm{ch}(r)}(f(c,r)-f(r,c))\le A_r(C)$. (Equivalently, cancelling cycles and discarding non-ancestors of~$r$ leaves a purely inward flow on~$T$.)
+\end{proof}
+
+\section{Sharp extremal gap of all dyadic tree weight cuts}\label{sec:dyadic-gap}
+
+Let $T$ be an $n$-vertex rooted tree with root~$r$ and configuration $C$ satisfying $C(r)=0$. Call a vertex set $S\subseteq V$ \emph{ancestor-closed} if $r\in S$ and $u\in S,\,\mathrm{par}(u)=v\implies v\in S$. Consider the full family of dyadic tree weight inequalities
+\begin{equation}\label{eq:anc-cuts}
+  \sum_{v\in S\setminus\{r\}} 2^{-\mathrm{depth}(v)}\bigl(C(v)-1\bigr) \le 0
+  \qquad\text{for every ancestor-closed } S\subseteq V.
+\end{equation}
+Define the \emph{continuous branch excess} $F_v(C)\in\mathbb{Q}_{\ge 0}$ bottom-up by
+\[
+  F_v(C) = \max\biggl(0,\; \frac{C(v)-1+\sum_{c\in\mathrm{ch}(v)} F_c(C)}{2}\biggr).
+\]
+
+\begin{proposition}[Continuous compression equivalence]\label{prop:cont-equiv}
+For any rooted tree $T$ and stock $C$, the full family~\eqref{eq:anc-cuts} holds if and only if $F_c(C)=0$ for every child $c\in\mathrm{ch}(r)$.
+\end{proposition}
+\begin{proof}
+Define a \emph{down-branch} anchored at~$v$ to be a set $S_v\subseteq T_v$ containing~$v$ such that every $u\in S_v\setminus\{v\}$ has its parent in~$S_v$, and set
+\[
+  \sigma_v(S_v) = \sum_{u\in S_v} 2^{-(1+\mathrm{depth}(u)-\mathrm{depth}(v))}\bigl(C(u)-1\bigr).
+\]
+By bottom-up induction, $\sigma_v(S_v)\le F_v(C)$ for every down-branch $S_v$ anchored at~$v$ (partition $S_v\setminus\{v\}$ across child subtrees, apply $\sigma_v(S_c)=\sigma_c(S_c)/2$, and note $F_c\ge 0$). Conversely, whenever $F_v(C)>0$, selecting the empty branch at children with $F_c=0$ and an attaining branch at children with $F_c>0$ builds a down-branch anchored at~$v$ with $\sigma_v(S_v)=F_v(C)$.
+
+For any child $c\in\mathrm{ch}(r)$ and any $S_c\subseteq T_c$, $\mathrm{depth}(c)=1$ gives $1+\mathrm{depth}(u)-\mathrm{depth}(c)=\mathrm{depth}(u)$. If some $F_c(C)>0$, take an attaining down-branch $S_c$; then $S=\{r\}\cup S_c$ is ancestor-closed and violates~\eqref{eq:anc-cuts} with value $F_c(C)>0$. Conversely, if $F_c(C)=0$ for all $c\in\mathrm{ch}(r)$, then for any ancestor-closed $S$, $S\setminus\{r\}$ splits disjointly across children~$c$ into empty sets or down-branches anchored at~$c$, each contributing at most $F_c(C)=0$.
+\end{proof}
+
+\begin{theorem}[Sharp extremal gap of dyadic tree weight cuts]\label{thm:dyadic-gap}
+Over all $n$-vertex rooted trees $T$ ($n\ge 1$) and all configurations $C$ with $C(r)=0$ satisfying the full family~\eqref{eq:anc-cuts}, the maximum actual root harvest $A_r(C)$ is \emph{exactly} $\lfloor(n-1)/3\rfloor$.
+\end{theorem}
+\begin{proof}
+\emph{Upper bound.} We prove by bottom-up induction that at every vertex $v\in V$,
+\begin{equation}\label{eq:gap-ind}
+  q_v(C) - F_v(C) \le \frac{n_v+1}{4}.
+\end{equation}
+Using $q_v=\lfloor(C(v)+\sum_c q_c)/2\rfloor \le (C(v)+\sum_c q_c)/2$ and $F_v\ge (C(v)-1+\sum_c F_c)/2$, subtracting gives
+\[
+  q_v - F_v \le \frac{1}{2} + \frac{1}{2}\sum_{c\in\mathrm{ch}(v)}(q_c-F_c)
+  \le \frac{1}{2} + \frac{1}{2}\sum_{c\in\mathrm{ch}(v)}\frac{n_c+1}{4}.
+\]
+Because every child subtree has $n_c\ge 1$, we have $(n_c+1)/4 \le n_c/2$. Substituting yields
+\[
+  q_v - F_v \le \frac{1}{2} + \frac{1}{4}\sum_{c\in\mathrm{ch}(v)} n_c
+  = \frac{1}{2} + \frac{n_v-1}{4} = \frac{n_v+1}{4},
+\]
+proving~\eqref{eq:gap-ind}. By Proposition~\ref{prop:cont-equiv}, every root child $c\in\mathrm{ch}(r)$ has $F_c(C)=0$, so $4q_c\le n_c+1$. If $q_c=0$ then $3q_c=0\le n_c$; if $q_c\ge 1$ then $3q_c\le 4q_c-1\le n_c$. Thus $3q_c\le n_c$ for every root child. Summing over $c\in\mathrm{ch}(r)$ gives
+\[
+  3A_r(C) = 3\sum_{c\in\mathrm{ch}(r)} q_c \le \sum_{c\in\mathrm{ch}(r)} n_c = n-1,
+\]
+and hence $A_r(C)\le\lfloor(n-1)/3\rfloor$.
+
+\emph{Sharpness for every $n\ge 1$.} Put $k=\lfloor(n-1)/3\rfloor$. Attach $k$ disjoint three-vertex forks to the root~$r$, each consisting of an empty child $a_i$ ($\mathrm{depth}=1$, $C(a_i)=0$) with two grandchildren $b_i,c_i$ ($\mathrm{depth}=2$, $C(b_i)=C(c_i)=2$). Attach the remaining $(n-1)\bmod 3$ vertices as empty leaves directly to~$r$. Each fork has $F_{b_i}=F_{c_i}=1/2$ and therefore $F_{a_i}=\max(0,(-1+1/2+1/2)/2)=0$, while each padding leaf has $F=\max(0,-1/2)=0$. By Proposition~\ref{prop:cont-equiv}, all cuts in~\eqref{eq:anc-cuts} hold. Yet in every fork, $q_{b_i}=q_{c_i}=1$ and $q_{a_i}=\lfloor(0+1+1)/2\rfloor=1$, so $A_r(C)=k=\lfloor(n-1)/3\rfloor$. This covers $n=1,2,3$ (giving $0$) as well as all $n\ge 4$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+% Left: 4-vertex fork comparing F_v and q_v
+\begin{scope}[shift={(0,0)}]
+  \fill[softblue,rounded corners=9pt] (0,0) rectangle (6.7,3.7);
+  \draw[accent,thick,rounded corners=9pt] (0,0) rectangle (6.7,3.7);
+  \node[accent,font=\bfseries\scriptsize] at (3.35,3.34) {Single fork ($n=4$): integer vs.\ continuous};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=6mm] (r) at (0.95,1.82) {$r$};
+  \node[circle,draw=accent,fill=white,thick,minimum size=6mm] (a) at (2.45,1.82) {$a$};
+  \node[circle,draw=ink,fill=white,thick,minimum size=6mm] (b) at (3.95,2.48) {$b$};
+  \node[circle,draw=ink,fill=white,thick,minimum size=6mm] (c) at (3.95,1.16) {$c$};
+  \draw[accent,thick] (r)--(a) (a)--(b) (a)--(c);
+  \node[font=\scriptsize,below=2pt of r] {$C{=}0$};
+  \node[font=\scriptsize,above=2pt of a] {$C{=}0$};
+  \node[font=\scriptsize,below=2pt of a,align=center] {$q_a{=}1$\\$F_a{=}0$};
+  \node[font=\scriptsize,right=4pt of b,align=left] {$C{=}2$\\$q_b{=}1,\;F_b{=}\tfrac12$};
+  \node[font=\scriptsize,right=4pt of c,align=left] {$C{=}2$\\$q_c{=}1,\;F_c{=}\tfrac12$};
+  \node[font=\scriptsize,align=center] at (3.35,0.40) {All cuts $\le 0$, yet $b\to a,\,c\to a,\,a\to r$ delivers $1$.};
+\end{scope}
+% Right: General extremal n-vertex tree
+\begin{scope}[shift={(7.1,0)}]
+  \fill[softgreen,rounded corners=9pt] (0,0) rectangle (7.3,3.7);
+  \draw[pine,thick,rounded corners=9pt] (0,0) rectangle (7.3,3.7);
+  \node[pine,font=\bfseries\footnotesize] at (3.65,3.34) {Extremal tree for $n$: $A_r = \lfloor(n-1)/3\rfloor$};
+  \node[circle,draw=warm,fill=softwarm,thick,minimum size=6mm] (R) at (0.8,1.82) {$r$};
+  % Fork 1
+  \node[circle,draw=pine,fill=white,thick,inner sep=2pt,minimum size=5mm] (A1) at (2.15,2.52) {$0$};
+  \node[circle,draw=ink,fill=white,thick,inner sep=1.5pt,minimum size=4.6mm] (B1) at (3.4,2.80) {$2$};
+  \node[circle,draw=ink,fill=white,thick,inner sep=1.5pt,minimum size=4.6mm] (C1) at (3.4,2.24) {$2$};
+  \draw[pine,thick] (R)--(A1) (A1)--(B1) (A1)--(C1);
+  \node[font=\scriptsize,right=2pt of B1] {fork $1$};
+  % Dots
+  \node[font=\small] at (2.15,1.82) {$\vdots$};
+  % Fork k
+  \node[circle,draw=pine,fill=white,thick,inner sep=2pt,minimum size=5mm] (Ak) at (2.15,1.12) {$0$};
+  \node[circle,draw=ink,fill=white,thick,inner sep=1.5pt,minimum size=4.6mm] (Bk) at (3.4,1.40) {$2$};
+  \node[circle,draw=ink,fill=white,thick,inner sep=1.5pt,minimum size=4.6mm] (Ck) at (3.4,0.84) {$2$};
+  \draw[pine,thick] (R)--(Ak) (Ak)--(Bk) (Ak)--(Ck);
+  \node[font=\scriptsize,right=2pt of Bk,yshift=3pt] {fork $k$};
+  % Padding leaves
+  \node[circle,draw=ink!65,fill=white,thick,inner sep=1.5pt,minimum size=4.4mm] (L1) at (5.05,2.25) {$0$};
+  \node[circle,draw=ink!65,fill=white,thick,inner sep=1.5pt,minimum size=4.4mm] (L2) at (5.05,1.35) {$0$};
+  \draw[ink!60,dashed,thick] (R) to[bend right=8] (L1);
+  \draw[ink!60,dashed,thick] (R) to[bend right=15] (L2);
+  \node[font=\scriptsize,right=3pt of L1,align=left] {$(n{-}1)\bmod 3$\\padding\\leaves};
+  \node[font=\scriptsize,align=center] at (3.65,0.36) {$k=\lfloor(n-1)/3\rfloor$ forks; every root child has $F=0$.};
+\end{scope}
+\end{tikzpicture}
+\caption{Sharp extremal gap of all ancestor-closed dyadic tree weight cuts (Theorem~\ref{thm:dyadic-gap}). On the four-vertex fork (left), all ancestor-closed cuts are nonpositive ($F_a=0$), yet integer carries deliver $q_a=1$ to the root. Attaching $k=\lfloor(n-1)/3\rfloor$ disjoint forks and padding with empty leaves (right) attains the exact maximum $\lfloor(n-1)/3\rfloor$ for every $n\ge 1$.}
+\label{fig:dyadic-gap}
+\end{figure}
+
+Figure~\ref{fig:dyadic-gap} illustrates the gap. Notice the exact boundary: the statement bounds the harvest allowed by~\eqref{eq:anc-cuts} on a fixed tree, not by arbitrary graph inequalities.
+
+\section{Sharp losing capacities with funded baselines, reserves, and all roots}\label{sec:funded}
+
+Fix a finite rooted tree $T$ with root~$r$, arbitrary integer baseline $b\colon V\to\mathbb{Z}_{\ge 0}$, final reserves $\rho\colon V\to\mathbb{Z}_{\ge 0}$ with $\rho\le b$, allowed excess set $X\subseteq V$, and additional root demand $d\ge 1$. Initial stock is $b+e$ with $e\ge 0$ supported on~$X$ ($\supp(e)\subseteq X$). We require final stock at least $\rho+de_r$, allowing temporary borrowing of reserves. Define three nonnegative integer vectors bottom-up:
+\begin{align}
+  m_v &= (b_v-\rho_v) + \sum_{c\in\mathrm{ch}(v)} \lfloor m_c/2\rfloor, \label{eq:def-m}\\
+  w_v &= \max\Bigl(\{\mathbf{1}_{v\in X}\} \cup \{2w_c : c\in\mathrm{ch}(v)\}\Bigr), \label{eq:def-w}\\
+  K_v &= \sum_{c\in\mathrm{ch}(v)} \bigl(K_c + w_c\bigl(1-(m_c\bmod 2)\bigr)\bigr). \label{eq:def-K}
+\end{align}
+Here $m_v=A_v(b-\rho)$ is the baseline effective harvest at~$v$. Note that $\max\varnothing=0$, so $w_v=0$ whenever $X\cap T_v=\varnothing$ (which also forces $K_v=0$).
+
+\begin{lemma}[Subtree losing-excess capacity]\label{lem:subtree-cap}
+For every $v\in V$ and every $p\in\mathbb{Z}_{\ge 0}$:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] If $e\ge 0$ is supported on~$X$ and $A_v(b-\rho+e)\le m_v+p$, then $\sum_{u\in T_v} e_u \le K_v + w_v p$.
+\item[\textup{(b)}] There exists $e\ge 0$ supported on $X\cap T_v$ (and zero outside~$T_v$) such that $A_v(b-\rho+e)\le m_v+p$ and $\sum_{u\in T_v} e_u = K_v + w_v p$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+We induct bottom-up on~$v$. For~(a), monotonicity gives $A_c(b-\rho+e)\ge m_c$ for every child~$c$. Put $j_c=\lfloor A_c(b-\rho+e)/2\rfloor-\lfloor m_c/2\rfloor\ge 0$. Then
+\[
+  e_v + \sum_{c\in\mathrm{ch}(v)} j_c = A_v(b-\rho+e) - m_v \le p.
+\]
+Moreover, $\lfloor A_c(b-\rho+e)/2\rfloor = \lfloor m_c/2\rfloor + j_c$ implies
+\[
+  A_c(b-\rho+e) \le 2\lfloor m_c/2\rfloor + 2j_c + 1 = m_c + \bigl(2j_c + 1 - (m_c\bmod 2)\bigr).
+\]
+Applying the induction hypothesis to each child~$c$ yields
+\begin{align*}
+  \sum_{u\in T_v} e_u
+  &= e_v + \sum_{c\in\mathrm{ch}(v)}\sum_{u\in T_c} e_u
+   \le e_v + \sum_{c\in\mathrm{ch}(v)} \bigl(K_c + w_c(2j_c + 1 - (m_c\bmod 2))\bigr) \\
+  &= K_v + e_v + \sum_{c\in\mathrm{ch}(v)} (2w_c) j_c
+   \le K_v + w_v\Bigl(e_v + \sum_{c\in\mathrm{ch}(v)} j_c\Bigr) \le K_v + w_v p,
+\end{align*}
+where $e_v\le w_v e_v$ holds both when $v\in X$ (since $w_v\ge 1$) and when $v\notin X$ (since $e_v=0$).
+
+For~(b), if $w_v=0$ then $K_v=0$ (by induction) and $e=0$ suffices (unused budget is allowed). If $w_v>0$, either $v\in X$ with $w_v=1$, or some child $c^*\in\mathrm{ch}(v)$ satisfies $w_v=2w_{c^*}$. In the first case, set $e_v=p$ and apply the induction hypothesis to each child~$c$ with $p_c=1-(m_c\bmod 2)$, giving $\lfloor A_c/2\rfloor\le\lfloor m_c/2\rfloor$, hence $A_v\le m_v+p$, and total excess $p+K_v=K_v+w_vp$. In the second case, set $e_v=0$, apply the induction hypothesis to~$c^*$ with $p_{c^*}=2p+1-(m_{c^*}\bmod 2)$, and to every other child $c\neq c^*$ with $p_c=1-(m_c\bmod 2)$. Then $\lfloor A_{c^*}/2\rfloor\le\lfloor m_{c^*}/2\rfloor+p$ and $\lfloor A_c/2\rfloor\le\lfloor m_c/2\rfloor$ for $c\neq c^*$, giving $A_v\le m_v+p$ and total excess $K_v+2w_{c^*}p=K_v+w_vp$.
+\end{proof}
+
+\begin{theorem}[Exact funded losing capacity]\label{thm:funded-cap}
+Let $T$ be a finite rooted tree with root~$r$, integer baseline $b\ge\rho\ge 0$, allowed excess set $X\subseteq V$, and additional root demand $d\ge 1$.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(a)}] If $m_r\ge d$, then for every $e\ge 0$, $b+e$ covers $\rho+de_r$ (no losing stock exists).
+\item[\textup{(b)}] If $m_r<d$, then the exact maximum mass $|e|$ over all $e\ge 0$ supported on~$X$ for which $b+e$ fails to cover $\rho+de_r$ is
+\[
+  K_r + w_r(d - 1 - m_r),
+\]
+and this maximum is attained by an explicit configuration $e$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{thm:reserve-cancel} and Theorem~\ref{thm:harvest}, $b+e$ covers $\rho+de_r$ if and only if $A_r(b-\rho+e)\ge d$. If $m_r\ge d$, monotonicity gives $A_r(b-\rho+e)\ge m_r\ge d$ for every $e\ge 0$. Otherwise $m_r\le d-1$, and failure means $A_r(b-\rho+e)\le m_r+(d-1-m_r)$. Apply Lemma~\ref{lem:subtree-cap} at $v=r$ with $p=d-1-m_r$.
+\end{proof}
+
+\begin{corollary}[Boundary cases and demand conventions]\label{cor:boundaries}
+Under the hypotheses of Theorem~\ref{thm:funded-cap}:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[\textup{(i)}] \emph{Total vs.\ additional root demand.} Specifying a total root target $D\ge\rho_r$ equals setting additional demand $d=D-\rho_r$; when $D\le\rho_r$ ($d=0$), every board wins automatically.
+\item[\textup{(ii)}] \emph{Binary baseline.} When $b_v\in\{0,1\}$ everywhere, no child delivers a baseline pair, so $m_v=b_v-\rho_v$, $1-(m_c\bmod 2)=1+\rho_c-b_c$, and the condition $m_r\ge d$ reduces to $b_r\ge D$. When $b_r<D$, this recovers the binary-base formula
+\[
+  K_v = \sum_{c\in\mathrm{ch}(v)} \bigl(K_c + w_c(1+\rho_c-b_c)\bigr), \qquad
+  \mathrm{cap} = K_r + w_r(d-1-b_r+\rho_r).
+\]
+\item[\textup{(iii)}] \emph{Empty excess set.} If $X=\varnothing$, then $w_v=K_v=0$ everywhere, so when $m_r<d$ the exact losing capacity is $0$ (attained by $e=0$).
+\item[\textup{(iv)}] \emph{Single vertex.} If $V=\{r\}$, then $m_r=b_r-\rho_r$, $w_r=\mathbf{1}_{r\in X}$, $K_r=0$, and when $m_r<d$ the exact capacity is $\mathbf{1}_{r\in X}(d-1-b_r+\rho_r)$.
+\item[\textup{(v)}] \emph{Excess on empty sites and odd internal carries.} Neither $b_v>0$ nor evenness of $m_v$ is required: excess is allowed on vertices with $b_v=0$, and whenever an internal baseline carry $m_c$ is odd, the coefficient $1-(m_c\bmod 2)$ vanishes, correctly denying an extra slack pebble before the next pair leaves~$c$.
+\end{enumerate}
+\end{corollary}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\fill[softblue,rounded corners=9pt] (0,0) rectangle (14.4,3.25);
+\draw[accent,thick,rounded corners=9pt] (0,0) rectangle (14.4,3.25);
+\node[accent,font=\bfseries\footnotesize] at (7.2,2.88) {All-root edge message passing: $(m_{u\to v},\, w_{u\to v},\, K_{u\to v})$ in $O(n)$ arithmetic operations};
+
+% Left subtree box
+\draw[pine,dashed,rounded corners=6pt,fill=softgreen] (0.4,0.34) rectangle (3.35,2.42);
+\node[circle,draw=pine,fill=white,thick,minimum size=5.5mm] (c1) at (1.1,1.94) {$c_1$};
+\node[circle,draw=pine,fill=white,thick,minimum size=5.5mm] (c2) at (1.1,1.16) {$c_2$};
+\node[circle,draw=accent,fill=white,thick,minimum size=6mm] (u) at (2.35,1.55) {$u$};
+\draw[pine,thick] (c1)--(u) (c2)--(u);
+\node[font=\scriptsize,pine] at (1.72,0.62) {$N(u)\setminus\{v\}$};
+
+% Center edge u -- v
+\node[circle,draw=warm,fill=softwarm,thick,minimum size=6mm] (v) at (7.05,1.55) {$v$};
+\draw[-{Stealth[length=2.3mm]},thick,accent] ([yshift=5pt]u.east) -- node[above=2pt,fill=softblue,inner sep=1pt,font=\scriptsize]{$(m_{u\to v},w_{u\to v},K_{u\to v})$} ([yshift=5pt]v.west);
+\draw[-{Stealth[length=2.3mm]},thick,warm] ([yshift=-5pt]v.west) -- node[below=2pt,fill=softblue,inner sep=1pt,font=\scriptsize]{$(m_{v\to u},w_{v\to u},K_{v\to u})$} ([yshift=-5pt]u.east);
+
+% Right exclusion box
+\draw[warm,rounded corners=6pt,fill=white,thick] (7.75,0.42) rectangle (14.05,2.42);
+\node[warm,font=\bfseries\scriptsize,anchor=west] at (7.85,2.08) {$O(1)$ exclusion per neighbor $v\in N(u)$:};
+\node[font=\scriptsize,anchor=west] at (7.85,1.62) {$\bullet$ Sum: $\sum_{c\neq v} g(c) = S_u - g(v)$};
+\node[font=\scriptsize,anchor=west] at (7.85,1.18) {$\bullet$ Max using $(\mathrm{top}_1,\mathrm{top}_2,\mathrm{mult}_1)$ ($0$ if absent):};
+\node[font=\scriptsize,anchor=west] at (8.05,0.78) {$\mathrm{top}_2$ if $g(v){=}\mathrm{top}_1 \wedge \mathrm{mult}_1{=}1$, else $\mathrm{top}_1$};
+\end{tikzpicture}
+\caption{Two-traversal all-root computation of $(m_r,w_r,K_r)$ (Theorem~\ref{thm:all-root}). Precomputing neighbor sums and the two largest values with multiplicity over neighbor labels (setting absent maxima or second maxima to~$0$) allows every outward edge message $u\to v$ to be extracted in $O(1)$ arithmetic time.}
+\label{fig:all-root}
+\end{figure}
+
+\begin{theorem}[All-root $O(n)$ edge-message passing]\label{thm:all-root}
+Fix a finite tree $G=(V,E)$ and parameters $(b,\rho,X)$ with $\rho\le b$. Define oriented edge messages $(m_{u\to v},w_{u\to v},K_{u\to v})$ for every adjacent ordered pair $u\to v$ by the fixed-point equations
+\begin{align*}
+  m_{u\to v} &= (b_u-\rho_u) + \sum_{c\in N(u)\setminus\{v\}} \lfloor m_{c\to u}/2\rfloor, \\
+  w_{u\to v} &= \max\Bigl(\{\mathbf{1}_{u\in X}\} \cup \{2w_{c\to u} : c\in N(u)\setminus\{v\}\}\Bigr), \\
+  K_{u\to v} &= \sum_{c\in N(u)\setminus\{v\}} \bigl(K_{c\to u} + w_{c\to u}(1-(m_{c\to u}\bmod 2))\bigr).
+\end{align*}
+Then for every choice of root $r\in V$, the rooted-tree values $(m_r,w_r,K_r)$ are obtained by evaluating the same three formulas over all $c\in N(r)$. Moreover, with two tree traversals (bottom-up then top-down from any fixed root), storing at each vertex $u$ the neighbor sums for $m$ and $K$ together with the largest value $\mathrm{top}_1$, second-largest value $\mathrm{top}_2$ (counted with multiplicity over the neighbor labels $\{2w_{c\to u}:c\in N(u)\}$, taking $0$ whenever a maximum or second maximum is absent, e.g.\ on a leaf of~$K_2$), and multiplicity $\mathrm{mult}_1$ computes every one-neighbor exclusion in $O(1)$ arithmetic time, yielding all $n$ root formulas in $O(n)$ arithmetic operations.
+\end{theorem}
+\begin{proof}
+When $G$ is rooted at~$r$, for every nonroot $u$ with parent~$p$ we have $N(u)\setminus\{p\}=\mathrm{ch}(u)$, and at the root $N(r)=\mathrm{ch}(r)$. Bottom-up induction matches every inward edge message $u\to p$ to $(m_u,w_u,K_u)$, and the final aggregation over $N(r)$ yields $(m_r,w_r,K_r)$. For the $O(1)$ exclusions (Figure~\ref{fig:all-root}), $\sum_{c\in S\setminus\{v\}}g(c)=(\sum_{c\in S}g(c))-g(v)$, and $\max_{c\in S\setminus\{v\}}g(c)=\mathrm{top}_2$ if $g(v)=\mathrm{top}_1$ and $\mathrm{mult}_1=1$, else $\mathrm{top}_1$ (with the convention $\max\varnothing=0$ and $\mathrm{top}_2=0$ when $|S|\le 1$, and noting that if $\mathrm{mult}_1\ge 2$ then at least one element of $S\setminus\{v\}$ still achieves $\mathrm{top}_1$). Across a tree with $n-1$ undirected edges, there are $2(n-1)$ oriented messages, each evaluated in constant arithmetic time after one pass over all incident edges, for $O(n)$ total arithmetic operations.
+\end{proof}
+
+\section{Correlated reserve-tree prices and exact two-row optimization}\label{sec:two-row}
+
+When a tree $T$ is embedded in a larger ambient graph $G$, we can relax its integer harvest to a linear inequality constraining the \emph{same} excess vector~$e$ across multiple embedded trees.
+
+\begin{proposition}[Reserve-tree dyadic price inequality]\label{prop:tree-price}
+Let $T$ be a spanning rooted tree of $G=(V,E)$ (same vertex set~$V$), with binary baseline $b\ge\rho\ge 0$, excess $e\ge 0$ supported on $X$, and root demand $d\ge 1$. If $b+e$ fails to cover $\rho+de_r$ in~$G$, then
+\begin{equation}\label{eq:tree-price}
+  \sum_{v\in X} 2^{-\mathrm{depth}(v)} e_v
+  \le (d - 1) - (b_r - \rho_r) + \sum_{v\in V\setminus\{r\}} 2^{-\mathrm{depth}(v)}(1 + \rho_v - b_v).
+\end{equation}
+\end{proposition}
+\begin{proof}
+Every move legal in $G_T$ is legal in~$G$, so $b+e$ also fails to cover $\rho+de_r$ on~$G_T$. By Theorems~\ref{thm:reserve-cancel} and~\ref{thm:harvest}, $A_r(b-\rho+e)\le d-1$. For any configuration $C$, repeated application of $\lfloor z/2\rfloor\ge (z-1)/2$ yields by bottom-up induction
+\[
+  \sum_{v\in V} 2^{-\mathrm{depth}(v)} C(v) - \sum_{v\in V\setminus\{r\}} 2^{-\mathrm{depth}(v)} \le A_r(C).
+\]
+Setting $C=b-\rho+e$, separating the root term $b_r-\rho_r$, using $1-(b_v-\rho_v)=1+\rho_v-b_v$ for binary $b$, and combining with $A_r(C)\le d-1$ gives~\eqref{eq:tree-price}.
+\end{proof}
+
+\begin{corollary}[Ambient graph upper bounds]\label{cor:ambient}
+If $T$ is a spanning rooted tree of $G$, then every configuration $b+e$ failing to cover $\rho+de_r$ in $G$ also fails on $G_T$, so Theorem~\ref{thm:funded-cap}'s exact tree losing capacity $K_r+w_r(d-1-m_r)$ (when $m_r<d$) is a valid upper bound on $|e|$ in~$G$ (for a non-spanning subtree $T'$ containing~$r$, restrict $b,\rho,X,e$ to $V(T')$ to bound the restricted excess $\sum_{v\in V(T')} e_v$; e.g., on $G=r$--$a$--$z$ with $T'=r$--$a$, $X=\{a,z\}$, $b=\rho=0$, and $d=1$, the tree capacity is~$1$ while $3e_z$ loses in~$G$). Similarly, given any finite collection of valid inequalities $\sum_{i\in X} A_{j,i} e_i\le R_j$ derived from spanning trees of~$G$ constraining the \emph{same} excess vector $e\ge 0$ on a nonempty set $X\neq\varnothing$ and any nonnegative prices $\lambda_j\ge 0$ with $\mu=\min_{i\in X}\sum_j\lambda_j A_{j,i}>0$, we have $\mu\sum_{i\in X}e_i\le\sum_{i\in X}(\sum_j\lambda_j A_{j,i})e_i\le\sum_j\lambda_j R_j$, and by integrality every nonwinner in $G$ satisfies $|e|\le \lfloor(\sum_j\lambda_j R_j)/\mu\rfloor$. (Lean formalizes the spanning-tree capacity bound and the rational unfloored two-row combination on a common vertex set; the non-spanning restriction, finite-row extension, and flooring step are written.)
+\end{corollary}
+
+\begin{theorem}[Exact two-row price optimization]\label{thm:two-row}
+Let $X$ be a finite nonempty set, let $A,B\colon X\to\mathbb{Q}_{>0}$ be strictly positive coefficient vectors on~$X$, and let $R_A,R_B\in\mathbb{Q}$. For nonnegative prices $(x,y)\neq(0,0)$, define
+\[
+  \Phi(x,y) = \frac{xR_A + yR_B}{\min_{i\in X}(xA_i + yB_i)}.
+\]
+Let $\mathcal{C}(A,B)$ be the finite list consisting of the endpoints $(1,0)$, $(0,1)$ and all opposing-slope pairwise crossing pairs
+\[
+  \bigl(|B_u - B_v|,\; |A_v - A_u|\bigr)
+  \qquad\text{for } u,v\in X \text{ with } (A_v-A_u)(B_u-B_v) > 0.
+\]
+Then $\mathcal{C}(A,B)$ contains a global minimizer $(x^*,y^*)$ of $\Phi(x,y)$ (and hence also of $\lfloor\Phi(x,y)\rfloor$) over all $(x,y)\in\mathbb{Q}_{\ge 0}^2\setminus\{(0,0)\}$. In particular, $\Phi(x^*,y^*)\le\min(\Phi(1,0),\Phi(0,1))$. When $A,B$ are positive integers, dividing any crossing pair by $\gcd(|B_u-B_v|,|A_v-A_u|)$ yields a reduced positive integer price certificate.
+\end{theorem}
+\begin{proof}
+Because $\Phi$ is positively homogeneous of degree~$0$, set $\theta=x/(x+y)\in[0,1]$, so $\Phi(x,y)=\Phi(\theta,1-\theta)$. If $\theta=0$ or $\theta=1$, then $(\theta,1-\theta)$ already corresponds to the endpoint $(0,1)$ or $(1,0)$ in $\mathcal{C}(A,B)$. Assume therefore that $\theta\in(0,1)$, and choose $i\in X$ attaining the minimum denominator $D(\theta)=\min_{j\in X}(\theta A_j+(1-\theta)B_j)=\theta A_i+(1-\theta)B_i$. Let $t_{\mathrm{lo}}\le\theta$ be the largest value in $\{0\}$ together with all opposing-slope crossings $t_{ij}=(B_i-B_j)/((B_i-B_j)+(A_j-A_i))\le\theta$ having $A_i<A_j$ and $B_j<B_i$; symmetrically, let $t_{\mathrm{hi}}\ge\theta$ be the smallest value in $\{1\}$ together with all crossings $t_{ij}\ge\theta$ having $A_j<A_i$ and $B_i<B_j$.
+
+By construction, line~$i$ remains at or below every line $j\in X$ across the entire interval $[t_{\mathrm{lo}},t_{\mathrm{hi}}]$: for any $j$ with $A_j\ge A_i$ and $B_j\ge B_i$, the affine difference $t(A_j-A_i)+(1-t)(B_j-B_i)$ is nonnegative on all of $[0,1]$; a competitor $j$ with $A_j\le A_i$ and $B_j\le B_i$ (at least one strict) is impossible since then $\theta(A_j-A_i)+(1-\theta)(B_j-B_i)<0$ at $\theta\in(0,1)$; for any $j$ with $A_j>A_i$ and $B_j<B_i$, we have $t_{ij}\le t_{\mathrm{lo}}$ so the difference is nonnegative at~$t_{\mathrm{lo}}$ and grows with~$t$; and symmetrically for $A_j<A_i,B_j>B_i$. Thus on $[t_{\mathrm{lo}},t_{\mathrm{hi}}]$, $\Phi(t,1-t)=(tR_A+(1-t)R_B)/(tA_i+(1-t)B_i)$ is a linear-fractional function with strictly positive denominator. Writing $\theta=(1-s)t_{\mathrm{lo}}+st_{\mathrm{hi}}$ with $s\in[0,1]$ expresses both numerator and denominator as the same convex combination of their endpoint values (and if $t_{\mathrm{lo}}=t_{\mathrm{hi}}=\theta$, the inequality holds trivially), so
+\[
+  \Phi(\theta,1-\theta) \ge \min\bigl(\Phi(t_{\mathrm{lo}},1-t_{\mathrm{lo}}),\,\Phi(t_{\mathrm{hi}},1-t_{\mathrm{hi}})\bigr).
+\]
+Both $t_{\mathrm{lo}}$ and $t_{\mathrm{hi}}$ correspond by positive scaling to elements of $\mathcal{C}(A,B)$ (endpoints $(0,1),(1,0)$ or crossing pairs $(|B_i-B_j|,|A_j-A_i|)$). Therefore the minimum over the finite set $\mathcal{C}(A,B)$ is a global minimum. Monotonicity of $\lfloor\cdot\rfloor$ transfers optimality to the integer floor bound.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.0cm,y=0.35cm,font=\scriptsize]
+  % Axes
+  \draw[-{Stealth[length=2mm]},ink] (0,0) -- (10.6,0) node[right,font=\small] {$\theta$};
+  \draw[-{Stealth[length=2mm]},ink] (0,0) -- (0,12.2) node[above,font=\small] {$\Phi(\theta,1-\theta)$};
+  % Grid lines
+  \draw[ink!15,dashed] (0,4) -- (10,4);
+  \draw[ink!15,dashed] (0,10) -- (10,10);
+  \draw[ink!15,dashed] (5,0) -- (5,11.2);
+  % Exact plot of f(theta) = 10 / min(1+3*theta, 4-3*theta)
+  % For theta in [0, 0.5]: 10/(1+3*theta)
+  % For theta in [0.5, 1]: 10/(4-3*theta)
+  \draw[accent,very thick,domain=0:5,samples=40,smooth] plot (\x,{10/(1+3*(\x/10))});
+  \draw[accent,very thick,domain=5:10,samples=40,smooth] plot (\x,{10/(4-3*(\x/10))});
+  % Points
+  \fill[warm] (0,10) circle (2.6pt);
+  \fill[warm] (10,10) circle (2.6pt);
+  \fill[pine] (5,4) circle (3.0pt);
+  % Labels
+  \node[left=3pt,warm] at (0,10) {$10$};
+  \node[left=3pt,pine] at (0,4) {$4$};
+  \node[below=2pt] at (0,0) {$0$};
+  \node[below=2pt] at (5,0) {$\tfrac12$};
+  \node[below=2pt] at (10,0) {$1$};
+  \node[above right=2pt,warm] at (0,10) {row $B$: $(0,1)\mapsto 10$};
+  \node[above left=2pt,warm] at (10,10) {row $A$: $(1,0)\mapsto 10$};
+  \node[above=6pt,pine,fill=white,inner sep=2pt,rounded corners=2pt,draw=pine] at (5,5.2) {crossing $(1,1)\mapsto 20/5=4$};
+  % Bottom annotation
+  \node[align=center,font=\footnotesize,ink!85] at (5,-2.5) {$A=(4,1),\,R_A=10$ and $B=(1,4),\,R_B=10$: optimal bound $4$ beats both single rows ($10$).};
+\end{tikzpicture}
+\caption{Two-row price ratio $\Phi(\theta,1-\theta)=10/\min(1+3\theta,4-3\theta)$ for $A=(4,1)$, $B=(1,4)$, $R_A=R_B=10$ (Theorem~\ref{thm:two-row}). The opposing-slope crossing at $\theta=1/2$ yields the reduced integer price certificate $(1,1)$ with bound $4$, strictly improving both single-row bounds of~$10$.}
+\label{fig:two-row}
+\end{figure}
+
+Figure~\ref{fig:two-row} displays the concrete crossing witness formalized in Lean. The same mechanism applies directly to embedded reserve trees: for instance, on $C_4$ ($0$--$1$--$2$--$3$--$0$) targeting~$0$ with $b=(0,1,1,1)$, $\rho=0$, $X=\{1,2,3\}$, and $d=2$, the two spanning paths $0$--$1$--$2$--$3$ and $0$--$3$--$2$--$1$ yield integerized rows $A=(4,2,1),\,R_A=8$ and $B=(1,2,4),\,R_B=8$ (scaled by~$8$). Each row alone gives bound~$8$, while the crossing $(1,1)$ gives $(4+1,2+2,1+4)=(5,4,5)$ with minimum~$4$ and bound $16/4=4$.
+
+Note on complexity: there are $O(|X|^2)$ candidate crossings, each checked in $O(|X|)$ arithmetic time, for $O(|X|^3)$ arithmetic per pair of rows. This optimizes over the \emph{two-row cone} of the supplied tree menu, not over all strategies or inequalities of the ambient graph.
+
+\section{Cheapest winning substock and binary run-length compression}\label{sec:cheapest}
+
+Now fix a rooted tree $T$ with bounds $0\le L\le U$ on initial stock and nonnegative integer unit prices $p_v\in\mathbb{Z}_{\ge 0}$ charged per pebble chosen above $L_v$. The cost of a substock $C$ ($L\le C\le U$) on subtree $T_v$ is $\mathrm{cost}_v(C)=\sum_{u\in T_v}(C_u-L_u)p_u$.
+
+Define a sorted list $\mathcal{L}_v$ bottom-up as follows:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item Form the local sorted list $\mathrm{loc}_v = [0^{L_v},\, p_v^{U_v-L_v}]$ (sorted since $p_v\ge 0$).
+\item For each child $c\in\mathrm{ch}(v)$, pair consecutive entries of $\mathcal{L}_c$ starting from the front:
+\[
+  \mathrm{pair}([x_0,x_1,x_2,x_3,\dots]) = [x_0+x_1,\,x_2+x_3,\dots],
+\]
+discarding an unmatched last entry if $|\mathcal{L}_c|$ is odd.
+\item Let $\mathcal{L}_v$ be the sorted merge of $\mathrm{loc}_v$ with all paired child lists $\mathrm{pair}(\mathcal{L}_c)$.
+\end{enumerate}
+Write $\mathrm{ps}(l,k)$ for the sum of the first $k$ entries of a list~$l$.
+
+\begin{theorem}[Cheapest winning substock]\label{thm:cheapest}
+For every vertex $v\in V$, $|\mathcal{L}_v|=A_v(U)$ and $\mathcal{L}_v$ is nondecreasing. For every attainable quota $0\le k\le A_v(U)$,
+\[
+  \mathrm{ps}(\mathcal{L}_v, k) = \min\bigl\{\mathrm{cost}_v(C) : L\le C\le U,\; A_v(C)\ge k\bigr\},
+\]
+with the minimum attained by an explicit substock matching $L$ outside $T_v$. Moreover, the total length of all pre-pair lists satisfies $\sum_{v\in V}|\mathcal{L}_v|\le 2M$, where $M=\sum_{v\in V}U_v$. With a binary min-heap for multiway merging at each node, computing all lists takes $O(n+M\log(2+M))$ arithmetic operations.
+\end{theorem}
+\begin{proof}
+We note two elementary sorted-list facts: (i)~if $l$ is sorted, then $\mathrm{pair}(l)$ is sorted, has length $\lfloor|l|/2\rfloor$, and obeys $\mathrm{ps}(\mathrm{pair}(l),k)=\mathrm{ps}(l,2k)$ for all $k\le\lfloor|l|/2\rfloor$; (ii)~if $a$ and $b$ are sorted, then for any $i\le|a|$ and $j\le|b|$, $\mathrm{ps}(\mathrm{merge}(a,b),i+j)\le\mathrm{ps}(a,i)+\mathrm{ps}(b,j)$ (because the first $i+j$ entries of a sorted permutation of $a\mathbin{+\!+}b$ minimize the sum over all $(i+j)$-element submultisets), and for every $k\le|a|+|b|$ some split $i+j=k$ attains equality (tracing the merge step by step).
+
+By bottom-up induction on~$v$, $|\mathcal{L}_v|=U_v+\sum_c\lfloor A_c(U)/2\rfloor=A_v(U)$ and $\mathcal{L}_v$ is sorted. For any $L\le C\le U$ with $A_v(C)\ge k$, write $q_c=\lfloor A_c(C)/2\rfloor$; then $k\le C_v+\sum_c q_c$, and the induction hypothesis gives
+\[
+  \mathrm{ps}(\mathcal{L}_v,k)
+  \le \mathrm{ps}(\mathrm{loc}_v,C_v) + \sum_{c\in\mathrm{ch}(v)} \mathrm{ps}(\mathrm{pair}(\mathcal{L}_c),q_c)
+  \le (C_v-L_v)p_v + \sum_{c\in\mathrm{ch}(v)} \mathrm{cost}_c(C) = \mathrm{cost}_v(C).
+\]
+Conversely, splitting the first $k$ entries of $\mathcal{L}_v$ across $\mathrm{loc}_v$ (giving $k_v\le U_v$) and the child lists $\mathrm{pair}(\mathcal{L}_c)$ (giving $q_c\le\lfloor A_c(U)/2\rfloor$ with $k_v+\sum_c q_c=k$), setting $C_v=\max(L_v,k_v)$, and recursively combining the disjoint child substocks attaining $A_c(C)\ge 2q_c$ at cost $\mathrm{ps}(\mathcal{L}_c,2q_c)=\mathrm{ps}(\mathrm{pair}(\mathcal{L}_c),q_c)$ yields $A_v(C)\ge k$ with exact cost $\mathrm{ps}(\mathcal{L}_v,k)$.
+
+For the total-length bound, summing $A_v(U)=U_v+\sum_{c\in\mathrm{ch}(v)}\lfloor A_c(U)/2\rfloor$ over all $v\in V$ gives
+\[
+  \sum_{v\in V} A_v(U) = M + \sum_{v\neq r}\lfloor A_v(U)/2\rfloor \le M + \frac{1}{2}\sum_{v\in V} A_v(U),
+\]
+whence $\sum_v |\mathcal{L}_v| = \sum_v A_v(U) \le 2M$. Pairing uses $O(M)$ operations total; merging all $|\mathcal{L}_v|$ elements via a min-heap (or balanced two-way merges) processes each element across at most $O(\log(2+M))$ heap steps, yielding $O(n+M\log(2+M))$ arithmetic operations. (Here we charge arithmetic operations separately from bit complexity.)
+\end{proof}
+
+\paragraph{Binary run-length compression.}
+When $L,U,p$ are given in binary, $M=\sum U_v$ can be exponential in the input length, so explicit lists are prohibitive. Call a value $x\in\mathbb{Z}_{\ge 0}$ \emph{ordinary} at vertex~$v$ if
+\[
+  x \in \mathcal{O}_v = \{0\} \cup \bigl\{2^{\mathrm{depth}(u)-\mathrm{depth}(v)}\,p_u : u\in T_v\bigr\},
+\]
+and \emph{exceptional} at~$v$ otherwise. Observe that $|\mathcal{O}_v|\le n_v+1\le n+1$, and that whenever $x\in\mathcal{O}_c$ for a child $c\in\mathrm{ch}(v)$, we have $2x\in\mathcal{O}_v$.
+
+\begin{theorem}[Polynomial-size run-length compression]\label{thm:run-compress}
+At every vertex $v\in V$, the sorted list $\mathcal{L}_v$ contains at most $(n_v-1)^2\le (n-1)^2$ exceptional occurrences (counted with multiplicity) and at most $n_v+1\le n+1$ distinct ordinary values. Consequently, storing $\mathcal{L}_v$ as maximal constant runs $(x,k)$ requires at most $(n+1)+(n-1)^2$ runs at every node. Merging sorted run lists and pairing consecutive entries with integer counts and at most one carried leftover reproduces $\mathcal{L}_v$ identically in size polynomial in the binary encoding of $(T,L,U,p)$.
+\end{theorem}
+\begin{proof}
+Let $\mathrm{exc}_v(l)$ denote the number of occurrences in~$l$ outside $\mathcal{O}_v$. The local list $\mathrm{loc}_v$ contains only $0$ and $p_v=2^0 p_v\in\mathcal{O}_v$, so $\mathrm{exc}_v(\mathrm{loc}_v)=0$. Consider a disjoint consecutive pair $(x,y)$ in a child's sorted list $\mathcal{L}_c$:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item If $x,y\in\mathcal{O}_c$ and $x=y$, then $x+y=2x\in\mathcal{O}_v$ (not exceptional at~$v$).
+\item If at least one of $x,y$ is outside $\mathcal{O}_c$, this pair uses at least one exceptional occurrence from $\mathcal{L}_c$. Because pairs are disjoint, there are at most $\mathrm{exc}_c(\mathcal{L}_c)$ such pairs.
+\item If $x,y\in\mathcal{O}_c$ and $x\neq y$, sortedness implies $x<y$. Moreover, the map $(x,y)\mapsto y$ is injective across all such pairs in $\mathcal{L}_c$ (if $(x_1,y)$ precedes $(x_2,y)$, sortedness forces $y\le x_2\le y$, contradicting $x_2\neq y$), and $y$ cannot equal $\min\mathcal{O}_c$. Hence there are at most $|\mathcal{O}_c|-1\le n_c$ such pairs.
+\end{itemize}
+Combining over all children yields $\mathrm{exc}_v(\mathcal{L}_v)\le\sum_{c\in\mathrm{ch}(v)}(\mathrm{exc}_c(\mathcal{L}_c)+n_c)$. By bottom-up induction, assuming $\mathrm{exc}_c(\mathcal{L}_c)\le (n_c-1)^2$, since $n_c\ge 1$ we have $(n_c-1)^2+n_c = n_c^2-n_c+1\le n_c^2$, and therefore
+\[
+  \mathrm{exc}_v(\mathcal{L}_v) \le \sum_{c\in\mathrm{ch}(v)} n_c^2 \le \Bigl(\sum_{c\in\mathrm{ch}(v)} n_c\Bigr)^2 = (n_v-1)^2.
+\]
+Since $\mathcal{L}_v$ is sorted, its maximal constant runs correspond bijectively to its distinct elements, giving at most $|\mathcal{O}_v|+\mathrm{exc}_v(\mathcal{L}_v)\le (n_v+1)+(n_v-1)^2\le (n+1)+(n-1)^2$ runs (note that \texttt{PaperR5.CheapestSubstock.distinct\_values\_le} formalizes the slightly weaker global bound $(n+1)+n^2$, and the final tightening to $(n+1)+(n-1)^2$ follows directly from the written bound $n_v-1\le n-1$). Every run value doubles at most once per edge toward the root, so its bit length is at most $n+\lceil\log_2(2+\max_u p_u)\rceil$, while every count is at most $M$, with bit length $O(\log(2+M))$. Run-length pairing maintains at most one carried leftover~$c$ across the sorted runs: for each nonempty run $(x,k)$, if a carry $c$ is present it first emits one copy of $c+x$, clears the carry, and decrements $k$ by~$1$; it then emits $\lfloor k/2\rfloor$ copies of $2x$, and if the remaining $k$ is odd it stores $x$ as the new carry (discarding any final leftover after the last run). For example, on $[1,2,2]$, run $(1,1)$ leaves carry $c=1$; processing $(2,2)$ emits $1+2=3$ and leaves an unmatched $2$, producing $[3]$. Each input run thus takes $O(1)$ arithmetic operations. Merging two sorted run lists takes time linear in their combined run count; for a node with $d$ children and $R$ total input runs, a balanced multiway merge uses $O(R\log(d+1))$ comparisons (at a star with one distinct run per child, any comparison-based multiway merge must also sort those $d$ values).
+\end{proof}
+
+Notice that Theorem~\ref{thm:run-compress} works for \emph{arbitrary} binary-encoded box bounds $0\le L\le U$, not only binary stocks $U\le 1$, because $L_v$ zeros and $U_v-L_v$ copies of $p_v$ contribute at most two distinct ordinary values regardless of multiplicity.
+
+\section{Independent computational verification}\label{sec:verify}
+
+A standalone, single-threaded, standard-library Python script (\texttt{package/verify.py}) independently validates all five parts and verifies every SHA-256 hash in \texttt{package/SOURCES.sha256} (refusing optimized execution under \texttt{python3 -O}):
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \emph{Dyadic extremal gap (Theorem~\ref{thm:dyadic-gap}):} exhaustively checks all increasing-label rooted trees on $n=1,\dots,6$ vertices with $C(r)=0$ and nonroot stocks in $\{0,1,2,3\}$ (129,445 tree--stock pairs), confirming the equivalence with $F_c=0$ on all $n\le 5$ pairs and all passing $n=6$ pairs against explicit ancestor-closed cuts, confirming $\max A_r=\lfloor(n-1)/3\rfloor$ at every order, and verifying attainment witnesses with legal play for $n=1,\dots,15$.
+\item \emph{Funded capacities and all-root messages (Theorems~\ref{thm:funded-cap}--\ref{thm:all-root}):} tests 52 curated and deterministic random configurations covering single vertices, $X=\varnothing$, excess on empty sites, odd internal baseline carries, winning baselines, binary baselines, $d=0,1,2,3$, and demand reconciliation $D=d+\rho_r$. Confirms exact agreement with brute-force excess search on small instances, explicit extremal witnesses, and exact match with the two-traversal $O(n)$ edge-message algorithm across every root.
+\item \emph{Two-row price optimizer (Theorem~\ref{thm:two-row}):} validates crossing certificates and gcd reduction against a 201-point rational grid across six test pairs plus embedded spanning paths in~$C_4$, confirming strict improvement over both single rows on interior crossings.
+\item \emph{Cheapest substock and run-length compression (Theorems~\ref{thm:cheapest}--\ref{thm:run-compress}):} compares explicit sorted lists, binary run-length compression, and exhaustive enumeration of all $L\le C\le U$ on 30 deterministic random trees (including zero prices), checks $\sum|\mathcal{L}_v|\le 2M$, $\mathrm{exc}_v\le(n_v-1)^2$, and run counts $\le(n_v+1)+(n_v-1)^2$, and tests a binary-encoded instance with stocks of magnitude $10^{50}$.
+\end{itemize}
+
+\section{Concluding remarks}\label{sec:conclusion}
+
+On a fixed rooted tree, exact integer floor recurrences replace exponential families of dyadic weight cuts with linear-size formulas that retain every rounding carry, arbitrary funded baselines, reserves, excess-support constraints, and site purchase prices. Theorem~\ref{thm:dyadic-gap} pins down the worst-case gap $\lfloor(n-1)/3\rfloor$ between the true integer harvest and the full ancestor-closed dyadic cone over all $n$-vertex rooted trees (using each tree's own dyadic cuts; a fixed star rooted at its center can have gap~$0$), while Theorems~\ref{thm:funded-cap}--\ref{thm:run-compress} supply sharp losing capacities, all-root $O(n)$ updates, optimal two-row conic combinations, and polynomial-size compressed cost curves.
+
+Two natural directions remain open. First, extending the exact extremal gap analysis from a single fixed tree to bounded-treewidth graphs or small unions of spanning trees would clarify how quickly multi-tree weight systems close the $\lfloor(n-1)/3\rfloor$ gap. Second, recovering a compact site-level optimal substock witness directly from the run-length compressed representation (without expanding intermediate lists) merits a dedicated backtracking data structure analysis.
+
+\verification{Every theorem and proposition marked as Lean-verified in Table~\ref{tab:overview} is formalized end-to-end in a standalone Lean~4.37.1 package with Mathlib~v4.37.1 over \texttt{SimpleGraph} (entry point \texttt{PaperR5Audit}, five source modules: \texttt{Basic}, \texttt{DyadicGap}, \texttt{FundedCapacity}, \texttt{TwoRowPrices}, and \texttt{CheapestSubstock}). As recorded in Table~\ref{tab:overview}, the asymptotic heap runtime $O(n+M\log(2+M))$ (beyond the formalized $2M$ list-length bound), the two-traversal $O(n)$ runtime (beyond the formalized fixed-point equations and $O(1)$ exclusion lemmas), and the polynomial bit-length/runtime analysis of run-length merging (beyond the formalized run-count bounds and exact semantic equivalence of \texttt{runPair}) are given as written proofs. Kernel replay with \texttt{leanchecker --fresh} passed with exit status~0; \texttt{\#print axioms} confirms that every audited theorem uses only the standard axioms \texttt{\{propext, Classical.choice, Quot.sound\}}, with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}. The standalone verifier \texttt{package/verify.py} passed all checks and rejected \texttt{python3 -O}.}
+
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}

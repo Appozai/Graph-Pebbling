@@ -1,0 +1,36 @@
+name = "paper_u"
+version = "0.1.0"
+defaultTargets = ["PaperUAudit"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PebblingCore"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Barrier1_OrdersAndStages"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Barrier2_StructureAndMonotonicity"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Barrier3_WeightsAndLPs"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Barrier4_SubmodAndDeficiency"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Barrier5_CatalogueAndBlackBox"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PaperUAudit"
+srcDir = "src"

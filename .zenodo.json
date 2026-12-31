@@ -1,6 +1,6 @@
 {
   "title": "Graph pebbling — formal proofs and reproducibility materials",
-  "description": "Twenty-one graph pebbling preprints with Lean proofs and reproducibility materials. The Lean, Python and shell code is licensed under Apache-2.0. The manuscripts and documentation are licensed under CC-BY-4.0. See the LICENSE file in the archive for the applicable terms.",
+  "description": "Forty-eight graph pebbling preprints with Lean proofs (Core Lean 4.34.1 and Lean 4.37.1 with Mathlib) and reproducibility materials. The Lean, Python and shell code is licensed under Apache-2.0. The manuscripts and documentation are licensed under CC-BY-4.0. See the LICENSE file in the archive for the applicable terms.",
   "upload_type": "software",
   "access_right": "open",
   "license": "Apache-2.0",

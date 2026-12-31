@@ -1,0 +1,13 @@
+name = "paper_r2"
+version = "0.1.0"
+defaultTargets = ["PaperR2Audit"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PaperR2"
+srcDir = "src"
+roots = ["PebblingBase", "SafeClone", "Pyramids", "DiamTwo", "WeakCoverBlowups", "PaperR2Audit"]

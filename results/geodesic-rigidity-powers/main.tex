@@ -1,0 +1,486 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{warm}{HTML}{9E3A26}
+\definecolor{softblue}{HTML}{EBF2F7}
+\definecolor{softwarm}{HTML}{F9ECE9}
+\definecolor{softgreen}{HTML}{EAF4EE}
+\definecolor{darkgreen}{HTML}{1F6340}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Geodesic Rigidity, Single-Helper Thresholds, and Exact Cartesian Powers},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.3em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\cart}{\mathbin{\square}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\ecc}{\operatorname{ecc}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Geodesic Rigidity, Single-Helper Thresholds,\\and Exact Cartesian Powers}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $G=(V,E)$ be a finite connected simple undirected graph. Place $P$ pebbles at a source vertex~$z$ and a single helper pebble at a distinct vertex $v\ne z$, and ask when this configuration can deliver one pebble to a target root~$r$ under arbitrary ordinary pebbling moves. We prove an exact threshold characterization: reachability holds if and only if
+\[
+  P \ge \begin{cases}
+    2^{\dist_G(z,r)} - 2^{\dist_G(z,v)}, & \text{if } \dist_G(z,v)+\dist_G(v,r)=\dist_G(z,r),\\
+    2^{\dist_G(z,r)}, & \text{otherwise.}
+  \end{cases}
+\]
+This holds for every triple $(z,v,r)$ with $v\ne z$, including the helper-at-root case $v=r$ (where $P=0$ suffices, matching $2^{\dist(z,r)}-2^{\dist(z,r)}=0$). The necessity proof extracts a physical token-ancestry tree from an arbitrary legal move sequence, decomposes the unique helper-to-root walk, and bounds each pure-source off-walk subtree via a rooted dyadic metric potential.
+
+As a direct corollary, we obtain geodesic-interval rigidity as a \emph{necessary} condition for extremal pebbling numbers: if $\pi(G)=2^{\diam(G)}$, then every vertex lies on some shortest path between every diametric pair (and analogously for rooted eccentricity $\pi(G,r)=2^{\ecc(r)}$). This sharpens the outside-interval barrier of Paper~X at single-pebble demand. We explicitly prove that the converse fails at $k=1$: the octahedron $K_{2,2,2}$ has diameter~$2$ and satisfies the diametric interval property, yet $\pi(K_{2,2,2})=6>4=2^2$ (contrasted with the eventual large-$k$ equivalence of Paper~X).
+
+Finally, we study the $8$-vertex, $10$-edge graph $F=P_3\cart P_3-\{(2,2)\}$ obtained from the $3\times 3$ grid by deleting a corner. We prove that $F$ has diameter~$4$, satisfies the geodesic-interval property, and is a graph retract of the $4$-cube $Q_4$ via $Q_4\twoheadrightarrow P_3\cart P_3\twoheadrightarrow F$ with an explicit section $F\hookrightarrow Q_4$ (whose edge-preservation check is written in Section~\ref{sec:graph-F}). Combining coordinatewise retraction transfer with Chung's hypercube pebbling theorem $\pi(Q_d)=2^d$ and a matching multiplicative diametric-pile obstruction yields an independent Mathlib formalization over arbitrary finite index sets~$I$ of the exact global Cartesian-power threshold $\pi(F^{\cart k})=16^k$ for every integer $k\ge 0$ (previously established for $F=L_{10}$ in published Paper~E's Lean supplement, \texttt{PaperE\_PositiveProducts\_Part1.lean}, via \texttt{thm\_L10\_powers} and \texttt{thm\_L10\_sq\_256}). Throughout, we distinguish global thresholds from the separate designated-root corner price on $F^{\cart 2}$. All main theorems are formally verified in a standalone Lean~4.37.1 package over Mathlib~v4.37.1 with \texttt{leanchecker} replay, complemented by an independent pure-integer Python verifier.
+\end{abstract}
+
+\section{Introduction and main results}\label{sec:intro}
+
+Let $G=(V,E)$ be a finite, nonempty, connected, simple undirected graph. A \emph{configuration} on~$G$ is a function $C\colon V\to\mathbb{Z}_{\ge 0}$, with total \emph{mass} $|C|=\sum_{x\in V}C(x)$. Write $e_x$ for the unit configuration placing one pebble at~$x$ and zero elsewhere. A legal \emph{pebbling move} along an edge $uv\in E$ requires $C(u)\ge 2$; it subtracts~$2$ from $C(u)$, adds~$1$ to $C(v)$, and leaves all other coordinates unchanged. No monotonicity, shortest-path, or acyclicity restriction is placed on legal move sequences. A configuration $C$ \emph{reaches} a target root $r\in V$ (with multiplicity $k\ge 0$) if some finite, possibly empty, sequence of legal moves transforms $C$ into a configuration $D$ with $D(r)\ge k$. We write $\pi(G,r)$ for the least integer $m\ge 0$ such that every configuration of mass~$m$ reaches~$r$ with multiplicity~$1$, and define the \emph{global pebbling number} $\pi(G)=\max_{r\in V}\pi(G,r)$. Write $\dist_G(u,v)$ for graph distance, $\ecc_G(r)=\max_{u\in V}\dist_G(u,r)$ for the eccentricity of~$r$, and $\diam(G)=\max_{u,v\in V}\dist_G(u,v)$ for the diameter of~$G$.
+
+Since placing $2^{\dist_G(z,r)}-1$ pebbles at a single source~$z$ fails to reach~$r$ (Lemma~\ref{lem:metric-lower}), one always has $\pi(G,r)\ge 2^{\ecc_G(r)}$ and $\pi(G)\ge 2^{\diam(G)}$. A natural extremal question is: \emph{when can a single misplaced pebble outside the main pile reduce this cost, and what structural constraints does equality $\pi(G)=2^{\diam(G)}$ impose?}
+
+Our first main result settles the two-site single-helper question completely.
+
+\begin{theorem}[Exact single-helper threshold]\label{thm:single-helper}
+Let $G=(V,E)$ be a finite connected simple graph, let $z,v,r\in V$ satisfy $z\ne v$, and let $P\in\mathbb{Z}_{\ge 0}$. Define
+\[
+  \tau_G(z,v,r) = \begin{cases}
+    2^{\dist_G(z,r)} - 2^{\dist_G(z,v)}, & \text{if } \dist_G(z,v)+\dist_G(v,r)=\dist_G(z,r),\\
+    2^{\dist_G(z,r)}, & \text{otherwise.}
+  \end{cases}
+\]
+Then the configuration $Pe_z + e_v$ reaches $r$ (with multiplicity~$1$) by legal pebbling moves if and only if $P \ge \tau_G(z,v,r)$.
+\end{theorem}
+
+The hypothesis $z\ne v$ ensures the two sites are distinct, while $v$ is explicitly allowed to coincide with the target~$r$: when $v=r$ (with $z\ne r$), the geodesic identity $\dist_G(z,r)+\dist_G(r,r)=\dist_G(z,r)$ holds trivially, giving $\tau_G(z,r,r)=2^{\dist_G(z,r)}-2^{\dist_G(z,r)}=0$, and indeed $0e_z+e_r=e_r$ already occupies the root. By contrast, whenever $v$ lies strictly outside the metric interval
+\[
+  I_G(z,r) = \{u\in V : \dist_G(z,u)+\dist_G(u,r)=\dist_G(z,r)\},
+\]
+the helper pebble grants \emph{zero} discount: $Pe_z+e_v$ fails to reach~$r$ for every $P<2^{\dist_G(z,r)}$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  vtx/.style={circle,draw=ink,fill=white,minimum size=19pt,inner sep=0pt,font=\footnotesize},
+  src/.style={circle,draw=accent,fill=softblue,line width=0.9pt,minimum size=20pt,inner sep=0pt,font=\footnotesize\bfseries},
+  hlp/.style={circle,draw=warm,fill=softwarm,line width=0.9pt,minimum size=20pt,inner sep=0pt,font=\footnotesize\bfseries},
+  root/.style={circle,draw=darkgreen,fill=softgreen,line width=0.9pt,minimum size=20pt,inner sep=0pt,font=\footnotesize\bfseries},
+  geod/.style={line width=1.1pt,accent},
+  off/.style={line width=0.85pt,warm,dashed}
+]
+% Panel (a): On-geodesic helper
+\begin{scope}[xshift=-4.7cm]
+  \node[font=\footnotesize\bfseries,anchor=south] at (2.7,1.85) {(a) On-geodesic helper: $v \in I_G(z,r)$};
+  \node[src] (z1) at (0,0.4) {$z$};
+  \node[hlp] (v1) at (2.7,0.4) {$v$};
+  \node[root] (r1) at (5.4,0.4) {$r$};
+  \draw[geod,->] (z1) -- node[above=3pt,font=\scriptsize,accent] {$\dist(z,v)=k$} (v1);
+  \draw[geod,->] (v1) -- node[above=3pt,font=\scriptsize,accent] {$\dist(v,r)=\ell$} (r1);
+  \node[font=\scriptsize,accent,below=5pt of z1] {$P$ pebbles};
+  \node[font=\scriptsize,warm,below=5pt of v1] {$1$ helper};
+  \node[font=\scriptsize,darkgreen,below=5pt of r1] {target};
+  \draw[decorate,decoration={brace,mirror,amplitude=5pt},accent!70] (0,-0.58) -- (5.4,-0.58)
+    node[midway,below=6pt,font=\scriptsize,ink] {$k+\ell=\dist(z,r) \;\Longrightarrow\; P_{\min}=2^{k+\ell}-2^k$};
+  \node[draw=darkgreen!60,fill=softgreen!60,rounded corners=3pt,font=\scriptsize,inner sep=4pt,anchor=north]
+    at (2.7,-1.35) {Boundary case $v=r$: $\ell=0$, $P_{\min}=2^k-2^k=0$};
+\end{scope}
+
+% Panel (b): Off-geodesic helper
+\begin{scope}[xshift=3.2cm]
+  \node[font=\footnotesize\bfseries,anchor=south] at (2.5,1.85) {(b) Off-geodesic helper: $v \notin I_G(z,r)$};
+  \node[src] (z2) at (0,0.4) {$z$};
+  \node[root] (r2) at (5.0,0.4) {$r$};
+  \node[hlp] (v2) at (2.5,1.25) {$v$};
+  \draw[geod,->] (z2) -- node[below=2pt,font=\scriptsize,accent] {$\dist(z,r)$} (r2);
+  \draw[off] (z2) -- (v2);
+  \draw[off] (v2) -- (r2);
+  \node[font=\scriptsize,accent,below=5pt of z2] {$P$ pebbles};
+  \node[font=\scriptsize,warm,right=4pt of v2] {$1$ helper};
+  \node[font=\scriptsize,darkgreen,below=5pt of r2] {target};
+  \node[font=\scriptsize,warm,anchor=north] at (2.5,-0.50) {$\dist(z,v)+\dist(v,r)>\dist(z,r)$};
+  \node[font=\scriptsize,ink,anchor=north] at (2.5,-0.92) {Zero discount: $P_{\min}=2^{\dist(z,r)}$};
+  \node[draw=warm!60,fill=softwarm!60,rounded corners=3pt,font=\scriptsize,inner sep=4pt,anchor=north]
+    at (2.5,-1.52) {So $(2^{\dist(z,r)}-1)e_z + e_v$ cannot reach $r$};
+\end{scope}
+\end{tikzpicture}
+\caption{Geometric dichotomy of Theorem~\ref{thm:single-helper} for $z\ne v$. (a) Sending $2^\ell-1$ pebbles from~$z$ to~$v$ merges with the helper to form $2^\ell$ pebbles at~$v$, which reach~$r$ along a shortest $v$--$r$ path; the exact threshold drops by $2^k$, vanishing at $v=r$. (b) Any helper outside the geodesic interval $I_G(z,r)$ forces any helper-using ancestry walk to take a non-increasing step in $\dist_G(z,\cdot)$, forfeiting the entire discount.}
+\label{fig:single-helper}
+\end{figure}
+
+Figure~\ref{fig:single-helper} summarizes the geometric dichotomy. Notice how the off-geodesic half immediately yields a sharp \emph{necessary} rigidity condition for extremal pebbling numbers.
+
+\begin{corollary}[Necessary geodesic-interval rigidity]\label{cor:rigidity}
+Let $G=(V,E)$ be a finite connected simple graph.
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] If $z,r\in V$ and every configuration of mass $2^{\dist_G(z,r)}$ reaches~$r$, then every vertex $v\in V$ lies in the geodesic interval $I_G(z,r)$, i.e., $\dist_G(z,v)+\dist_G(v,r)=\dist_G(z,r)$.
+  \item[\textup{(b)}] \emph{Rooted form.} If $\pi(G,r)=2^{\ecc_G(r)}$, then for every vertex $z\in V$ attaining $\dist_G(z,r)=\ecc_G(r)$ and every $v\in V$, we have $\dist_G(z,v)+\dist_G(v,r)=\dist_G(z,r)$.
+  \item[\textup{(c)}] \emph{Global form.} If $\pi(G)=2^{\diam(G)}$, then $G$ satisfies the \emph{geodesic-interval property}: for every diametric pair $(z,r)$ (with $\dist_G(z,r)=\diam(G)$) and every vertex $v\in V$, we have $\dist_G(z,v)+\dist_G(v,r)=\diam(G)$.
+\end{enumerate}
+\end{corollary}
+
+Corollary~\ref{cor:rigidity}(c) is strictly a \emph{necessary} condition for $\pi(G)=2^{\diam(G)}$, not a sufficient one. While Paper~X~\cite{paperX} (Theorem~2) proves that the geodesic-interval property is equivalent to eventual tightness $\pi_k(G)=k2^{\diam(G)}$ for sufficiently large~$k$ (using an outside-interval barrier that yields $s2^D\le p$ for $pe_x+e_i$ reaching~$a$ with multiplicity~$s$), the converse fails already at $k=1$:
+
+\begin{proposition}[Failure of the converse at $k=1$]\label{prop:octahedron}
+The octahedron graph $K_{2,2,2}$ ($6$ vertices, $12$ edges) has diameter~$2$ and satisfies the geodesic-interval property, yet $\pi(K_{2,2,2})=6>4=2^{\diam(K_{2,2,2})}$.
+\end{proposition}
+
+Our final main result applies both themes to the $8$-vertex, $10$-edge graph $F=P_3\cart P_3-\{(2,2)\}$ obtained by deleting a corner from the $3\times 3$ grid. Let $G^{\cart k}$ denote the $k$-fold Cartesian power of~$G$ (with vertex set $V^k$, where edges change exactly one coordinate; for $k=0$, $G^{\cart 0}$ is the one-vertex graph $K_1$).
+
+\begin{theorem}[Exact global Cartesian powers of $F$]\label{thm:F-powers}
+Let $F$ be the $8$-vertex, $10$-edge graph on $\{0,\dots,7\}$ with edge set
+\[
+  E(F) = \{01, 02, 13, 14, 24, 25, 36, 46, 47, 57\},
+\]
+isomorphic to $P_3\cart P_3-\{(2,2)\}$. Then:
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] $F$ is connected, has diameter~$4$ with unique diametric pair $\{3,5\}$, satisfies the geodesic-interval property, and admits a surjective graph homomorphism $Q_4\twoheadrightarrow P_3\cart P_3\twoheadrightarrow F$ with an explicit edge-preserving section $F\hookrightarrow Q_4$ (edge preservation verified in the written proof).
+  \item[\textup{(b)}] For every finite index set~$I$ (in particular, for every integer $k\ge 0$, including $k=0$), the \emph{global} pebbling number of the Cartesian power satisfies
+  \[
+    \pi(F^{\cart I}) = 16^{|I|}, \qquad \pi(F^{\cart k}) = 16^k.
+  \]
+  In particular, $\pi(F^{\cart 0})=1$, $\pi(F)=16$, and the \emph{global} pebbling number of the square is $\pi(F^{\cart 2})=256$.
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:F-powers} illustrates a clean contrast with the single-factor rooted analysis of~$F$ (called $L_{10}$ in Paper~S~\cite{paperS} because it has ten edges): while the corner roots~$3$ and~$5$ attain the global price $\pi(F,3)=\pi(F,5)=16$, all other roots are strictly cheaper ($\pi(F,4)=8$ and $\pi(F,r)=10$ for $r\in\{0,1,2,6,7\}$). At $k=2$, the \emph{global} threshold is $\pi(F^{\cart 2})=256$, and indeed every extreme corner root $r\in\{3,5\}^2$ (such as $(3,3)$) attains this exact value $\pi(F^{\cart 2},r)=256$ because its opposite corner lies at distance~$8$ (more generally, $\pi(F^{\cart k},r)=16^k$ for all $r\in\{3,5\}^k$). By contrast, the exact unrestricted \emph{designated-root} price of $F^{\cart 2}$ at the corner $(0,0)$ ($\deg_F(0)=2$, $\deg_{F^{\cart 2}}(0,0)=4$) and at non-extreme edge/interior roots remains open.
+
+\smallskip
+\noindent\textbf{Context and prior work.}
+Chung~\cite{chung1989} proved $\pi(Q_d)=2^d$ for every $d$-dimensional hypercube~$Q_d$ via a simultaneous one- and two-pebble induction across opposite faces, and noted that pebbling upper bounds descend along retractions (see also Hurlbert~\cite{hurlbert1999} and Moews~\cite{moews1992}). Our proof of Theorem~\ref{thm:F-powers} gives an independent, completely self-contained Lean~4.37.1 + Mathlib formalization over arbitrary finite index sets~$I$ of Chung's hypercube theorem, coordinate flattening/reindexing, homomorphism pushforward, and the matching multiplicative potential obstruction on $F^{\cart I}$. The exact power threshold $\pi(F^{\cart k})=16^k$ (and $\pi(F^{\cart 2})=256$) was previously formalized (up to reflection of the first grid coordinate) in published Paper~E's released Lean supplement~\cite{paperE} (\texttt{PaperE\_PositiveProducts\_Part1.lean}, declarations \texttt{thm\_L10\_powers} and \texttt{thm\_L10\_sq\_256}). Our single-helper threshold (Theorem~\ref{thm:single-helper}) sharpens the single-pebble case of the outside-interval barrier in Paper~X~\cite{paperX} from a one-way diametric lower bound to an exact if-and-only-if formula for all pairs $(z,v)$ with $z\ne v$ and all targets~$r$.
+
+\smallskip
+\noindent\textbf{Paper organization.}
+Section~\ref{sec:single-helper} develops rooted dyadic potentials, physical token-ancestry trees, and the complete proof of Theorem~\ref{thm:single-helper}, together with exhaustive small-graph checks. Section~\ref{sec:rigidity} proves Corollary~\ref{cor:rigidity} and Proposition~\ref{prop:octahedron}, comparing with Paper~X. Section~\ref{sec:graph-F} proves Theorem~\ref{thm:F-powers}, details the exact all-root prices of~$F$, and presents the quantifier-explicit comparison table with Paper~S. Section~\ref{sec:remarks} closes with brief remarks and open questions.
+
+\section{Exact single-helper thresholds}\label{sec:single-helper}
+
+We first record the two standard building blocks used throughout: the rooted dyadic metric potential (for lower bounds) and geodesic walk delivery (for upper bounds).
+
+\begin{lemma}[Dyadic metric potential and geodesic delivery]\label{lem:metric-lower}
+Let $G=(V,E)$ be a finite connected simple graph.
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] Fix a root $r\in V$ and any integer $D\ge \ecc_G(r)$, and define the weight $w(x)=2^{D-\dist_G(x,r)}$ and potential $\Phi(C)=\sum_{x\in V}C(x)w(x)$. Every legal pebbling move satisfies $\Phi(C')\le\Phi(C)$. Consequently, if $C$ reaches~$r$ with multiplicity $k\ge 0$, then $k2^D\le \Phi(C)$.
+  \item[\textup{(b)}] For any vertices $z,x\in V$ and integer $n\ge 0$, if $ne_z$ reaches~$x$ (with multiplicity~$1$), then $2^{\dist_G(z,x)}\le n$.
+  \item[\textup{(c)}] For any finite walk $p$ from~$u$ to~$r$ of length~$L$ and any integer $k\ge 0$, if $C(u)\ge k2^L$, then $C$ reaches~$r$ with multiplicity~$k$. In particular, $k2^{\dist_G(u,r)}e_u$ reaches~$r$ with multiplicity~$k$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) For any edge $uv\in E$, the triangle inequality gives $\dist_G(u,r)\le \dist_G(v,r)+1$, so $D-\dist_G(v,r)\le (D-\dist_G(u,r))+1$ and hence $w(v)\le 2w(u)$. Moving two pebbles from~$u$ to~$v$ changes $\Phi$ by $w(v)-2w(u)\le 0$. By induction on the move sequence, $\Phi(D')\le\Phi(C)$ for every reachable configuration~$D'$. If $D'(r)\ge k$, then $k2^D=kw(r)\le D'(r)w(r)\le\Phi(D')\le\Phi(C)$.
+
+(b) Apply~(a) with target~$x$ and $D=\ecc_G(x)$ to $C=ne_z$: we get $2^D\le n2^{D-\dist_G(z,x)}$. Writing $2^D=2^{\dist_G(z,x)}2^{D-\dist_G(z,x)}$ and canceling the positive factor $2^{D-\dist_G(z,x)}$ gives $2^{\dist_G(z,x)}\le n$.
+
+(c) Induct on the length~$L$ of~$p$. At $L=0$ we have $u=r$ and $C(r)\ge k$. For a walk starting with edge $uv$ followed by a tail of length~$L-1$, we have $C(u)\ge 2(k2^{L-1})$. Firing the edge $uv$ exactly $k2^{L-1}$ times leaves at least $k2^{L-1}$ pebbles at~$v$, and the induction hypothesis finishes delivery. Taking a shortest $u$--$r$ walk yields the second assertion.
+\end{proof}
+
+\subsection{Token-ancestry trees and helper trails}
+
+To prove the necessity direction of Theorem~\ref{thm:single-helper} without restricting move order, we track the exact physical merge history of every pebble. Fix distinct vertices $z,v\in V$. A \emph{token-ancestry tree} rooted at $x\in V$ is defined inductively:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item a \emph{source leaf} at~$z$ (cost $e_z$, source count~$1$, helper count~$0$);
+  \item a \emph{helper leaf} at~$v$ (cost $e_v$, source count~$0$, helper count~$1$);
+  \item a \emph{merge node} $\mathrm{fire}(e, T_1, T_2)$ at~$b$, where $e=ab\in E$ and $T_1,T_2$ are token-ancestry trees rooted at~$a$ (cost equals the pointwise sum of the costs of $T_1$ and $T_2$, and leaf counts add).
+\end{itemize}
+Because $z\ne v$, the cost (initial stock) of any tree~$T$ is exactly $\mathrm{stock}(T)=s(T)e_z+h(T)e_v$, where $s(T)$ and $h(T)$ are its numbers of source and helper leaves.
+
+\begin{lemma}[Ancestry extraction and trail decomposition]\label{lem:ancestry}
+Fix $z,v,r\in V$ with $z\ne v$ and $P\in\mathbb{Z}_{\ge 0}$.
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] Every token-ancestry tree~$T$ rooted at~$x$ is realizable: $\mathrm{stock}(T)$ reaches~$x$ with multiplicity~$1$.
+  \item[\textup{(b)}] If $Pe_z+e_v$ reaches~$r$ by a finite sequence of legal moves, then there exists a token-ancestry tree~$T$ rooted at~$r$ with $s(T)\le P$ and $h(T)\le 1$.
+  \item[\textup{(c)}] If $h(T)=1$ and $T$ is rooted at~$r$, then $T$ determines a finite directed walk $v=u_0\to u_1\to\dots\to u_m=r$ (with $u_iu_{i+1}\in E$) together with pure-source sibling trees $S_0,\dots,S_{m-1}$ rooted at $u_0,\dots,u_{m-1}$ (each having $h(S_i)=0$) such that
+  \[
+    s(T) = \sum_{i=0}^{m-1} s(S_i) \ge \sum_{i=0}^{m-1} 2^{\dist_G(z,u_i)}.
+  \]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Induct on~$T$. Leaves trivially occupy their own roots. At a merge node $\mathrm{fire}(ab,T_1,T_2)$, execute the delivery for~$T_1$ while keeping $\mathrm{stock}(T_2)$ in reserve, then execute the delivery for~$T_2$ while keeping the delivered pebble from~$T_1$ in reserve. At least two pebbles now occupy~$a$; fire $ab$ once to place one pebble at~$b$.
+
+(b) Maintain a \emph{forest} assigning a list of live token-ancestry trees to each vertex, whose lengths match the current configuration and whose summed costs equal the initial configuration $Pe_z+e_v$. Initially place $P$ source leaves at~$z$ and one helper leaf at~$v$. Each legal move along $ab$ pops two trees $T_1,T_2$ from~$a$ and pushes $\mathrm{fire}(ab,T_1,T_2)$ onto~$b$, preserving both the configuration projection and the total cost at every vertex. At termination, the target~$r$ holds at least one tree~$T$; its individual costs at~$z$ and~$v$ cannot exceed the total initial stocks, giving $s(T)\le P$ and $h(T)\le 1$.
+
+(c) Since $h(T)=1$, at every merge node along the root-to-helper branch, exactly one child has helper count~$1$ and the other (the sibling subtree $S_i$ at donor $u_i$) has helper count~$0$. Following the unique helper-bearing child from the root~$r$ back to the unique helper leaf~$v$ yields the walk $v=u_0\to\dots\to u_m=r$ and the partition $s(T)=\sum_{i=0}^{m-1}s(S_i)$. Because $h(S_i)=0$, we have $\mathrm{stock}(S_i)=s(S_i)e_z$; by~(a) and Lemma~\ref{lem:metric-lower}(b), $s(S_i)\ge 2^{\dist_G(z,u_i)}$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:single-helper}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:single-helper}]
+\emph{Sufficiency.} If $\dist_G(z,v)+\dist_G(v,r)\ne \dist_G(z,r)$, then $P\ge 2^{\dist_G(z,r)}$ and Lemma~\ref{lem:metric-lower}(c) delivers one pebble from~$z$ to~$r$ directly, ignoring the helper at~$v$. If $\dist_G(z,v)+\dist_G(v,r)=\dist_G(z,r)$, put $k=\dist_G(z,v)$ and $\ell=\dist_G(v,r)$. Note that
+\[
+  (2^\ell - 1)2^k = 2^{k+\ell} - 2^k = 2^{\dist_G(z,r)} - 2^{\dist_G(z,v)} \le P.
+\]
+By Lemma~\ref{lem:metric-lower}(c) applied to~$z\to v$ with multiplicity $2^\ell-1$ (keeping the helper at~$v$ in reserve), we deliver $2^\ell-1$ pebbles to~$v$. Combined with the helper already at~$v$, there are at least $2^\ell$ pebbles at~$v$, and a second application of Lemma~\ref{lem:metric-lower}(c) along a shortest $v$--$r$ path delivers one pebble to~$r$. (When $v=r$, we have $\ell=0$ and $2^\ell-1=0$, so no moves are required and $P=0$ suffices.)
+
+\emph{Necessity.} Suppose $Pe_z+e_v$ reaches~$r$. By Lemma~\ref{lem:ancestry}(b), there exists a token-ancestry tree~$T$ rooted at~$r$ with $s(T)\le P$ and $h(T)\le 1$.
+
+If $h(T)=0$, then $\mathrm{stock}(T)=s(T)e_z$ reaches~$r$, so Lemma~\ref{lem:metric-lower}(b) gives $P\ge s(T)\ge 2^{\dist_G(z,r)}\ge \tau_G(z,v,r)$ in both branches.
+
+If $h(T)=1$, let $v=u_0\to u_1\to\dots\to u_m=r$ be the helper walk of Lemma~\ref{lem:ancestry}(c), and put $\Sigma=\sum_{i=0}^{m-1}2^{\dist_G(z,u_i)}\le s(T)\le P$. For every step $u_i\to u_{i+1}$, the triangle inequality gives $\dist_G(z,u_{i+1})\le \dist_G(z,u_i)+1$, so
+\begin{equation}\label{eq:step-double}
+  2^{\dist_G(z,u_{i+1})} - 2^{\dist_G(z,u_i)} \le 2^{\dist_G(z,u_i)}.
+\end{equation}
+Summing~\eqref{eq:step-double} over $i=0,\dots,m-1$ telescopes to
+\[
+  2^{\dist_G(z,r)} - 2^{\dist_G(z,v)} \le \sum_{i=0}^{m-1} 2^{\dist_G(z,u_i)} = \Sigma \le P,
+\]
+which already settles the on-geodesic case $\dist_G(z,v)+\dist_G(v,r)=\dist_G(z,r)$.
+
+Now suppose $v$ is \emph{off-geodesic}, i.e., $\dist_G(z,v)+\dist_G(v,r)\ne \dist_G(z,r)$. We claim there is at least one index $j\in\{0,\dots,m-1\}$ with $\dist_G(z,u_{j+1})\le \dist_G(z,u_j)$. Indeed, if $\dist_G(z,u_{i+1})>\dist_G(z,u_i)$ for all~$i$, then the triangle inequality forces $\dist_G(z,u_{i+1})=\dist_G(z,u_i)+1$ for all~$i$, hence $\dist_G(z,r)=\dist_G(z,v)+m$. Since $m\ge \dist_G(v,r)$ and $\dist_G(z,r)\le \dist_G(z,v)+\dist_G(v,r)$, this forces $\dist_G(z,v)+\dist_G(v,r)=\dist_G(z,r)$, a contradiction.
+
+At such a non-increasing index~$j$, we have $2^{\dist_G(z,u_{j+1})}\le 2^{\dist_G(z,u_j)}$. Summing~\eqref{eq:step-double} over the suffix $i=j+1,\dots,m-1$ gives
+\[
+  2^{\dist_G(z,r)} - 2^{\dist_G(z,u_{j+1})} \le \sum_{i=j+1}^{m-1} 2^{\dist_G(z,u_i)}.
+\]
+Adding $2^{\dist_G(z,u_{j+1})}\le 2^{\dist_G(z,u_j)}$ and noting that all terms are nonnegative yields
+\[
+  2^{\dist_G(z,r)} \le \sum_{i=j}^{m-1} 2^{\dist_G(z,u_i)} \le \Sigma \le P. \qedhere
+\]
+\end{proof}
+
+\begin{remark}[Exhaustive small-graph checks]
+As an independent check alongside the Lean~4.37.1 proof, our pure-integer verifier \texttt{verify.py} tests Theorem~\ref{thm:single-helper} by exact reachability search at both $P=\tau_G(z,v,r)$ and $P=\tau_G(z,v,r)-1$ (when $\tau_G>0$) across \emph{all} ordered triples $(z,v,r)$ with $z\ne v$ on four graphs: $P_4$, $C_5$, $K_{2,3}$, and $F$ (Table~\ref{tab:helper-checks}). All $696/696$ triples match the formula exactly.
+\end{remark}
+
+\begin{table}[h]
+\centering
+\caption{Exhaustive exact verification of Theorem~\ref{thm:single-helper} across all triples $(z,v,r)$ with $z\ne v$.}\label{tab:helper-checks}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Graph $G$ & $|V|$ & $|E|$ & On-interval ($v=r$) & Off-interval & Total verified \\
+\midrule
+$P_4$     & 4 &  3 &  20 (12) &  28 &  48 \\
+$C_5$     & 5 &  5 &  30 (20) &  70 & 100 \\
+$K_{2,3}$ & 5 &  6 &  38 (20) &  62 & 100 \\
+$F$       & 8 & 10 & 146 (56) & 302 & 448 \\
+\midrule
+Total     & -- & -- & 234 (108) & 462 & 696 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Geodesic-interval rigidity and failure of the converse}\label{sec:rigidity}
+
+\begin{proof}[Proof of Corollary~\ref{cor:rigidity}]
+For~(a), suppose for contradiction that some vertex $v\in V$ violates $\dist_G(z,v)+\dist_G(v,r)=\dist_G(z,r)$. Necessarily $v\ne z$ (since $\dist_G(z,z)+\dist_G(z,r)=\dist_G(z,r)$). Set $P=2^{\dist_G(z,r)}-1\ge 0$. The configuration $C=Pe_z+e_v$ has total mass $|C|=2^{\dist_G(z,r)}$, so by hypothesis it reaches~$r$. By Theorem~\ref{thm:single-helper}, since $v\notin I_G(z,r)$, we must have $2^{\dist_G(z,r)}\le P=2^{\dist_G(z,r)}-1$, a contradiction. Parts~(b) and~(c) follow immediately by substituting $\dist_G(z,r)=\ecc_G(r)$ and $\dist_G(z,r)=\diam(G)$, respectively.
+\end{proof}
+
+\noindent\textbf{Why the converse fails at $k=1$.}
+It is tempting to ask whether the geodesic-interval property implies $\pi(G)=2^{\diam(G)}$. It does \emph{not}. We verify the smallest complete-multipartite obstruction with all parts of size~$2$ directly. (Dropping equal part sizes admits smaller order-$5$ obstructions: both $K_{2,2,1}$ and $K_{2,1,1,1}$ have diameter~$2$, satisfy the geodesic-interval property, and satisfy $\pi=5>4$: putting one pebble on each of the four non-root vertices gives $\pi\ge 5$, while at mass~$5$ a singleton-part root is adjacent to every other vertex, and at a paired root, absent an immediately usable neighbor, the unique mate carries at least~$2$ and either holds~$4$ or relays through an occupied neighbor.)
+
+\begin{proof}[Proof of Proposition~\ref{prop:octahedron}]
+Label $V(K_{2,2,2})=\{0,1,2,3,4,5\}$ with adjacency $a\sim b \iff \lfloor a/2\rfloor \ne \lfloor b/2\rfloor$ (three non-adjacent pairs $\{0,1\}$, $\{2,3\}$, $\{4,5\}$). Thus $\dist(a,b)=0$ if $a=b$, $1$ if $\lfloor a/2\rfloor\ne\lfloor b/2\rfloor$, and $2$ if $a\ne b$ and $\lfloor a/2\rfloor=\lfloor b/2\rfloor$. Hence $\diam(K_{2,2,2})=2$, and the diametric pairs are precisely the three opposite pairs $\{2i,2i+1\}$. For any opposite pair $(z,r)$ and any $v\in V$: if $v\in\{z,r\}$, then $\dist(z,v)+\dist(v,r)=0+2=2$; otherwise $v$ belongs to a different part, so $\dist(z,v)=\dist(v,r)=1$ and the sum is again~$2$. Thus $K_{2,2,2}$ satisfies the geodesic-interval property.
+
+For the lower bound, the configuration placing $1$ pebble on each of the five vertices other than root~$0$ has mass~$5$ and admits no legal move, so $\pi(K_{2,2,2})\ge 6>4=2^2$. (In particular, mass~$4$ also fails.)
+
+For the matching upper bound $\pi(K_{2,2,2})\le 6$, by vertex-transitivity of $K_{2,2,2}$ it suffices to test root~$0$. Let $C$ have mass~$6$. If $C(0)\ge 1$ we are done. If $C(w)\ge 2$ for some neighbor $w\in\{2,3,4,5\}$ of~$0$, fire $w\to 0$ once and win. Otherwise $C(0)=0$ and $C(2),C(3),C(4),C(5)\le 1$, which forces $C(1)\ge 2$. If $C(1)\ge 4$, deliver one pebble to~$0$ along a length-$2$ path $1\to 2\to 0$ by Lemma~\ref{lem:metric-lower}(c). Otherwise $C(1)\in\{2,3\}$, so $\sum_{w\in\{2,3,4,5\}}C(w)=6-C(1)\ge 3$; hence some $w\in\{2,3,4,5\}$ satisfies $C(w)=1$. Firing $1\to w$ raises $C(w)$ to~$2$, and firing $w\to 0$ delivers one pebble to~$0$.
+\end{proof}
+
+More generally, every complete multipartite graph $K_{2,\dots,2}$ with $m\ge 3$ parts of size~$2$ has diameter~$2$, satisfies the geodesic-interval property, and obeys $\pi(K_{2,\dots,2})\ge 2m>4$ (our verifier checks $K_{2,2,2,2}$ as well: $\pi\ge 8>4$). On the other hand, Paper~X~\cite{paperX} (Theorem~2) proves that the geodesic-interval property \emph{does} characterize \emph{eventual} tightness for stacked pebbling: $G$ has the geodesic-interval property if and only if $\pi_k(G)=k2^{\diam(G)}$ for all sufficiently large~$k$ (equivalently, for some $k\ge 1$). Thus the obstruction in $K_{2,2,2}$ is strictly a small-$k$ phenomenon, whereas diameter-power tight graphs such as $P_n$, $C_4$, $Q_d$, and $F$ below already achieve equality at $k=1$.
+
+\section{The eight-vertex graph \texorpdfstring{$F$}{F} and exact Cartesian powers}\label{sec:graph-F}
+
+Let $F$ be the $8$-vertex, $10$-edge graph obtained from the $3\times 3$ grid $P_3\cart P_3$ by deleting the corner $(2,2)$, with vertex embedding
+\[
+  0=(0,0),\;\; 1=(1,0),\;\; 2=(0,1),\;\; 3=(2,0),\;\; 4=(1,1),\;\; 5=(0,2),\;\; 6=(2,1),\;\; 7=(1,2)
+\]
+and edges $01,02,13,14,24,25,36,46,47,57$. Note that $F$ is also an induced subgraph of $P_3\cart P_3$ whose distances coincide with $\ell_1$ grid distances:
+\begin{equation}\label{eq:F-dist}
+  \dist_F(a,b) = |x_a-x_b| + |y_a-y_b| \qquad \text{for } a=(x_a,y_a),\; b=(x_b,y_b).
+\end{equation}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  vtx/.style={circle,draw=ink,fill=white,minimum size=20pt,inner sep=0pt,font=\footnotesize\bfseries},
+  corner/.style={circle,draw=warm,fill=softwarm,line width=1.0pt,minimum size=20pt,inner sep=0pt,font=\footnotesize\bfseries},
+  center/.style={circle,draw=darkgreen,fill=softgreen,line width=1.0pt,minimum size=20pt,inner sep=0pt,font=\footnotesize\bfseries},
+  ghost/.style={circle,draw=accent!70,fill=softblue!40,dashed,line width=0.85pt,minimum size=21pt,inner sep=0pt,font=\scriptsize},
+  edge/.style={line width=0.9pt,ink!85},
+  dedge/.style={line width=0.75pt,accent!60,dashed}
+]
+% Left: F embedded in P_3 x P_3 with retraction (2,2) -> 4
+\begin{scope}[xshift=-4.4cm]
+  \node[font=\footnotesize\bfseries,anchor=south] at (1.5,3.75) {(a) $F = P_3\cart P_3 - \{(2,2)\}$};
+  \node[vtx]    (v0) at (0,0) {0};
+  \node[vtx]    (v1) at (1.5,0) {1};
+  \node[corner] (v3) at (3.0,0) {3};
+  \node[vtx]    (v2) at (0,1.5) {2};
+  \node[center] (v4) at (1.5,1.5) {4};
+  \node[vtx]    (v6) at (3.0,1.5) {6};
+  \node[corner] (v5) at (0,3.0) {5};
+  \node[vtx]    (v7) at (1.5,3.0) {7};
+  \node[ghost]  (g)  at (3.0,3.0) {$(2,2)$};
+
+  \foreach \u/\v in {v0/v1,v0/v2,v1/v3,v1/v4,v2/v4,v2/v5,v3/v6,v4/v6,v4/v7,v5/v7}
+    \draw[edge] (\u) -- (\v);
+  \draw[dedge] (v6) -- (g);
+  \draw[dedge] (v7) -- (g);
+  \draw[->,accent,line width=1.0pt,bend left=18] (g) to node[above left=-1pt,font=\scriptsize,accent] {$\rho$} (v4);
+
+  % Rooted price labels
+  \node[font=\scriptsize,ink!75,below=3pt of v0] {$\pi=10$};
+  \node[font=\scriptsize,ink!75,below=3pt of v1] {$\pi=10$};
+  \node[font=\scriptsize,warm,below=3pt of v3] {$\pi=16$};
+  \node[font=\scriptsize,ink!75,left=3pt of v2] {$\pi=10$};
+  \node[font=\scriptsize,darkgreen,below right=-2pt and 0pt of v4] {$\pi=8$};
+  \node[font=\scriptsize,ink!75,right=3pt of v6] {$\pi=10$};
+  \node[font=\scriptsize,warm,left=3pt of v5] {$\pi=16$};
+  \node[font=\scriptsize,ink!75,above=3pt of v7] {$\pi=10$};
+\end{scope}
+
+% Right: Factorization Q_4 -> P_3 x P_3 -> F and section
+\begin{scope}[xshift=2.2cm,yshift=0.0cm]
+  \node[font=\footnotesize\bfseries,anchor=south] at (2.75,3.75) {(b) Retraction factorization and power transfer};
+  \node[draw=accent,fill=softblue,rounded corners=4pt,align=center,font=\footnotesize,inner sep=5pt,minimum width=1.75cm]
+    (q4) at (0,2.25) {$Q_4$\\[-1pt]{\scriptsize $16\text{ v},\;32\text{ e}$}};
+  \node[draw=ink!70,fill=white,rounded corners=4pt,align=center,font=\footnotesize,inner sep=5pt,minimum width=1.9cm]
+    (grid) at (2.75,2.25) {$P_3\cart P_3$\\[-1pt]{\scriptsize $9\text{ v},\;12\text{ e}$}};
+  \node[draw=darkgreen,fill=softgreen,rounded corners=4pt,align=center,font=\footnotesize,inner sep=5pt,minimum width=1.6cm]
+    (fg) at (5.5,2.25) {$F$\\[-1pt]{\scriptsize $8\text{ v},\;10\text{ e}$}};
+
+  \draw[-{Stealth[length=5pt]},thick,accent] (q4) -- node[above,font=\scriptsize] {$\varphi$} (grid);
+  \draw[-{Stealth[length=5pt]},thick,accent] (grid) -- node[above,font=\scriptsize] {$\rho$} (fg);
+  \draw[-{Stealth[length=5pt]},thick,warm,dashed] (fg.north) -- ++(0,0.42) -| node[pos=0.25,above=1pt,font=\scriptsize,warm] {section $s\colon F\hookrightarrow Q_4$ ($\rho\circ\varphi\circ s=\mathrm{id}_F$)} (q4.north);
+
+  \node[draw=ink!30,fill=softblue!40,rounded corners=4pt,align=left,font=\scriptsize,inner sep=6pt,text width=6.5cm,anchor=north]
+    at (2.75,1.45) {
+      \textbf{Maps on coordinates:}\\[2pt]
+      $\varphi(b_0,b_1,b_2,b_3) = (b_0+b_1,\; b_2+b_3)$\\
+      $\rho(x,y) = \begin{cases} 4=(1,1), & (x,y)=(2,2),\\ (x,y), & \text{otherwise.} \end{cases}$\\[4pt]
+      \textbf{Cartesian-power lift (all $k\ge 0$):}\\[1pt]
+      $Q_{4k} \cong Q_4^{\cart k} \xrightarrow{(\rho\circ\varphi)^{\cart k}} F^{\cart k}
+      \implies \pi(F^{\cart k}) \le \pi(Q_{4k}) = 2^{4k} = 16^k$.
+    };
+\end{scope}
+\end{tikzpicture}
+\caption{(a) The $8$-vertex, $10$-edge graph $F=P_3\cart P_3-\{(2,2)\}$, its exact rooted pebbling prices $\pi(F,r)$, its unique diametric pair $\{3,5\}$ (red, distance~$4$), its center~$4$ (green, price~$8$), and the grid retraction $\rho$ collapsing the deleted corner $(2,2)\mapsto 4$. (b) The composite graph homomorphism $Q_4\to P_3\cart P_3\to F$ and section $s\colon F\hookrightarrow Q_4$ transfer Chung's hypercube bound to every Cartesian power $F^{\cart k}$ ($k\ge 0$).}
+\label{fig:graph-F}
+\end{figure}
+
+\subsection{Homomorphism pushforward and Chung's hypercube theorem}
+
+For any finite graphs $G=(V,E_G)$ and $H=(W,E_H)$ and any edge-preserving map (graph homomorphism) $f\colon V\to W$ (so $uv\in E_G \implies f(u)f(v)\in E_H$), define the \emph{pushforward configuration} $f_*C\colon W\to\mathbb{Z}_{\ge 0}$ by summing over fibres:
+\[
+  (f_*C)(y) = \sum_{x\in V : f(x)=y} C(x).
+\]
+Notice that $|f_*C|=|C|$ and $C(x)\le (f_*C)(f(x))$ for every $x\in V$. Because $f$ maps edges to edges (with $f(u)\ne f(v)$ since $H$ is loopless), every legal move $C\to C'$ along $uv$ pushes forward to a legal move $f_*C\to f_*C'$ along $f(u)f(v)$ (removing~$2$ from the fibre over $f(u)$ and adding~$1$ to the fibre over $f(v)$). Consequently:
+
+\begin{lemma}[Pushforward and Cartesian-power transfer]\label{lem:pushforward}
+Let $f\colon G\to H$ be a surjective graph homomorphism between finite simple graphs.
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] If every mass-$N$ configuration on~$G$ reaches every root with multiplicity~$k$, then the same holds on~$H$.
+  \item[\textup{(b)}] For every finite index set~$I$ (including $I=\emptyset$), the coordinatewise map $f^I\colon G^{\cart I}\to H^{\cart I}$ is a surjective graph homomorphism, so universal reachability at mass~$N$ transfers from $G^{\cart I}$ to $H^{\cart I}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(a), pick any right inverse $s\colon W\to V$ of~$f$ (so $f(s(y))=y$). Given a mass-$N$ configuration~$C$ on~$H$ and a root $r\in W$, the lifted configuration $s_*C$ on~$G$ has mass~$N$, so by hypothesis it reaches $s(r)$ with multiplicity~$k$. Pushing that legal move sequence forward along~$f$ reaches $f(s(r))=r$ with multiplicity~$k$ starting from $f_*(s_*C)=(f\circ s)_*C=C$.
+
+For~(b), an edge of $G^{\cart I}$ changes a single coordinate~$i$ along an edge $a_ib_i\in E_G$; applying~$f$ coordinatewise preserves equality in all coordinates $j\ne i$ and maps $a_ib_i$ to the edge $f(a_i)f(b_i)\in E_H$. Surjectivity follows by applying a right inverse coordinatewise. Now apply~(a).
+\end{proof}
+
+We combine Lemma~\ref{lem:pushforward} with Chung's hypercube theorem~\cite{chung1989}, which our Lean package formalizes from first principles without external axioms:
+
+\begin{theorem}[Chung~\cite{chung1989}]\label{thm:chung}
+For every integer $n\ge 0$, every configuration $C$ on the $n$-dimensional binary hypercube $Q_n=K_2^{\cart n}$ satisfies:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(i)}] if $|C|\ge 2^n$, then $C$ reaches every vertex of~$Q_n$ with multiplicity~$1$;
+  \item[\textup{(ii)}] if $|C|+o(C)>2^{n+1}$, where $o(C)=|\{x : C(x)\equiv 1\pmod 2\}|$, then $C$ reaches every vertex of~$Q_n$ with multiplicity~$2$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Proof of Theorem~\ref{thm:F-powers}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:F-powers}]
+(a) From the embedding into $P_3\cart P_3$ and~\eqref{eq:F-dist}, $F$ is connected of diameter~$4$, with unique diametric pair $\{3,5\}$ (coordinates $(2,0)$ and $(0,2)$). For every vertex $v=(x,y)\in V(F)$,
+\[
+  \dist_F(3,v)+\dist_F(v,5) = \bigl((2-x)+y\bigr) + \bigl(x+(2-y)\bigr) = 4,
+\]
+so $F$ satisfies the geodesic-interval property.
+
+Define $\varphi\colon Q_4\to P_3\cart P_3$ by $\varphi(b_0,b_1,b_2,b_3)=(b_0+b_1,b_2+b_3)$ for $b_i\in\{0,1\}$, and define $\rho\colon P_3\cart P_3\to F$ by fixing every vertex of~$F$ and sending $(2,2)\mapsto 4=(1,1)$. Flipping one bit of~$b$ changes exactly one coordinate of $\varphi(b)$ by $\pm 1$, so $\varphi$ preserves edges. For $\rho$, the only incident edges to $(2,2)$ in $P_3\cart P_3$ connect it to $(2,1)=6$ and $(1,2)=7$, both of which are adjacent to $4=(1,1)$ in~$F$; hence $\rho$ preserves edges. Thus $f=\rho\circ\varphi\colon Q_4\to F$ is a graph homomorphism. Define $s\colon F\to Q_4$ by encoding coordinate $0\mapsto(0,0)$, $1\mapsto(1,0)$, and $2\mapsto(1,1)$ in each pair of bits. Then $f(s(v))=v$ for all $v\in V(F)$, so $f$ is surjective. Moreover, adjacent grid coordinates differ by~$1$, and $(0,0),(1,0),(1,1)$ are consecutive vertices of~$Q_2$, so $s$ preserves edges (making $F$ a true graph retract of~$Q_4$; this reverse adjacency check is a written step, while Lean verifies the right-inverse identity \texttt{cube\_F\_section} and surjectivity \texttt{cube\_F\_surjective}, which already suffice for part~(b)).
+
+(b) \emph{Upper bound.} Let $I$ be any finite index set and put $m=|I|$. By coordinate flattening $(K_2^{\cart 4})^{\cart I}\cong K_2^{\cart(I\times\mathrm{Fin}\,4)}$ and reindexing $I\times\mathrm{Fin}\,4\cong\mathrm{Fin}(4m)$, the power $Q_4^{\cart I}$ is isomorphic as a graph to $Q_{4m}$. Note that when $I=\emptyset$, we have $m=0$, $4m=0$, and $2^{4m}=16^0=1$. By Theorem~\ref{thm:chung}(i), every configuration of mass $2^{4m}=16^m$ on $Q_{4m}$ reaches every root with multiplicity~$1$. Transporting along the graph isomorphism to $Q_4^{\cart I}$ and applying Lemma~\ref{lem:pushforward}(b) to the surjective homomorphism $f\colon Q_4\to F$ proves that every mass-$16^m$ configuration on $F^{\cart I}$ reaches every root with multiplicity~$1$. Thus $\pi(F^{\cart I})\le 16^{|I|}$.
+
+\emph{Matching lower bound.} Define the dyadic weight $w_F\colon V(F)\to\mathbb{N}$ by $w_F(x)=2^{4-\dist_F(x,5)}$, explicitly
+\[
+  (w_F(0),w_F(1),w_F(2),w_F(3),w_F(4),w_F(5),w_F(6),w_F(7)) = (4,2,8,1,4,16,2,8).
+\]
+By Lemma~\ref{lem:metric-lower}(a), $w_F(b)\le 2w_F(a)$ for every edge $ab\in E(F)$. On the Cartesian power $F^{\cart I}$, define the multiplicative weight $W(x)=\prod_{i\in I}w_F(x_i)$ (with the empty product equal to~$1$ when $I=\emptyset$). Every edge $ab$ in $F^{\cart I}$ changes a single coordinate~$i$ along an edge $a_ib_i\in E(F)$ while fixing all other coordinates, so $W(b)\le 2W(a)$. Hence the weighted potential $\Phi_W(C)=\sum_x C(x)W(x)$ is nonincreasing under all legal moves on $F^{\cart I}$.
+
+Let $\mathbf{3}=(3,\dots,3)$ and $\mathbf{5}=(5,\dots,5)$ be the constant vertices in $V(F)^I$. Then $W(\mathbf{3})=1^{|I|}=1$ and $W(\mathbf{5})=16^{|I|}$. For any integer $N<16^{|I|}$, the pure pile $Ne_{\mathbf{3}}$ has mass~$N$ and potential $\Phi_W(Ne_{\mathbf{3}})=N<16^{|I|}=1\cdot W(\mathbf{5})$, so it cannot reach $\mathbf{5}$. Therefore $\pi(F^{\cart I})>N$ for all $N<16^{|I|}$, proving $\pi(F^{\cart I})=16^{|I|}$. Specializing to $I=\{0,\dots,k-1\}$ gives $\pi(F^{\cart k})=16^k$ for every $k\ge 0$.
+\end{proof}
+
+\subsection{All-root prices of \texorpdfstring{$F$}{F} and quantifier discipline}\label{sec:quantifiers}
+
+To illustrate how Theorem~\ref{thm:single-helper} and Theorem~\ref{thm:F-powers} interact, our standalone verifier computes the exact rooted pebbling prices of~$F$ across all eight vertices (matching~\cite{paperS}), along with explicit maximum-mass losing boards:
+\[
+  [\pi(F,0),\dots,\pi(F,7)] = [10, 10, 10, 16, 8, 16, 10, 10].
+\]
+Notice two instructive features:
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item At the non-extreme corner root~$0=(0,0)$ ($\deg_F(0)=2$, eccentricity~$3$, $2^3=8$, distinct from the diametric corners~$3$ and~$5$), the sub-board $7e_7+e_6$ has mass~$8$ yet fails to reach~$0$ by Theorem~\ref{thm:single-helper}, since $\dist_F(7,6)+\dist_F(6,0)=2+3=5\ne 3=\dist_F(7,0)$ is off-geodesic. Adding one more pebble at~$3$ gives the exact mass-$9$ losing board $7e_7+e_6+e_3$, certifying $\pi(F,0)=10$.
+  \item At the center root~$4$ (eccentricity~$2$, $2^2=4$), placing one pebble on each of the seven other vertices avoids~$4$, proving $\pi(F,4)\ge 8$; in fact $\pi(F,4)=8$ (with the alternate mass-$7$ losing board $3e_0+e_3+e_5+e_6+e_7$).
+\end{itemize}
+
+Table~\ref{tab:quantifiers} collects the exact thresholds for $F$ and its Cartesian powers alongside their quantifiers, explicitly separating \emph{global} pebbling numbers from \emph{designated-root} prices.
+
+\begin{table}[h]
+\centering
+\caption{Global versus designated-root pebbling thresholds for $F=P_3\cart P_3-\{(2,2)\}$ and $F^{\cart k}$.}\label{tab:quantifiers}
+{\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Graph & Quantifier / Root & Exact value & Status \& source \\
+\midrule
+$F^{\cart 0}\cong K_1$ & global ($\forall r$) & $16^0 = 1$ & Thm.~\ref{thm:F-powers} (Lean, finite map checks in Python) \\
+$F$ & root $4$ (center, $\ecc=2$) & $8$ & Lower: Lean; exact: \texttt{verify.py} \&~\cite{paperS} \\
+$F$ & roots $0,1,2,6,7$ ($\ecc=3$) & $10$ & Exact: \texttt{verify.py} \&~\cite{paperS} \\
+$F$ & roots $3,5$ (corners, $\ecc=4$) & $16$ & Thm.~\ref{thm:F-powers} (Lean + \texttt{verify.py}) \\
+$F$ & global ($\max_r \pi(F,r)$) & $16^1 = 16$ & Thm.~\ref{thm:F-powers} (Lean + \texttt{verify.py}) \\
+$F^{\cart 2}$ & global ($\max_{r}\pi(F^{\cart 2},r)$) & $16^2 = 256$ & Thm.~\ref{thm:F-powers} (Lean, finite map checks in Python) \\
+$F^{\cart 2}$ & extreme corners $\{3,5\}^2$ & $256$ & Thm.~\ref{thm:F-powers} (opposite corner at dist.~$8$) \\
+$F^{\cart 2}$ & corner $(0,0)$ & open & Unrestricted designated-root price open \\
+$F^{\cart k}$ ($k\ge 0$) & global ($\max_{r}\pi(F^{\cart k},r)$) & $16^k = 2^{4k}$ & Thm.~\ref{thm:F-powers} (Lean, finite map checks in Python) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Concluding remarks}\label{sec:remarks}
+
+Theorem~\ref{thm:single-helper} completes the exact theory of single-helper configurations $Pe_z+e_v$ on arbitrary connected simple graphs, giving both a clean proof of necessary geodesic-interval rigidity (Corollary~\ref{cor:rigidity}) and a sharp obstruction to off-geodesic discounts. The graph $F=P_3\cart P_3-\{(2,2)\}$ demonstrates that non-cube graphs can satisfy geodesic-interval rigidity and attain exact global diameter-power thresholds $\pi(F^{\cart k})=2^{\diam(F^{\cart k})}=16^k$ for every $k\ge 0$ by retracting from hypercube powers.
+
+Two natural directions remain open. First, for two helpers $Pe_z+e_v+e_w$ on a connected graph, determine an exact threshold formula in terms of pairwise distances (or show when cooperative merging between $v$ and $w$ strictly beats independent discounts). Second, determine the exact unrestricted \emph{designated-root} pebbling prices $\pi(F^{\cart 2},r)$ at non-extreme roots such as $(0,0)$ and edge/interior roots, clarifying how far below the global value $\pi(F^{\cart 2})=256$ they lie~\cite{paperS} (recall that every extreme corner in $\{3,5\}^2$ already has exact price~$256$).
+
+\begin{sloppypar}\raggedright\verification{A standalone Lean~4.37.1 package over Mathlib~v4.37.1 (\texttt{Core.lean}, \texttt{MetricAndDelivery.lean}, \texttt{SingleHelper.lean}, \texttt{CartesianAndCube.lean}, \texttt{GraphFAndPowers.lean}, and \texttt{PaperR4Audit.lean}) formally verifies the exact single-helper threshold (Theorem~\ref{thm:single-helper}, including the $v=r$ specialization and off-geodesic obstruction), geodesic-interval rigidity (Corollary~\ref{cor:rigidity}), the non-converse witness $K_{2,2,2}$ (Proposition~\ref{prop:octahedron}), Chung's hypercube theorem (Theorem~\ref{thm:chung}), homomorphism pushforward and flattening/reindexing (Lemma~\ref{lem:pushforward}), and the exact global Cartesian-power theorem $\pi(F^{\cart k})=16^k$ for all $k\ge 0$ (Theorem~\ref{thm:F-powers}, including explicit $k=0,1,2$ instantiations, the exact corner prices $\pi(F,3)=\pi(F,5)=16$, and the center lower bound $\pi(F,4)\ge 8$). All modules compile without \texttt{sorry}, custom axioms, or \texttt{native\_decide}, and \texttt{leanchecker} replays \texttt{PaperR4Audit} with all checked declarations strictly within $\{\texttt{propext},\ \texttt{Classical.choice},\ \texttt{Quot.sound}\}$. The accompanying pure-integer Python verifier (\texttt{verify.py}, assertions enforced) independently checks all $696$ single-helper triples on $P_4,C_5,K_{2,3},F$, the exact all-root prices $[10,10,10,16,8,16,10,10]$ and losing boards of~$F$, the $Q_4\to P_3\cart P_3\to F$ homomorphism and section, the explicit $Q_8\to F^{\cart 2}$ power map ($256$ vertices, $2{,}048$ directed edges, and section), the $16^k$ identities, the non-converse witnesses $K_{2,2,2}$ and $K_{2,2,2,2}$, and all SHA-256 package checksums.}\end{sloppypar}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

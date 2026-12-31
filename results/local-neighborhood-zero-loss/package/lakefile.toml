@@ -1,0 +1,35 @@
+name = "paper_m2"
+version = "0.1.0"
+defaultTargets = ["PaperM2Audit"]
+
+[leanOptions]
+pp.unicode.fun = true
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PebblingDefs"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PhiAndBallLift"
+srcDir = "src"
+
+[[lean_lib]]
+name = "AffineAndSupport"
+srcDir = "src"
+
+[[lean_lib]]
+name = "Ecc2PrismsAndPi2"
+srcDir = "src"
+
+[[lean_lib]]
+name = "TreeAndModular"
+srcDir = "src"
+
+[[lean_lib]]
+name = "PaperM2Audit"
+srcDir = "src"

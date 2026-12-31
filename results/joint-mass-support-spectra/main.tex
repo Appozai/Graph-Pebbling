@@ -1,0 +1,414 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,array,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Joint Mass-Support Spectra and Exact Coverage Certificates},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling, combinatorics, and formal verification}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small\raggedright #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Joint Mass-Support Spectra and\\Exact Coverage Certificates}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Given a finite coordinate box $[L,U]\subseteq\mathbb{Z}_{\ge 0}^V$ and a finite family $\mathcal{W}\subseteq\mathbb{Z}_{\ge 0}^V$ of winning pebble demand vectors on a finite simple graph $G=(V,E)$, a configuration $C\in[L,U]$ \emph{avoids} $\mathcal{W}$ if it dominates no member of $\mathcal{W}$ coordinatewise. We define the \emph{joint mass-support spectrum} $\Sigma([L,U],\mathcal{W})\subseteq\mathbb{N}\times\mathbb{N}$ as the set of pairs $(M,s)$ realized by at least one avoider $C\in[L,U]$ with total mass $M=\sum_{v\in V}C(v)$ and support size $s=|\supp(C)|$. This paper develops a self-contained, machine-checked Lean~4.37.1 and Mathlib~v4.37.1 theory of exact coverage certificates built around $\Sigma([L,U],\mathcal{W})$.
+
+We prove exact backward demand pullback and solver-free ancestry extraction for arbitrary finite move lists; the one-coordinate cofactor recurrence shifting $(M,s)$ by $(c,\mathbf{1}_{c>0})$ together with skipped-variable factorization, empty-family, zero-demand, and empty-vertex base cases; exact soundness of safe degree truncation with explicit \textup{\textsc{unknown}} semantics outside the truncation caps; exact Boolean-semiring convolution factorization across disjoint coordinate blocks (along with sharp zero-demand annihilation and shared-coordinate counterexamples); positive-cover capacity upper bounds; knapsack score-retirement soundness with valid-upper-bound and strict-threshold guardrails; general \texttt{SimpleGraph} source-band lifting; budget-clipped clique continuation automata (including $q=0$ saturation); one-hot exclusion clauses; and exact rational cofactor refutation trees over~$\mathbb{Q}$. We also give a complete proof of nine-excess baseline-preserving activation on connected induced subgraphs of order at least~$4$ and its sharpness at eight excess on $P_4$. Every Lean headline theorem depends solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. In Python, the spectrum, coverage, source-band, budget-clipping, rational-tree, and nine-excess activation checks are cross-checked on the five spectrum benchmarks ($P_3$, $K_3$, $C_4$, $C_5$, and $K_{2,3}$) plus all $38$ labeled connected four-vertex graphs for nine-excess activation; knapsack score retirement is verified in Lean only.
+\end{abstract}
+
+\section{Introduction and semantic contract}
+In graph pebbling~\cite{chung_1989,moews_1992,hurlbert_1999}, a configuration $C\colon V\to\mathbb{Z}_{\ge 0}$ on a finite simple graph $G=(V,E)$ evolves by legal moves along edges $uv\in E$: if $C(u)\ge 2$, subtract~$2$ from $C(u)$ and add~$1$ to $C(v)$. A configuration $C$ \emph{reaches} a root $r\in V$ (or \emph{wins}~$r$) if some finite sequence of legal moves delivers at least one pebble to~$r$. Because surplus pebbles need never be moved, reachability is upward-closed under the coordinatewise order $C\ge D$. Consequently, any finite portfolio $\mathcal{W}\subseteq\mathbb{Z}_{\ge 0}^V$ of configurations with verified winning move sequences certifies every configuration in the union of upper orthants $\bigcup_{d\in\mathcal{W}}\{C:C\ge d\}$.
+
+To certify coverage over large structured families of stocks without simulating every stock individually, it is natural to work with the complement of that union inside a finite coordinate box $[L,U]=\{C:L(v)\le C(v)\le U(v)\text{ for all }v\in V\}$. Define the \emph{joint mass-support spectrum}
+\[
+  \Sigma([L,U],\mathcal{W})
+  = \bigl\{\,(M,s)\in\mathbb{N}\times\mathbb{N} :
+    \exists C\in[L,U],\; C\text{ avoids }\mathcal{W},\;
+    \textstyle\sum_{v}C(v)=M,\; |\supp(C)|=s\,\bigr\}.
+\]
+The core idea echoes ordered Boolean function representations and zero-suppressed decision diagrams~\cite{bryant_1986,minato_1993}, replacing repeated graph simulation by exact combinatorial elimination of proof continuations.
+
+\smallskip
+\noindent\textbf{Semantic contract.}
+Three distinctions govern every theorem and certificate in this paper:
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \emph{Absent pair.} $(M,s)\notin\Sigma([L,U],\mathcal{W})$ proves that \emph{every} stock $C\in[L,U]$ of mass~$M$ and support size~$s$ dominates some $d\in\mathcal{W}$. When every $d\in\mathcal{W}$ carries a verified winning trace to~$r$, this proves reachability of~$r$ from every such~$C$.
+  \item \emph{Present pair.} $(M,s)\in\Sigma([L,U],\mathcal{W})$ proves \emph{only} that some stock in $[L,U]$ of mass~$M$ and support size~$s$ avoids the chosen portfolio~$\mathcal{W}$. It does \emph{not} prove unsolvability in~$G$: a stronger winning demand outside~$\mathcal{W}$ may still cover that stock (Section~\ref{sec:benchmarks} exhibits concrete witnesses on $P_3$ and~$C_5$).
+  \item \emph{Capped or truncated queries.} Whenever degree caps $(M_c,S_c)$ or search budgets are imposed, any query outside the verified caps returns \textup{\textsc{unknown}}. Truncation is exact strictly within the retained caps $(M\le M_c,\,s\le S_c)$.
+\end{enumerate}
+
+Table~\ref{tab:layers} summarizes the self-contained Lean~4.37.1 and Mathlib~v4.37.1~\cite{demoura_2021} formalization modules and their exact hypotheses. The entire development is restricted to general theory and five small independent benchmark graphs ($P_3$, $K_3$, $C_4$, $C_5$, and $K_{2,3}$).
+
+\begin{table}[ht]
+\centering\small
+\caption{Formal theorem layers in the standalone Lean~4.37.1 package and their exact hypotheses.}\label{tab:layers}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}l>{\raggedright\arraybackslash}p{6.0cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+Module & Main proved results & Exact hypotheses \\
+\midrule
+\texttt{Basic} & Mass/support bounds, excess clipping, operational pebbling, backward pullback (Thm.~\ref{thm:backward}), ancestry extraction (Thm.~\ref{thm:ancestry}) & Finite simple graph $G$; arbitrary finite edge list (no acyclicity assumed) \\
+\texttt{Orthants} & Dominance/antichain pruning, \texttt{clipUpper}, \texttt{trimLower}, \texttt{cofactor}, singleton caps & Finite demand family $\mathcal{W}$; box bounds $L\le C\le U$ \\
+\texttt{RectangleMass} & Intermediate-mass existence, contiguous avoider mass interval, mass-slice coverage iff & Finite $V$, $L\le U$; \texttt{WithBot $\mathbb{N}$} maximum records empty avoider set \\
+\texttt{Spectrum} & Cofactor recurrence, skipped variables, empty/zero/empty-vertex cases, safe truncation & Explicit \textsc{unknown} status outside $(M_c,S_c)$; verified portfolio for reachability \\
+\texttt{Factorization} & Disjoint-block convolution, zero annihilation, shared-coord witness, capacity UB, knapsack retirement & Demands supported in $S$ or $S^c$; full alphabet for capacity UB; $a<K$ and valid $U$ \\
+\texttt{Certificates} & Geodesic \& source-band lifting, budget-clipped automaton, one-hot cuts, rational cofactor tree, helper intervals & Connected $G$ for lifting; $F_s\le 1$; nonnegative rational multipliers over~$\mathbb{Q}$ \\
+\texttt{Examples} & Verified certificates on $P_3,K_3,C_4,C_5$ and a checked rational refutation tree & Pure \texttt{decide}/\texttt{omega}/\texttt{norm\_num} (zero \texttt{native\_decide}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Backward physical demands and ancestry extraction}
+Before compiling a spectrum, one converts concrete winning move sequences into componentwise minimal demand vectors for those specific traces.
+
+Given a finite directed edge list $P=(e_1,\dots,e_k)$ on $G=(V,E)$ and a nonnegative integral terminal demand $d\colon V\to\mathbb{Z}_{\ge 0}$, define the single-move backward operator for $e=(u,v)$ by
+\[
+  R_e(d)(u)=d(u)+2,\qquad
+  R_e(d)(v)=\max\bigl(d(v)-1,\,0\bigr),\qquad
+  R_e(d)(w)=d(w)\;\;(w\notin\{u,v\}),
+\]
+and set $R_P(d)=R_{e_1}(\cdots R_{e_k}(d)\cdots)$, with $R_{[\,]}(d)=d$.
+
+\begin{theorem}[Exact backward demand pullback]\label{thm:backward}
+Let $G=(V,E)$ be a simple graph, $P$ a finite list of directed edges of~$G$, and $C,d\colon V\to\mathbb{Z}_{\ge 0}$. Then executing $P$ legally from~$C$ and terminating at a configuration dominating~$d$ is equivalent to $C\ge R_P(d)$. Moreover, $R_{P\mathbin{+\!+}Q}(d)=R_P(R_Q(d))$, and no acyclicity or shortest-path assumption on~$P$ is required.
+\end{theorem}
+\begin{proof}
+For a single edge $e=(u,v)$ (with $u\neq v$ since $G$ is simple), a move from~$C$ yields $C'(u)=C(u)-2$ and $C'(v)=C(v)+1$, leaving all other coordinates unchanged. The legality constraint $C(u)\ge 2$ together with $C'(u)\ge d(u)$ is equivalent to $C(u)\ge d(u)+2$ (since $d(u)\ge 0$ automatically guarantees $2$ source pebbles). The inequality $C'(v)\ge d(v)$ is equivalent to $C(v)\ge\max(d(v)-1,0)$. Inducting backward along~$P$ yields both the equivalence and the composition law.
+\end{proof}
+
+\begin{theorem}[Solver-free ancestry extraction]\label{thm:ancestry}
+Scan $P$ backward starting from~$d$. For each edge $e=(u,v)$, retain~$e$ if the current demand at~$v$ is positive (updating $d\leftarrow R_e(d)$), and discard~$e$ otherwise. Let $Q$ be the retained subsequence (in forward order) and $A$ the resulting demand vector. Then:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(i)}] $R_Q(d)=A$ exactly;
+  \item[\textup{(ii)}] $A\le R_P(d)$ coordinatewise; and
+  \item[\textup{(iii)}] whenever $P$ legally achieves~$d$ from~$C$, we have $A\le C$ and $Q$ legally achieves~$d$ from~$A$ (hence from~$C$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(i) follows directly by induction because $R_e$ is applied precisely on retained steps. Each $R_e$ is monotone in~$d$. For~(ii), induct backward comparing the extracted demand $a$ with the full demand $b$: on a retained step monotonicity gives $R_e(a)\le R_e(b)$; on a skipped step $a(v)=0\le R_e(b)(v)$, $a(u)\le b(u)\le b(u)+2=R_e(b)(u)$, and all other coordinates persist. Part~(iii) combines~(i), (ii), and Theorem~\ref{thm:backward}.
+\end{proof}
+
+Note that $A$ is least for the \emph{retained sequence} $Q$, not necessarily globally minimum over all legal plays in~$G$. Both theorems are formalized as \texttt{execMoves\_ge\_iff\_backwardProg} and \texttt{extractAncestry\_replays} in \texttt{PaperC2.Basic}.
+
+\section{Joint mass-support spectra and cofactor recurrences}
+For a finite vertex set $V$, write $m(C)=\sum_{v\in V}C(v)$ for mass and $\supp(C)=\{v\in V:C(v)>0\}$ for support. Given $L,U\colon V\to\mathbb{N}$ and a finite family $\mathcal{W}$ of demand vectors, say $C$ is \emph{covered} by $\mathcal{W}$ if $\exists d\in\mathcal{W}$ with $d\le C$, and \emph{avoids} $\mathcal{W}$ otherwise.
+
+\begin{proposition}[Box pruning, antichains, and singleton caps]\label{prop:pruning}
+For every $C\in[L,U]$:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item Discarding any $d\in\mathcal{W}$ not satisfying $d\le U$ (\texttt{clipUpper}) preserves avoidance.
+  \item Replacing each $d\in\mathcal{W}$ by $\tilde d(v)=0$ if $d(v)\le L(v)$ and $\tilde d(v)=d(v)$ otherwise (\texttt{trimLower}) preserves avoidance.
+  \item If $a,b\in\mathcal{W}$ satisfy $a\le b$ and $a\neq b$, removing~$b$ preserves avoidance.
+  \item If the singleton demand $k\mathbf{e}_v$ lies in $\mathcal{W}$, every avoider satisfies $C(v)<k$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Each property follows directly from transitivity of coordinatewise order. In~(2), $d(v)\le L(v)\le C(v)$ makes the $v$-constraint redundant on $[L,U]$. In~(3), $C\ge b$ implies $C\ge a$. In~(4), $C(v)\ge k$ gives $C\ge k\mathbf{e}_v$, contradicting avoidance.
+\end{proof}
+
+For any coordinate $v\in V$ and value $c\in\mathbb{N}$, define the \emph{erased stock} $C|_{v\leftarrow 0}$, the \emph{restored stock} $C|_{v\leftarrow c}$, the \emph{one-coordinate cofactor}
+\[
+  \mathcal{W}|_{v=c} = \bigl\{\,d|_{v\leftarrow 0} : d\in\mathcal{W},\; d(v)\le c\,\bigr\},
+\]
+and the index-shift map $\sigma_c(M,s)=(c+M,\mathbf{1}_{c>0}+s)$. Write $A*B=\{(m_1+m_2,s_1+s_2):(m_1,s_1)\in A,\,(m_2,s_2)\in B\}$ for Boolean-semiring convolution on $\mathbb{N}\times\mathbb{N}$.
+
+\begin{theorem}[Cofactor recurrence, skipped variables, and base cases]\label{thm:spectrum}
+Let $L,U\colon V\to\mathbb{N}$ and let $\mathcal{W}$ be a finite family of demand vectors.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] \emph{Cofactor recurrence.} For every $v\in V$,
+  \[
+    \Sigma([L,U],\mathcal{W})
+    = \bigcup_{c=L(v)}^{U(v)} \sigma_c\Bigl(\Sigma\bigl([L|_{v\leftarrow 0},U|_{v\leftarrow 0}],\,\mathcal{W}|_{v=c}\bigr)\Bigr).
+  \]
+  \item[\textup{(b)}] \emph{Skipped variable.} If $d(v)=0$ for every $d\in\mathcal{W}$, then $\mathcal{W}|_{v=c}=\mathcal{W}$ for all~$c$, and
+  \[
+    \Sigma([L,U],\mathcal{W})
+    = \bigl\{\,(c,\mathbf{1}_{c>0}) : L(v)\le c\le U(v)\,\bigr\}
+      * \Sigma\bigl([L|_{v\leftarrow 0},U|_{v\leftarrow 0}],\,\mathcal{W}\bigr).
+  \]
+  \item[\textup{(c)}] \emph{Base cases.} If $\mathcal{W}=\emptyset$, then $\Sigma([L,U],\emptyset)=\{(m(C),|\supp(C)|):C\in[L,U]\}$. If $\mathbf{0}\in\mathcal{W}$, then $\Sigma([L,U],\mathcal{W})=\emptyset$. If $V=\emptyset$, then $\Sigma([L,U],\mathcal{W})=\emptyset$ if $\mathbf{0}\in\mathcal{W}$ and $\{(0,0)\}$ otherwise.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Partitioning $[L,U]$ by the exact value $c=C(v)\in[L(v),U(v)]$ gives a bijection between $\{C\in[L,U]:C(v)=c\}$ and $[L|_{v\leftarrow 0},U|_{v\leftarrow 0}]$ via erasure and restoration. Under this bijection, $m(C)=c+m(C|_{v\leftarrow 0})$ and $|\supp(C)|=\mathbf{1}_{c>0}+|\supp(C|_{v\leftarrow 0})|$, while $C$ avoids $\mathcal{W}$ if and only if $C|_{v\leftarrow 0}$ avoids $\mathcal{W}|_{v=c}$ (because demands with $d(v)>c$ cannot be dominated, and satisfied coordinates drop out). Taking the union over~$c$ gives~(a). When $d(v)=0$ for all $d\in\mathcal{W}$, erasure leaves every demand unchanged, yielding~(b). The base cases in~(c) follow immediately because every stock avoids~$\emptyset$, every stock dominates~$\mathbf{0}$, and the unique configuration on $V=\emptyset$ has mass~$0$ and support~$0$.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=blue!45!black,rounded corners=3pt,fill=blue!4,inner sep=5pt,font=\small,align=center},
+  leaf/.style={draw=teal!55!black,rounded corners=3pt,fill=teal!6,inner sep=4.5pt,font=\footnotesize,align=center},
+  capbox/.style={draw=orange!65!black,dashed,rounded corners=3pt,fill=orange!6,inner sep=4.5pt,font=\footnotesize,align=center},
+  arr/.style={-{Stealth[length=5pt]},thick,draw=gray!65!black}
+]
+  \node[box] (root) {$\Sigma\bigl([L,U],\,\mathcal{W}\bigr)$\\branch on coordinate $v$};
+  \node[leaf,below left=1.25cm and 1.8cm of root] (c0) {$\Sigma\bigl([L',U'],\,\mathcal{W}|_{v=0}\bigr)$\\shift $\sigma_0=(+0,+0)$};
+  \node[leaf,below=1.25cm of root] (c1) {$\Sigma\bigl([L',U'],\,\mathcal{W}|_{v=c}\bigr)$\\shift $\sigma_c=(+c,+1)$};
+  \node[capbox,below right=1.25cm and 1.8cm of root] (hi) {$c>M_c$ or out of caps\\return \textup{\textsc{unknown}}};
+  \draw[arr] (root.south west) -- node[above left=0pt and 2pt,font=\scriptsize]{$c=0$} (c0.north);
+  \draw[arr] (root.south) -- node[pos=0.62,fill=white,inner sep=1.2pt,font=\scriptsize]{$0<c\le\min(U_v,M_c)$} (c1.north);
+  \draw[arr,orange!70!black,dashed] (root.south east) -- node[above right=0pt and 2pt,font=\scriptsize]{pruned} (hi.north);
+  \node[below=0.28cm of c1,font=\scriptsize,text=gray!70!black] (note) {$L'=L|_{v\leftarrow 0},\; U'=U|_{v\leftarrow 0}$; union over $c\in[L_v,U_v]$ truncated to $M\le M_c,\, s\le S_c$};
+\end{tikzpicture}
+\caption{One-coordinate cofactor branching for $\Sigma([L,U],\mathcal{W})$ with exact mass-support shift $\sigma_c(M,s)=(c+M,\mathbf{1}_{c>0}+s)$ and safe truncation boundary.}\label{fig:cofactor}
+\end{figure}
+
+Figure~\ref{fig:cofactor} illustrates the cofactor branching step together with degree truncation. Define the truncation operator $\tau_{M_c,S_c}(S)=\{(M,s)\in S:M\le M_c\text{ and }s\le S_c\}$.
+
+\begin{theorem}[Safe degree truncation and \textup{\textsc{unknown}} semantics]\label{thm:truncation}
+Because $c\ge 0$ and $\mathbf{1}_{c>0}\ge 0$, any pair $(M,s)$ satisfying $\sigma_c(M,s)\le(M_c,S_c)$ coordinatewise must already satisfy $(M,s)\le(M_c,S_c)$. Consequently,
+\[
+  \tau_{M_c,S_c}\bigl(\Sigma([L,U],\mathcal{W})\bigr)
+  = \bigcup_{c=L(v)}^{U(v)} \tau_{M_c,S_c}\Bigl(\sigma_c\bigl(\tau_{M_c,S_c}(\Sigma([L|_{v\leftarrow 0},U|_{v\leftarrow 0}],\,\mathcal{W}|_{v=c}))\bigr)\Bigr).
+\]
+For the three-valued query function $\mathrm{query}_{M_c,S_c}(M,s)$ returning \textup{\textsc{certifiedAbsent}} or \textup{\textsc{presentGap}} inside $[0,M_c]\times[0,S_c]$ and \textup{\textsc{unknown}} outside, a query returns \textup{\textsc{certifiedAbsent}} if and only if $M\le M_c$, $s\le S_c$, and $(M,s)\notin\Sigma([L,U],\mathcal{W})$.
+\end{theorem}
+
+\begin{proposition}[Mass-interval structure and reachability bridge]\label{prop:interval}
+Let $L\le U$ on finite~$V$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] Whenever the avoider set in $[L,U]$ is nonempty, its attainable masses form the exact contiguous interval $[m(L),\,M_{\max}]$, where $M_{\max}\in\mathbb{N}\cup\{\bot\}$ is the maximum avoider mass (with $\bot$ recording an empty avoider set). A mass-$M$ slice is completely covered by~$\mathcal{W}$ iff $M<m(L)$, $M>m(U)$, or $M_{\max}<M$.
+  \item[\textup{(b)}] If every $d\in\mathcal{W}$ reaches root~$r$ in~$G$ and $(M,s)\notin\Sigma([L,U],\mathcal{W})$, then every stock $C\in[L,U]$ with $m(C)=M$ and $|\supp(C)|=s$ reaches~$r$ in~$G$.
+  \item[\textup{(c)}] Conversely, if some $C\in[L,U]$ avoids $\mathcal{W}$ yet dominates a winning demand $d\notin\mathcal{W}$, then $(m(C),|\supp(C)|)\in\Sigma([L,U],\mathcal{W})$ even though $C$ reaches~$r$ in~$G$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+For~(a), decreasing coordinates one unit at a time constructs an intermediate configuration $L\le C'\le C$ of any mass $M\in[m(L),m(C)]$; since avoidance is downward-closed, $C'$ also avoids~$\mathcal{W}$. Parts~(b) and~(c) follow immediately from monotonicity of reachability.
+\end{proof}
+
+Note that the contiguous-interval property holds for \emph{total mass} alone; joint \emph{support sizes} at a fixed mass can have internal holes (e.g., on $C_5$ at mass~$4$, supports~$2$ and~$4$ are present while support~$3$ is absent; Table~\ref{tab:benchmarks}).
+
+\section{Disjoint-block factorization, positive covers, and retirement}
+When the support hypergraph of $\mathcal{W}$ disconnects into disjoint coordinate blocks, the spectrum factors as a Boolean-semiring convolution rather than a Cartesian product of continuation states.
+
+For $S\subseteq V$, define the masked bounds $L_S(v)=L(v)$ for $v\in S$ and $0$ for $v\notin S$, and similarly~$U_S$. Put $\Sigma_S=\Sigma([L_S,U_S],\mathcal{W}_1)$ and $\Sigma_{S^c}=\Sigma([L_{S^c},U_{S^c}],\mathcal{W}_2)$.
+
+\begin{theorem}[Disjoint-block convolution factorization]\label{thm:factor}
+Let $S\subseteq V$ and let $\mathcal{W}_1,\mathcal{W}_2$ be finite demand families such that every $d\in\mathcal{W}_1$ vanishes outside~$S$ and every $d\in\mathcal{W}_2$ vanishes inside~$S$. Then
+\[
+  \Sigma([L,U],\,\mathcal{W}_1\cup\mathcal{W}_2) = \Sigma_S * \Sigma_{S^c}.
+\]
+In particular, if $\mathbf{0}\in\mathcal{W}_1$ (or $\mathbf{0}\in\mathcal{W}_2$), the corresponding factor is empty and annihilates the entire product: $\Sigma([L,U],\mathcal{W}_1\cup\mathcal{W}_2)=\emptyset$.
+\end{theorem}
+\begin{proof}
+Every $C\in[L,U]$ decomposes uniquely as $C=C_S+C_{S^c}$ with $C_S\in[L_S,U_S]$ and $C_{S^c}\in[L_{S^c},U_{S^c}]$. Because $S$ and $S^c$ are disjoint, $m(C)=m(C_S)+m(C_{S^c})$ and $|\supp(C)|=|\supp(C_S)|+|\supp(C_{S^c})|$. By the support assumption, $C$ avoids $\mathcal{W}_1$ iff $C_S$ avoids $\mathcal{W}_1$, and $C$ avoids $\mathcal{W}_2$ iff $C_{S^c}$ avoids $\mathcal{W}_2$. Thus the union-avoiding spectrum is precisely the convolution $\Sigma_S*\Sigma_{S^c}$. If $\mathbf{0}\in\mathcal{W}_1$, then $\Sigma_S=\emptyset$ by Theorem~\ref{thm:spectrum}(c), so $\emptyset*\Sigma_{S^c}=\emptyset$.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  blk/.style={draw=blue!45!black,rounded corners=3pt,fill=blue!4,inner sep=5pt,font=\small,align=center},
+  op/.style={draw=teal!55!black,circle,fill=teal!8,inner sep=4pt,font=\normalsize},
+  outb/.style={draw=teal!55!black,rounded corners=3pt,fill=teal!5,inner sep=5pt,font=\small,align=center},
+  warn/.style={draw=red!55!black,dashed,rounded corners=2pt,fill=red!4,inner sep=3.5pt,font=\scriptsize,align=center},
+  arr/.style={-{Stealth[length=5pt]},thick,draw=gray!65!black}
+]
+  \node[blk] (s1) {Block $S$\\$\Sigma_S=\Sigma([L_S,U_S],\mathcal{W}_1)$};
+  \node[blk,below=0.55cm of s1] (s2) {Block $S^c$\\$\Sigma_{S^c}=\Sigma([L_{S^c},U_{S^c}],\mathcal{W}_2)$};
+  \node[op,right=1.4cm of $(s1.east)!0.5!(s2.east)$] (conv) {$*$};
+  \node[outb,right=1.1cm of conv] (res) {$\Sigma([L,U],\,\mathcal{W}_1\cup\mathcal{W}_2)$\\$(m_1{+}m_2,\,s_1{+}s_2)$};
+  \draw[arr] (s1.east) -- (conv);
+  \draw[arr] (s2.east) -- (conv);
+  \draw[arr] (conv) -- (res);
+  \node[warn,below=0.35cm of res] {Guardrails: $\mathbf{0}\in\mathcal{W}_i\Rightarrow\Sigma=\emptyset$;\\any shared demand/budget/guard joins $S$ and $S^c$};
+\end{tikzpicture}
+\caption{Exact Boolean-semiring convolution factorization across disjoint coordinate blocks $V=S\sqcup S^c$, together with its two essential guardrails.}\label{fig:factor}
+\end{figure}
+
+Figure~\ref{fig:factor} highlights one empty-factor boundary case covered by Theorem~\ref{thm:factor} and one true failure mode when its disjoint-support hypothesis is dropped. First (boundary case, covered by the theorem), a zero demand covers all stocks, so the factor containing~$\mathbf{0}$ is empty and annihilates the convolution (breaking any naive assumption that every component spectrum is nonempty). Second (hypothesis failure), a single demand spanning both blocks (including any shared budget or guard coordinate) couples the blocks: on $V=\{0,1\}$ with box $[0,1]^2$ and $\mathcal{W}=\{(1,1)\}$, neither coordinate alone is constrained, so the product of unconstrained block spectra contains $(2,2)$ while the true spectrum excludes~$(2,2)$ (\texttt{shared\_coord\_breaks\_naive\_factorization}).
+
+\begin{theorem}[Positive-cover capacity upper bound]\label{thm:poscover}
+Let $G=(V,E)$ be a finite simple graph, $r\in V$, and $\mathcal{W}$ a finite family of configurations each reaching~$r$ in~$G$. Let $M_0\in\mathbb{N}$ and let $U\colon V\to\mathbb{N}$ satisfy $U(v)\ge M_0$ for all $v\in V$. If $(M_0,s)\notin\Sigma([\mathbf{0},U],\mathcal{W})$ for every $s\in\mathbb{N}$, then \emph{every} configuration $C\colon V\to\mathbb{Z}_{\ge 0}$ with $m(C)\ge M_0$ reaches~$r$ in~$G$. Hence the nonwinning capacity is at most $M_0-1$, with no exhaustive nonwinner search required.
+\end{theorem}
+\begin{proof}
+Given $C$ with $m(C)\ge M_0$, the intermediate-mass lemma (Proposition~\ref{prop:interval}(a)) produces $C'\le C$ with $m(C')=M_0$. Every coordinate satisfies $C'(v)\le m(C')=M_0\le U(v)$, so $C'\in[\mathbf{0},U]$. By hypothesis $(M_0,|\supp(C')|)\notin\Sigma([\mathbf{0},U],\mathcal{W})$, so $C'$ dominates some $d\in\mathcal{W}$, hence reaches~$r$; monotonicity transmits the win to~$C$.
+\end{proof}
+
+Theorem~\ref{thm:poscover} certifies only the upper bound $\le M_0-1$, and only when the full excess alphabet ($U(v)\ge M_0$) and all guards are retained. Proving exact equality $=M_0-1$ requires a separate nonwinning witness of mass $M_0-1$.
+
+\begin{proposition}[Knapsack score-retirement soundness and guardrails]\label{prop:knapsack}
+Let $a\in\mathbb{N}$ satisfy $a<K$ (a currently failing additive score relative to threshold~$K$), let $U\in\mathbb{N}$, and let $\mathcal{F}$ be the set of all admissible future continuations with nonnegative integer score contributions bounded by $\mathrm{score}(f)\le U$ for all $f\in\mathcal{F}$ (for instance, computed by a multiple-choice knapsack over the exact remaining mass budget and support count). If $a+U<K$, then replacing the score counter $a$ by~$0$ preserves acceptance:
+\[
+  \forall f\in\mathcal{F},\qquad K\le a+\mathrm{score}(f)\iff K\le 0+\mathrm{score}(f).
+\]
+These two conditions suffice for a universal guarantee using only an upper bound on continuations (the exact criterion excludes scores in $[K-a,K-1]$; e.g., $a=1,K=5,U=5$ with only score~$5$ accepts under both tests even though $a+U\ge K$). (The pre-check $a<K$ is simply a domain convention already implied by $a+U<K$ whenever $U\ge 0$, so omitting only $a<K$ while retaining $a+U<K$ does not change acceptance; within the domain $a<K$, strictness cannot be dropped, e.g.\ $(a,K,U,\mathrm{score})=(4,5,1,1)$, and substituting a mass-blind bound $U_{\mathrm{small}}<\mathrm{score}(f)$ can wrongly erase a winning continuation, e.g.\ $a=4$, $K=5$, $U_{\mathrm{small}}=0$, $\mathrm{score}=1$.)
+\end{proposition}
+
+\section{Source bands, budget clipping, and rational cofactor trees}
+We next formalize four structural certificate mechanisms that complement exact spectrum enumeration.
+
+\smallskip
+\noindent\textbf{Safe excess clipping.}
+For any configuration $C$ with mass $M$, support $|\supp(C)|\ge s_0\ge 1$, and a distinguished positive pile $C(a)\ge t\ge 1$, reserving one pebble at each remaining occupied site yields
+\[
+  C(a)\le M-s_0+1,\qquad
+  C(v)\le M+2-t-s_0\quad\text{for all }v\neq a,
+\]
+formalized as \texttt{excess\_clipping} in \texttt{PaperC2.Basic}. These bounds may be intersected safely with any box before spectrum compilation (for supports $\ge s_0$ only).
+
+\begin{theorem}[General source-band lifting]\label{thm:sourceband}
+Let $G=(V,E)$ be a finite connected simple graph, $r\neq a$ distinct vertices, and $0\le t<2^{d(a,r)}$. Define the conservative box $\mathcal{B}(G,r,a,t)$ to be the set of all configurations $C$ satisfying
+\begin{align*}
+  &C(r)=0,\qquad C(a)\ge t,\qquad C(v)\le 2^{d(v,r)}-1\quad\forall v\in V,\\
+  &C(v)+\Bigl\lfloor\frac{t}{2^{d(a,v)}}\Bigr\rfloor\le 2^{d(v,r)}-1\quad\forall v\notin\{a,r\}.
+\end{align*}
+If every stock of mass~$M$ and support~$s$ in $\mathcal{B}(G,r,a,t)$ reaches~$r$, then \emph{every} stock of mass~$M$ and support~$s$ with $C(a)\ge t$ reaches~$r$ (including stocks outside the box).
+\end{theorem}
+\begin{proof}
+Suppose $C$ fails to reach~$r$ while $C(a)\ge t$. Then $C(r)=0$, and for every~$v$ we have $C(v)\le 2^{d(v,r)}-1$ (else geodesic delivery from~$v$ to~$r$ wins). For any $v\notin\{a,r\}$, isolate $t$ pebbles at~$a$ and route $\lfloor t/2^{d(a,v)}\rfloor$ pebbles to~$v$ along a shortest $a$--$v$ path while keeping $C(v)$ untouched by additive reserve lifting. If $C(v)+\lfloor t/2^{d(a,v)}\rfloor\ge 2^{d(v,r)}$, geodesic delivery from~$v$ to~$r$ wins. Thus every nonwinner belongs to $\mathcal{B}(G,r,a,t)$.
+\end{proof}
+
+\begin{theorem}[Budget-clipped clique continuation]\label{thm:clip}
+For nonnegative integers $B_s,q,R,B,F$ and $F_s\in\{0,1\}$, define the restricted clique winning predicate
+\[
+  P(B,F) \;\equiv\; \bigl(B_s+B\ge R\bigr)\;\lor\;\bigl(B_s+B+q\ge R\;\land\;2(B_s+B)+F_s+F\ge 2R\bigr).
+\]
+Put $L=\max(0,2q-F_s)$ and $\mathrm{sat}_L(x,y)=\min(L,x+y)$. Then $\mathrm{sat}_L$ is associative and preserves~$P$ under every nonnegative additive continuation $(\Delta B,\Delta F)$:
+\[
+  P\bigl(B+\Delta B,\,\mathrm{sat}_L(F,\Delta F)\bigr)\iff P(B+\Delta B,\,F+\Delta F).
+\]
+In particular, when $q=0$, the cap is $L=0$ \emph{even when $F_s=1$}: positive deficits are unaffordable and direct baseline pooling $B_s+B+\Delta B\ge R$ is the sole winning condition.
+\end{theorem}
+
+\begin{proposition}[One-hot exclusion clause]\label{prop:onehot}
+If $D$ reaches root~$r$ in~$G$ and $C$ fails to reach~$r$ in~$G$, then $C$ must fall strictly below~$D$ on at least one vertex of $\supp(D)$, so
+\[
+  \sum_{v\in\supp(D)}\mathbf{1}[C(v)\ge D(v)]\le |\supp(D)|-1.
+\]
+\end{proposition}
+
+\begin{theorem}[Exact rational cofactor refutation tree]\label{thm:rattree}
+Let $\mathcal{R}$ be a finite set of linear inequalities $\sum_{i=1}^n a_i x_i\le b$ over~$\mathbb{Q}$, and let $\sum_{i=1}^n w_i x_i = t$ be a target mass equality. Consider a finite binary tree $T$ whose internal nodes branch exhaustively on a Boolean indicator $x_v\in\{0,1\}$ (appending the path constraint $x_v\le 0$ on the zero branch and $-x_v\le -1$ on the one branch), and whose leaves supply nonnegative rational multipliers $\lambda_j\ge 0$ on valid rows from $\mathcal{R}$ and the current path constraints such that the combined inequality $\sum_i c_i x_i\le d$ satisfies either:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(F)}] \emph{Farkas leaf~\cite{farkas_1902}:} $c_i\ge 0$ for all~$i$, and $d<0$; or
+  \item[\textup{(M)}] \emph{Mass-bound leaf:} $c_i\ge w_i$ for all~$i$, and $d<t$.
+\end{enumerate}
+Then no Boolean vector $x\in\{0,1\}^n$ satisfies all inequalities in $\mathcal{R}$ together with $\sum_i w_i x_i=t$.
+\end{theorem}
+\begin{proof}
+Follow the unique root-to-leaf path matching $x\in\{0,1\}^n$. Every row used at that leaf holds for~$x$, so its nonnegative linear combination yields $\sum_i c_i x_i\le d$. At a Farkas leaf, $x_i\ge 0$ and $c_i\ge 0$ force $0\le\sum_i c_i x_i\le d<0$. At a mass-bound leaf, $x_i\ge 0$ and $c_i\ge w_i$ force $t=\sum_i w_i x_i\le\sum_i c_i x_i\le d<t$. Both are contradictions.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  nodev/.style={draw=blue!45!black,rounded corners=3pt,fill=blue!4,inner sep=4pt,font=\footnotesize,align=center},
+  leafm/.style={draw=teal!55!black,rounded corners=3pt,fill=teal!6,inner sep=4pt,font=\scriptsize,align=center},
+  leaff/.style={draw=purple!55!black,rounded corners=3pt,fill=purple!6,inner sep=4pt,font=\scriptsize,align=center},
+  arr/.style={-{Stealth[length=5pt]},thick,draw=gray!65!black}
+]
+  \node[nodev] (r) {branch on $x_0\in\{0,1\}$\\base: $x_0+x_1\le 1$, $x_0\le 1$, $x_1\le 1$\\target: $x_0+x_1=2$};
+  \node[leafm,below left=1.0cm and 0.9cm of r] (l0) {Mass leaf (M)\\$(x_0\le 0)+(x_1\le 1)$\\$\Rightarrow x_0+x_1\le 1<2$};
+  \node[nodev,below right=1.0cm and 0.6cm of r] (r1) {branch on $x_1\in\{0,1\}$\\fixed: $-x_0\le -1$};
+  \node[leafm,below left=0.95cm and -0.4cm of r1] (l10) {Mass leaf (M)\\$(x_0\le 1)+(x_1\le 0)$\\$\Rightarrow x_0+x_1\le 1<2$};
+  \node[leaff,below right=0.95cm and -0.4cm of r1] (l11) {Farkas leaf (F)\\$(x_0+x_1\le 1)-(x_0\ge 1)$\\$-(x_1\ge 1)\Rightarrow 0\le -1$};
+  \draw[arr] (r) -- node[above left,font=\scriptsize]{$x_0=0$} (l0);
+  \draw[arr] (r) -- node[above right,font=\scriptsize]{$x_0=1$} (r1);
+  \draw[arr] (r1) -- node[above left,font=\scriptsize]{$x_1=0$} (l10);
+  \draw[arr] (r1) -- node[above right,font=\scriptsize]{$x_1=1$} (l11);
+\end{tikzpicture}
+\caption{The machine-checked rational cofactor refutation tree \texttt{toy\_rational\_tree\_refutes} in \texttt{PaperC2.Examples}, combining mass-bound (M) and Farkas (F) leaves over~$\mathbb{Q}$ with zero floating-point solver trust.}\label{fig:rattree}
+\end{figure}
+
+Figure~\ref{fig:rattree} depicts the tree \texttt{toy\_rational\_tree\_refutes} in \texttt{PaperC2.Examples}, checked with exact \texttt{Fraction} arithmetic in \texttt{verify.py}.
+
+\begin{proposition}[Helper-mass interval and scalar-threshold obstruction]\label{prop:helper}
+Let $C$ have total mass~$M$, distinguished positive source $C(a)=c$, and support size~$s$. Fix a nonempty subset $T\subseteq\supp(C)\setminus\{a\}$ leaving $k=s-1-|T|$ occupied outside vertices whose sum is bounded above by $H_k$, and suppose $C(v)\le U(v)$ for all $v\in T$. Then the helper mass $m_T=\sum_{v\in T}C(v)$ satisfies
+\[
+  \max\bigl(|T|,\,M-c-H_k\bigr)\le m_T\le\min\Bigl(\sum_{v\in T}U(v),\,M-c-k\Bigr).
+\]
+Moreover, if a global helper-only losing-mass threshold satisfies $R(T)\ge |T|+(2q-2)$ (for $q\ge 1$) and the source export satisfies $e_c\le 2q-2$, then the scalar threshold $e_c+|T|>R(T)$ fails to certify any class whose feasible helper interval starts at~$|T|$.
+\end{proposition}
+
+\section{Nine-excess baseline-preserving activation}
+We conclude the general theory with a structural activation theorem for occupied baselines with one pebble retained at every vertex.
+
+\begin{theorem}[Nine-excess activation]\label{thm:nine}
+Let $O$ be a connected induced subgraph of~$G$ with $|O|\ge 4$, and suppose a configuration assigns $1+e(v)$ pebbles to each $v\in O$ (with $e(v)\ge 0$ and $0$ outside~$O$). If $\sum_{v\in O}e(v)\ge 9$, then a finite sequence of \emph{baseline-preserving} legal moves inside~$O$ (keeping at least $1$ pebble at every vertex of~$O$, i.e., firing only when $e(u)\ge 2$) reaches either a vertex with excess at least~$7$ or at least four vertices with positive excess. Consequently, if every single-site $7$-excess seed and every four-unit-excess seed on~$O$ reaches a root~$r$, then every stock supported on~$O$, positive on~$O$, of mass $\sum_{v\in O}C(v)\ge |O|+9$ reaches~$r$.
+\end{theorem}
+\begin{proof}
+By monotonicity reduce excess to total~$9$. Stop if four vertices already have positive excess or some vertex has excess $\ge 7$. One active vertex is impossible because each excess is at most~$6$.
+
+\emph{Two active vertices.} The excesses are $(3,6)$ or $(4,5)$. If the two vertices are adjacent, fire one or two moves (keeping baseline~$1$ at both endpoints; in the $(4,5)$ branch two moves remove four excess pebbles from~$4$ and add two to~$5$, reaching excess~$7$ and leaving zero excess at~$4$) to reach excess~$7$. Otherwise, since $O$ is connected and $|O|\ge 4$, both active vertices have occupied neighbors outside the pair. If they admit distinct outside neighbors, firing once from each creates four active vertices. If their only outside neighbor is a common vertex~$w$, connectedness and $|O|\ge 4$ give an occupied neighbor $z\notin\{u,v,w\}$ of~$w$. Fire once from the smaller pile and twice from the larger pile into~$w$ (leaving both positive and placing excess~$3$ at~$w$), then fire $2$ excess from~$w$ to~$z$: the four vertices $u,v,w,z$ are now all active.
+
+\emph{Three active vertices.} Write each active excess as $1+s_v$ with $s_v\in\{0,\dots,5\}$ and $\sum s_v=6$. Because $O$ is connected and $|O|\ge 4$, each connected component of the three-vertex induced subgraph has a boundary vertex~$b$ adjacent to a vertex in~$O$ outside the active set. Gather surplus along a spanning tree rooted at~$b$: the resulting surplus at~$b$ is $s_b+\sum\lfloor\text{child response}/2\rfloor$, while every retained singleton excess remains untouched. If any boundary reaches surplus $\ge 2$, its actual excess is $\ge 3$, so firing once to an outside neighbor produces four active vertices.
+
+Suppose instead every selected boundary response is at most~$1$. A singleton component contributes surplus $\le 1$; a two-vertex component contributes at most~$3$. Three singletons give total surplus $\le 3$, and a pair plus a singleton give $\le 4$. A three-vertex star centered at its boundary (also serving as a spanning tree when the three vertices induce $K_3$, rooted at~$b$) allows surplus $\le 4$. Finally, a three-vertex path with boundary at one endpoint allows surplus $\le 6$, with equality uniquely for surplus vector $(0,1,5)$ along that path (actual excesses $(1,2,6)$). Firing the middle pair into the far $6$-excess vertex produces~$7$ excess while preserving every baseline.
+\end{proof}
+
+\noindent\textbf{Sharpness at eight excess.}
+Replacing~$9$ by~$8$ in Theorem~\ref{thm:nine} is false: on the four-vertex path $P_4$, the excess vector $(6,0,0,2)$ generates exactly $22$ baseline-preserving reachable excess states, none of which attains excess $\ge 7$ or four positive excess sites. (This rules out only the restricted baseline-preserving dichotomy, not unrestricted reachability in~$G$.) The standalone verifier checks Theorem~\ref{thm:nine} exhaustively on all $38$ labeled connected four-vertex graphs across all $\binom{9+3}{3}=220$ excess compositions ($8{,}360$ instances) and confirms the $22$-state $P_4$ witness.
+
+\section{Independent small-graph benchmarks and verification}\label{sec:benchmarks}
+To validate the spectrum and coverage constructions and the semantic contract completely independently of any large computation, we test them on five small connected spectrum benchmark graphs rooted at vertex~$0$: the path $P_3$ ($0{-}1{-}2$), the triangle $K_3$, the cycles $C_4$ and $C_5$, and the complete bipartite graph $K_{2,3}$ (with root~$0$ in the $2$-vertex part, vertex~$1$ at distance~$2$, and vertices $2,3,4$ at distance~$1$). On each graph, \texttt{verify.py} extracts all minimal winning demands $\mathcal{W}$ via exact BFS with Theorem~\ref{thm:ancestry} ancestry extraction, sets the top box $U(v)=2^{d(v,0)}-1$, and compares the cofactor-recurrence spectrum and factorized spectrum against direct brute-force enumeration of~$[\mathbf{0},U]$. (Knapsack score retirement is proved in Lean only; nine-excess activation is tested separately on all $38$ labeled connected four-vertex graphs.)
+
+\begin{table}[ht]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Exact joint mass-support spectra on the top box $[\mathbf{0},U]$ ($U_v=2^{d(v,0)}-1$, root~$0$) for five independent benchmark graphs. Every cofactor and factorized output matches direct brute-force enumeration.}\label{tab:benchmarks}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}llrr>{\raggedright\arraybackslash}p{4.8cm}cl@{}}
+\toprule
+Graph & $U$ & $|\mathcal{W}|$ & $|\Sigma|$ & Exact spectrum $\Sigma([\mathbf{0},U],\mathcal{W})$ & $M_0$ & Tight witness \\
+\midrule
+$P_3$ & $(0,1,3)$ & $4$ & $5$ & $(0,0)$, $(1,1)$, $(2,1)$, $(2,2)$, $(3,1)$ & $4$ & $(0,0,3)$ \\
+$K_3$ & $(0,1,1)$ & $3$ & $3$ & $(0,0)$, $(1,1)$, $(2,2)$ & $3$ & $(0,1,1)$ \\
+$C_4$ & $(0,1,3,1)$ & $6$ & $6$ & $(0,0)$, $(1,1)$, $(2,1)$, $(2,2)$, $(3,1)$, $(3,3)$ & $4$ & $(0,0,3,0)$ \\
+$C_5$ & $(0,1,3,3,1)$ & $11$ & $9$ & $(0,0)$, $(1,1)$, $(2,1)$, $(2,2)$, $(3,1)$, $(3,2)$, $(3,3)$, $(4,2)$, $(4,4)$ & $5$ & $(0,0,1,3,0)$ \\
+$K_{2,3}$ & $(0,3,1,1,1)$ & $8$ & $7$ & $(0,0)$, $(1,1)$, $(2,1)$, $(2,2)$, $(3,1)$, $(3,3)$, $(4,4)$ & $5$ & $(0,1,1,1,1)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:benchmarks} exhibits three concrete phenomena predicted by the theory:
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \emph{Support holes at fixed mass.} On $C_5$ at mass~$4$, $(4,3)$ is absent (every mass-$4$, support-$3$ configuration wins root~$0$) while $(4,2)$ and $(4,4)$ are present. On $K_{2,3}$ at mass~$3$, $(3,2)$ is absent while $(3,1)$ and $(3,3)$ are present.
+  \item \emph{Present pairs that still win.} On $P_3$, deleting the demand $(0,2,0)$ from $\mathcal{W}$ leaves $(2,1)$ present in $\Sigma([\mathbf{0},(0,2,3)],\mathcal{W}\setminus\{(0,2,0)\})$, yet $(0,2,0)$ reaches~$0$ in one move (\texttt{p3\_incomplete\_}\allowbreak\texttt{present\_gap\_}\allowbreak\texttt{still\_wins}). Likewise, on $C_5$, the mass-$\le 4$ subfamily $\mathcal{W}_4$ omits the two mass-$5$ demands $(0,0,2,3,0)$ and $(0,0,3,2,0)$; hence $(5,2)$ is present in $\Sigma([\mathbf{0},U],\mathcal{W}_4)$, yet $(0,0,2,3,0)$ reaches~$0$ via $(2,3),(3,4),(3,4),(4,0)$ (\texttt{c5\_gap\_stock\_wins}).
+  \item \emph{Positive-cover capacity certification.} On each graph, verifying that the full-alphabet spectrum at mass $M_0$ is empty certifies $\pi(G,0)\le M_0$, while the listed witness of mass $M_0-1$ confirms tightness. For $P_3$, $K_3$, and $C_4$, the upper bounds $\forall C,\,m(C)\ge M_0\Rightarrow\mathrm{Reachable}(G,C,0)$ are formally proved in Lean~4.37.1 (\texttt{PaperC2.Examples}).
+\end{itemize}
+
+\begin{table}[ht]
+\centering\small
+\caption{Summary of semantic and soundness guardrails across the Lean formalization and \texttt{verify.py} (check column indicates which side verifies each mechanism).}\label{tab:guardrails}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{4.8cm}@{}}
+\toprule
+Mechanism & Verified in & Safe conclusion & Forbidden overclaim / required check \\
+\midrule
+Spectrum absent $(M,s)$ & Lean + Py & Every stock in $[L,U]$ of mass $M$, support $s$ dominates some $d\in\mathcal{W}$ & Requires verified winning traces for $\mathcal{W}$ to conclude reachability \\
+Spectrum present $(M,s)$ & Lean + Py & Some stock in $[L,U]$ avoids the chosen portfolio~$\mathcal{W}$ & Never proves unsolvability in~$G$ \\
+Truncated / capped run & Lean + Py & Exact strictly within $(M\le M_c,\,s\le S_c)$ & Queries outside caps must remain \textsc{unknown} \\
+Block factorization & Lean + Py & Exact when demands split across $S\sqcup S^c$ & $\mathbf{0}$ annihilates product; shared budget/guard joins components \\
+Positive-cover bound & Lean + Py & Capacity $\le M_0-1$ over full alphabet & Complete guards required; equality needs a losing mass-$(M_0-1)$ witness \\
+Knapsack retirement & Lean only & Erasing $a$ preserves acceptance if $a+U<K$ & Valid $U\ge\mathrm{score}(f)$ and strict $a+U<K$ (implies $a<K$) \\
+Budget clipping & Lean + Py & $\mathrm{sat}_L$ exact for $L=\max(0,2q-F_s)$ & At $q=0$, cap is $L=0$ even when $F_s=1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:guardrails} collects the exact guardrails enforced across the formal proofs and verifier. In addition to the five benchmark graphs, \texttt{verify.py} confirms: the $C_4$ source-band box at $(a,t)=(2,2)$; the $P_3$ three-block convolution factorization and shared-coordinate counterexample; exact \texttt{Fraction} checking of both mass-bound and branched Farkas refutation trees; $92{,}160$ continuation checks of the budget-clipped clique automaton (including $q=0,\,F_s=1\mapsto L=0$); all $8{,}360$ instances of nine-excess activation on the $38$ connected labeled $4$-vertex graphs plus the $22$-state $P_4$ witness; and SHA-256 verification of all package files listed in \texttt{SOURCES.sha256}.
+
+\verification{Every theorem listed in Table~\ref{tab:layers} is formalized in a standalone Lean~4.37.1 and Mathlib~v4.37.1 package (minimal targeted imports, zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide} or \texttt{Lean.ofReduceBool}). The audit module \texttt{PaperC2Audit.lean} prints \texttt{\#print axioms} for every headline theorem, confirming dependence strictly on \texttt{\{propext, Classical.choice, Quot.sound\}}, and is replayed by \texttt{leanchecker}. The standalone read-only verifier \texttt{verify.py} refuses optimization mode (\texttt{python3 -O}), cross-checks cofactor and factorized spectra against direct enumeration on $P_3,K_3,C_4,C_5,K_{2,3}$, checks the nine-excess activation theorem and its $P_4$ sharpness witness, validates exact rational cofactor refutation trees via Python \texttt{fractions.Fraction}, and checks SHA-256 pins in \texttt{SOURCES.sha256}. The nine-excess activation proof (Theorem~\ref{thm:nine}) is a complete written proof accompanied by exhaustive $4$-vertex verification rather than a Lean proof. This work is strictly self-contained and does not depend on, cite, or report any external dataset or large-scale search.}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

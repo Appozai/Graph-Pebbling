@@ -1,0 +1,436 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{
+  pdftitle={Explicit Eventual Linearity in Edge-Weighted Graph Pebbling},
+  pdfauthor={Sulaiman Appozai},
+  pdfsubject={Graph pebbling}
+}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\verification}[1]{\section*{Verification and disclosure}\begingroup\small\setlength{\emergencystretch}{3em}\raggedright #1 AI tools assisted with proof development, formalization, drafting, and checks. This preprint has not undergone external peer review.\par\endgroup}
+
+\title{\bfseries Explicit Eventual Linearity in\\Edge-Weighted Graph Pebbling}
+\author{Sulaiman Appozai\thanks{Email: \href{mailto:appozai@proton.me}{\texttt{appozai@proton.me}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $G=(V,E)$ be a finite nonempty connected simple graph of order $n=|V|$ equipped with symmetric integer edge weights $a_{uv}\ge 2$, where moving one pebble from $u$ to an adjacent vertex $v$ consumes $a_{uv}$ pebbles at $u$. For a target vertex $y\in V$, let $c_y(v)$ be the minimum product of edge weights along a walk from $v$ to $y$ (with $c_y(y)=1$), put $R_y=\max_{v\in V}c_y(v)$, and put $R=\max_{y\in V}R_y$. Hoffmann, Matou\v{s}ek, Okamoto, and Zumstein (2011) proved that the $t$-pebbling number $\pi_t(G,a)$ is eventually linear in~$t$ in this edge-weighted model and asked for explicit control of the onset threshold.
+
+We prove an explicit onset for exact eventual linearity in both the rooted and global stacked settings. Putting $M=n^2$ and $A=n(M+1)=n(n^2+1)$, we show that every root $y\in V$ admits an integer offset $\gamma_y$ with $0\le \gamma_y\le (n-1)(R_y-1)$ such that
+\[
+  \pi_t(G,a,y)=tR_y+\gamma_y\qquad\text{for all }t\ge T_y:=n(n^2+1)+n(R_y-1),
+\]
+and globally there is an offset $\gamma$ with $0\le \gamma\le (n-1)(R-1)$ such that
+\[
+  \pi_t(G,a)=tR+\gamma\qquad\text{for all }t\ge T:=n(n^2+1)+n(R-1).
+\]
+In both statements, a single persistent worst root, source, and losing board certify all subsequent prices. The proof establishes weighted move-table equivalence via acyclic cycle cancellation, proves coordinate periodicity of the maximum delivery $\mu_y(B+c_y(x)e_x)=\mu_y(B)+1$ whenever $B(x)\ge n^2 c_y(x)$ via rounded available paths and unequal-cost weighted flow cancellation, derives an exact finite residual formula valid for all $t\ge A$, and proves uniform dominance of the maximum-slope lines from $T$ onward. The one-vertex case $n=1$ and the unweighted bound $3n^2$ of Paper~X (strictly smaller for $n\ge 3$) are discussed alongside small weighted examples. All main theorems are formalized in Lean~4.37.1 with Mathlib~v4.37.1.
+\end{abstract}
+
+\section{Introduction and main results}
+Let $G=(V,E)$ be a finite, nonempty, connected, simple undirected graph of order $n=|V|\ge 1$. An \emph{edge-weight function} assigns to each unordered edge $uv\in E$ an integer toll $a_{uv}=a_{vu}\ge 2$. (Formally, we store a symmetric function $a\colon V\times V\to\mathbb{Z}_{\ge 0}$ satisfying $a(u,v)=a(v,u)$ for all $u,v\in V$ and $a(u,v)\ge 2$ whenever $uv\in E$.) A \emph{configuration} (or \emph{board}) on~$G$ is a function $B\colon V\to\mathbb{Z}_{\ge 0}$, with \emph{mass} $|B|=\sum_{v\in V}B(v)$. Write $e_v$ for the unit configuration placing one pebble at~$v$ and zero elsewhere.
+
+A \emph{legal pebbling move} along an edge $uv\in E$ is permitted whenever $B(u)\ge a_{uv}$; it replaces $B$ with $B-a_{uv}e_u+e_v$, leaving all other vertices unchanged. No direction, shortest-walk, or acyclicity restriction is placed on move sequences. A board $B$ \emph{delivers} $t$ pebbles to a target vertex $y\in V$ if some finite (possibly empty) sequence of legal moves transforms $B$ into a board $B'$ with $B'(y)\ge t$. Define the \emph{maximum delivery}
+\[
+  \mu_y(B)=\max\{t\in\mathbb{Z}_{\ge 0}: B\text{ delivers }t\text{ pebbles to }y\},
+\]
+which is well-defined and bounded above by $|B|$ because every legal move decreases total mass by $a_{uv}-1\ge 1$. For each $t\in\mathbb{Z}_{\ge 0}$, define the \emph{rooted weighted $t$-pebbling number}
+\[
+  \pi_t(G,a,y)=\min\{m\in\mathbb{Z}_{\ge 0}: \text{every board }B\text{ with }|B|\ge m\text{ delivers }t\text{ pebbles to }y\}
+\]
+and the \emph{global weighted $t$-pebbling number} $\pi_t(G,a)=\max_{y\in V}\pi_t(G,a,y)$.
+
+For a walk $p=(u_0,u_1,\dots,u_\ell)$ in~$G$, its \emph{multiplicative weight} is $\prod_{i=0}^{\ell-1}a_{u_i u_{i+1}}$ (equal to~$1$ for the empty walk $\ell=0$). Since $G$ is connected and all edge weights are at least~$2$, we may define for every pair $v,y\in V$ the minimum single-pebble delivery cost
+\[
+  c_y(v)=\min\{\text{multiplicative weight of }p : p\text{ is a walk from }v\text{ to }y\}.
+\]
+In particular $c_y(y)=1$, $c_y(v)\ge 1$ for all $v\in V$, and every edge $uv\in E$ satisfies the multiplicative triangle inequality $c_y(u)\le a_{uv}c_y(v)$. Define the maximum rooted and global slopes by
+\[
+  R_y=\max_{v\in V}c_y(v),\qquad R=\max_{y\in V}R_y=\max_{v,y\in V}c_y(v).
+\]
+Set $M=n^2$, $A=n(M+1)=n(n^2+1)$, and define the rooted and global onset thresholds
+\[
+  T_y=A+n(R_y-1)=n(n^2+1)+n(R_y-1),\qquad T=A+n(R-1)=n(n^2+1)+n(R-1).
+\]
+
+\smallskip
+\noindent\textbf{Context and relation to prior work.}
+Classical graph pebbling (introduced in Chung~\cite{chung1989}; see~\cite{hhh2011} for background on $t$-pebbling) corresponds to the uniform weight $a_{uv}=2$ on every edge, in which case $c_y(v)=2^{d_G(v,y)}$, $R_y=2^{\operatorname{ecc}_G(y)}$, and $R=2^{\operatorname{diam}(G)}$. Hoffmann, Matou\v{s}ek, Okamoto, and Zumstein~\cite{hmoz2011} proved that $\pi_t(G,a)$ is eventually linear in~$t$ in the general edge-weighted model (with integer edge weights $a_{uv}\ge 2$) and explicitly asked for control of the onset threshold.
+
+In the unweighted case ($a_{uv}=2$), Paper~X~\cite{paperX} establishes the quadratic onset $t\ge 3n^2$ (independent of~$R$, and strictly smaller for all $n\ge 3$) for stacked pebbling using rigid sparse move tables of width at most $2n$, together with a uniform onset for repeated mixed demands. In the edge-weighted model, an alternating trade that preserves unweighted row sums need not preserve weighted outgoing cost $L_u=\sum_v a_{uv}F_{uv}$, so we drop the rigid-table refinement and bound the support simply by all $n(n-1)$ directed edges of a simple graph. This yields the explicit threshold $T=n(n^2+1)+n(R-1)$, which holds for every finite connected simple graph with arbitrary integer edge weights $a_{uv}\ge 2$. No claim is made for weighted mixed (multi-target) demands, nor that $T$ is sharp.
+
+\begin{theorem}[Rooted explicit eventual linearity]\label{thm:rooted}
+Let $(G,a)$ be a finite nonempty connected simple graph of order~$n$ with symmetric integer edge weights $a_{uv}\ge 2$, and fix a target vertex $y\in V$. Put $R_y=\max_{v\in V}c_y(v)$, $T_y=n(n^2+1)+n(R_y-1)$, and $\gamma_y=\pi_{T_y}(G,a,y)-T_y R_y$. Then $0\le \gamma_y\le (n-1)(R_y-1)$ and
+\[
+  \pi_t(G,a,y)=tR_y+\gamma_y\qquad\text{for all }t\ge T_y.
+\]
+Moreover, for every $t\ge T_y$ there exist a source $x\in V$ with $c_y(x)=R_y$ and a board $C$ of mass $|C|=\pi_t(G,a,y)-1$ such that for all integers $k\ge 0$, the board $C+kR_y e_x$ fails to deliver $t+k$ pebbles to~$y$.
+\end{theorem}
+
+\begin{theorem}[Global explicit eventual linearity]\label{thm:global}
+Let $(G,a)$ be a finite nonempty connected simple graph of order~$n$ with symmetric integer edge weights $a_{uv}\ge 2$. Put $R=\max_{v,y\in V}c_y(v)$, $T=n(n^2+1)+n(R-1)$, and $\gamma=\pi_T(G,a)-TR$. Then $0\le \gamma\le (n-1)(R-1)$ and
+\[
+  \pi_t(G,a)=tR+\gamma\qquad\text{for all }t\ge T.
+\]
+Moreover, for every $t\ge T$ there exist a root $y\in V$ with $R_y=R$, a source $x\in V$ with $c_y(x)=R$, and a board $C$ of mass $|C|=\pi_t(G,a)-1$ such that for all integers $k\ge 0$, the board $C+kRe_x$ fails to deliver $t+k$ pebbles to~$y$, and
+\[
+  \pi_{t+k}(G,a,y)=\pi_{t+k}(G,a)=\pi_t(G,a)+kR.
+\]
+\end{theorem}
+
+\noindent\textbf{Boundary case $n=1$.}
+On the one-vertex graph $K_1$ (with no edges), $c_y(y)=1$, $R_y=R=1$, $M=1$, $A=2$, and $T_y=T=2$. Every board delivers its entire mass to the unique vertex, so $\pi_t(K_1,a)=t$ and $\gamma=0$ for all $t\ge 0$; Theorems~\ref{thm:rooted} and~\ref{thm:global} hold verbatim (with $0\le\gamma\le 0$).
+
+\smallskip
+\noindent\textbf{Proof roadmap.}
+Section~2 develops the basic weighted potential, price window, and single-pebble drop lemma. Section~3 proves weighted move-table equivalence via acyclic cycle cancellation and establishes coordinate periodicity of $\mu_y$ above threshold $M c_y(x)$. Section~4 derives the exact finite residual formula for $t\ge A$, proves slope dominance for $t\ge T_y$, and completes the proofs of Theorems~\ref{thm:rooted} and~\ref{thm:global}. Section~5 presents exact computations on small weighted graphs illustrating root-slope variation, unequal-cost shortcuts, and offset tie-breaking.
+
+\section{Potential, price window, and single-pebble drop}
+Executing a walk $p=(u_0,\dots,u_\ell)$ repeatedly transfers $k$ times the walk's multiplicative weight at~$u_0$ into $k$ pebbles at~$u_\ell$ by induction on~$\ell$. In particular, for any board $B$, source $v\in V$, and integer $k\ge 0$,
+\begin{equation}\label{eq:add-lower}
+  \mu_y(B+kc_y(v)e_v)\ge \mu_y(B)+k,
+\end{equation}
+since we may deliver $\mu_y(B)$ pebbles to~$y$ from~$B$ while leaving the extra $kc_y(v)$ pebbles at~$v$, and then push them along a minimum-weight walk from~$v$ to~$y$.
+
+\begin{lemma}[Weighted potential and price window]\label{lem:window}
+Fix a target $y\in V$ and put $L=\prod_{v\in V}c_y(v)\ge 1$ and $\omega_y(v)=L/c_y(v)\in\mathbb{Z}_{\ge 1}$. Define the cleared-denominator potential $\Phi_y(B)=\sum_{v\in V}B(v)\omega_y(v)$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] Every legal move $u\to v$ satisfies $\Phi_y(B-a_{uv}e_u+e_v)\le \Phi_y(B)$. Consequently, if $B$ delivers $t$ pebbles to~$y$, then $tL\le \Phi_y(B)$.
+  \item[\textup{(b)}] For every board $B$, we have $\sum_{v\in V}\lfloor B(v)/c_y(v)\rfloor\le \mu_y(B)$ and
+  \[
+    |B|\le R_y\,\mu_y(B)+n(R_y-1).
+  \]
+  \item[\textup{(c)}] For every integer $t\ge 0$,
+  \[
+    tR_y\le \pi_t(G,a,y)\le tR_y+n(R_y-1).
+  \]
+  In particular, $\pi_t(G,a)\ge tR$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Since $c_y(v)\mid L$, we have $c_y(v)\omega_y(v)=L$ and $\omega_y(y)=L$. For any edge $uv\in E$, multiplying $c_y(u)\le a_{uv}c_y(v)$ by $\omega_y(u)\omega_y(v)$ yields $L\omega_y(v)\le a_{uv}L\omega_y(u)$, and canceling $L>0$ gives $\omega_y(v)\le a_{uv}\omega_y(u)$. Thus a legal move $u\to v$ changes $\Phi_y$ by $\omega_y(v)-a_{uv}\omega_y(u)\le 0$. By induction on play length, if $B$ reaches $B'$ with $B'(y)\ge t$, then $tL=t\omega_y(y)\le B'(y)\omega_y(y)\le \Phi_y(B')\le \Phi_y(B)$.
+
+(b) Partitioning each vertex's stock into $\lfloor B(v)/c_y(v)\rfloor$ complete groups of size $c_y(v)$ plus remainder $B(v)\bmod c_y(v)\le c_y(v)-1\le R_y-1$, we deliver the complete groups independently along minimum-weight walks to get $\sum_v\lfloor B(v)/c_y(v)\rfloor\le \mu_y(B)$. Hence
+\begin{align*}
+  |B|
+  &=\sum_{v\in V}\bigl(c_y(v)\lfloor B(v)/c_y(v)\rfloor + B(v)\bmod c_y(v)\bigr) \\
+  &\le R_y\sum_{v\in V}\lfloor B(v)/c_y(v)\rfloor + n(R_y-1)
+  \le R_y\mu_y(B)+n(R_y-1).
+\end{align*}
+
+(c) For the upper bound, if $|B|\ge tR_y+n(R_y-1)$, then~(b) yields $R_y\mu_y(B)\ge tR_y$, so $\mu_y(B)\ge t$ (since $R_y\ge 1$). For the lower bound, the case $t=0$ is trivial. For $t\ge 1$, pick $x\in V$ with $c_y(x)=R_y$ and consider $B=(tR_y-1)e_x$. Then $\Phi_y(B)=(tR_y-1)\omega_y(x)<tR_y\omega_y(x)=tL$, so by~(a) the board $B$ fails to deliver $t$ pebbles to~$y$, giving $\pi_t(G,a,y)\ge |B|+1=tR_y$. Maximizing over~$y$ gives $\pi_t(G,a)\ge tR$.
+\end{proof}
+
+Next we show that dropping a single pebble costs at most one deliverable pebble by a direct ghost-pebble induction on play length, valid for every nonnegative edge toll on a loopless graph.
+
+\begin{lemma}[Single-pebble drop]\label{lem:drop}
+For any board $B$, vertices $v,y\in V$, and integer $t\ge 0$, if $B+e_v$ delivers $t$ pebbles to~$y$, then $B$ delivers $t-1$ pebbles to~$y$ (with truncated subtraction $0-1=0$).
+\end{lemma}
+\begin{proof}
+We prove the stronger statement: if a board $X$ reaches a board $C$ in finitely many legal moves and $X\le B+e_w$ pointwise for some $B$ and $w\in V$, then there exist a board $C'$ reachable from~$B$ and a vertex $w'\in V$ such that $C\le C'+e_{w'}$ pointwise.
+
+Induct on the number of moves from $X$ to $C$. In the base case $X=C$, take $C'=B$ and $w'=w$. For the inductive step, let the first legal move from~$X$ send one pebble along $u\to z$ (with $u\ne z$ since $G$ is simple) at cost $a_{uz}\le X(u)$, reaching $X_1=X-a_{uz}e_u+e_z$.
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Case 1: $B(u)\ge a_{uz}$.} Execute the legal move $u\to z$ on~$B$ to reach $B_1=B-a_{uz}e_u+e_z$. Since $X\le B+e_w$ and both $B(u),X(u)\ge a_{uz}$, we retain $X_1\le B_1+e_w$. Applying the induction hypothesis to $(X_1,B_1,w)$ yields $(C',w')$ with $C'$ reachable from $B_1$ (hence from~$B$) and $C\le C'+e_{w'}$.
+  \item \emph{Case 2: $B(u)<a_{uz}$.} Since $a_{uz}\le X(u)\le B(u)+e_w(u)$, we must have $u=w$, $B(u)=a_{uz}-1$, and $X(u)=a_{uz}$. Then $X_1(u)=0\le B(u)$, $X_1(z)=X(z)+1\le B(z)+1=(B+e_z)(z)$ (as $z\ne u=w$), and $X_1(x)=X(x)\le B(x)$ for all $x\notin\{u,z\}$. Thus $X_1\le B+e_z$ with \emph{no} move made on~$B$. Applying the induction hypothesis to $(X_1,B,z)$ yields $(C',w')$ with $C'$ reachable from~$B$ and $C\le C'+e_{w'}$.
+\end{itemize}
+Applying this to $X=B+e_v$ and a reachable board $C$ with $C(y)\ge t$ yields $C'$ reachable from~$B$ and $w'\in V$ with $t\le C(y)\le C'(y)+e_{w'}(y)\le C'(y)+1$, so $C'(y)\ge t-1$.
+\end{proof}
+
+\section{Weighted move tables and coordinate periodicity}
+A \emph{move table} is a function $F\colon V\times V\to\mathbb{Z}_{\ge 0}$ supported on directed edges ($F_{uv}>0\implies uv\in E$). Define the outgoing cost, outgoing count, incoming count, total moves, and support width by
+\begin{gather*}
+  L_u=\sum_{v\in V}a_{uv}F_{uv},\qquad O_u=\sum_{v\in V}F_{uv},\qquad I_u=\sum_{v\in V}F_{vu},\\
+  |F|=\sum_{u\in V}O_u,\qquad \mathrm{width}(F)=|\{(u,v):F_{uv}>0\}|.
+\end{gather*}
+Say that $F$ \emph{pays} a demand $D\colon V\to\mathbb{Z}_{\ge 0}$ from a board $P$ if
+\begin{equation}\label{eq:balance}
+  L_u+D(u)\le P(u)+I_u\qquad\text{for every }u\in V.
+\end{equation}
+Call $F$ \emph{acyclic} if its positive support $\{(u,v):F_{uv}>0\}$ contains no nonempty directed cycle.
+
+\begin{lemma}[Acyclic move-table equivalence]\label{lem:acyclic-table}
+Let $P,D\colon V\to\mathbb{Z}_{\ge 0}$ be a board and a demand on $(G,a)$.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item[\textup{(a)}] If $P$ delivers $t$ pebbles to~$y$, then there exists an acyclic move table $F$ paying $te_y$ from~$P$.
+  \item[\textup{(b)}] Conversely, every acyclic move table $F$ paying $D$ from~$P$ is realizable by a legal move sequence transforming $P$ into a board $P'\ge D$.
+\end{enumerate}
+Moreover, every move table $F$ on the simple graph~$G$ satisfies $\mathrm{width}(F)\le n(n-1)$.
+\end{lemma}
+\begin{proof}
+(a) Recording move counts along a play from $P$ to $P'\ge te_y$ yields a move table paying $te_y$ from~$P$ (by induction on play length). Choose such a table $F$ minimizing $|F|$. We claim $F$ is acyclic. Otherwise, pick a shortest nonempty directed cycle $(u_0,u_1,\dots,u_{k-1})$ in the support of~$F$ (indices modulo~$k$). By minimality, its vertices are pairwise distinct, so its directed edges $(u_i,u_{i+1})$ are pairwise distinct. Let $F'$ be obtained by subtracting~$1$ from each entry $F_{u_i,u_{i+1}}$. Then $F'\ge 0$ is still supported on edges, $|F'|=|F|-k<|F|$, vertices outside the cycle are unchanged, and at each $u_i$ the incoming flow drops by~$1$ while the outgoing cost drops by $a_{u_i,u_{i+1}}\ge 2$, increasing the slack $P(u_i)+I_{u_i}-L_{u_i}-te_y(u_i)$ by $a_{u_i,u_{i+1}}-1\ge 1$. This contradicts minimality of $|F|$.
+
+(b) Induct on $|F|$. If $|F|=0$, then $I_u=L_u=0$ for all~$u$, so~\eqref{eq:balance} gives $D(u)\le P(u)$ and zero moves suffice. If $|F|>0$, let $S=\{u\in V:O_u>0\}\neq\emptyset$. We claim some $u\in S$ has $I_u=0$: otherwise every $u\in S$ has an incoming positive edge from some predecessor $p(u)\in S$ (since $O_{p(u)}\ge F_{p(u),u}>0$). By pigeonhole on the finite set~$S$, iterating $p$ from any $u_0\in S$ repeats a vertex, yielding a directed cycle in the support of~$F$ and contradicting acyclicity. Pick $u\in S$ with $I_u=0$ and a neighbor $v$ with $F_{uv}>0$. Then $a_{uv}\le a_{uv}F_{uv}\le L_u\le P(u)+I_u=P(u)$, so executing one move $u\to v$ is legal. Decrementing $F_{uv}$ by~$1$ gives an acyclic subtable $F'\le F$ with $|F'|=|F|-1$ paying~$D$ from $P-a_{uv}e_u+e_v$; apply the induction hypothesis.
+
+Finally, because $G$ is simple (loopless), $F_{uu}=0$ for all $u\in V$, leaving at most $n^2-n=n(n-1)$ possible positive directed entries.
+\end{proof}
+
+\smallskip
+\noindent\textbf{Integer ceiling arithmetic.}
+For integers $q,w\ge 1$, write $\lceil q/w\rceil=\lfloor(q+w-1)/w\rfloor$, characterized for all $m\in\mathbb{Z}_{\ge 0}$ by $\lceil q/w\rceil\le m\iff q\le mw$. In particular, for any $q,w,a\ge 1$:
+\begin{equation}\label{eq:ceil}
+  \lceil\lceil q/w\rceil/a\rceil=\lceil q/(aw)\rceil,\qquad w\bigl(\lceil q/w\rceil-1\bigr)<q\le w\lceil q/w\rceil.
+\end{equation}
+Indeed, for every $m\in\mathbb{Z}_{\ge 0}$, $\lceil\lceil q/w\rceil/a\rceil\le m\iff\lceil q/w\rceil\le am\iff q\le awm\iff\lceil q/(aw)\rceil\le m$.
+
+\smallskip
+\noindent\textbf{Available paths.}
+Fix a target $y\in V$, a source $x\in V$ with $q=c_y(x)\ge 1$, a board $B$, and let $P=B+qe_x$ and $t=\mu_y(P)$. Given an acyclic move table $F$ paying $te_y$ from~$P$, define \emph{available states} $(u,w,k)$ inductively:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Base:} $(x,1,q)$ is available (length-zero path).
+  \item \emph{Step:} If $(u,w,k)$ is available, $uv\in E$, and $F_{uv}\ge\lceil k/a_{uv}\rceil$, then $(v,a_{uv}w,\lceil k/a_{uv}\rceil)$ is available.
+\end{itemize}
+By~\eqref{eq:ceil} and induction, every available state $(u,w,k)$ satisfies $w\ge 1$, $k=\lceil q/w\rceil\ge 1$, and $w$ is the multiplicative weight of a walk from $x$ to~$u$. Moreover, because every step uses a positive edge of the acyclic table~$F$, all vertices and edges along an available path are pairwise distinct; in particular, if $u=x$ then $(u,w,k)=(x,1,q)$. Figure~\ref{fig:avail-path} illustrates how subtracting the rounded counts along an available path preserves balance at the start and internal vertices while draining $k$ units at the endpoint.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=2.6cm,
+  vtx/.style={circle,draw=blue!55!black,fill=blue!6,thick,minimum size=8.5mm,inner sep=0pt,font=\small},
+  edg/.style={-{Stealth[length=2.4mm]},thick,draw=teal!60!black},
+  lbl/.style={font=\footnotesize,align=center}
+]
+  \node[vtx] (u0) {$x$};
+  \node[vtx,right=of u0] (u1) {$u_1$};
+  \node[vtx,right=of u1] (u2) {$u_2$};
+  \node[vtx,right=of u2] (u3) {$u$};
+
+  \draw[edg] (u0) -- node[above,lbl]{$a_0$} node[below,lbl,text=black!75]{$F\ge k_1$} (u1);
+  \draw[edg] (u1) -- node[above,lbl]{$a_1$} node[below,lbl,text=black!75]{$F\ge k_2$} (u2);
+  \draw[edg] (u2) -- node[above,lbl]{$a_2$} node[below,lbl,text=black!75]{$F\ge k_3$} (u3);
+
+  \node[below=0.55cm of u0,lbl] {$w_0=1$\\$k_0=q$\\[-1pt]\textcolor{blue!55!black}{$-q$ stock, $+a_0k_1$}};
+  \node[below=0.55cm of u1,lbl] {$w_1=a_0$\\$k_1=\lceil q/a_0\rceil$\\[-1pt]\textcolor{blue!55!black}{$-k_1$ in, $+a_1k_2$}};
+  \node[below=0.55cm of u2,lbl] {$w_2=a_0a_1$\\$k_2=\lceil k_1/a_1\rceil$\\[-1pt]\textcolor{blue!55!black}{$-k_2$ in, $+a_2k_3$}};
+  \node[below=0.55cm of u3,lbl] {$w_3=a_0a_1a_2$\\$k_3=\lceil k_2/a_2\rceil$\\[-1pt]\textcolor{red!65!black}{$-k_3$ in (net)}};
+\end{tikzpicture}
+\caption{Subtracting rounded move counts $k_{i+1}=\lceil k_i/a_i\rceil$ along an available path in an acyclic table~$F$. Because $a_ik_{i+1}\ge k_i$, every nonterminal site gains nonnegative slack; only the endpoint~$u$ loses $k_3$ units of incoming flow.}\label{fig:avail-path}
+\end{figure}
+
+\begin{proposition}[Coordinate periodicity]\label{prop:periodicity}
+Let $M=n^2$. For any target $y\in V$, source $x\in V$ with $q=c_y(x)$, and board $B$ satisfying $B(x)\ge Mq$,
+\[
+  \mu_y(B+qe_x)=\mu_y(B)+1.
+\]
+Consequently, for every integer $k\ge 0$, if $B(x)\ge Mq$ then $\mu_y(B+kqe_x)=\mu_y(B)+k$.
+\end{proposition}
+\begin{proof}
+The lower inequality $\mu_y(B+qe_x)\ge\mu_y(B)+1$ is~\eqref{eq:add-lower}. For the upper inequality, put $P=B+qe_x$ and $t=\mu_y(P)$, and assume for contradiction that $t>\mu_y(B)+1$. Then $B$ fails to deliver $t-1$ pebbles to~$y$. By Lemma~\ref{lem:acyclic-table}(a), choose an acyclic move table $F$ paying $te_y$ from~$P$.
+
+First, we claim that every available state $(u,w,k)$ satisfies the slack bound
+\begin{equation}\label{eq:slack}
+  P(u)+I_u+1\le L_u+te_y(u)+(k-1).
+\end{equation}
+Subtracting the rounded counts $k_{i+1}=\lceil k_i/a_i\rceil$ along the path from $x$ to~$u$ yields a subtable $F'\le F$ (still acyclic) such that every vertex $z\ne u$ satisfies $L'_z+te_y(z)\le B(z)+I'_z$ (since $a_ik_{i+1}\ge k_i$ at every nonterminal vertex, and $P(x)-q=B(x)$ at the start), while at~$u$ we have $L'_u=L_u$ and $I'_u=I_u-k[u\ne x]$. (If $u=x$, then $F'=F$ and $k=q$.) If~\eqref{eq:slack} failed, then $P(u)+I_u\ge L_u+te_y(u)+(k-1)$, whence $L'_u+te_y(u)\le (B+e_u)(u)+I'_u$ in both cases $u=x$ and $u\ne x$. Thus $F'$ would pay $te_y$ from $B+e_u$, so $B+e_u$ would deliver $t$ pebbles to~$y$ by Lemma~\ref{lem:acyclic-table}(b), and Lemma~\ref{lem:drop} would imply that $B$ delivers $t-1$ pebbles to~$y$, a contradiction.
+
+Comparing~\eqref{eq:slack} with the balance inequality~\eqref{eq:balance} gives $1\le k-1$, so $k=\lceil q/w\rceil\ge 2$ and hence $w<q$ for every available state $(u,w,k)$ (in particular, the case $q=1$ is immediately contradicted by the base state $(x,1,1)$). For each $u\in V$, define $w_u$ to be the maximum weight $w$ among all available states $(u,w,k)$, or $w_u=0$ if no available state reaches~$u$. Since every available state reaching~$y$ yields a walk from $x$ to~$y$ of weight $w\ge c_y(x)=q$, contradicting $w<q$, we have $w_y=0$. Meanwhile, the base state $(x,1,q)$ ensures $w_x\ge 1$.
+
+We claim that every vertex $u\in V$ satisfies
+\begin{equation}\label{eq:vert-bound}
+  P(x)\mathbf{1}[u=x]+w_u I_u+1\le w_u L_u+q.
+\end{equation}
+If $w_u=0$, then $u\ne x$ (as $w_x\ge 1$), and~\eqref{eq:vert-bound} reduces to $1\le q$. If $w_u\ge 1$, pick an available state $(u,w_u,k)$ attaining $w_u$. Multiplying~\eqref{eq:slack} by $w_u\ge 1$ and using $w_u te_y(u)=0$ (as $w_y=0$), $P(x)\mathbf{1}[u=x]\le w_u P(u)$, $1\le w_u$, and $w_u(k-1)<q$ from~\eqref{eq:ceil} gives~\eqref{eq:vert-bound}.
+
+Next, we claim that every ordered pair $(u,v)\in V\times V$ satisfies
+\begin{equation}\label{eq:edge-bound}
+  a_{uv}w_u F_{uv}\le w_v F_{uv}+q\,\mathbf{1}[F_{uv}>0].
+\end{equation}
+If $F_{uv}=0$ or $w_u=0$, this is immediate. Otherwise $uv\in E$, $F_{uv}\ge 1$, and $w_u\ge 1$; pick an available state $(u,w_u,k)$ attaining $w_u$, and set $k'=\lceil k/a_{uv}\rceil$. If $F_{uv}\ge k'$, then $(v,a_{uv}w_u,k')$ is available, so maximality gives $a_{uv}w_u\le w_v$ and hence $a_{uv}w_u F_{uv}\le w_v F_{uv}$. If $F_{uv}<k'$, then~\eqref{eq:ceil} gives $a_{uv}F_{uv}\le k-1$, so $a_{uv}w_u F_{uv}\le w_u(k-1)<q\le w_v F_{uv}+q$.
+
+Summing~\eqref{eq:vert-bound} over $u\in V$ and~\eqref{eq:edge-bound} over $(u,v)\in V\times V$ yields
+\[
+  P(x)+\sum_{u\in V}w_u I_u+n\le \sum_{u\in V}w_u L_u+nq\le \sum_{v\in V}w_v I_v+\bigl(n+\mathrm{width}(F)\bigr)q.
+\]
+Canceling the common weighted flow $\sum_u w_u I_u$ and applying $\mathrm{width}(F)\le n(n-1)$ from Lemma~\ref{lem:acyclic-table} gives
+\[
+  P(x)+n\le \bigl(n+n(n-1)\bigr)q=n^2q=Mq.
+\]
+This contradicts $P(x)=B(x)+q\ge Mq+q>Mq$. The iterated statement follows by induction on~$k$, as adding multiples of~$q$ preserves $B(x)\ge Mq$.
+\end{proof}
+
+\section{Finite residual formula and proof of the main theorems}
+Fix a target $y\in V$ and recall $M=n^2$, $A=n(M+1)$, and $T_y=A+n(R_y-1)$. Call a board $U$ \emph{$y$-residual} if
+\[
+  0\le U(v)<(M+1)c_y(v)\qquad\text{for every }v\in V.
+\]
+There are only finitely many $y$-residual boards; write $\mathcal{U}_y$ for this set. For any $U\in\mathcal{U}_y$, call a vertex $v\in V$ \emph{eligible} on~$U$ if $U(v)\ge M c_y(v)$, and write $E_y(U)$ for the set of eligible vertices.
+
+Given any board $B$, define its \emph{reduction} $U=\mathrm{red}_y(B)$ coordinatewise by setting
+\[
+  q_v(B)=\begin{cases}\lfloor B(v)/c_y(v)\rfloor - M & \text{if }B(v)\ge (M+1)c_y(v),\\ 0 & \text{otherwise,}\end{cases}
+  \qquad U(v)=B(v)-q_v(B)c_y(v).
+\]
+Equivalently, we repeatedly subtract $c_y(v)$ at~$v$ while its stock is at least $(M+1)c_y(v)$. Thus $U\in\mathcal{U}_y$, and whenever $q_v(B)>0$ we have $U(v)\ge Mc_y(v)$, i.e., $v\in E_y(U)$ (see Figure~\ref{fig:residual-win}).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0,font=\small]
+  \draw[-{Stealth[length=2.4mm]},thick] (0,0) -- (11.2,0) node[right]{stock $B(v)$};
+  \fill[blue!10] (0,0) rectangle (6.2,0.55);
+  \fill[teal!22] (6.2,0) rectangle (8.4,0.55);
+  \fill[orange!18] (8.4,0) rectangle (10.8,0.55);
+  \draw[thick,blue!55!black] (6.2,-0.15) -- (6.2,0.75);
+  \draw[thick,teal!60!black] (8.4,-0.15) -- (8.4,0.75);
+  \node[below] at (0,-0.15) {$0$};
+  \node[below] at (6.2,-0.15) {$Mc_v$};
+  \node[below] at (8.4,-0.15) {$(M+1)c_v$};
+  \node[above] at (3.1,0.55) {ineligible residual};
+  \node[above] at (7.3,0.55) {\textbf{eligible}};
+  \node[above] at (9.6,0.55) {strip $-c_v$};
+  \draw[<-,thick,orange!65!black] (7.5,0.28) to[bend left=25] (9.5,0.28);
+\end{tikzpicture}
+\caption{Coordinatewise reduction at vertex~$v$ with $M=n^2$ and $c_v=c_y(v)$. Subtracting $c_v$ repeatedly while $B(v)\ge(M+1)c_v$ preserves $\mu_y$ up to exact unit decrements (Proposition~\ref{prop:periodicity}) and leaves every coordinate changed by this operation inside $[Mc_v,(M+1)c_v)$.}\label{fig:residual-win}
+\end{figure}
+
+\begin{proposition}[Finite residual formula]\label{prop:residual}
+For every $y\in V$ and every integer $t\ge A=n(n^2+1)$,
+\begin{equation}\label{eq:finite-max}
+  \pi_t(G,a,y)=\max_{U\in\mathcal{U}_y}\max\Bigl\{\,|U|+1,\;\max_{v\in E_y(U)}\bigl(|U|+1+(t-1-\mu_y(U))c_y(v)\bigr)\,\Bigr\},
+\end{equation}
+where the inner maximum is omitted when $E_y(U)=\emptyset$.
+\end{proposition}
+\begin{proof}
+First, for any $U\in\mathcal{U}_y$, every vertex satisfies $U(v)\omega_y(v)<(M+1)c_y(v)\omega_y(v)=(M+1)L$ in the notation of Lemma~\ref{lem:window}(a). Summing over all $n\ge 1$ vertices gives $\Phi_y(U)<n(M+1)L=AL$, so Lemma~\ref{lem:window}(a) implies $\mu_y(U)<A\le t$. Hence every $U\in\mathcal{U}_y$ fails to deliver $t$ pebbles to~$y$, giving $|U|+1\le\pi_t(G,a,y)$. Similarly, if $v\in E_y(U)$ (so $U(v)\ge Mc_y(v)$), set $k=t-1-\mu_y(U)\ge 0$. By Proposition~\ref{prop:periodicity}, $\mu_y(U+kc_y(v)e_v)=\mu_y(U)+k=t-1<t$, so $|U|+1+kc_y(v)\le\pi_t(G,a,y)$. Thus the right-hand side of~\eqref{eq:finite-max} is at most $\pi_t(G,a,y)$.
+
+For the reverse inequality, let $B$ be a board of mass $\pi_t(G,a,y)-1$ failing to deliver $t$ pebbles to~$y$ (such a board exists because $\pi_t(G,a,y)\ge tR_y\ge 1$ by Lemma~\ref{lem:window}(c)). Set $U=\mathrm{red}_y(B)\in\mathcal{U}_y$ and $q_v=q_v(B)$. Since every coordinate with $q_v>0$ satisfies $U(v)\ge Mc_y(v)$, applying Proposition~\ref{prop:periodicity} coordinate by coordinate gives
+\[
+  \mu_y(B)=\mu_y(U)+\sum_{v\in V}q_v.
+\]
+Since $\mu_y(B)\le t-1$, we have $\sum_{v\in V}q_v\le t-1-\mu_y(U)$. If $E_y(U)=\emptyset$, then $q_v=0$ for all~$v$, so $B=U$ and $\pi_t(G,a,y)=|U|+1$. Otherwise, choose $v^*\in E_y(U)$ maximizing $c_y(v)$ over $E_y(U)$. Then
+\[
+  |B|=|U|+\sum_{v\in E_y(U)}q_v c_y(v)\le |U|+\Bigl(\sum_{v\in E_y(U)}q_v\Bigr)c_y(v^*)\le |U|+(t-1-\mu_y(U))c_y(v^*),
+\]
+so $\pi_t(G,a,y)=|B|+1\le |U|+1+(t-1-\mu_y(U))c_y(v^*)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:rooted}]
+Fix $y\in V$ and put $R=R_y$ and $T=T_y=A+n(R-1)$. Let $t\ge T$ (in particular $t\ge A$), and consider every candidate in the finite maximum~\eqref{eq:finite-max} against the lower bound $tR$ from Lemma~\ref{lem:window}(c).
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Constant terms.} For every $U\in\mathcal{U}_y$, each coordinate satisfies $U(v)\le (M+1)R-1$, so $|U|\le n(M+1)R-n=AR-n$. Since $n\ge 1$, we obtain $|U|+1\le AR\le tR$.
+  \item \emph{Submaximal-slope lines.} Suppose $U\in\mathcal{U}_y$ and $v\in E_y(U)$ has slope $r=c_y(v)<R$, so $r\ge 1$ and $R-r\ge 1$. Using $|U|\le R\mu_y(U)+n(R-1)$ (Lemma~\ref{lem:window}(b)), $\mu_y(U)\le A-1$, and $t\ge A+n(R-1)$, we obtain
+  \begin{align*}
+    |U|+1+(t-1-\mu_y(U))r
+    &\le tr+(R-r)\mu_y(U)+n(R-1)+1-r \\
+    &\le tr+(R-r)A+(R-r)n(R-1) \\
+    &= tr+(R-r)\bigl(A+n(R-1)\bigr)\le tr+(R-r)t=tR.
+  \end{align*}
+  \item \emph{Maximal-slope lines.} For $U\in\mathcal{U}_y$ and $v\in E_y(U)$ with $c_y(v)=R$, since $\mu_y(U)+1\le A\le t$, we write
+  \[
+    |U|+1+(t-1-\mu_y(U))R=tR+\bigl(|U|+1-(\mu_y(U)+1)R\bigr).
+  \]
+\end{itemize}
+Combining these bounds with Proposition~\ref{prop:residual} and $\pi_t(G,a,y)\ge tR$ yields
+\[
+  \pi_t(G,a,y)=tR+\max\Bigl(\{0\}\cup\bigl\{|U|+1-(\mu_y(U)+1)R : U\in\mathcal{U}_y,\;v\in E_y(U),\;c_y(v)=R\bigr\}\Bigr)
+\]
+for all $t\ge T$. The maximum on the right is independent of~$t$, so it equals $\gamma_y=\pi_T(G,a,y)-TR\ge 0$. Moreover, for any $U\in\mathcal{U}_y$, Lemma~\ref{lem:window}(b) gives
+\[
+  |U|+1-(\mu_y(U)+1)R\le n(R-1)+1-R=(n-1)(R-1),
+\]
+so $0\le\gamma_y\le (n-1)(R-1)$.
+
+For the persistent witness at any $t\ge T$: if $\gamma_y=0$, take a source $x$ with $c_y(x)=R$ and set $C=(tR-1)e_x$; then $|C|=tR-1=\pi_t(G,a,y)-1$ and for all $k\ge 0$ the board $C+kRe_x=((t+k)R-1)e_x$ fails to deliver $t+k$ pebbles to~$y$ by Lemma~\ref{lem:window}(a). If $\gamma_y>0$, Proposition~\ref{prop:residual} and the bounds above yield $U\in\mathcal{U}_y$ and $v\in E_y(U)$ with $c_y(v)=R$ attaining $\pi_t(G,a,y)=|U|+1+(t-1-\mu_y(U))R$. Setting $x=v$ and $C=U+(t-1-\mu_y(U))Re_v$, we have $|C|=\pi_t(G,a,y)-1$, and by Proposition~\ref{prop:periodicity}, $\mu_y(C+kRe_v)=\mu_y(U)+(t+k-1-\mu_y(U))=t+k-1<t+k$ for every $k\ge 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:global}]
+Let $\mathcal{M}=\{y\in V : R_y=R\}\neq\emptyset$, and take any $t\ge T=A+n(R-1)$. For every root $y\in V\setminus\mathcal{M}$, we have $R-R_y\ge 1$ and $t\ge n(R-1)\ge n(R_y-1)$, so Lemma~\ref{lem:window}(c) gives
+\[
+  \pi_t(G,a,y)\le tR_y+n(R_y-1)\le tR_y+t(R-R_y)=tR.
+\]
+For every $y\in\mathcal{M}$, we have $T_y=T\le t$, so Theorem~\ref{thm:rooted} yields $\pi_t(G,a,y)=tR+\gamma_y\ge tR$. Maximizing over all $y\in V$ therefore gives
+\[
+  \pi_t(G,a)=tR+\max_{y\in\mathcal{M}}\gamma_y\qquad\text{for all }t\ge T.
+\]
+Thus $\gamma=\pi_T(G,a)-TR=\max_{y\in\mathcal{M}}\gamma_y$, satisfying $0\le\gamma\le(n-1)(R-1)$ by Theorem~\ref{thm:rooted}. Finally, pick $y^*\in\mathcal{M}$ attaining $\gamma_{y^*}=\gamma$. Then for all $k\ge 0$, $\pi_{t+k}(G,a,y^*)=(t+k)R+\gamma=\pi_{t+k}(G,a)=\pi_t(G,a)+kR$, and applying the persistent witness of Theorem~\ref{thm:rooted} to $(y^*,t)$ yields the required source $x$ and board~$C$.
+\end{proof}
+
+\section{Small weighted graph examples}
+Table~\ref{tab:examples} records exact rooted prices $\pi_t(G,a,y)$ for $1\le t\le 4$ on several small weighted graphs, comparing the actual slope $R_y$ and additive offset $\gamma_y$ with our guaranteed onset $T_y=n(n^2+1)+n(R_y-1)$. Figure~\ref{fig:k3} highlights the two weighted triangles $K_3(2,2,5)$ and $K_3(2,3,4)$.
+
+\begin{table}[ht]
+\centering\small
+\caption{Exact rooted weighted $t$-pebbling numbers for $t=1,2,3,4$ on small graphs (for $t\ge 1$; at $t=0$, $\pi_0=0$). Listed $\pi_t-tR_y$ values are finite differences at $t=1..4$ (with first root listed as representative for grouped symmetric rows); all listed offsets satisfy $0\le\gamma_y\le(n-1)(R_y-1)$.}\label{tab:examples}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Graph $(G,a)$ & Root $y$ & Costs $c_y$ & $R_y$ & $T_y$ & $\pi_{1..4}(G,a,y)$ & $\pi_t-tR_y$ & $(n-1)(R_y-1)$ \\
+\midrule
+$K_1$ & $0$ & $(1)$ & $1$ & $2$ & $1,2,3,4$ & $0,0,0,0$ & $0$ \\
+$K_2(2)$ & $0$ (sym.) & $(1,2)$ & $2$ & $12$ & $2,4,6,8$ & $0,0,0,0$ & $1$ \\
+$K_2(3)$ & $0$ (sym.) & $(1,3)$ & $3$ & $14$ & $3,6,9,12$ & $0,0,0,0$ & $2$ \\
+$K_2(4)$ & $0$ (sym.) & $(1,4)$ & $4$ & $16$ & $4,8,12,16$ & $0,0,0,0$ & $3$ \\
+$P_3(2,3)$ & $1$ & $(2,1,3)$ & $3$ & $36$ & $4,7,10,13$ & $1,1,1,1$ & $4$ \\
+$P_3(2,3)$ & $0$ & $(1,2,6)$ & $6$ & $45$ & $6,12,18,24$ & $0,0,0,0$ & $10$ \\
+$P_3(2,3)$ & $2$ & $(6,3,1)$ & $6$ & $45$ & $6,12,18,24$ & $0,0,0,0$ & $10$ \\
+$P_3(3,3)$ & $1$ & $(3,1,3)$ & $3$ & $36$ & $5,8,11,14$ & $2,2,2,2$ & $4$ \\
+$P_3(3,3)$ & $0$ (sym.) & $(1,3,9)$ & $9$ & $54$ & $9,18,27,36$ & $0,0,0,0$ & $16$ \\
+$K_3(2,2,2)$ & $0$ (sym.) & $(1,2,2)$ & $2$ & $33$ & $3,5,7,9$ & $1,1,1,1$ & $2$ \\
+$K_3(2,2,5)$ & $1$ & $(2,1,2)$ & $2$ & $33$ & $3,5,7,9$ & $1,1,1,1$ & $2$ \\
+$K_3(2,2,5)$ & $0$ (sym.) & $(1,2,4)$ & $4$ & $39$ & $4,8,12,16$ & $0,0,0,0$ & $6$ \\
+$K_3(2,3,4)$ & $0$ & $(1,2,4)$ & $4$ & $39$ & $4,8,12,16$ & $0,0,0,0$ & $6$ \\
+$K_3(2,3,4)$ & $1$ & $(2,1,3)$ & $3$ & $36$ & $4,7,10,13$ & $1,1,1,1$ & $4$ \\
+$K_3(2,3,4)$ & $2$ & $(4,3,1)$ & $4$ & $39$ & $5,9,13,17$ & $1,1,1,1$ & $6$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  vtx/.style={circle,draw=blue!55!black,fill=blue!6,thick,minimum size=7.5mm,inner sep=0pt,font=\small},
+  elbl/.style={font=\footnotesize,fill=white,inner sep=1.5pt}
+]
+  % Left: K3(2,2,5)
+  \node[vtx] (a0) at (0,0) {$0$};
+  \node[vtx] (a1) at (1.5,2.0) {$1$};
+  \node[vtx] (a2) at (3.0,0) {$2$};
+  \draw[thick,teal!60!black] (a0) -- node[elbl,left]{$2$} (a1);
+  \draw[thick,teal!60!black] (a1) -- node[elbl,right]{$2$} (a2);
+  \draw[thick,dashed,red!65!black] (a0) -- node[elbl,below]{$5$} (a2);
+  \node[font=\small] at (1.5,-0.9) {$K_3(2,2,5)$: $c_2(0)=4<5$};
+
+  % Right: K3(2,3,4)
+  \begin{scope}[shift={(6.2,0)}]
+    \node[vtx] (b0) at (0,0) {$0$};
+    \node[vtx] (b1) at (1.5,2.0) {$1$};
+    \node[vtx] (b2) at (3.0,0) {$2$};
+    \draw[thick,blue!55!black] (b0) -- node[elbl,left]{$2$} (b1);
+    \draw[thick,blue!55!black] (b1) -- node[elbl,right]{$3$} (b2);
+    \draw[thick,blue!55!black] (b0) -- node[elbl,below]{$4$} (b2);
+    \node[font=\small] at (1.5,-0.9) {$K_3(2,3,4)$: $R_0=R_2=4$, $\gamma_2=1>\gamma_0=0$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Left: in $K_3(2,2,5)$, the direct edge $(0,2)$ of weight~$5$ is strictly suboptimal to the two-edge path $0\text{--}1\text{--}2$ of weight $2\cdot 2=4$. Right: in $K_3(2,3,4)$, roots $0$ and $2$ tie for the maximum slope $R=4$, but root~$2$ strictly dominates root~$0$ for every $t\ge 1$ via its larger additive offset ($\pi_t(2)=4t+1$ versus $\pi_t(0)=4t$).}\label{fig:k3}
+\end{figure}
+
+\noindent\textbf{Exact all-$t$ proof for $K_3(2,3,4)$ (and path centers).}
+For every $t\ge 1$ on $K_3(2,3,4)$, direct deliveries establish $\pi_t(0)=4t$ and $\pi_t(2)=4t+1$ (at $t=0$, $\pi_0=0$): at root~$0$, a mass-$4t$ board failing direct grouping at costs $(1,2,4)$ must be $(0,1,4t-1)$ by quotient-and-remainder counting, from which sending~$3$ pebbles from~$2$ to~$1$ supplies the missing pair at~$1$ and finishes directly (matching the slope lower bound $4t$); at root~$2$, failure of direct deliveries at mass $4t+1$ forces $(4t-1,2,0)$, from which sending~$2$ pebbles from~$0$ to~$1$ forms a triple at~$1$ and finishes directly, whereas $(4t-1,1,0)$ has potential $t+1/12$ under weights $(1/4,1/3,1)$ (so direct moves alone fail, and every non-direct move drops potential by at least $1/6$, proving $\pi_t(2)\ge 4t+1$). Similarly, on the weighted path centers $P_3(2,3)$ and $P_3(3,3)$, direct grouping with an immobile remainder at the cheaper endpoint yields $\pi_t(1)=3t+1$ and $3t+2$ for all $t\ge 1$.
+
+\noindent\textbf{Remarks on sharpness and scope.}
+The examples confirm that the guaranteed onset $T=n(n^2+1)+n(R-1)$ is far from sharp on small graphs; even in the unweighted model ($a_{uv}=2$), Paper~X~\cite{paperX} achieves the onset $3n^2$ independent of~$R$ (asymptotically sharper, and strictly smaller than $n(n^2+1)+n(R-1)$ for all $n\ge 3$; at $n=1$ we have $2<3$, and on $K_2(2)$ both equal~$12$). Determining whether a threshold independent of~$R$ (or subcubic in~$n$) exists for general integer edge weights $a_{uv}\ge 2$ remains open. Likewise, mixed (multi-target) repeated demands $tD$ in the edge-weighted model lie outside the scope of Theorems~\ref{thm:rooted} and~\ref{thm:global}.
+
+\newpage
+\verification{The companion Lean~4.37.1 package (Mathlib~\texttt{v4.37.1}) contains five modules: \texttt{WeightedGraph.lean}, \texttt{WeightedTable.lean}, \texttt{WeightedOnset.lean}, \texttt{PaperX2Examples.lean}, and \texttt{PaperX2Audit.lean}, with targeted Mathlib imports only, zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}. Key exported declarations in namespace \texttt{WeightedPebbling} are \texttt{delivers\_sub\_one\_of\_add\_unit} (Lemma~\ref{lem:drop}), \texttt{exists\_acyclic\_table} and \texttt{solves\_of\_acyclic\_pays} (Lemma~\ref{lem:acyclic-table}), \texttt{mu\_add\_cost\_eq} and \texttt{mu\_add\_mul\_cost\_eq} (Proposition~\ref{prop:periodicity}), \texttt{piRoot\_eq\_finite\_residual} (Proposition~\ref{prop:residual}), \texttt{rooted\_eventual\_linear} and \texttt{rooted\_persistent\_witness} (Theorem~\ref{thm:rooted}), \texttt{global\_eventual\_linear} and \texttt{global\_persistent\_witness} (Theorem~\ref{thm:global}), and \texttt{one\_vertex\_price} (the $n=1$ case), together with formalized small-graph results in \texttt{WeightedPebbling.Examples}. All 29 \texttt{\#print axioms} declarations in \texttt{PaperX2Audit.lean} depend strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. The standalone Python verifier \texttt{verify.py} passed 1{,}728 ceiling-identity checks, 16 exact weighted graph-root cases matching Table~\ref{tab:examples}, Lean source hygiene checks, toolchain and manifest pins, and all 9 entries of \texttt{SOURCES.sha256}, and rejected optimization mode (\texttt{-O}). Kernel replay via \texttt{leanchecker --fresh -v PaperX2Audit} passed cleanly.}
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}
