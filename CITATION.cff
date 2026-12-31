@@ -4,7 +4,7 @@ title: "Graph pebbling — formal proofs and reproducibility materials"
 type: software
 version: "3.0.0"
 date-released: "2026-12-31"
-doi: "10.5281/zenodo.25340583"
+doi: "10.5281/zenodo.25733267"
 license:
   - Apache-2.0  # Lean, Python and shell code
   - CC-BY-4.0  # Manuscripts and documentation

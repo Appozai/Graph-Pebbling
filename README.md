@@ -2,7 +2,7 @@
 
 **Forty-eight preprints with Lean proofs** · 626 pages · Core Lean 4.34.1 & Lean 4.37.1 (Mathlib)
 
-[Zenodo archive (concept DOI, all versions)](https://doi.org/10.5281/zenodo.25340583) · [v2.0.0 snapshot (A–R, V–X; DOI 10.5281/zenodo.25733109)](https://doi.org/10.5281/zenodo.25733109) · [v1.0.0 snapshot (A–G; DOI 10.5281/zenodo.25340584)](https://doi.org/10.5281/zenodo.25340584)
+[Zenodo archive for v3.0.0 (DOI 10.5281/zenodo.25733267)](https://doi.org/10.5281/zenodo.25733267) · [Concept DOI (all versions)](https://doi.org/10.5281/zenodo.25340583) · [v2.0.0 snapshot (DOI 10.5281/zenodo.25733109)](https://doi.org/10.5281/zenodo.25733109) · [v1.0.0 snapshot (DOI 10.5281/zenodo.25340584)](https://doi.org/10.5281/zenodo.25340584)
 
 ## Papers A–G (`v1.0.0`, 61 pages, Core Lean 4.34.1)
 
